@@ -50,7 +50,9 @@ def wc(f): return MW @ f.calc_center_median()
 hairF = set(); sliver = []
 for f in bm.faces:
     h, s, v = fcol(f)
-    if v < 0.5: hairF.add(f.index); continue
+    # 暗いだけでは髪としない：髪は頭と動くので、頂点のどれかに頭の重み 0.5 以上がある面だけ。
+    # 秀才少女の胸当て（ポケットの上）に貼り直しが描いた暗い細い面を「髪」として分けて寄せ、穴が開いた（「ポケットの上に少し穴」）
+    if v < 0.5 and max(vv[dfL].get(HEAD, 0.0) for vv in f.verts) >= 0.5: hairF.add(f.index); continue
     c = wc(f)
     if s < 0.12 and c.z >= SLZ and inshoulder(c) and max(vv[dfL].get(HEAD, 0.0) for vv in f.verts) >= 0.5:
         hairF.add(f.index); sliver.append(f.index)
@@ -91,6 +93,15 @@ if PAINT and sliver:
 tag = bm.faces.layers.int.new("hair")
 for f in bm.faces: f[tag] = 1 if f.index in hairF else 0
 rip = [v for v in bm.verts if ZLO <= (MW @ v.co).z <= ZHI and len({f[tag] for f in v.link_faces}) == 2]
+# 首より上の肌（あご・ほお）は分けない。秀才少女は首が短く、分ける高さの上（首 +8cm）があごまで届き、貼り直しが右ほおに描いた
+# 黒い線の面（暗いので「髪」）と肌の頂点を分けて寄せたので、あごの下に三角の穴が 2 つ開いた（「右顎下の三角の穴」）
+# 肌の色で見分けると、貼り直しで灰色になったあごの面が「服」になり、下の「髪に引き寄せられた服」として動かされて小さい穴が残った。
+# そこで色ではなく重みで見分ける：首より上で頭の重みが 0.5 以上の頂点＝顔と一緒に動く所（肩の服は頭の重みがほとんど無い）
+def facev(v): return (MW @ v.co).z >= zN and v[dfL].get(HEAD, 0.0) >= 0.5
+nrip0 = len(rip)
+rip = [v for v in rip if not facev(v)]
+faceV = {v.index for v in bm.verts if facev(v)}
+print("HS 首より上の顔の頂点は分けない（%d → %d）" % (nrip0, len(rip)))
 loopL = [bm.loops.layers.uv[k] for k in range(len(bm.loops.layers.uv))]
 nrip = 0; clothB = set()
 for v in rip:
@@ -149,6 +160,7 @@ for ids in posg.values():
             else: fixH += Hs
     if not Cs or not (ZLO <= p.z <= ZHI): continue
     if any(skinV(bm.verts[i]) for i in Cs): continue        # 肌（首・顎）は触らない
+    if any(i in faceV for i in Cs): continue                  # 首より上の顔の頂点（頭の重み ≥ 0.5）も触らない（色が肌でなくても）
     # 首より上で真ん中寄り（顎の下・首の前）は触らない。服の側で直すのは首より下と、肩（|x| > 8cm）だけ
     if p.z >= zN and abs(p.x) <= 0.08: continue
     w = dict(bm.verts[Cs[0]][dfL].items())

@@ -9,13 +9,22 @@
    2) スカートの頂点は skirtfix.py と同じ選び方（高さ ZLO〜ZHI・脚の骨から RL0〜RL1 でなめらかに元の重みとつなぐ・髪の先と手を外す）
    3) 重み：高さ（ウエスト＝股関節 +3cm で 0、HGT 下で 1）× 前後（前 1 → 後ろ 0、YC から）で SkirtF と SkirtB、残りは Hips
    前は左右 2 本に分け、真ん中は SIDEW の幅でなめらかに混ぜる
-   実行: blender -b --factory-startup -P skirtbones.py -- 入力.glb 出力.glb [ZLO 0.35] [ZHI 0.53] [YC -0.04] [RL0 0.075] [RL1 0.11] [HGT 0.20] [SIDEW 0.15] [FBW 0.18]
+   --nonskin：肌の色でない頂点（暗い格子・裏地も）はすべてスカートの骨へ（ギャル少女）
+   --keepwhite：--nonskin でも白い頂点（下着）は肌と同じく距離で決める（Meshy-7 の幼稚園の秀才少女）
+   実行: blender -b --factory-startup -P skirtbones.py -- 入力.glb 出力.glb [--nonskin] [--keepwhite] [ZLO 0.35] [ZHI 0.53] [YC -0.04] [RL0 0.075] [RL1 0.11] [HGT 0.20] [SIDEW 0.15] [FBW 0.18]
    お嬢様: 0.35 0.53 -0.04 0.075 0.11 0.06 0.15 0.18（HGT 0.06：股関節より下は全部骨に付ける。20cm かけて増やしたら、
    スカートの上の方がももに遅れて付け根が突き抜けた）"""
 import bpy, sys, colorsys, numpy as np
 from mathutils import Vector
 from mathutils.geometry import intersect_point_line
-a = sys.argv[sys.argv.index("--")+1:]; SRC, OUT = a[0], a[1]
+a = sys.argv[sys.argv.index("--")+1:]
+NONSKIN = '--nonskin' in a   # 肌の色でない頂点はすべてスカートの骨へ（下の 2) の説明）
+if NONSKIN: a.remove('--nonskin')
+# --keepwhite：--nonskin でも、白い頂点（鮮やかさ < 0.12・明るさ > 0.7）は肌と同じく脚の骨からの距離で決める。
+#   Meshy-7 の幼稚園の秀才少女（2026年9月29日）はスカートの中に白い下着があり、--nonskin だと下着までスカートの骨で動く
+KEEPWHITE = '--keepwhite' in a
+if KEEPWHITE: a.remove('--keepwhite')
+SRC, OUT = a[0], a[1]
 ZLO = float(a[2]) if len(a) > 2 else 0.35
 ZHI = float(a[3]) if len(a) > 3 else 0.53
 YC = float(a[4]) if len(a) > 4 else -0.04
@@ -70,11 +79,24 @@ def legdist(p):
     return best
 def sstep(x): x = min(1.0, max(0.0, x)); return x * x * (3 - 2 * x)
 SF = np.zeros(NV)
+# --nonskin：肌の色でない頂点（スカートの布）は、暗くても・ももに近くても、全部スカートの骨に付ける。肌の色の頂点は今までどおり距離で決める。
+#   ギャル少女（小学生編）は黒の格子と暗い裏地のプリーツスカートで、暗い頂点（明るさ < 0.35）が外され、ももに近い内側の布も
+#   ももの重みのまま残り、走り・スキップで裾がのこぎりの歯のように割れた。肌の色：同じ位置の頂点のどれかが 色相 0.02〜0.12・鮮やかさ < 0.35・明るさ > 0.6
+SKINV = np.zeros(NV, bool)
+if NONSKIN:
+    sk = {}
+    for v in m.vertices:
+        uv = vuv.get(v.index)
+        if uv is None: continue
+        h_, s_, v_ = colorsys.rgb_to_hsv(*px[int(np.clip(uv[1], 0, .9999) * H_), int(np.clip(uv[0], 0, .9999) * W_), :3])
+        k = tuple(np.round(np.array(v.co), 5)); sk[k] = sk.get(k, False) or (0.02 < h_ < 0.12 and s_ < 0.35 and v_ > 0.6) or (KEEPWHITE and s_ < 0.12 and v_ > 0.7)
+    for v in m.vertices: SKINV[v.index] = sk.get(tuple(np.round(np.array(v.co), 5)), False)
 for v in m.vertices:
     p = P[v.index]
-    if not (ZLO < p[2] < ZHI and abs(p[0]) < 0.30) or v.index not in vuv or VAL[v.index] < 0.35: continue
+    if not (ZLO < p[2] < ZHI and abs(p[0]) < 0.30) or v.index not in vuv: continue
+    if VAL[v.index] < 0.35 and not NONSKIN: continue
     if sum(e.weight for e in v.groups if 'Arm' in gi[e.group] or 'Hand' in gi[e.group]) > 0.3: continue
-    SF[v.index] = sstep((legdist(p) - RL0) / (RL1 - RL0))
+    SF[v.index] = 1.0 if (NONSKIN and not SKINV[v.index]) else sstep((legdist(p) - RL0) / (RL1 - RL0))
 # 3) 重み
 HIPS, SKFL, SKFR, SKB = gn['Hips'], gn['SkirtFL'], gn['SkirtFR'], gn['SkirtB']
 WZ = bh('LeftUpLeg').z + 0.03

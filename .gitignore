@@ -13,6 +13,15 @@ QuarterTest/Tools/*
 QuarterTest/Tools/preview/*
 !QuarterTest/Tools/preview/preview.html
 !QuarterTest/Tools/preview/facepick.html
+# ゴーカートの検定と榛名の峠（2026-11-08。文字だけ。3D モデルと絵は CDN と scratchpad）
+!QuarterTest/Tools/preview/index.html
+!QuarterTest/Tools/preview/design.html
+!QuarterTest/Tools/preview/kart3d.js
+!QuarterTest/Tools/preview/keiko.html
+!QuarterTest/Tools/preview/keiko_games.js
+!QuarterTest/Tools/preview/swing_clips_data.js
+!QuarterTest/Tools/preview/haruna.html
+!QuarterTest/Tools/preview/haruna_data.js
 !QuarterTest/Tools/blender/
 QuarterTest/Tools/blender/*
 !QuarterTest/Tools/blender/*.py

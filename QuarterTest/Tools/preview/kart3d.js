@@ -1,0 +1,1052 @@
+// ゴーカートの検定（3D）。習い事のゴーカートの中身（2026-11-07）
+// keiko_games.js の openKart が、このファイルが読まれていれば（window.KART3D）こちらを呼ぶ。読まれていなければ今までの 2D の試作のまま。
+//
+// 形：カート教室の「検定」。コースの一部を使った短い課題を 1 回に 1 つ走る。
+//   ・タイムの目安 3 段（金・銀・銅）→ ボーナス 4・3・2。走りきれば 1。失敗・時間切れは 0（参加の +2 は keiko_games.js の決まりどおり必ず入る）
+//   ・コースアウト（路肩の外）・パイロンに当たる → 失敗。その場でスタートからやり直し。持ち時間（LIMIT 秒）内なら何度でも
+//   ・どの課題が出るかは呼ぶ側の opts.test（キー）。無ければランダム
+// 見た目：カートの後ろから追いかける視点（three.js）。カートは箱・円柱・ハンドルで組む（娘の色）。娘は小学生の体の 3D を、ブランコの座り姿勢（Swing_Sit）で乗せる。
+//   路面・白線・赤白の縁石・芝生・パイロン・タイヤの壁はキャンバスと部品で作り、画像は使わない。
+// 使い方（keiko_games.js と同じ口）：
+//   KART3D.open({ view, name, color, genre: '元気少女', test: 'corner', sfx: { end(ok), ng() }, ear: true, onEnd(res) })
+//   res = { key: 'kart', test, cleared, timeUp, gave, secs, stat: '体力', gain, bonus, rank, word }
+// three.js は、読む側のページが <script type="module"> で読んで window.KART3D_DEPS = { THREE, GLTFLoader } に置く（このファイルは普通の script）。
+// ファイルを直接開いた時（file://）は外の module が読めないので、import はここに書かない（pages-opened-as-files の決まり）
+window.KART3D = (function () {
+  'use strict';
+  let THREE = null, GLTFLoader = null;
+  function deps() { if (THREE) return true; const d = window.KART3D_DEPS; if (!d) return false; THREE = d.THREE; GLTFLoader = d.GLTFLoader; return true; }
+  const VER = '2026-11-08p';
+  const JOIN = 2, GAVE = 1;                                             // keiko_games.js の決まりと同じ（参加 +2、とちゅうでやめたら +1）
+  const LIMIT = 90;                                                     // 持ち時間（秒。やり直しも含めて）
+  const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
+  // 小学生の体の 3D（meshy7.html の小学期と同じ版。ファイルを直接開いても読めるよう CDN に上げたもの。絵は glb の中の 1P の絵）
+  const KIDS_E = {
+    '元気少女': 'cf14dc99-158e-43b6-84d6-3690b53ad911.zip',             // meshy7/genki_e4_m7_v9.glb
+    '秀才少女': '1543b260-4e8b-41a9-a5d1-cf26c5f5ccb4.zip',             // meshy7/shusai_e3_m7_v7.glb
+    'お嬢様':   '809990d7-3b70-43c9-b1a5-e589a289bd8b.zip',             // meshy7/ojou_e3_m7_v8.glb
+    'ギャル少女': '3fb4986a-798c-485b-a20b-0894c0c0e5ec.zip',           // meshy7/gal_e3_m7_v6.glb
+    '芸術少女': 'b5ee9f1b-0711-4589-8e5d-218174c8ba8a.zip',             // meshy7/art_e3_m7_v4.glb
+    'わんぱく少女': 'b783b840-6c4d-4c20-9a88-7b47c0a38003.zip',         // meshy7/wanpaku_e3_m7_v3.glb
+  };
+
+  // ---- 課題 ----
+  // road：コースの並び。{ len } は直線（m）、{ r, a } はカーブ（半径 m・角度 度。正は左、負は右）
+  // w：コースの幅（m）。times：金・銀・銅のタイム（秒。仮。遊んでから決める）
+  const TESTS = [
+    { key: 'corner', name: '検定 2：コーナー', goal: '手前で減速して、コーナーを抜けて加速する',
+      road: [{ len: 70 }, { r: 12, a: -90 }, { len: 45 }], w: 7, times: [11.0, 12.5, 14.5] },
+  ];
+
+  // ---- 走り方の数字（仮）----
+  const VMAX = 18, ACC = 9, BRAKE = 14, DRAG = 0.35;                   // いちばん速い速さ（m/秒＝65km/h）・加速・ブレーキ・空気の抵抗
+  const RMIN = 3.2, ALAT = 7.5;                                         // いちばん小さく回れる半径（m）・横にかけられる力（m/秒²。速いほど大きく回る）
+  const STEER_IN = 5.5, STEER_OUT = 8;                                  // ハンドルを切る速さ・戻す速さ（1秒あたり）
+  const OFF_MARGIN = 0.9;                                               // 路肩の外へこれだけ出たら失敗（m）
+
+  // ---- 見た目（このファイルから 1 回だけ入れる）----
+  const CSS = `
+  .kart3d{position:absolute;inset:0;z-index:8;background:#9ed0f2;font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif;color:#1c1f26;overflow:hidden;user-select:none}
+  .kart3d canvas.gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .kart3d .hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:8px 10px;pointer-events:none}
+  .kart3d .ttl{background:rgba(255,255,255,.9);border-radius:10px;padding:5px 12px;max-width:62%}
+  .kart3d .ttl b{display:block;font-size:14px}
+  .kart3d .ttl span{font-size:12px;color:#555}
+  .kart3d .clk{background:rgba(255,255,255,.9);border-radius:10px;padding:5px 12px;text-align:right;font-variant-numeric:tabular-nums}
+  .kart3d .clk b{display:block;font-size:20px;line-height:1.2}
+  .kart3d .clk span{font-size:11px;color:#555}
+  .kart3d .clk.low span{color:#e5484d;font-weight:700}
+  .kart3d .spd{position:absolute;right:10px;bottom:92px;background:rgba(255,255,255,.9);border-radius:10px;padding:4px 12px;font-variant-numeric:tabular-nums;font-size:13px;pointer-events:none}
+  .kart3d .spd b{font-size:22px;margin-right:2px}
+  .kart3d .msg{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:34px;font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:none;letter-spacing:.06em}
+  .kart3d .msg small{display:block;font-size:15px;font-weight:700;letter-spacing:0}
+  .kart3d .lights{position:absolute;left:50%;top:14%;transform:translateX(-50%);display:flex;gap:10px;padding:8px 14px;background:rgba(20,22,28,.85);border-radius:12px;pointer-events:none}
+  .kart3d .lights i{width:22px;height:22px;border-radius:50%;background:#3a1012;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+  .kart3d .lights i.on{background:#ff2b2b;box-shadow:0 0 10px 3px rgba(255,60,60,.8)}
+  .kart3d .lights[hidden]{display:none}
+  .kart3d .msg.bad{color:#ffd166}
+  .kart3d .pad button.kd.chg{background:#4cc3ff;color:#fff;box-shadow:0 0 0 3px rgba(76,195,255,.5)}
+  .kart3d .pad button.kd.chg2{background:#ff7a1a;color:#fff;box-shadow:0 0 0 3px rgba(255,122,26,.55)}
+  .kart3d .spd.boost{background:#ff7a1a;color:#fff}
+  .kart3d .split{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:rgba(255,255,255,.92);border-radius:10px;padding:5px 14px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
+  .kart3d .split b{font-size:20px;margin-left:8px}
+  .kart3d .split .up{color:#1a9c4a} .kart3d .split .dn{color:#e5484d}
+  .kart3d .split[hidden]{display:none}
+  .kart3d .rate{position:absolute;left:50%;top:30%;transform:translateX(-50%);background:rgba(28,31,38,.85);color:#fff;border-radius:10px;padding:5px 14px;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap}
+  .kart3d .rate b{font-size:22px;margin:0 6px}
+  .kart3d .rate .r0{color:#ffd166} .kart3d .rate .r1{color:#8fd3ff} .kart3d .rate .r2{color:#ff9aa2}
+  .kart3d .rate[hidden]{display:none}
+  .kart3d .res{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.96);border-radius:14px;padding:14px 18px;min-width:320px;max-width:92%;max-height:86%;overflow:auto;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+  .kart3d .res h3{margin:0 0 6px;font-size:18px}
+  .kart3d .res .sum{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-variant-numeric:tabular-nums}
+  .kart3d .res .sum b{font-size:20px}
+  .kart3d .res table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  .kart3d .res th,.kart3d .res td{padding:2px 6px;text-align:right;border-bottom:1px solid #eceff3;font-weight:400;white-space:nowrap}
+  .kart3d .res th{color:#666;font-size:11px}
+  .kart3d .res td:first-child,.kart3d .res th:first-child{text-align:left}
+  .kart3d .res .r0{color:#d9a400;font-weight:800} .kart3d .res .r1{color:#2f6fd0;font-weight:800} .kart3d .res .r2{color:#e5484d;font-weight:800}
+  .kart3d .res .up{color:#1a9c4a} .kart3d .res .dn{color:#e5484d}
+  .kart3d .res button{font:inherit;font-weight:700;margin-top:10px;padding:8px 22px;border:0;border-radius:9px;background:#2f6fd0;color:#fff;cursor:pointer;width:100%}
+  .kart3d .res[hidden]{display:none}
+  .kart3d .gst{position:absolute;left:10px;top:244px;font:inherit;font-size:12px;padding:3px 10px;border:1px solid #d8dce4;border-radius:7px;background:rgba(255,255,255,.9);cursor:pointer}
+  .kart3d.nocourse .gst{top:64px}
+  .kart3d .sgn{position:absolute;left:10px;top:214px;font:inherit;font-size:12px;padding:3px 10px;border:1px solid #d8dce4;border-radius:7px;background:rgba(255,255,255,.9);cursor:pointer}
+  .kart3d .best{position:absolute;right:10px;top:96px;background:rgba(255,255,255,.85);border-radius:8px;padding:2px 10px;font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none}
+  .kart3d .pad{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+  .kart3d .pad .g{display:flex;gap:8px;pointer-events:auto}
+  .kart3d .pad button{font:inherit;font-weight:800;font-size:16px;width:58px;height:58px;border:2px solid rgba(255,255,255,.7);border-radius:50%;background:rgba(255,255,255,.55);color:#1c1f26;cursor:pointer;touch-action:none}
+  .kart3d .pad button.ka{width:70px;height:70px;background:rgba(47,111,208,.55);color:#fff;border-color:rgba(255,255,255,.8)}
+  .kart3d .pad button.kb{background:rgba(229,72,77,.5);color:#fff;width:76px;border-radius:29px;font-size:13px}
+  .kart3d .pad button.kd{background:rgba(255,178,77,.55);color:#1c1f26;width:72px;border-radius:29px;font-size:13px}
+  .kart3d .pad button.kd.on{background:#ffb24d;color:#1c1f26}
+  .kart3d .pad button.on{background:#fff;color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.4)}
+  .kart3d .pad button.ka.on{background:#2f6fd0;color:#fff}
+  .kart3d .pad button.kb.on{background:#e5484d;color:#fff}
+  .kart3d .mini{position:absolute;left:10px;top:64px;width:120px;height:120px;pointer-events:none}
+  .kart3d .prog{position:absolute;left:10px;top:188px;background:rgba(255,255,255,.85);border-radius:8px;padding:2px 8px;font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none}
+  .kart3d .give{position:absolute;right:10px;top:64px;font:inherit;font-size:12px;padding:3px 10px;border:1px solid #d8dce4;border-radius:7px;background:rgba(255,255,255,.9);cursor:pointer}
+  .kart3d .key{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;font-size:11px;color:rgba(255,255,255,.95);text-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none;text-align:center}
+  @media (max-width:640px){ .kart3d .key{display:none} }`;
+  let styled = false;
+  function ensureStyle() { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+
+  // ---- 骨合わせ（park12.html と同じ計算。ブランコの座り姿勢を、小学生の体の骨に合わせる）----
+  const BONE_NAMES = ['Hips', 'Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'head_end', 'headfront',
+    'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand',
+    'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase'];
+  function restOf(nodes) {                                              // 素の姿勢の「親から見た向き」と「体全体から見た向き」
+    const rest = {};
+    const armQ = n => {
+      if (rest[n].arm) return rest[n].arm;
+      const b = nodes[n], p = b.parent && nodes[b.parent.name] ? b.parent.name : null;
+      rest[n].arm = p ? armQ(p).clone().multiply(rest[n].q) : rest[n].q.clone();
+      return rest[n].arm;
+    };
+    Object.keys(nodes).forEach(n => { rest[n] = { q: nodes[n].quaternion.clone(), p: nodes[n].position.clone(), s: nodes[n].scale.clone() }; });
+    Object.keys(nodes).forEach(armQ);
+    return rest;
+  }
+  function captureRest(root) {
+    let sk = null;
+    root.traverse(o => { if (!sk && o.isSkinnedMesh && !/^Icosphere/.test(o.name)) sk = o.skeleton; });
+    if (!sk) return null;
+    const nodes = {}; sk.bones.forEach(b => { if (BONE_NAMES.includes(b.name)) nodes[b.name] = b; });
+    return restOf(nodes);
+  }
+  function retargetClip(clip, src, dst) {                                // 出し側の動きを、受け側の骨の向きに直す
+    const tracks = [], q = new THREE.Quaternion(), d = new THREE.Quaternion();
+    const ratio = dst.Hips.p.length() / Math.max(1e-6, src.Hips.p.length());
+    clip.tracks.forEach(tr => {
+      const [name, prop] = tr.name.split('.');
+      if (!src[name] || !dst[name]) return;
+      const S = src[name], D = dst[name], v = tr.values.slice();
+      if (prop === 'quaternion') {
+        const sInv = S.q.clone().invert(), sArmInv = S.arm.clone().invert(), dArmInv = D.arm.clone().invert();
+        for (let i = 0; i < v.length; i += 4) {
+          q.fromArray(v, i);
+          d.copy(sInv).multiply(q); d.premultiply(S.arm).multiply(sArmInv); d.premultiply(dArmInv).multiply(D.arm);
+          q.copy(D.q).multiply(d).normalize(); q.toArray(v, i);
+        }
+        tracks.push(new THREE.QuaternionKeyframeTrack(tr.name, tr.times.slice(), v));
+      } else if (prop === 'position' && name === 'Hips') {
+        for (let i = 0; i < v.length; i += 3) { v[i] = D.p.x + (v[i] - S.p.x) * ratio; v[i + 1] = D.p.y + (v[i + 1] - S.p.y) * ratio; v[i + 2] = D.p.z + (v[i + 2] - S.p.z) * ratio; }
+        tracks.push(new THREE.VectorKeyframeTrack(tr.name, tr.times.slice(), v));
+      }
+    });
+    return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+  }
+  let SIT_SRC = null;                                                   // 座り姿勢の元（swing_clips_data.js）。1 回だけ読む
+  function sitSrc() {
+    if (SIT_SRC) return SIT_SRC;
+    SIT_SRC = new Promise((resolve, reject) => {
+      if (!window.SWING_CLIPS_GLB) return reject('swing_clips_data.js が無い');
+      const b = Uint8Array.from(atob(window.SWING_CLIPS_GLB), ch => ch.charCodeAt(0));
+      new GLTFLoader().parse(b.buffer, '', g => {
+        const nodes = {}; g.scene.traverse(o => { if (BONE_NAMES.includes(o.name)) nodes[o.name] = o; });
+        resolve({ rest: restOf(nodes), clips: g.animations });
+      }, reject);
+    });
+    return SIT_SRC;
+  }
+  const kidCache = new Map();                                            // 読んだモデル（ジャンル → gltf）。同じページで 2 回目は待たない
+  function loadKid(url) {
+    if (!kidCache.has(url)) kidCache.set(url, new Promise((res, rej) => new GLTFLoader().load(url, res, undefined, rej)));
+    return kidCache.get(url);
+  }
+  // 2026-11-07「Meshy7でカートや地形を綺麗にして欲しい」：カート・木 2 種・岩は Meshy-7.1 で作った glb（CDN に .zip の名前で置いたもの）。
+  // 草・路面・土留めの壁・空の絵は Higgsfield で描いた繰り返し貼れる絵（JPEG）。どれも読めなければ、今までの部品・キャンバスの絵のまま走れる
+  const ASSETS = {
+    kart: CDN + '49ce5baf-b5b4-4f81-9604-c7343e448796.zip',             // Meshy image-to-3d（絵は Meshy の text-to-image）。1 つのかたまりのまま（タイヤ・ハンドルは回らない）。
+                                                                        // Blender で切り分けた物（0a2d31bb-…）は、カウルの一部がタイヤに付き、ハンドルの切り口も変だったので使わない（2026-11-07「切り分ける前のカートに戻して」）
+    tree1: CDN + 'eb628bb1-f8b3-457f-a636-5cf58ed797a0.zip',            // 広葉樹（Meshy text-to-3d → refine）
+    tree2: CDN + '0041fc22-10a2-43b1-a962-cbdc38cf3bca.zip',            // 針葉樹
+    rock: CDN + 'df40e03b-946f-4770-8a24-a88e6368d115.zip',             // 岩
+    grass: CDN + '49b1bfaf-7e89-4a7a-b13d-411dc4b3ae07.jpg',            // 草（1024、繰り返し）
+    asphalt: CDN + '57d796d1-51c1-4d1e-bc3e-8e27c300792d.jpg',          // 路面
+    wall: CDN + '98929457-3ab5-48d7-9044-76189bccd35e.jpg',             // 土留めの壁
+    sky: CDN + 'f58e2dd9-9c10-49b2-ac37-18d726f28e43.jpg',              // 空（21:9）
+  };
+  function cdnTex(url, rx, ry) {                                        // CDN の絵。届くまでは透明でなく、届いた時に差し替わる
+    const t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (rx) t.repeat.set(rx, ry || rx); t.anisotropy = 8; return t;
+  }
+  // Meshy の glb から、最初のメッシュの形と材質を取り出す（InstancedMesh で並べるため）
+  function firstMesh(gltf) { let m = null; gltf.scene.traverse(o => { if (!m && o.isMesh) m = o; }); return m; }
+
+  // ---- コース（真ん中の線を 0.5m ごとに並べる）----
+  const STEP = 0.5;
+  function buildPath(road) {
+    const pts = [];                                                     // { x, z, h, curv }  h：向き（0 で -Z へ）。curv：曲がり（1/半径。左が正）
+    let x = 0, z = 0, h = 0;
+    const fwd = hh => [-Math.sin(hh), -Math.cos(hh)], left = hh => [-Math.cos(hh), Math.sin(hh)];
+    pts.push({ x, z, h, curv: 0 });
+    for (const seg of road) {
+      if (seg.len) {
+        const n = Math.round(seg.len / STEP), f = fwd(h);
+        for (let i = 1; i <= n; i++) { x += f[0] * STEP; z += f[1] * STEP; pts.push({ x, z, h, curv: 0 }); }
+      } else {
+        const sgn = seg.a < 0 ? -1 : 1, ang = Math.abs(seg.a) * Math.PI / 180, arc = seg.r * ang, n = Math.round(arc / STEP);
+        const l0 = left(h), cx = x + sgn * seg.r * l0[0], cz = z + sgn * seg.r * l0[1];
+        for (let i = 1; i <= n; i++) {
+          h += sgn * ang / n; const l = left(h);
+          x = cx - sgn * seg.r * l[0]; z = cz - sgn * seg.r * l[1];
+          pts.push({ x, z, h, curv: sgn / seg.r });
+        }
+      }
+    }
+    return pts;
+  }
+
+  // 点の並び（[x, z, y] を 0.5m おき）からコースを作る（峠など、地図から起こした道。2026-11-07）
+  function buildPathPts(src) {
+    const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+    const pts = src.map(q => ({ x: q[0], z: q[1], y: q[2] || 0, h: 0, curv: 0, grade: 0 }));
+    const n = pts.length;
+    for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)]; pts[i].h = Math.atan2(-(b.x - a.x), -(b.z - a.z)); }   // 向き（0 で -Z）
+    for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 2)], b = pts[Math.min(n - 1, i + 2)]; pts[i].curv = wrap(b.h - a.h) / (4 * STEP); pts[i].grade = (b.y - a.y) / (4 * STEP); }
+    for (let k = 0; k < 2; k++) { const c = pts.map(p => p.curv); for (let i = 0; i < n; i++) { let s = 0, m = 0; for (let j = Math.max(0, i - 4); j <= Math.min(n - 1, i + 4); j++) { s += c[j]; m++; } pts[i].curv = s / m; } }
+    pts.forEach(p => { if (Math.abs(p.curv) < 1 / 60) p.curv = 0; });   // 半径 60m より緩い所は直線あつかい（縁石を置かない）
+    return pts;
+  }
+
+  // ---- キャンバスで作る絵（画像は使わない）----
+  function canvasTex(w, h, draw, repeat) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    if (repeat) t.repeat.set(repeat[0], repeat[1]);
+    t.anisotropy = 4; return t;
+  }
+  const texAsphalt = () => canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#5c6168'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '255,255,255' : '0,0,0'},${0.05 + Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
+  });
+  const texGrass = () => canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#7fbf5a'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1800; i++) { g.fillStyle = `hsla(${95 + Math.random() * 25},55%,${38 + Math.random() * 20}%,.55)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 3); }
+  }, [60, 60]);
+  const texCurb = () => canvasTex(64, 16, (g, w, h) => { g.fillStyle = '#e5484d'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(0, 0, w / 2, h); });
+
+  // ---- カート（箱・円柱・ハンドルで組む。長さ 1.5m・幅 1.0m・タイヤ半径 0.13m）----
+  function buildKart(color) {
+    const g = new THREE.Group();
+    const body = new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.1 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.8 });
+    const metal = new THREE.MeshStandardMaterial({ color: 0xb9bec7, roughness: 0.4, metalness: 0.6 });
+    const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; g.add(m); return m; };
+    add(new THREE.BoxGeometry(0.72, 0.05, 1.3), dark, 0, 0.09, 0);                       // 床のフレーム
+    add(new THREE.BoxGeometry(0.46, 0.14, 0.5), body, 0, 0.17, -0.42);                    // 前のカウル
+    add(new THREE.BoxGeometry(0.62, 0.1, 0.16), body, 0, 0.14, -0.72);                    // 前のバンパー
+    add(new THREE.BoxGeometry(0.16, 0.11, 0.62), body, -0.42, 0.14, 0.05);                // 横のポッド（左）
+    add(new THREE.BoxGeometry(0.16, 0.11, 0.62), body, 0.42, 0.14, 0.05);                 // 横のポッド（右）
+    add(new THREE.BoxGeometry(0.46, 0.08, 0.26), dark, 0, 0.14, 0.44);                    // エンジンの箱
+    add(new THREE.BoxGeometry(0.9, 0.08, 0.08), body, 0, 0.14, 0.66);                     // 後ろのバンパー
+    add(new THREE.BoxGeometry(0.44, 0.06, 0.4), dark, 0, 0.15, 0.1);                      // 座面
+    add(new THREE.BoxGeometry(0.44, 0.42, 0.07), dark, 0, 0.37, 0.33, -0.12);             // 背もたれ
+    add(new THREE.CylinderGeometry(0.018, 0.018, 0.3, 8), metal, 0, 0.29, -0.13, -0.65);    // ハンドルの柱
+    const wheel = add(new THREE.TorusGeometry(0.13, 0.022, 10, 24), dark, 0, 0.42, -0.2, 0.95);   // ハンドル（曲がる時に回す。子どもの腕が届くよう、座面に近く低く）
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.03), metal); wheel.add(spoke);
+    const tires = [];                                                                        // タイヤ（前 2 つは曲がる時に向きが変わる）
+    [[-0.44, -0.46, true], [0.44, -0.46, true], [-0.46, 0.46, false], [0.46, 0.46, false]].forEach(([x, z, front]) => {
+      const piv = new THREE.Group(); piv.position.set(x, 0.13, z); g.add(piv);
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, front ? 0.11 : 0.15, 18), dark); t.rotation.z = Math.PI / 2; t.castShadow = true; piv.add(t);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, (front ? 0.11 : 0.15) + 0.01, 12), metal); hub.rotation.z = Math.PI / 2; t.add(hub);
+      tires.push({ piv, t, front });
+    });
+    return { group: g, wheel, tires, seat: { x: 0, y: 0.18, z: 0.1 } };
+  }
+
+  // ---- 開く ----
+  function open(opts) {
+    if (!deps()) { console.warn('KART3D：three.js がまだ読めていない（KART3D_DEPS が無い）'); return null; }
+    ensureStyle();
+    const view = opts.view || document.body;
+    // 走る所：検定（TESTS の課題）か、点の並びのコース（opts.course。峠など。地形・湖・ガードレール付き、コースアウトは失敗にしない）
+    const C = opts.course || null;
+    const T = C ? { key: C.key, name: C.name, goal: C.goal || '', w: C.w || 6.5, times: null } : (TESTS.find(t => t.key === opts.test) || TESTS[Math.floor(Math.random() * TESTS.length)]);
+    const path = C ? buildPathPts(C.pts) : buildPath(T.road), half = T.w / 2, N = path.length;
+    const startI = Math.round(6 / STEP), finishI = N - 1 - Math.round((C ? 45 : 6) / STEP);   // スタート線・ゴール線（端から 6m。峠はゴールのあと 45m 走り抜ける所を残す。2026-11-08「ゴール位置をもう少し手前に」）
+    // コーナーの採点（2026-11-08「採点と看板も進めて」）：半径 14m より小さく曲がっている所が 6m 以上続いたら 1 つのコーナー（8m 以内の切れ目はつなぐ）。
+    // 通り抜けた時に、いちばん遅かった速さを「普通に回れる限界（√(横の力 × 半径)）」と比べ、壁に当たらず 85% 以上なら ◎、60% 以上なら ○、それ以外（壁に当たった・遅い）は △
+    const CORNERS = [];
+    if (C) {
+      const TH = 1 / 14; let i = startI;
+      while (i < finishI) {
+        if (Math.abs(path[i].curv || 0) > TH) {
+          let j = i, gap = 0, apex = i;
+          while (j < finishI && gap < 8 / STEP) { if (Math.abs(path[j].curv || 0) > TH) { gap = 0; if (Math.abs(path[j].curv) > Math.abs(path[apex].curv)) apex = j; } else gap++; j++; }
+          const end = j - gap;
+          if ((end - i) * STEP >= 6) CORNERS.push({ n: CORNERS.length + 1, i0: i, i1: end, apex, r: 1 / Math.abs(path[apex].curv), dir: path[apex].curv > 0 ? 1 : -1 });   // dir 1＝左へ曲がる
+          i = j;
+        } else i++;
+      }
+    }
+    const sfx = opts.sfx || {}, ear = opts.ear !== false;
+    const st = { on: true, phase: 'count', t: 0, left: C ? 1e9 : LIMIT, lap: 0, v: 0, steer: 0, x: 0, y: 0, z: 0, yaw: 0, vdir: 0, drift: 0, slip: 0, idx: 0, lat: 0, fails: 0, hits: 0, wallT: 0, raf: 0, last: 0, cnt: 3.4, msgT: 0, wheelSpin: 0, gl: 0, boost: 0, driftT: 0, chg: 0, splitT: 0 };
+    const hold = { l: false, r: false, a: false, b: false, d: false }, ptr = new Map();
+
+    // 画面
+    const el = document.createElement('div'); el.className = 'kart3d' + (C ? '' : ' nocourse');
+    el.innerHTML = '<canvas class="gl"></canvas>' +
+      '<div class="hud"><div class="ttl"><b></b><span></span></div><div class="clk"><b class="lap">0.00</b><span class="lim"></span></div></div>' +
+      '<button class="give">やめる</button>' +
+      '<div class="msg"></div><div class="lights"><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<div class="spd"><b>0</b>km/h</div><div class="split" hidden></div><div class="best"></div><div class="rate" hidden></div><div class="res" hidden></div><button class="gst"></button>' +
+      (C ? '<canvas class="mini" width="160" height="160"></canvas><div class="prog"></div><button class="sgn"></button>' : '') +
+      '<div class="pad"><div class="g"><button data-k="l">◀</button><button data-k="r">▶</button></div>' +
+      '<div class="g"><button class="kd" data-k="d">ドリフト</button><button class="kb" data-k="b">ブレーキ</button><button class="ka" data-k="a">アクセル</button></div></div>' +
+      '<div class="key">↑ / スペース アクセル　↓ ブレーキ　← → ハンドル　Shift ドリフト</div>';
+    el.querySelector('.ttl b').textContent = T.name + (opts.name ? '　' + opts.name + 'ちゃん' : '');
+    el.querySelector('.ttl span').textContent = T.goal + (T.times ? '　金 ' + T.times[0].toFixed(1) + ' 秒／銀 ' + T.times[1].toFixed(1) + '／銅 ' + T.times[2].toFixed(1) : '');
+    view.appendChild(el);
+    // 小さな地図（コースの時だけ。道の全体と、今いる所）
+    // 小さな地図（コースの時だけ）。2026-11-07「全体ではなく少し先を映るように」：カートを下寄りの真ん中に置き、進む向きを上にして、周り約 110m（先は 75m）を映す
+    const mini = C ? (() => {
+      const c = el.querySelector('.mini'), g = c.getContext('2d');
+      const K_PX = 1.45, CX = 80, CY = 112;                              // 1m あたりの画素・カートの位置（下寄り）
+      return { draw() {
+        g.clearRect(0, 0, 160, 160);
+        g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.roundRect(0, 0, 160, 160, 10); g.fill();
+        g.save(); g.beginPath(); g.roundRect(0, 0, 160, 160, 10); g.clip();
+        g.translate(CX, CY); g.rotate(st.yaw); g.scale(K_PX, K_PX); g.translate(-st.x, -st.z);   // 向き（yaw、0 で -Z）が上になるよう回す
+        if (C.lake) { g.fillStyle = '#6fa6dd'; g.beginPath(); C.lake.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); }
+        const i0 = Math.max(0, st.idx - 160), i1 = Math.min(N - 1, st.idx + 400);   // 後ろ 80m・先 200m ぶんの道だけ描く
+        g.strokeStyle = '#3a3f47'; g.lineWidth = half * 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
+        for (let i = i0; i <= i1; i += 2) { const p = path[i]; if (i === i0) g.moveTo(p.x, p.z); else g.lineTo(p.x, p.z); }
+        g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 0.5; g.beginPath();
+        for (let i = i0; i <= i1; i += 2) { const p = path[i]; if (i === i0) g.moveTo(p.x, p.z); else g.lineTo(p.x, p.z); }
+        g.stroke();
+        if (finishI >= i0 && finishI <= i1) { const p = path[finishI]; g.fillStyle = '#e5484d'; g.beginPath(); g.arc(p.x, p.z, 2.5, 0, Math.PI * 2); g.fill(); }
+        g.restore();
+        g.fillStyle = '#e5484d'; g.beginPath(); g.moveTo(CX, CY - 7); g.lineTo(CX - 5, CY + 5); g.lineTo(CX + 5, CY + 5); g.closePath(); g.fill();   // カート（上向きの三角）
+        g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
+      } };
+    })() : null;
+    const progEl = C ? el.querySelector('.prog') : null, totalM = C ? (N - 1) * STEP : 0;
+    const msg = el.querySelector('.msg'), lapEl = el.querySelector('.lap'), limEl = el.querySelector('.lim'), clkEl = el.querySelector('.clk'), spdEl = el.querySelector('.spd b');
+    const pad = el.querySelector('.pad');
+    function set(k, v) { hold[k] = v; const b = pad.querySelector('[data-k="' + k + '"]'); if (b) b.classList.toggle('on', v); }
+    pad.addEventListener('pointerdown', ev => {                           // 指ごとに覚えるので、曲がりながらアクセルも押せる
+      const b = ev.target.closest('button'); if (!b) return;
+      ev.preventDefault(); ptr.set(ev.pointerId, b.dataset.k); set(b.dataset.k, true); audioOn();
+      try { b.setPointerCapture(ev.pointerId); } catch (e) { /* 使えなくても動く */ }
+    });
+    const up = ev => { const k = ptr.get(ev.pointerId); if (k) { ptr.delete(ev.pointerId); set(k, false); } };
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    const KEYS = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'a', ' ': 'a', w: 'a', ArrowDown: 'b', s: 'b', Shift: 'd' };
+    function kd(ev) { const k = KEYS[ev.key]; if (!k || !st.on) return; ev.preventDefault(); if (!hold[k]) audioOn(); set(k, true); }
+    function ku(ev) { const k = KEYS[ev.key]; if (k) set(k, false); }
+    addEventListener('keydown', kd); addEventListener('keyup', ku);
+    el.querySelector('.give').onclick = () => finish({ gave: true });
+
+    // 3D
+    const cv = el.querySelector('canvas.gl');
+    const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9ed0f2); scene.fog = C ? new THREE.Fog(0xd6e6f2, 180, 1100) : new THREE.Fog(0xcfe6f5, 60, 260);
+    const cam = new THREE.PerspectiveCamera(58, 1, C ? 0.3 : 0.1, C ? 3000 : 400);   // 峠は遠くまで描くぶん、手前を 0.3 にして奥行きの精度を保つ
+    scene.add(new THREE.HemisphereLight(0xdcefff, 0x6f9a4f, 1.1));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.0); sun.position.set(30, 60, 20); sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048); sun.shadow.camera.near = 1; sun.shadow.camera.far = 200;
+    sun.shadow.camera.left = sun.shadow.camera.bottom = -40; sun.shadow.camera.right = sun.shadow.camera.top = 40; sun.shadow.bias = -0.0008;
+    scene.add(sun); scene.add(sun.target);
+    // 地面：検定は平らな芝生。コースの時は地形（標高の格子）と湖
+    let terrainH = null;                                                // コースの時：地面の高さを返す（木を置く・娘の足元）
+    if (!C) {
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshStandardMaterial({ map: texGrass(), roughness: 1 }));
+      ground.rotation.x = -Math.PI / 2; ground.position.y = -0.01; ground.receiveShadow = true; scene.add(ground);
+    } else {
+      const Tg = C.terrain, nx = Tg.nx, nz = Tg.nz, cell = Tg.cell, H = Tg.h.map(r => r.slice());
+      // 道の下と近くは道の高さに合わせて平らにし、少し離れた所でもとの地形へつなぐ（道が地面に埋まったり浮いたりしないように）
+      // 2026-11-07「道路に地形がはみ出してるから直して欲しい」：ヘアピンの並びでは上の道と下の道が近く、一番近い道の高さで平らにすると、
+      // 上の道に合わせた格子点と下の道に合わせた格子点の間の面が、下の道の上を横切っていた。道から R0 以内にある格子点は、その範囲に入る
+      // 道の中で一番低い高さに合わせ（yMin）、道の面より 0.35m 下げる（道と地面のすき間は、道の縁の土留めの壁（下の skirt）で隠す）
+      const R0 = half + 2.5, R1 = R0 + 14, dmin = new Float32Array(nx * nz).fill(1e9), yAt = new Float32Array(nx * nz), yMin = new Float32Array(nx * nz).fill(1e9);
+      for (let i = 0; i < N; i += 2) {
+        const p = path[i], ci = (p.x - Tg.x0) / cell, cj = (p.z - Tg.z0) / cell, r = Math.ceil(R1 / cell);
+        for (let j = Math.max(0, Math.floor(cj) - r); j <= Math.min(nz - 1, Math.ceil(cj) + r); j++) for (let k = Math.max(0, Math.floor(ci) - r); k <= Math.min(nx - 1, Math.ceil(ci) + r); k++) {
+          const d = Math.hypot((k - ci) * cell, (j - cj) * cell), q = j * nx + k; if (d < dmin[q]) { dmin[q] = d; yAt[q] = p.y; }
+          if (d < R0 + cell && p.y < yMin[q]) yMin[q] = p.y;
+        }
+      }
+      for (let j = 0; j < nz; j++) for (let k = 0; k < nx; k++) {
+        const q = j * nx + k, d = dmin[q]; if (d >= R1) continue;
+        const base = Math.min(yAt[q], yMin[q]) - 0.35, t = d < R0 ? 0 : (d - R0) / (R1 - R0), s = t * t * (3 - 2 * t);
+        H[j][k] = Math.min(base * (1 - s) + H[j][k] * s, d < R0 + cell ? base : 1e9);   // 道のすぐそばの格子点は、どの向きの面も道の面を越えないよう、必ず base 以下
+      }
+      terrainH = (x, z) => { const fi = (x - Tg.x0) / cell, fj = (z - Tg.z0) / cell, i0 = Math.max(0, Math.min(nx - 2, Math.floor(fi))), j0 = Math.max(0, Math.min(nz - 2, Math.floor(fj))), fx = Math.max(0, Math.min(1, fi - i0)), fz = Math.max(0, Math.min(1, fj - j0)); return (H[j0][i0] * (1 - fx) + H[j0][i0 + 1] * fx) * (1 - fz) + (H[j0 + 1][i0] * (1 - fx) + H[j0 + 1][i0 + 1] * fx) * fz; };
+      const geo = new THREE.PlaneGeometry((nx - 1) * cell, (nz - 1) * cell, nx - 1, nz - 1);   // 頂点は左上から右へ・下へ（z0 側が先）
+      const pa = geo.attributes.position, col = new Float32Array(pa.count * 3), rnd = mulberry(11);
+      for (let j = 0; j < nz; j++) for (let k = 0; k < nx; k++) {
+        const q = j * nx + k, y = H[j][k];
+        pa.setXYZ(q, Tg.x0 + k * cell, y, Tg.z0 + j * cell);
+        const sx = (H[j][Math.min(nx - 1, k + 1)] - H[j][Math.max(0, k - 1)]) / (2 * cell), sz = (H[Math.min(nz - 1, j + 1)][k] - H[Math.max(0, j - 1)][k]) / (2 * cell), slope = Math.hypot(sx, sz);
+        // 草の絵を貼り、頂点の色はその明るさの調整に使う（道のそばは明るく、急な所は暗く少し茶色く）
+        const near = dmin[q] < R0 + 1, g0 = 0.92 + rnd() * 0.08, t = Math.min(1, slope * 1.2);
+        const r = near ? 1.0 : 0.78 + t * 0.12, gch = near ? 1.0 : g0 - t * 0.42, b = near ? 0.95 : 0.80 - t * 0.35;
+        col[q * 3] = r; col[q * 3 + 1] = gch; col[q * 3 + 2] = b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+      const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: cdnTex(ASSETS.grass, (nx - 1) * cell / 9, (nz - 1) * cell / 9), vertexColors: true, roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
+      // 空（Higgsfield の絵を、カメラについてくる大きな半球の内側に貼る。2 周ぶん貼って横の伸びを抑える）
+      {
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(1400, 48, 20, 0, Math.PI * 2, 0, Math.PI * 0.52), new THREE.MeshBasicMaterial({ map: cdnTex(ASSETS.sky, 2, 1), side: THREE.BackSide, fog: false, depthWrite: false }));
+        dome.renderOrder = -1; scene.add(dome); st.dome = dome;
+      }
+      if (C.lake && C.lake.length > 2) {                                 // 湖（水面の板。形は地図から）
+        const sh = new THREE.Shape(); C.lake.forEach((p, i) => i ? sh.lineTo(p[0], -p[1]) : sh.moveTo(p[0], -p[1])); sh.closePath();
+        const lake = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({ color: 0x3f86c9, roughness: 0.15, metalness: 0.25 }));
+        lake.rotation.x = -Math.PI / 2; lake.position.y = (C.lakeY || 0) + 0.06; scene.add(lake);
+      }
+      // 木と岩（地形の上。道の近く・湖の中には置かない）。置き場所を先に決め、まず部品の木で置き、Meshy の木・岩が届いたら差し替える
+      const spots = [], rocks = [];
+      for (let tries = 0; tries < 30000 && spots.length < 900; tries++) {
+        const k = Math.floor(rnd() * (nx - 1)), j = Math.floor(rnd() * (nz - 1)), q = j * nx + k; if (dmin[q] < R0 + 2) continue;
+        const x = Tg.x0 + (k + rnd()) * cell, z = Tg.z0 + (j + rnd()) * cell, y = terrainH(x, z); if (C.lakeY != null && y < C.lakeY + 0.8) continue;
+        spots.push({ x, y, z, s: 0.9 + rnd() * 0.9, rot: rnd() * 6.28, kind: rnd() < 0.55 ? 0 : 1 });
+      }
+      for (let tries = 0; tries < 8000 && rocks.length < 140; tries++) {
+        const k = Math.floor(rnd() * (nx - 1)), j = Math.floor(rnd() * (nz - 1)), q = j * nx + k; if (dmin[q] < R0 + 1.5 || dmin[q] > 60) continue;   // 岩は道からそう遠くない所に
+        const x = Tg.x0 + (k + rnd()) * cell, z = Tg.z0 + (j + rnd()) * cell, y = terrainH(x, z); if (C.lakeY != null && y < C.lakeY + 0.8) continue;
+        rocks.push({ x, y, z, s: 0.35 + rnd() * 0.75, rot: rnd() * 6.28 });
+      }
+      const m4 = new THREE.Matrix4(), tr = new THREE.Vector3(), rq = new THREE.Quaternion(), sc = new THREE.Vector3(), yAxis = new THREE.Vector3(0, 1, 0);
+      const trunkM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.24, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 1 }), spots.length);
+      const leafM = new THREE.InstancedMesh(new THREE.ConeGeometry(1.6, 3.6, 7), new THREE.MeshStandardMaterial({ color: 0x3b7f36, roughness: 1 }), spots.length);
+      spots.forEach((p, i) => { sc.set(p.s, p.s, p.s); rq.setFromAxisAngle(yAxis, p.rot); tr.set(p.x, p.y + 0.8 * p.s, p.z); m4.compose(tr, rq, sc); trunkM.setMatrixAt(i, m4); tr.set(p.x, p.y + 3.2 * p.s, p.z); m4.compose(tr, rq, sc); leafM.setMatrixAt(i, m4); });
+      trunkM.castShadow = leafM.castShadow = true; scene.add(trunkM); scene.add(leafM);
+      // Meshy の木（広葉樹・針葉樹）と岩。元の形は高さ 1.8 ほどなので、木は 3.8〜5.6m、岩は 0.6〜2m に。岩は少し地面に沈める
+      Promise.all([loadKid(ASSETS.tree1), loadKid(ASSETS.tree2), loadKid(ASSETS.rock)]).then(gs => {
+        if (!st.on) return;
+        const kinds = gs.slice(0, 2).map(g => firstMesh(g)), rockM0 = firstMesh(gs[2]); if (kinds.some(m => !m) || !rockM0) return;
+        kinds.forEach((m, kind) => {
+          const mine = spots.filter(p => p.kind === kind); if (!mine.length) return;
+          m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, h = bb.max.y - bb.min.y;
+          const im = new THREE.InstancedMesh(m.geometry, m.material, mine.length);
+          mine.forEach((p, i) => { const k = (2.1 + p.s * 1.4) / h; sc.set(k, k, k); rq.setFromAxisAngle(yAxis, p.rot); tr.set(p.x, p.y - bb.min.y * k, p.z); m4.compose(tr, rq, sc); im.setMatrixAt(i, m4); });
+          im.castShadow = true; scene.add(im);
+        });
+        rockM0.geometry.computeBoundingBox(); const rb = rockM0.geometry.boundingBox, rh = rb.max.y - rb.min.y;
+        const rim = new THREE.InstancedMesh(rockM0.geometry, rockM0.material, rocks.length);
+        rocks.forEach((p, i) => { const k = p.s * 1.6 / rh; sc.set(k, k, k); rq.setFromAxisAngle(yAxis, p.rot); tr.set(p.x, p.y - rb.min.y * k - 0.25 * rh * k, p.z); m4.compose(tr, rq, sc); rim.setMatrixAt(i, m4); });
+        rim.castShadow = true; scene.add(rim);
+        scene.remove(trunkM); scene.remove(leafM);
+      }).catch(e => console.warn('Meshy の木・岩が読めない（部品の木のまま）', e));
+    }
+    // 路面（真ん中の線から左右へ広げた帯）
+    {
+      const pos = [], uv = [], idx = [], left = p => [-Math.cos(p.h), Math.sin(p.h)];
+      path.forEach((p, i) => { const l = left(p); pos.push(p.x + l[0] * half, p.y || 0, p.z + l[1] * half, p.x - l[0] * half, p.y || 0, p.z - l[1] * half); uv.push(0, i * STEP / 4, 1, i * STEP / 4); });
+      for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+      const road = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: C ? cdnTex(ASSETS.asphalt, 1, 1) : texAsphalt(), roughness: 0.95 })); road.receiveShadow = true; scene.add(road);
+      // 白線（両端）と、カーブの縁石（赤白）
+      const strip = (off, w, y, mat, from, to) => {
+        const P = [], I = [];
+        for (let i = from; i <= to; i++) { const p = path[i], l = left(p), py = (p.y || 0) + y; P.push(p.x + l[0] * (off + w), py, p.z + l[1] * (off + w), p.x + l[0] * (off - w), py, p.z + l[1] * (off - w)); }
+        for (let i = 0; i < to - from; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+        const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+        const U = []; for (let i = from; i <= to; i++) U.push(0, (i - from) * STEP / 1.0, 1, (i - from) * STEP / 1.0); g2.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+        g2.setIndex(I); g2.computeVertexNormals(); const m = new THREE.Mesh(g2, mat); m.receiveShadow = true; scene.add(m); return m;
+      };
+      const white = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      strip(half - 0.12, 0.06, 0.006, white, 0, N - 1); strip(-(half - 0.12), 0.06, 0.006, white, 0, N - 1);
+      const curb = new THREE.MeshStandardMaterial({ map: texCurb(), roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      let i0 = -1;
+      for (let i = 0; i <= N; i++) {
+        const c = i < N ? path[i].curv : 0;
+        if (c !== 0 && i0 < 0) i0 = Math.max(0, i - 4);
+        if (c === 0 && i0 >= 0) { const i1 = Math.min(N - 1, i + 4); strip(half + 0.18, 0.22, 0.012, curb, i0, i1); strip(-(half + 0.18), 0.22, 0.012, curb, i0, i1); i0 = -1; }
+      }
+      // スタート線・ゴール線（市松）
+      const check = canvasTex(64, 16, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#222'; for (let k = 0; k < 8; k++) g.fillRect(k * 8, (k % 2) * 8, 8, 8); });
+      [startI, finishI].forEach(i => {
+        const p = path[i], m = new THREE.Mesh(new THREE.PlaneGeometry(T.w, 0.8), new THREE.MeshStandardMaterial({ map: check, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));   // 路面と同じ高さでちらつかないよう手前へ（峠は遠くまで描くので、少し上げるだけでは足りない）
+        m.rotation.order = 'YXZ'; m.rotation.set(-Math.PI / 2, p.h, 0);   // 先に道の向きへ回してから寝かせる（前は寝かせたあとに回していて、峠ではスタート線が道に沿う向きになっていた。2026-11-08）
+        m.position.set(p.x, (p.y || 0) + 0.008, p.z); scene.add(m);
+      });
+      // 2026-11-08「スタートとゴールを良くして欲しい。スタートは、サーキットのランプによるスタートが良い」：
+      // スタート線の 10m 先に門を立て、横の梁に赤いランプを 5 つ（スタートの合図：1 つずつ点いて、全部消えたら GO）。
+      // ゴール線には門と市松の幕、わきに旗（風になびく）
+      const gantry = (i, y0) => {                                        // 道をまたぐ門（柱 2 本と梁）。向きは道に合わせる
+        const p = path[i], l = left(p), g = new THREE.Group(), post = new THREE.MeshStandardMaterial({ color: 0xdfe3e8, roughness: 0.5, metalness: 0.4 });
+        g.position.set(p.x, (p.y || 0), p.z); g.rotation.y = p.h;
+        [-1, 1].forEach(sd => { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, y0, 10), post); c.position.set(sd * (half + 0.7), y0 / 2, 0); c.castShadow = true; g.add(c); });
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(T.w + 1.6, 0.22, 0.22), post); beam.position.y = y0; beam.castShadow = true; g.add(beam);
+        scene.add(g); return g;
+      };
+      {
+        const g = gantry(Math.min(N - 1, startI + Math.round(10 / STEP)), 4.2);
+        const box = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.6, 0.3), new THREE.MeshStandardMaterial({ color: 0x1c1f26, roughness: 0.7 })); box.position.set(0, 3.7, 0.12); g.add(box);
+        st.lights3d = [];
+        for (let k = 0; k < 5; k++) {
+          const lm = new THREE.MeshStandardMaterial({ color: 0x3a1012, emissive: 0x000000, roughness: 0.4 });
+          const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), lm); b.position.set((k - 2) * 0.5, 3.7, 0.3); g.add(b); st.lights3d.push(lm);
+        }
+      }
+      {
+        const g = gantry(finishI, 4.6);
+        const banner = new THREE.Mesh(new THREE.PlaneGeometry(T.w + 1.2, 1.0), new THREE.MeshStandardMaterial({ map: canvasTex(128, 32, (gg, w, h) => { gg.fillStyle = '#fff'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#222'; for (let a = 0; a < 8; a++) for (let b = 0; b < 2; b++) if ((a + b) % 2 === 0) gg.fillRect(a * 16, b * 16, 16, 16); }), roughness: 0.9, side: THREE.DoubleSide }));
+        banner.position.set(0, 4.0, 0); g.add(banner);
+        // 旗（市松。頂点を波打たせてなびかせる）
+        const fp = path[finishI], fl = left(fp), fx = fp.x + fl[0] * (half + 1.3), fz = fp.z + fl[1] * (half + 1.3), fy = fp.y || 0;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 2.6, 8), new THREE.MeshStandardMaterial({ color: 0xcfd4da, metalness: 0.5, roughness: 0.4 })); pole.position.set(fx, fy + 1.3, fz); scene.add(pole);
+        const flagGeo = new THREE.PlaneGeometry(1.1, 0.75, 14, 8), flag = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ map: canvasTex(64, 48, (gg, w, h) => { gg.fillStyle = '#fff'; gg.fillRect(0, 0, w, h); gg.fillStyle = '#222'; for (let a = 0; a < 8; a++) for (let b = 0; b < 6; b++) if ((a + b) % 2 === 0) gg.fillRect(a * 8, b * 8, 8, 8); }), roughness: 0.9, side: THREE.DoubleSide }));
+        flag.position.set(fx, fy + 2.2, fz); flag.rotation.y = fp.h + Math.PI / 2;   // 旗は道と直角に（柱から横へ）
+        const pa = flagGeo.attributes.position; const base = pa.array.slice();
+        flag.userData.wave = t => { for (let i = 0; i < pa.count; i++) { const x = base[i * 3] + 0.55; pa.setZ(i, Math.sin(x * 5 - t * 7) * 0.07 * x + Math.sin(base[i * 3 + 1] * 6 + t * 5) * 0.02 * x); } pa.needsUpdate = true; flagGeo.computeVertexNormals(); };
+        flag.position.x += fl[0] * 0; scene.add(flag); st.flag = flag;
+      }
+      // 看板（2026-11-08「看板も進めて」）：コーナーの 30m・15m 手前の左の路肩に黄色い予告板（曲がる向きの矢印と残り m）、
+      // コーナーの外側の縁に黒地に黄色の矢印板を 3 枚（頂点とその前後 4m）。慣れたら「看板 なし」で消せる（localStorage kart3d.signs）
+      {
+        const signs = new THREE.Group(); scene.add(signs); st.signs = signs;
+        const warnTex = (dir, m) => canvasTex(128, 96, (g, w, h) => {
+          g.fillStyle = '#f5c400'; g.fillRect(0, 0, w, h); g.strokeStyle = '#111'; g.lineWidth = 4; g.strokeRect(3, 3, w - 6, h - 6);
+          g.strokeStyle = '#111'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(64, 78); g.lineTo(64, 48); g.quadraticCurveTo(64, 30, 64 + dir * 18, 30); g.stroke();   // 曲がる矢印（画面では左が -X なので、左へ曲がる時は矢印も左へ）
+          g.fillStyle = '#111'; g.beginPath(); g.moveTo(64 + dir * 34, 30); g.lineTo(64 + dir * 16, 18); g.lineTo(64 + dir * 16, 42); g.closePath(); g.fill();
+          g.font = '700 26px sans-serif'; g.textAlign = 'center'; g.fillText(m + 'm', 64, 94 - 2);
+        });
+        const chevTex = dir => canvasTex(128, 64, (g, w, h) => {
+          g.fillStyle = '#111'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f5c400'; g.lineWidth = 9; g.lineCap = 'round'; g.lineJoin = 'round';
+          for (let k = 0; k < 3; k++) { const x = 28 + k * 36; g.beginPath(); g.moveTo(x - dir * 10, 12); g.lineTo(x + dir * 10, 32); g.lineTo(x - dir * 10, 52); g.stroke(); }
+        });
+        const tex = { w: {}, c: {} }, poleM = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, roughness: 0.5, metalness: 0.4 });
+        const board = (t, i, off, w, h, y) => {                           // 道の点 i から横へ off（左が正）に、幅 w・高さ h の板を高さ y に立てる（カートが来る側を向く）
+          const p = path[i], l = left(p), g = new THREE.Group(); g.position.set(p.x + l[0] * off, p.y || 0, p.z + l[1] * off); g.rotation.y = p.h;
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, y, 6), poleM); pole.position.y = y / 2; g.add(pole);
+          const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8, side: THREE.DoubleSide })); b.position.y = y + h / 2 - 0.02; g.add(b);
+          signs.add(g);
+        };
+        const inCorner = i => CORNERS.some(c => i >= c.i0 - 2 && i <= c.i1 + 2);
+        CORNERS.forEach(c => {
+          const d = c.dir > 0 ? 1 : -1, k = c.dir > 0 ? 'l' : 'r';
+          [30, 15].forEach(m => { const i = c.i0 - Math.round(m / STEP); if (i <= startI || inCorner(i)) return; tex.w[k + m] = tex.w[k + m] || warnTex(-d, m); board(tex.w[k + m], i, half + 0.9, 1.0, 0.75, 1.3); });
+          tex.c[k] = tex.c[k] || chevTex(-d);
+          [-8, 0, 8].forEach(o => { const i = c.apex + o; if (i < c.i0 || i > c.i1) return; board(tex.c[k], i, -d * (half + 0.55), 0.9, 0.45, 0.8); });   // 外側（左へ曲がるなら右の縁）
+        });
+        let on = true; try { on = localStorage.getItem('kart3d.signs') !== 'off'; } catch (e) { /* 読めなくてもよい */ }
+        const sg = el.querySelector('.sgn'); const apply = () => { signs.visible = on; if (sg) sg.textContent = '看板 ' + (on ? 'あり' : 'なし'); };
+        if (sg) sg.onclick = () => { on = !on; try { localStorage.setItem('kart3d.signs', on ? 'on' : 'off'); } catch (e) { /* 保存できなくてもよい */ } apply(); };
+        apply();
+      }
+      if (C) {                                                            // コースの時：両側にガードレール（白い帯と柱）
+        // 道の縁の土留めの壁：道の縁から地面まで下ろす（地形は道より 0.35m 以上下げてあるので、そのすき間と、谷側で道が浮いて見える所を隠す）
+        const wallM = new THREE.MeshStandardMaterial({ map: cdnTex(ASSETS.wall, 1, 1), color: 0xbfbab2, roughness: 1, side: THREE.DoubleSide });
+        [1, -1].forEach(sd => {
+          const P = [], I = [], U = [], off = sd * (half + 0.02);
+          for (let i = 0; i < N; i++) { const p = path[i], l = left(p), x = p.x + l[0] * off, z = p.z + l[1] * off, y = p.y || 0;
+            const yb = Math.min(y - 0.5, (terrainH ? terrainH(x, z) : y) - 0.3); P.push(x, y - 0.005, z, x, yb, z); U.push(i * STEP / 3, 0, i * STEP / 3, (y - yb) / 3); }
+          for (let i = 0; i < N - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+          const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g2.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g2.setIndex(I); g2.computeVertexNormals();
+          const m = new THREE.Mesh(g2, wallM); m.receiveShadow = true; scene.add(m);
+        });
+        const railM = new THREE.MeshStandardMaterial({ color: 0xe9ecef, roughness: 0.5, metalness: 0.3, side: THREE.DoubleSide });
+        [1, -1].forEach(sd => {
+          const P = [], I = [], off = sd * (half + 0.45);
+          for (let i = 0; i < N; i++) { const p = path[i], l = left(p), x = p.x + l[0] * off, z = p.z + l[1] * off, y = p.y || 0; P.push(x, y + 0.38, z, x, y + 0.56, z); }
+          for (let i = 0; i < N - 1; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+          const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g2.setIndex(I); g2.computeVertexNormals();
+          scene.add(new THREE.Mesh(g2, railM));
+        });
+        const postG = new THREE.BoxGeometry(0.08, 0.6, 0.08), postM = new THREE.InstancedMesh(postG, new THREE.MeshStandardMaterial({ color: 0xcfd4da, roughness: 0.6 }), Math.ceil(N / 4) * 2 + 2);
+        const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(1, 1, 1); let np = 0;
+        for (let i = 0; i < N; i += 4) { const p = path[i], l = left(p); q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.h);
+          [1, -1].forEach(sd => { v3.set(p.x + l[0] * sd * (half + 0.45), (p.y || 0) + 0.3, p.z + l[1] * sd * (half + 0.45)); m4.compose(v3, q4, s3); postM.setMatrixAt(np++, m4); }); }
+        postM.count = np; scene.add(postM);
+      }
+      // カーブの外側のタイヤの壁と、道のそばの木（通る所には置かない。検定の時だけ）
+      const tire = new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.9 }), tireGeo = new THREE.CylinderGeometry(0.33, 0.33, 0.28, 14);
+      for (let i = 0; i < (C ? 0 : N); i += 2) {
+        const p = path[i]; if (p.curv === 0) continue;
+        const l = left(p), side = p.curv > 0 ? -1 : 1, d = half + 1.6;        // 外側
+        for (let k = 0; k < 2; k++) { const m = new THREE.Mesh(tireGeo, tire); m.position.set(p.x + l[0] * side * d, 0.14 + k * 0.28, p.z + l[1] * side * d); m.castShadow = true; scene.add(m); }
+      }
+      const trunk = new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 1 }), leaf = new THREE.MeshStandardMaterial({ color: 0x3f8a3a, roughness: 1 });
+      const rnd = mulberry(7);
+      for (let k = 0; k < (C ? 0 : 90); k++) {
+        const p = path[Math.floor(rnd() * N)], l = left(p), side = rnd() < 0.5 ? -1 : 1, d = half + 7 + rnd() * 26;
+        const x = p.x + l[0] * side * d, z = p.z + l[1] * side * d;
+        if (nearRoad(x, z, half + 5)) continue;
+        const s = 0.8 + rnd() * 0.8, t = new THREE.Group(); t.position.set(x, 0, z); t.scale.setScalar(s);
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.6, 7), trunk); tr.position.y = 0.8; tr.castShadow = true; t.add(tr);
+        const lf = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.4, 8), leaf); lf.position.y = 3.1; lf.castShadow = true; t.add(lf);
+        scene.add(t);
+      }
+    }
+    function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    function nearRoad(x, z, d) { for (let i = 0; i < N; i += 4) { const p = path[i]; if ((p.x - x) ** 2 + (p.z - z) ** 2 < d * d) return true; } return false; }
+
+    // カートと娘
+    const K = buildKart(opts.color || '#e8618c'); scene.add(K.group);
+    // 2026-11-08「疾走感と攻略の楽しさが欲しい」：タイヤの跡・煙・ミニターボ・自分のゴースト・区間タイム
+    // タイヤの跡：後ろのタイヤの位置を結ぶ帯。決めた数だけ使い回す（古いものから上書き）
+    const MARK_N = 1600, markGeo = new THREE.BufferGeometry(), markPos = new Float32Array(MARK_N * 4 * 3);
+    { const idx = new Uint32Array(MARK_N * 6); for (let i = 0; i < MARK_N; i++) { const a = i * 4, b = i * 6; idx[b] = a; idx[b + 1] = a + 1; idx[b + 2] = a + 2; idx[b + 3] = a + 1; idx[b + 4] = a + 3; idx[b + 5] = a + 2; }
+      markGeo.setIndex(new THREE.BufferAttribute(idx, 1)); markGeo.setAttribute('position', new THREE.BufferAttribute(markPos, 3).setUsage(THREE.DynamicDrawUsage)); markGeo.setDrawRange(0, 0); }
+    const marks = new THREE.Mesh(markGeo, new THREE.MeshBasicMaterial({ color: 0x15171b, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    marks.frustumCulled = false; scene.add(marks);
+    const mk = { n: 0, prev: null };                                    // prev：前のこまの後輪の位置 [左 x,y,z, 右 x,y,z]
+    function skid() {                                                   // 後輪の位置に帯を 1 こま足す（幅 12cm）
+      const sy = Math.sin(st.yaw), cy = Math.cos(st.yaw), y = st.y + 0.012;
+      const cur = [st.x + sy * 0.5 - cy * 0.44, y, st.z + cy * 0.5 + sy * 0.44, st.x + sy * 0.5 + cy * 0.44, y, st.z + cy * 0.5 - sy * 0.44];
+      if (mk.prev) for (let w = 0; w < 2; w++) {
+        const p0 = mk.prev.slice(w * 3, w * 3 + 3), p1 = cur.slice(w * 3, w * 3 + 3), dx = p1[0] - p0[0], dz = p1[2] - p0[2], L = Math.hypot(dx, dz); if (L < 0.03) continue;
+        const nx = -dz / L * 0.06, nz = dx / L * 0.06, o = (mk.n % MARK_N) * 12;
+        markPos.set([p0[0] - nx, p0[1], p0[2] - nz, p0[0] + nx, p0[1], p0[2] + nz, p1[0] - nx, p1[1], p1[2] - nz, p1[0] + nx, p1[1], p1[2] + nz], o);
+        mk.n++;
+      }
+      mk.prev = cur; markGeo.attributes.position.needsUpdate = true; markGeo.setDrawRange(0, Math.min(mk.n, MARK_N) * 6);
+    }
+    // 煙：点の集まり。大きさは距離で変わり、消えるまでに広がる。色はミニターボのたまり具合（白→青→橙）
+    const SMK_N = 240, smkGeo = new THREE.BufferGeometry(), smkP = new Float32Array(SMK_N * 3), smkL = new Float32Array(SMK_N), smkS = new Float32Array(SMK_N), smkV = new Float32Array(SMK_N * 3), smkC = new Float32Array(SMK_N * 3);
+    smkGeo.setAttribute('position', new THREE.BufferAttribute(smkP, 3).setUsage(THREE.DynamicDrawUsage)); smkGeo.setAttribute('aLife', new THREE.BufferAttribute(smkL, 1).setUsage(THREE.DynamicDrawUsage));
+    smkGeo.setAttribute('aSize', new THREE.BufferAttribute(smkS, 1).setUsage(THREE.DynamicDrawUsage)); smkGeo.setAttribute('aCol', new THREE.BufferAttribute(smkC, 3).setUsage(THREE.DynamicDrawUsage));
+    const smoke = new THREE.Points(smkGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uPR: { value: renderer.getPixelRatio() } },
+      vertexShader: 'attribute float aLife; attribute float aSize; attribute vec3 aCol; uniform float uPR; varying float vL; varying vec3 vC; void main(){ vL = aLife; vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * (2.2 - aLife) * 150.0 * uPR / max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying float vL; varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5 || vL <= 0.0) discard; gl_FragColor = vec4(vC, smoothstep(0.5, 0.1, d) * vL * vL * 0.16); }' }));
+    smoke.frustumCulled = false; scene.add(smoke);
+    let smkI = 0;
+    function puff(x, y, z, col) { const i = smkI++ % SMK_N; smkP.set([x, y, z], i * 3); smkL[i] = 1; smkS[i] = 0.6 + Math.random() * 0.5; smkV.set([(Math.random() - 0.5) * 0.8, 0.35 + Math.random() * 0.3, (Math.random() - 0.5) * 0.8], i * 3); smkC.set(col, i * 3); }
+    function smokeStep(dt) {
+      let any = false;
+      for (let i = 0; i < SMK_N; i++) { if (smkL[i] <= 0) continue; any = true; smkL[i] -= dt * 1.1; smkP[i * 3] += smkV[i * 3] * dt; smkP[i * 3 + 1] += smkV[i * 3 + 1] * dt; smkP[i * 3 + 2] += smkV[i * 3 + 2] * dt; }
+      if (any) { smkGeo.attributes.position.needsUpdate = true; smkGeo.attributes.aLife.needsUpdate = true; smkGeo.attributes.aSize.needsUpdate = true; smkGeo.attributes.aCol.needsUpdate = true; }
+    }
+    // 自分のゴースト：前のベスト走行の位置を 0.1 秒ごとに覚えておき、半透明の部品カートで一緒に走らせる（保存は localStorage。コース／課題ごと）
+    const BEST_KEY = 'kart3d.best.' + (C ? C.key : 'test.' + T.key);
+    let best = null; try { best = JSON.parse(localStorage.getItem(BEST_KEY) || 'null'); } catch (e) { best = null; }
+    if (best && !(best.secs > 0 && Array.isArray(best.g) && best.g.length)) best = null;
+    const REC_DT = 0.1, rec = { g: [], sp: [], sec: 0 };               // 今の走り：位置の列 [x,y,z,yaw] と区間の通過タイム
+    const ghost = best ? buildKart('#4cc3ff').group : null;
+    if (ghost) { ghost.scale.setScalar(1.1); ghost.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.38; o.material.depthWrite = false; } }); ghost.visible = false; scene.add(ghost); }
+    const SEC_N = C ? 6 : 0, secI = [];                                 // 区間（峠だけ。等分で 6 つ）：境目を通るたびにベストとの差を出す
+    for (let k = 1; k < SEC_N; k++) secI.push(startI + Math.round((finishI - startI) * k / SEC_N));
+    const splitEl = el.querySelector('.split'), bestEl = el.querySelector('.best');
+    bestEl.textContent = best ? 'ベスト ' + best.secs.toFixed(2) + ' 秒' : 'ベストなし（ゴールすると記録）';
+    // ゴーストを消すボタン（2026-11-08「ゴーストを消すボタンも付けて」）：localStorage kart3d.ghost に覚える。記録は消さない（表示だけ）
+    let ghostOn = true; try { ghostOn = localStorage.getItem('kart3d.ghost') !== 'off'; } catch (e) { /* 読めなくてもよい */ }
+    { const gb = el.querySelector('.gst'); const ap = () => { gb.textContent = 'ゴースト ' + (ghostOn ? 'あり' : 'なし'); gb.disabled = !ghost; if (!ghost) gb.title = 'ゴールすると記録される'; };
+      gb.onclick = () => { ghostOn = !ghostOn; try { localStorage.setItem('kart3d.ghost', ghostOn ? 'on' : 'off'); } catch (e) { /* 保存できなくてもよい */ } ap(); }; ap(); }
+    let newBest = false;
+    rec.cr = []; st.cn = 0; st.inC = false;
+    const rateEl = el.querySelector('.rate'), resEl = el.querySelector('.res');
+    const RATE_W = ['◎', '○', '△'], RATE_T = ['きれい！', 'まずまず', ''];
+    let kid = null;                                                     // { root, mixer }
+    // Meshy のカート（長い向きが X、前がハンドルのある -X 側、底が y=-0.5 の 1.9×0.64×1.28）。長さ 1.5m に縮め、前を -Z へ向けて置く。
+    // 座面は後ろ寄り・高めなので、娘はその前の縁（z 0.15）に座らせ、ハンドルは元の形のハンドルの中心に合わせた目印（握りの位置の計算用）に置き替える
+    const KART_FIT = { s: 1.6 / 1.9, seat: { x: 0, y: 0.35, z: 0.1 }, wheel: { x: 0, y: 0.77, z: -0.23, tilt: 0.95 }, pedal: { x: 0.16, y: 0.24, z: -0.6 }, kidScale: 1.35 };   // 長さ 1.6m。座面の数字は股関節の位置（本物のように低く座らせ、座面の皿より少し下）
+    loadKid(ASSETS.kart).then(gltf => {
+      if (!st.on) return;
+      const m = gltf.scene; m.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
+      m.scale.setScalar(KART_FIT.s); m.rotation.y = -Math.PI / 2; m.position.set(0, 0.5 * KART_FIT.s, 0);
+      K.group.children.slice().forEach(o => { if (o !== kid?.root) o.visible = false; });   // 部品のカートは隠す（K.tires などの参照は残す）
+      // 2026-11-07「タイヤとハンドルを回るようにして」：切り分けた部品（wheel_fl/fr/rl/rr・steer）を探す。タイヤは、曲がる用の軸（前だけ）の中に入れて、元の Z 軸（車軸）まわりに回す。
+      // ハンドルは Blender で円盤の軸を Z にそろえてあるので、元の向き × Z まわりの回転
+      K.mwheels = []; K.msteer = null;
+      m.traverse(o => {
+        if (/^wheel_/.test(o.name)) { const piv = new THREE.Object3D(); piv.position.copy(o.position); o.position.set(0, 0, 0); o.parent.add(piv); piv.add(o); K.mwheels.push({ piv, mesh: o, front: /^wheel_f/.test(o.name) }); }
+        if (o.name === 'steer') K.msteer = { obj: o, base: o.quaternion.clone() };
+      });
+      K.group.add(m);
+      const w = new THREE.Object3D(); w.position.set(KART_FIT.wheel.x, KART_FIT.wheel.y, KART_FIT.wheel.z); w.rotation.x = KART_FIT.wheel.tilt; K.group.add(w);
+      K.wheel = w; K.seat = KART_FIT.seat; K.pedal = KART_FIT.pedal; K.model = m;
+      if (kid) placeKid(kid.root);
+    }).catch(e => console.warn('Meshy のカートが読めない（部品のカートのまま）', e));
+    function placeKid(root) {                                           // 座面に合わせる：股関節の真ん中が座面の 7cm 上・座面の中心の前後に来るように置き、両手をハンドルへ
+      root.position.set(0, 0, 0); root.updateMatrixWorld(true);
+      let hip = new THREE.Vector3(), n = 0;
+      root.traverse(o => { if (o.isBone && (o.name === 'LeftUpLeg' || o.name === 'RightUpLeg')) { hip.add(K.group.worldToLocal(o.getWorldPosition(new THREE.Vector3()))); n++; } });
+      if (n) hip.divideScalar(n); else hip.set(0, 0.45, 0);
+      root.position.set(K.seat.x - hip.x, K.seat.y + 0.07 - hip.y, K.seat.z - hip.z);
+      root.updateMatrixWorld(true);
+      fitArms(root, K);
+    }
+    const kidUrl = opts.kidUrl || CDN + (KIDS_E[opts.genre] || KIDS_E['元気少女']);
+    Promise.all([loadKid(kidUrl), sitSrc()]).then(([gltf, src]) => {
+      if (!st.on) return;
+      const root = gltf.scene;
+      root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; if (/^Icosphere/.test(o.name)) o.visible = false;
+        [].concat(o.material).forEach(m => { if (m.isMeshStandardMaterial) { m.metalness = 0; m.roughness = 1; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive.setRGB(0, 0, 0); m.needsUpdate = true; } }); } });
+      const rest = captureRest(root), mixer = new THREE.AnimationMixer(root);
+      const sitClip = src.clips.find(c => c.name === 'Swing_Sit');
+      if (rest && sitClip) { const a = mixer.clipAction(retargetClip(sitClip, src.rest, rest)); a.play(); mixer.update(0); }
+      root.rotation.y = Math.PI;                                        // モデルは +Z を向いているので、カートの前（-Z）へ
+      root.scale.setScalar(KART_FIT.kidScale);                           // 2026-11-08「もうちょっと人を大きくできない？」：カートに乗せる時だけ娘を少し大きく（写真の人とカートの比に寄せる）
+      K.group.add(root);
+      placeKid(root);                                                   // 座面に合わせ、両手をハンドルへ（姿勢はこのあと動かさない。Meshy のカートが後から届いたら、そこでもう一度）
+      kid = { root, mixer };
+    }).catch(e => { console.warn('娘のモデルが読めない', e); });
+    function findBone(root, nm) { let b = null; root.traverse(o => { if (!b && o.isBone && o.name === nm) b = o; }); return b; }
+    // 両手をハンドルへ。座り姿勢（ブランコ）の腕は鎖を握る形なので、肩とひじの骨を少しずつ回して、手首がハンドルの握りに来る向きを探す
+    //（骨の軸はモデルごとに違うので、数字を決め打ちせず、その場で探す。回し過ぎないよう、回した量にも少し値段を付ける）
+    // 2026-11-07「カートと人のサイズって本来このくらいなので、大きさを合わせて欲しい」（本物のカートの写真）：
+    // 本物は人が低く座り、脚を前へ伸ばしてペダルに乗せ、腕を伸ばしてハンドルを握る。座り姿勢（ブランコ）のひざ 90 度のままでは座面の上に乗った形になる。
+    // そこで腕だけでなく脚も、股関節とひざの骨を回して、足首がペダルの位置に来る向きを探す（腕と同じ探し方）
+    function fitChain(root, names, target, pen) {                       // names：[付け根の骨, 中の骨, 先の骨]。先の骨が target（世界の座標）に来る向きを探す
+      const a = findBone(root, names[0]), b = findBone(root, names[1]), end = findBone(root, names[2]); if (!a || !b || !end) return 9;
+      const base = { a: a.quaternion.clone(), b: b.quaternion.clone() };
+      const p = [0, 0, 0, 0, 0, 0], e = new THREE.Euler(), q = new THREE.Quaternion(), w = new THREE.Vector3();
+      const apply = () => { e.set(p[0], p[1], p[2]); q.setFromEuler(e); a.quaternion.copy(base.a).multiply(q); e.set(p[3], p[4], p[5]); q.setFromEuler(e); b.quaternion.copy(base.b).multiply(q); root.updateMatrixWorld(true); };
+      const cost = () => { apply(); return end.getWorldPosition(w).distanceTo(target) + pen[0] * (Math.abs(p[0]) + Math.abs(p[1]) + Math.abs(p[2])) + pen[1] * (Math.abs(p[3]) + Math.abs(p[4]) + Math.abs(p[5])); };
+      let best = cost(), step = 0.5;
+      for (let it = 0; it < 70 && step > 0.003; it++) {
+        let moved = false;
+        for (let k = 0; k < 6; k++) for (const d of [step, -step]) { p[k] += d; const c = cost(); if (c < best - 1e-6) { best = c; moved = true; } else p[k] -= d; }
+        if (!moved) step *= 0.5;
+      }
+      apply(); return end.getWorldPosition(w).distanceTo(target);
+    }
+    function fitArms(root, K) {
+      const at = (x, y, z) => { const v = new THREE.Vector3(x, y, z); K.group.localToWorld(v); return v; };
+      const grip = s => { const v = new THREE.Vector3(s * 0.13, 0.02, 0); K.wheel.localToWorld(v); return v; };   // ハンドルの左右の握り（世界の座標）
+      const ped = K.pedal || { x: 0.16, y: 0.22, z: -0.5 };              // ペダル（足首の位置。カートから見て）
+      root.userData.fit = {};
+      [['Left', -1], ['Right', 1]].forEach(([side, s]) => {               // 娘はカートの前を向いているので、娘の左手・左足はカートの -X 側
+        root.userData.fit[side + 'Leg'] = fitChain(root, [side + 'UpLeg', side + 'Leg', side + 'Foot'], at(-s * ped.x, ped.y, ped.z), [0.004, 0.004]);
+        root.userData.fit[side + 'Arm'] = fitChain(root, [side + 'Arm', side + 'ForeArm', side + 'Hand'], grip(s), [0.003, 0.004]);
+      });
+    }
+
+    // 音（エンジンは速さで高さが変わる。ブラウザの機能だけ）
+    let actx = null, eng = null;
+    function audioOn() {
+      if (!ear || actx) return;
+      try {
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = actx.createOscillator(), o2 = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
+        o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 900; g.gain.value = 0;
+        o.connect(f); o2.connect(f); f.connect(g); g.connect(actx.destination); o.start(); o2.start();
+        // 風切り音（2026-11-08「疾走感」）：ノイズを低い音だけ通し、速いほど大きく
+        const nb = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+        const ns = actx.createBufferSource(), nf = actx.createBiquadFilter(), ng = actx.createGain(); ns.buffer = nb; ns.loop = true; nf.type = 'lowpass'; nf.frequency.value = 500; ng.gain.value = 0;
+        ns.connect(nf); nf.connect(ng); ng.connect(actx.destination); ns.start();
+        eng = { o, o2, g, f, ns, ng, nf };
+      } catch (e) { actx = null; }
+    }
+    function engine(v, on) {
+      if (!eng) return;
+      const hz = 50 + v * 10 + (st.boost > 0 ? 40 : 0); eng.o.frequency.setTargetAtTime(hz, actx.currentTime, 0.05); eng.o2.frequency.setTargetAtTime(hz * 0.5, actx.currentTime, 0.05);   // 2026-11-08：高さの幅を広げ、ターボで上がる
+      eng.g.gain.setTargetAtTime(st.on ? (on ? 0.045 : 0.025) + v * 0.0008 : 0, actx.currentTime, 0.08);
+      const sp = Math.min(1, v / VMAX); eng.ng.gain.setTargetAtTime(st.on ? sp * sp * 0.06 : 0, actx.currentTime, 0.1); eng.nf.frequency.setTargetAtTime(300 + sp * 900, actx.currentTime, 0.1);
+    }
+    function boostSfx(lv) {                                            // ミニターボ：上がっていく短い音（橙は高め）
+      if (!actx) return;
+      try { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime; o.type = 'triangle'; o.frequency.setValueAtTime(lv === 2 ? 520 : 400, t); o.frequency.exponentialRampToValueAtTime(lv === 2 ? 1300 : 900, t + 0.35);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5); o.connect(g); g.connect(actx.destination); o.start(); o.stop(t + 0.55); } catch (e) { /* 鳴らせなくてもよい */ }
+    }
+    function squeal() {
+      if (!actx || st.sq) return; st.sq = true;
+      try { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(1500, actx.currentTime); o.frequency.exponentialRampToValueAtTime(1250, actx.currentTime + 0.25);
+        g.gain.setValueAtTime(0.0001, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.03, actx.currentTime + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.28);
+        o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.3); } catch (e) { /* 鳴らせなくても走れる */ }
+      setTimeout(() => { st.sq = false; }, 320);
+    }
+
+    // スタートに置く
+    function placeStart() {
+      rec.g.length = 0; rec.sp.length = 0; rec.sec = 0; if (rec.cr) rec.cr.length = 0; st.cn = 0; st.inC = false; st.boost = 0; st.driftT = 0; st.chg = 0; mk.prev = null;   // やり直したら、ゴーストの記録も最初から
+      const p = path[startI - Math.round(2 / STEP)];
+      st.x = p.x; st.z = p.z; st.y = p.y || 0; st.yaw = p.h; st.vdir = p.h; st.drift = 0; st.slip = 0; st.v = 0; st.steer = 0; st.idx = startI - Math.round(2 / STEP); st.lat = 0; st.lap = 0;
+      K.group.position.set(st.x, st.y, st.z); K.group.rotation.set(0, st.yaw, 0);
+      camSnap();
+    }
+    K.group.rotation.order = 'YXZ';                                      // 向き（Y）→ 坂の前後の傾き（X）→ 曲がる時の横の傾き（Z）
+    function camSnap() { const f = fwd(st.yaw); cam.position.set(st.x - f[0] * 3.0, st.y + 2.4, st.z - f[1] * 3.0); cam.lookAt(st.x + f[0] * 3, st.y + 0.9, st.z + f[1] * 3); }
+    const fwd = h => [-Math.sin(h), -Math.cos(h)];
+    function nearest() {                                                // 今いる所に一番近い真ん中の線の番号（前回の近くだけ探す）
+      let best = st.idx, bd = Infinity;
+      for (let i = Math.max(0, st.idx - 6); i <= Math.min(N - 1, st.idx + 40); i++) { const p = path[i], d = (p.x - st.x) ** 2 + (p.z - st.z) ** 2; if (d < bd) { bd = d; best = i; } }
+      st.idx = best; st.dist = Math.sqrt(bd);                           // 真ん中の線までの距離（点は 0.5m おきなので、誤差は 0.25m まで）
+      const p = path[best], l = [-Math.cos(p.h), Math.sin(p.h)];
+      st.lat = (st.x - p.x) * l[0] + (st.z - p.z) * l[1];               // 左が正（向きの目安。路肩の判定は dist で行う。横だけで測ると、線の先へまっすぐ出た時に 0 のままになる）
+    }
+    function fail(why) {
+      st.fails++; st.phase = 'fail'; st.msgT = 1.3; msg.className = 'msg bad'; msg.innerHTML = why + '<small>スタートからやり直し</small>';
+      if (sfx.ng) sfx.ng(); st.v *= 0.3;
+    }
+    function resize() {
+      const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
+      if (cv.width !== Math.round(w * renderer.getPixelRatio()) || cv.height !== Math.round(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+    }
+    const ro = new ResizeObserver(resize); ro.observe(el);
+    placeStart(); resize();
+    KART3D.dbg = { st, hold, path, T, scene, cam, K, renderer, terrainH, get kid() { return kid; }, set, THREE, step: now => { step(now); cancelAnimationFrame(st.raf); st.raf = requestAnimationFrame(step); } };   // step：画面が隠れていて RAF が止まる時に、確かめ用に手で進める（step が予約した RAF は 1 つに戻す）   // 確かめ用（おまかせ運転・カメラの向きの確認）
+    msg.className = 'msg'; msg.innerHTML = '';
+    const lightsEl = el.querySelector('.lights'), lightDots = [...lightsEl.querySelectorAll('i')];
+    st.cnt = 0; st.cntHold = 0.5 + Math.random() * 0.7;                   // 5 つ目が点いてから消えるまでの間（毎回少し変える）
+    function setLights(n) {                                                // n 個点ける（0 で全部消す）
+      lightDots.forEach((d, k) => d.classList.toggle('on', k < n));
+      if (st.lights3d) st.lights3d.forEach((m, k) => { m.emissive.setHex(k < n ? 0xff2020 : 0x000000); m.color.setHex(k < n ? 0xff5050 : 0x3a1012); });
+    }
+    function lightBeep(hz) { if (!actx) return; try { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'square'; o.frequency.value = hz; g.gain.setValueAtTime(0.0001, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.05, actx.currentTime + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + (hz > 700 ? 0.45 : 0.18)); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.5); } catch (e) { /* 鳴らせなくてもよい */ } }
+    setLights(0);
+    limEl.textContent = C ? '' : '残り ' + LIMIT + ' 秒';
+    st.last = performance.now(); st.raf = requestAnimationFrame(step);
+
+    function step(now) {
+      if (!st.on) return;
+      const dt = Math.max(0, Math.min(0.05, (now - st.last) / 1000)); st.last = now;   // 時計が戻っても（確かめ用に手で進めた後など）負にしない
+      st.left -= dt;
+      // 始まる前のカウント
+      if (st.phase === 'count') {                                       // ランプ：0.7 秒ごとに 1 つ点き、5 つ目のあと少し間を置いて全部消えたら GO
+        st.cnt += dt; const n = Math.min(5, Math.floor(st.cnt / 0.7) + 1);
+        if (n !== st.lit) { st.lit = n; setLights(n); lightBeep(440); lightsEl.hidden = false; }
+        if (st.cnt >= 5 * 0.7 + st.cntHold) { st.phase = 'run'; st.msgT = 0.6; setLights(0); lightsEl.hidden = true; msg.innerHTML = 'GO!'; lightBeep(880); }
+      } else if (st.phase === 'fail') {
+        st.msgT -= dt; if (st.msgT <= 0) { placeStart(); st.phase = 'count'; st.cnt = 1.4; st.lit = 0; st.cntHold = 0.3 + Math.random() * 0.5; msg.className = 'msg'; msg.innerHTML = ''; }
+      } else if (st.phase === 'run' && st.msgT > 0) { st.msgT -= dt; if (st.msgT <= 0) msg.innerHTML = ''; }
+      const driving = st.phase === 'run' || st.phase === 'fail' || st.phase === 'goal';
+      // ゲームパッド（PS5 のコントローラーなど。標準の並び：× = 0、□ = 2、十字キーの左右 = 14・15、左スティックの横 = axes[0]）
+      //「アクセル×、ブレーキ□、左右は左スティックでも十字キーでも」（ユーザーの指示 2026-11-07）。押したボタンと画面のボタン・キーは、どれを使ってもよい
+      let gpA = false, gpB = false, gpD = false, gpX = 0;
+      try {
+        const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+        for (const g of gps) {
+          if (!g || !g.connected) continue;
+          const bt = i => !!(g.buttons[i] && g.buttons[i].pressed);
+          gpA = gpA || bt(0); gpB = gpB || bt(2); gpD = gpD || bt(1) || bt(5) || bt(4);   // ○・R1・L1 はドリフト
+          const ax = g.axes[0] || 0, dz = Math.abs(ax) < 0.15 ? 0 : (ax - Math.sign(ax) * 0.15) / 0.85;   // スティックの遊び 15%
+          gpX = gpX || -dz || (bt(15) ? -1 : 0) + (bt(14) ? 1 : 0);                                      // 右が負（画面の ▶ と同じ）
+          if (!st.gpSeen) { st.gpSeen = true; el.querySelector('.key').textContent = 'コントローラー：× アクセル　□ ブレーキ　○ / R1 ドリフト　左スティック / 十字キー ハンドル'; }
+        }
+      } catch (e) { /* 読めなくてもキーと画面のボタンで走れる */ }
+      // ハンドル（押している間だけ切れていく。離すと戻る）
+      const want = driving && st.phase !== 'fail' ? Math.max(-1, Math.min(1, (hold.r ? -1 : 0) + (hold.l ? 1 : 0) + gpX)) : 0;
+      if (want) st.steer += Math.sign(want - st.steer) * Math.min(Math.abs(want - st.steer), STEER_IN * dt);
+      else st.steer += Math.sign(-st.steer) * Math.min(Math.abs(st.steer), STEER_OUT * dt);
+      // 速さ
+      const gas = driving && st.phase === 'run' && (hold.a || gpA), brk = driving && (hold.b || gpB);
+      if (gas) st.v += ACC * dt;
+      if (brk) st.v -= BRAKE * dt;
+      if (C && driving) st.v -= 9.8 * (path[st.idx].grade || 0) * 0.7 * dt;   // 坂：下りで速くなり、上りで落ちる（重力の 7 割）
+      st.v -= DRAG * st.v * dt + (gas ? 0 : 1.2 * dt);
+      { const cap = VMAX * (st.boost > 0 ? 1.15 : 1); st.v = Math.max(0, st.v > cap ? st.v - (st.v - cap) * Math.min(1, 3 * dt) : st.v); }   // 最高速（ターボ中は 15% 上。切れたらなだらかに戻る）
+      // ドリフト（2026-11-07「ドリフトできるように作れる？」）：ドリフトのボタン（Shift・画面のボタン・○/R1）を押しながらハンドルを切ると、
+      // 後ろが流れて、カートの向き（yaw）が進む向き（vdir）より先に回る。普段は進む向きが向きにぴたりと付いてくる（グリップ）。
+      // ドリフト中は横の力の限りがゆるみ、速いまま小さく回れるが、タイヤがこすれて速さが落ちる。ボタンを離すと滑りが収まる
+      const wantDrift = driving && st.phase === 'run' && (hold.d || gpD) && Math.abs(st.steer) > 0.15 && st.v > 4 ? 1 : 0;   // 2026-11-08：峠のヘアピンは 5m/s 台なので、4m/s からドリフトできるように
+      st.drift += (wantDrift - st.drift) * Math.min(1, dt * (wantDrift ? 7 : 3));
+      // ミニターボ（2026-11-08「疾走感」）：ドリフトを 0.7 秒続けると青、1.4 秒で橙にたまり（道が狭いので短めに）、離した時に短い加速（0.7 秒／1.1 秒）。ドリフトする理由になる
+      if (wantDrift && st.drift > 0.4) { st.driftT += dt; st.chg = st.driftT >= 1.4 ? 2 : st.driftT >= 0.7 ? 1 : 0; }
+      else { if (st.chg && st.phase === 'run') { st.boost = st.chg === 2 ? 1.1 : 0.7; boostSfx(st.chg); } st.driftT = 0; st.chg = 0; }
+      if (st.boost > 0) { st.boost -= dt; st.v += 7 * dt; }
+      // 曲がる：切った分だけ小さく回る。ただし速いと横の力が足りず、回れる半径が大きくなる（グリップの限り。ドリフト中はその限りが 2.4 倍までゆるむ）
+      if (st.steer && st.v > 0.05) {
+        const rWant = RMIN / Math.abs(st.steer), rGrip = st.v * st.v / (ALAT * (1 + 1.4 * st.drift)), r = Math.max(rWant, rGrip);
+        st.yaw += Math.sign(st.steer) * (st.v / r) * dt;
+        if (rGrip > rWant * 1.05 && st.v > 6 && st.drift < 0.3) squeal();   // 曲がりきれていない（タイヤが鳴く）
+      }
+      // 進む向き：グリップなら向きにすぐ付いてくる。ドリフト中は遅れて付いてくる（横滑りは 40 度まで）
+      {
+        let d = Math.atan2(Math.sin(st.yaw - st.vdir), Math.cos(st.yaw - st.vdir));
+        st.vdir += d * Math.min(1, dt * (st.drift > 0.05 ? 2.2 + 6 * (1 - st.drift) : 30));
+        d = Math.atan2(Math.sin(st.yaw - st.vdir), Math.cos(st.yaw - st.vdir));
+        if (Math.abs(d) > 0.7) { st.vdir = st.yaw - Math.sign(d) * 0.7; d = Math.sign(d) * 0.7; }
+        st.slip = d;
+        if (st.drift > 0.05) { st.v -= st.v * 0.22 * st.drift * Math.min(1, Math.abs(d) / 0.35) * dt; if (st.v > 5 && Math.abs(d) > 0.08) squeal(); }
+      }
+      const f = fwd(st.yaw), fv = fwd(st.vdir);
+      st.x += fv[0] * st.v * dt; st.z += fv[1] * st.v * dt;
+      nearest();
+      const off = st.dist - half;                                       // 路肩からどれだけ出たか
+      if (C) {                                                          // コースの時：ガードレール。外へは出られず、当たると速さが落ちる（失敗にはしない）
+        // 2026-11-08「ガードレールに引っ掛からないようにして欲しい。壁走りはさせたくないので、当たったら減速」：
+        // 速さを壁に沿う分と壁へ向かう分に分け、壁へ向かう分は消して沿う分だけ残す（引っ掛からず滑る）。
+        // 当たった瞬間は、壁へ向かっていた速さの 4 割ぶんさらに落とす（浅い角度ならわずか、正面からなら大きく）。
+        // こすっている間は、壁へ押し付ける強さに応じて落ち続けるので、壁に寄りかかって曲がるより、離れて走る方が速い。
+        // 鼻先は壁より内へ回らない（壁に当たった鼻は、それ以上壁の方へは向けない）
+        st.wallT = Math.max(0, st.wallT - dt);
+        if (off > -0.35) {
+          const p = path[st.idx], l = [-Math.cos(p.h), Math.sin(p.h)], sd = st.lat >= 0 ? 1 : -1, keep = half - 0.36;
+          const o = [l[0] * sd, l[1] * sd], fp = fwd(p.h);                 // o：壁の外へ向く向き、fp：道なり
+          const vn = (fv[0] * o[0] + fv[1] * o[1]) * st.v, vt = (fv[0] * fp[0] + fv[1] * fp[1]) * st.v;   // 壁へ向かう分／沿う分
+          const over = Math.max(0, Math.abs(st.lat) - keep);                // 壁からはみ出た分だけ、壁と直角に押し戻す（点の所へ引き戻すと 0.5m おきの点に引っ掛かり、進みが半分になる）
+          st.x -= o[0] * over; st.z -= o[1] * over;
+          if (vn > 0) {
+            const fresh = !st.wallT;
+            st.v = Math.max(0, Math.abs(vt) - (fresh ? 0.4 * vn : 1.5 * vn));   // こすり続ける時は、壁へ押し付ける強さ（消した分）の 1.5 倍ぶん落とす（カーブの外壁に寄りかかって回ると、普通に回るより遅くなる）
+            const th = vt >= 0 ? p.h : p.h + Math.PI;                       // 壁に沿う向き
+            st.vdir = th;
+            if ((f[0] * o[0] + f[1] * o[1]) > 0) st.yaw = th;                // 鼻先が壁を向いていたら沿わせる
+            if (fresh && vn > 0.8) { st.hits++; squeal(); if (sfx.ng) sfx.ng(); }
+            st.wallT = 0.3;
+          }
+          if (st.wallT) st.v = Math.max(0, st.v - 4 * dt);                 // こすっている間の減速（軽く触れているだけでも 4m/s²）
+          st.drift = Math.min(st.drift, 0.3); st.slip = 0; st.driftT = 0; st.chg = 0;   // 壁に当たったらミニターボのたまりは消える（壁で止めて放つ手を防ぐ）
+        }
+        st.y = path[st.idx].y || 0;
+      } else if (off > 0 && st.phase === 'run') { st.v -= Math.min(st.v, 9 * dt); if (off > OFF_MARGIN) fail('コースアウト！'); }
+      if (st.phase === 'run') {
+        st.lap += dt;
+        // 記録（ゴースト用の位置を 0.1 秒ごと。区間の境目を通ったらベストとの差を出す）
+        if (st.lap >= rec.g.length * REC_DT) rec.g.push([+st.x.toFixed(2), +st.y.toFixed(2), +st.z.toFixed(2), +st.yaw.toFixed(3)]);
+        if (rec.sec < secI.length && st.idx >= secI[rec.sec]) {
+          const k = rec.sec++, t = st.lap; rec.sp.push(+t.toFixed(2)); st.splitT = 2.6; splitEl.hidden = false;
+          const bt = best && best.sp ? best.sp[k] : null;
+          if (bt != null) { const d = t - bt; splitEl.innerHTML = '区間 ' + (k + 1) + '<b class="' + (d <= 0 ? 'up' : 'dn') + '">' + (d <= 0 ? '−' : '+') + Math.abs(d).toFixed(2) + '</b>'; }
+          else splitEl.innerHTML = '区間 ' + (k + 1) + '<b>' + t.toFixed(2) + '</b>';
+          lightBeep(660);
+        }
+        if (st.cn < CORNERS.length) {                                   // コーナーの採点
+          const c = CORNERS[st.cn];
+          if (!st.inC && st.idx >= c.i0) { st.inC = true; st.cMin = st.v; st.cHit = st.hits; st.cDrift = 0; }
+          if (st.inC) { st.cMin = Math.min(st.cMin, st.v); if (st.drift > 0.5) st.cDrift = 1; }
+          if (st.inC && st.idx >= c.i1) {
+            st.inC = false; st.cn++;
+            const vRef = Math.sqrt(ALAT * c.r), hit = st.hits > st.cHit, ratio = st.cMin / vRef, rate = hit ? 2 : ratio >= 0.85 ? 0 : ratio >= 0.6 ? 1 : 2;
+            rec.cr.push({ n: c.n, rate, kmh: Math.round(st.cMin * 3.6), ref: Math.round(vRef * 3.6), hit, drift: !!st.cDrift });
+            rateEl.hidden = false; st.rateT = 1.8;
+            rateEl.innerHTML = 'コーナー ' + c.n + '<b class="r' + rate + '">' + RATE_W[rate] + '</b>' + (rate === 2 ? (hit ? '壁に当たった' : '遅い') : RATE_T[rate]) + (st.cDrift && !hit ? '　ドリフト' : '');
+          }
+        }
+        if (st.rateT > 0) { st.rateT -= dt; if (st.rateT <= 0) rateEl.hidden = true; }
+        if (st.idx >= finishI) {
+          st.phase = 'goal'; st.goalT = C ? 4.5 : 2.6; msg.className = 'msg';
+          newBest = !best || st.lap < best.secs;                        // 自己ベストなら保存（次からゴーストになる）
+          if (newBest) { try { localStorage.setItem(BEST_KEY, JSON.stringify({ secs: +st.lap.toFixed(2), sp: rec.sp, g: rec.g, at: Date.now() })); } catch (e) { /* 保存できなくても走れる */ } }
+          msg.innerHTML = 'ゴール！<small>' + st.lap.toFixed(2) + ' 秒' + (newBest ? (best ? '　自己ベスト更新！（前 ' + best.secs.toFixed(2) + '）' : '　記録した') : '　ベスト ' + best.secs.toFixed(2)) + '</small>';
+          if (sfx.end) sfx.end(true);
+        }
+      } else if (st.phase === 'goal') {
+        st.v = Math.max(0, st.v - (C ? 3.5 : 6) * dt); st.goalT -= dt;
+        if (st.goalT <= 0) {
+          if (!C) return finish({ cleared: true });
+          if (!st.resShown) { st.resShown = true; showResult(); }       // 峠：結果表（タイム・区間・コーナーの採点）を出し、閉じるで終わる
+        }
+      }
+      if (st.flag) st.flag.userData.wave(st.t += dt);
+      // 見た目を動かす
+      // タイヤの跡と煙：滑っている（ドリフト・強いブレーキ・壁にこすっている）間だけ
+      { const skidding = driving && st.v > 3 && (st.drift > 0.3 || Math.abs(st.slip) > 0.1 || (brk && st.v > 8) || st.wallT > 0.2);
+        const sy = Math.sin(st.yaw), cy = Math.cos(st.yaw);
+        if (skidding) {
+          skid();
+          if (st.drift > 0.3 || st.wallT > 0.2) { const col = st.chg === 2 ? [1, 0.55, 0.15] : st.chg === 1 ? [0.35, 0.75, 1] : [0.86, 0.86, 0.86]; for (let w = -1; w <= 1; w += 2) if (Math.random() < 0.35) puff(st.x + sy * 0.7 + cy * 0.44 * w, st.y + 0.08, st.z + cy * 0.7 - sy * 0.44 * w, col); }
+        } else mk.prev = null;
+        if (st.boost > 0) puff(st.x + sy * 0.75, st.y + 0.25, st.z + cy * 0.75, [1, 0.6, 0.2]);   // ターボ中は後ろから橙の煙
+        smokeStep(dt);
+        const kdb = pad.querySelector('.kd'); if (kdb) { kdb.classList.toggle('chg', st.chg === 1); kdb.classList.toggle('chg2', st.chg === 2); }
+        spdEl.parentElement.classList.toggle('boost', st.boost > 0);
+        if (st.splitT > 0) { st.splitT -= dt; if (st.splitT <= 0) splitEl.hidden = true; }
+        // ゴースト：ベスト走行の同じ時刻の位置へ（間は直線で補う）
+        if (ghost) {
+          const show = ghostOn && (st.phase === 'run' || st.phase === 'goal'); ghost.visible = show;
+          if (show) { const g = best.g, u = st.lap / REC_DT, i0 = Math.max(0, Math.min(g.length - 1, Math.floor(u))), i1 = Math.min(g.length - 1, i0 + 1), a = Math.max(0, Math.min(1, u - i0)), p0 = g[i0], p1 = g[i1];
+            let dy = p1[3] - p0[3]; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+            ghost.position.set(p0[0] + (p1[0] - p0[0]) * a, p0[1] + (p1[1] - p0[1]) * a, p0[2] + (p1[2] - p0[2]) * a); ghost.rotation.y = p0[3] + dy * a; }
+        }
+      }
+      K.group.position.set(st.x, st.y, st.z); K.group.rotation.set(C ? Math.atan(path[st.idx].grade || 0) : 0, st.yaw, 0);
+      K.group.rotation.z = st.steer * Math.min(1, st.v / 12) * 0.035 + st.slip * 0.1;   // 曲がる時に少し傾く（ドリフト中は滑る側へも）
+      K.wheel.rotation.y = st.steer * 1.1;
+      // 2026-11-07「タイヤ回ったら、左側のカウルがおかしくなった。黒いから回ってもわからないから、タイヤ回さなくていい」：切り分けでカウルの一部がタイヤ側に付いたので、タイヤは回さない・向きも変えない（ハンドルだけ回す）
+      if (K.msteer) K.msteer.obj.quaternion.copy(K.msteer.base).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -st.steer * 1.1));
+      st.wheelSpin += st.v / 0.13 * dt;
+      K.tires.forEach(w => { w.t.rotation.x = st.wheelSpin; if (w.front) w.piv.rotation.y = st.steer * 0.45; });
+      // カメラ（少し遅れて付いてくる）
+      const fc = fwd(st.vdir + st.slip * 0.35);                           // カメラは進む向きに付いてくる（ドリフト中はカートが横を向いて見える）
+      if (st.phase !== 'goal') {                                        // ゴールのあとは下の回り込むカメラに任せる（両方動かすと中間で止まってカートが映らない）
+        // 2026-11-08「疾走感」：速いほど画角を少し広げ（58→68 度）、目線を低く・少し近くへ。ターボ中はさらに広げる。ドリフト中は滑る側へ少し傾け、最高速近くとターボ中はかすかに揺らす
+        const sp = Math.min(1, st.v / VMAX), fovWant = 58 + 10 * Math.pow(sp, 1.3) + (st.boost > 0 ? 4 : 0);   // 2026-11-08「視点が遠くなった？」：広げすぎるとカートが小さく映るので 68 度まで
+        cam.fov += (fovWant - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
+        // 2026-11-08「気分的にはもう少し近づけたい。ただ坂が邪魔をしてカートが隠れる場合がある」：3.0m（速いと 2.75m）・高さ 1.5m まで寄せ、
+        // そのかわりカメラが「道の外」「地形の中」「カートとの間に地形がある」なら、道の内側へ寄せる・上へ持ち上げる（なめらかに戻る）
+        const back = 3.0 - 0.25 * sp, hgt = 2.4 - 0.3 * sp;              // 2026-11-08「コース見えにくくなった」：距離はそのまま、高さを 1.5→2.4m にして先の道を見下ろす（娘の頭が道の消失点より下に来る高さ）
+        let cx = st.x - fc[0] * back, cz = st.z - fc[1] * back, cy = st.y + hgt; const k = 1 - Math.exp(-dt * 6);
+        if (C) {
+          const pc = path[Math.max(0, st.idx - Math.round(back / STEP))], l = [-Math.cos(pc.h), Math.sin(pc.h)], lim = half - 0.2;   // 道の幅の中に収める（ガードレールがカートに重ならないように）
+          const lat = (cx - pc.x) * l[0] + (cz - pc.z) * l[1];
+          if (Math.abs(lat) > lim) { const dl = Math.sign(lat) * lim - lat; cx += l[0] * dl; cz += l[1] * dl; }
+          if (terrainH) {                                               // 地形に隠れない高さまで上げる（カメラ〜カートの線上 4 点と、カメラの足元を見る）
+            const ky = st.y + 0.6, blocked = y => { if (terrainH(cx, cz) + 0.4 > y) return true; for (let t = 0.2; t < 0.95; t += 0.2) { const px = cx + (st.x - cx) * t, pz = cz + (st.z - cz) * t, py = y + (ky - y) * t; if (terrainH(px, pz) + 0.15 > py) return true; } return false; };
+            for (let n = 0; n < 10 && blocked(cy); n++) cy += 0.3;
+          }
+        }
+        cam.position.x += (cx - cam.position.x) * k; cam.position.z += (cz - cam.position.z) * k; cam.position.y += (cy - cam.position.y) * k;
+        if (C && terrainH) cam.position.y = Math.max(cam.position.y, terrainH(cam.position.x, cam.position.z) + 0.35);   // 途中でも地面の下には入らない
+        st.camUp = cy - (st.y + hgt);                                  // 確かめ用：どれだけ持ち上げたか
+        cam.lookAt(st.x + fc[0] * 6.0, st.y + 0.2, st.z + fc[1] * 6.0);    // 見る先を 6m 先・低めに（カートは画面の下寄り、道が広く入る）
+        const shk = Math.max(0, sp - 0.82) / 0.18 * 0.012 + (st.boost > 0 ? 0.01 : 0);
+        if (shk) { cam.translateX((Math.random() - 0.5) * shk * 2); cam.translateY((Math.random() - 0.5) * shk * 2); }
+        cam.rotateZ(-st.slip * 0.12);
+      }
+      if (mini) { mini.draw(); progEl.textContent = Math.round(Math.min(totalM, st.idx * STEP)) + ' / ' + Math.round(totalM) + ' m　ガードレール ' + st.hits; }
+      if (st.phase === 'goal') {                                        // ゴール：少し前の横へ回り込んで、走り抜けるカートを見る
+        // 2026-11-08「ゴールの門と旗も映るように」：カートの斜め前・少し高い所から、カートごしに後ろの門と旗が入るよう、見る先を高めにする
+        const a = st.yaw + 0.6, gx = st.x + f[0] * 6.5 - Math.sin(a) * 4.2, gz = st.z + f[1] * 6.5 - Math.cos(a) * 4.2, kk = 1 - Math.exp(-dt * 3);
+        cam.position.x += (gx - cam.position.x) * kk; cam.position.z += (gz - cam.position.z) * kk; cam.position.y += (st.y + 1.7 - cam.position.y) * kk; cam.lookAt(st.x - f[0] * 2, st.y + 1.9, st.z - f[1] * 2);
+      }
+      if (KART3D.dbg && KART3D.dbg.frontCam) { cam.position.set(st.x + f[0] * 3.4, 1.25, st.z + f[1] * 3.4); cam.lookAt(st.x, 0.75, st.z); }   // 確かめ用：前から見る
+      if (KART3D.dbg && KART3D.dbg.camFn) KART3D.dbg.camFn(cam, st, f);                                                                     // 確かめ用：好きな所から見る
+      sun.position.set(st.x + 30, st.y + 60, st.z + 20); sun.target.position.set(st.x, st.y, st.z);
+      if (st.dome) st.dome.position.set(cam.position.x, cam.position.y - 120, cam.position.z);
+      engine(st.v, gas);
+      // 文字
+      lapEl.textContent = st.lap.toFixed(2); if (!C) { limEl.textContent = '残り ' + Math.max(0, st.left).toFixed(0) + ' 秒'; clkEl.classList.toggle('low', st.left <= 15); }
+      spdEl.textContent = Math.round(st.v * 3.6);
+      if (!(KART3D.dbg && KART3D.dbg.noRender)) renderer.render(scene, cam);   // noRender：確かめ用に、描かずに走りだけ進める
+      if (st.left <= 0 && st.phase !== 'goal') return finish({ timeUp: true });
+      st.raf = requestAnimationFrame(step);
+    }
+    function showResult() {
+      const cnt = [0, 0, 0]; rec.cr.forEach(c => cnt[c.rate]++);
+      const diff = best && !newBest ? st.lap - best.secs : (best && newBest ? st.lap - best.secs : null);
+      let h = '<h3>ゴール　' + st.lap.toFixed(2) + ' 秒' + (newBest ? (best ? '　<span class="up">自己ベスト更新！</span>' : '　記録した') : '') + '</h3>';
+      h += '<div class="sum"><span>' + (diff != null ? 'ベスト比 <b class="' + (diff <= 0 ? 'up' : 'dn') + '">' + (diff <= 0 ? '−' : '+') + Math.abs(diff).toFixed(2) + '</b>' : '') + '</span>' +
+           '<span>◎ <b class="r0">' + cnt[0] + '</b></span><span>○ <b class="r1">' + cnt[1] + '</b></span><span>△ <b class="r2">' + cnt[2] + '</b></span><span>ガードレール <b>' + st.hits + '</b></span></div>';
+      if (rec.sp.length) {
+        h += '<table><tr><th>区間</th>' + rec.sp.map((t, k) => '<th>' + (k + 1) + '</th>').join('') + '</tr><tr><td>タイム</td>' + rec.sp.map(t => '<td>' + t.toFixed(2) + '</td>').join('') + '</tr>';
+        if (best && best.sp && !newBest) h += '<tr><td>ベスト比</td>' + rec.sp.map((t, k) => { const b = best.sp[k]; if (b == null) return '<td></td>'; const d = t - b; return '<td class="' + (d <= 0 ? 'up' : 'dn') + '">' + (d <= 0 ? '−' : '+') + Math.abs(d).toFixed(2) + '</td>'; }).join('') + '</tr>';
+        h += '</table>';
+      }
+      if (rec.cr.length) {
+        h += '<table style="margin-top:8px"><tr><th>コーナー</th><th>採点</th><th>いちばん遅い所</th><th>目安</th><th></th></tr>';
+        rec.cr.forEach(c => { h += '<tr><td>' + c.n + '</td><td class="r' + c.rate + '">' + RATE_W[c.rate] + '</td><td>' + c.kmh + ' km/h</td><td>' + c.ref + ' km/h</td><td>' + (c.hit ? '壁' : c.drift ? 'ドリフト' : '') + '</td></tr>'; });
+        h += '</table>';
+      }
+      h += '<button class="ok">閉じる</button>';
+      resEl.innerHTML = h; resEl.hidden = false; pad.style.display = 'none'; msg.innerHTML = '';
+      resEl.querySelector('.ok').onclick = () => finish({ cleared: true });
+    }
+    function finish(how) {
+      if (!st.on) return;
+      st.on = false; cancelAnimationFrame(st.raf); ro.disconnect();
+      removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      if (eng) { try { eng.g.gain.setTargetAtTime(0, actx.currentTime, 0.05); setTimeout(() => { try { eng.o.stop(); eng.o2.stop(); actx.close(); } catch (e) { /* 閉じられなくてもよい */ } }, 300); } catch (e) { /* 同上 */ } }
+      renderer.dispose(); el.remove();
+      const rank = how.cleared ? (!T.times ? 'done' : st.lap <= T.times[0] ? 'gold' : st.lap <= T.times[1] ? 'silver' : st.lap <= T.times[2] ? 'bronze' : 'done') : '';
+      const bonus = { gold: 4, silver: 3, bronze: 2, done: 1 }[rank] || 0;
+      const gain = how.gave ? GAVE : JOIN + bonus;
+      const word = how.cleared ? ({ gold: '金！完ぺきな走り', silver: '銀！いい走り', bronze: '銅。合格', done: '走りきった' }[rank])
+                 : how.gave ? 'とちゅうでやめた' : '時間切れ…（失敗 ' + st.fails + ' 回）';
+      if (!how.cleared && sfx.end) sfx.end(false);
+      if (opts.onEnd) opts.onEnd({ key: 'kart', test: T.key, cleared: !!how.cleared, timeUp: !!how.timeUp, gave: !!how.gave,
+        secs: +st.lap.toFixed(2), fails: st.fails, hits: st.hits, rank, stat: '体力', gain, bonus, word,
+        best: best ? best.secs : null, newBest: !!(how.cleared && newBest), splits: rec.sp.slice(), corners: rec.cr.slice() });
+    }
+    return { close: () => finish({ gave: true }), state: st };
+  }
+
+  return { VER, TESTS, open, LIMIT, KIDS_E, buildPath };
+})();

@@ -6,6 +6,10 @@
 import bpy, sys
 from mathutils import Matrix, Vector
 a = sys.argv[sys.argv.index("--")+1:]
+# --keepfore：前腕を上腕とまっすぐにそろえず、生成のままのひじの曲がりを残す（上腕と一緒に回すだけ）。
+#   秀才少女（小学生編）は、ひじの関節が腕の形の真ん中より 1.6cm 上にあり、前腕を 17〜25 度回してそろえたら、ひじで腕が反った
+KEEPFORE = '--keepfore' in a
+if KEEPFORE: a.remove('--keepfore')
 DST, SRC, OUT = a[0], a[1], a[2]
 BONES = a[3].split(',') if len(a) > 3 else ['LeftShoulder','LeftArm','LeftForeArm','LeftHand','RightShoulder','RightArm','RightForeArm','RightHand']
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -47,7 +51,7 @@ SYMCHAIN = ['LeftArm', 'RightArm', 'LeftForeArm', 'RightForeArm', 'LeftHand', 'R
 for n in SYMCHAIN:
     pb = arm.pose.bones[n]
     if n.startswith('Left'):
-        if n == 'LeftForeArm':
+        if n == 'LeftForeArm' and not KEEPFORE:
             # 前腕は上腕とまっすぐにそろえる（生成のままだと約10度曲がっていて「両腕が曲がってるのが気になる」と言われた）
             dirs[n] = dirs['LeftArm'].copy()
         elif n not in dirs: dirs[n] = (pb.tail - pb.head).normalized()

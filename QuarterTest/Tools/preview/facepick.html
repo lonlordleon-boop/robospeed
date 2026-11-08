@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <meta charset="utf-8">
-<title>面えらび（お嬢様 小学生 v27）</title>
+<title>面えらび（お嬢様 小学生 v29）</title>
 <style>
   :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; --red:#e0262b; }
   *{box-sizing:border-box}
@@ -18,6 +18,10 @@
   #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;background:var(--panel)}
   #count{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:6px;padding:5px 11px;font-size:14px;font-weight:600}
   #count b{color:var(--red);font-size:16px}
+  /* 少しずつ回すボタン（画面の右下に重ねる） */
+  #nudge{position:absolute;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px);gap:4px}
+  #nudge button{padding:0;font-size:18px;line-height:1;background:rgba(255,255,255,.94)}
+  #nudge .lbl{grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--sub);background:rgba(255,255,255,.8);border-radius:6px}
   aside{width:280px;flex:0 0 280px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
   .card h2{font-size:13px;margin:0 0 8px;font-weight:600}
@@ -33,13 +37,20 @@
 
 <header>
   <h1>面えらび</h1>
-  <p class="lead">お嬢様（小学生・v27）の、髪の色にしたい肌色のかけらをクリックで選びます。モデルのファイルは変わりません。</p>
+  <p class="lead">お嬢様（小学生・v29）の、髪の色にしたい肌色のかけらをクリックで選びます。モデルのファイルは変わりません。</p>
   <a href="preview.html">← キャラクターツールへ</a>
 </header>
 
 <main>
   <div id="view">
     <div id="count">選んだ面 <b id="nSel">0</b></div>
+    <div id="nudge">
+      <button data-rot="0,1" style="grid-column:2;grid-row:1" title="カメラを上へ 5度（上から見る）">▲</button>
+      <button data-rot="-1,0" style="grid-column:1;grid-row:2" title="カメラを左へ 5度">◀</button>
+      <span class="lbl">5度</span>
+      <button data-rot="1,0" style="grid-column:3;grid-row:2" title="カメラを右へ 5度">▶</button>
+      <button data-rot="0,-1" style="grid-column:2;grid-row:3" title="カメラを下へ 5度（下から見る）">▼</button>
+    </div>
     <div id="load">モデルを読み込んでいます…</div>
   </div>
 
@@ -49,13 +60,27 @@
       <div class="row">
         <button id="modeFace" class="on">1面ずつ</button>
         <button id="modePiece">かけらごと</button>
+        <button id="modeFill">穴をふさぐ</button>
       </div>
+      <div id="pickHelp">
       <p class="note"><b>クリック</b>＝選ぶ／もう一度クリックで外す。<br>
       マウスを乗せると、選ばれる範囲が<b style="color:#c99a00">黄色</b>で出ます。<br>
       「かけらごと」は、つながった明るい面をまとめて選びます（最大30面）。額につながると額まで広がるので、黄色を見てから押してください。</p>
       <div class="row" style="margin-top:8px">
         <button id="undo">1つ戻す</button>
         <button id="clear">全部外す</button>
+      </div>
+      </div>
+      <div id="fillHelp" style="display:none">
+      <p class="note">穴のまわりの<b>髪の上</b>を、ぐるりと順に<b>3か所以上</b>クリックします（赤い点）。点を結んだ<b>髪の色の板</b>がその場で出ます。
+      回して見て、浮いていない・はみ出していないのを確かめてから「板を決める」。<br>
+      穴の中をクリックすると奥の服に点が付くので、点は穴のふちの髪の上に置いてください。</p>
+      <div class="note num" id="fillInfo" style="font-weight:600;color:var(--ink)">いまの点 0 ／ 決めた板 0 枚</div>
+      <div class="row" style="margin-top:8px">
+        <button id="fillOk">板を決める</button>
+        <button id="fillBack">点を1つ戻す</button>
+        <button id="fillDel">板を1枚消す</button>
+      </div>
       </div>
     </div>
 
@@ -72,12 +97,20 @@
 
     <div class="card">
       <h2>カメラ（キャラから見た向き）</h2>
+      <div class="row" style="margin-bottom:6px">
+        <button data-focus="head" class="on">頭</button>
+        <button data-focus="rsh">キャラの右肩</button>
+        <button data-focus="lsh">キャラの左肩</button>
+      </div>
       <div class="row">
         <button data-az="0">正面</button>
         <button data-az="-35">キャラの右ななめ</button>
         <button data-az="35">キャラの左ななめ</button>
         <button data-az="-90">キャラの右横</button>
         <button data-az="90">キャラの左横</button>
+        <button data-az="-135">キャラの右うしろ</button>
+        <button data-az="135">キャラの左うしろ</button>
+        <button data-az="180">うしろ</button>
       </div>
       <p class="note">ドラッグ＝回転／ホイール＝拡大縮小／右ドラッグ＝平行移動</p>
     </div>
@@ -85,7 +118,9 @@
     <div class="card">
       <h2>選んだ面の番号</h2>
       <textarea id="ids" readonly></textarea>
-      <p class="note">選んだ結果はこのブラウザに自動で残ります。選び終わったら、Claude に「選んだ」と伝えてください。</p>
+      <h2 style="margin-top:10px">穴をふさいだ板</h2>
+      <textarea id="patchOut" readonly></textarea>
+      <p class="note">選んだ結果はこのブラウザに自動で残ります。選び終わったら、この2つの欄の中身を Claude に貼ってください。</p>
     </div>
   </aside>
 </main>
@@ -101,9 +136,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-// preview.html の OJOU_ELEM_V27 と同じ（map/elem/ojou_e_v27.glb。面の番号は v25・v26 と同じ。v26 で選んだ 89 面は map/chars/masks/facepick_ojou_elem_bangs.json）
-const URL_MODEL = "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/1e5388ba-2b59-4399-9e1e-1e7a2a6ad215.zip";
-const STORE = "facepick_ojou_e_v27";   // v25・v26 で選んだ分は "facepick_ojou_e_v25"
+// preview.html の OJOU_ELEM_V29 と同じ（map/elem/ojou_e_v29.glb。v27 に右肩の板 3 枚＝22 面（v28）、左肩の板 2 枚＝17 面を最後に足した版。それより前の面の番号は v25〜v27 と同じ。
+// v26 で選んだ 89 面は map/chars/masks/facepick_ojou_elem_bangs.json、v27 で決めた板は map/chars/masks/holepatch_ojou_elem_rshoulder.json、v28 で決めた板は holepatch_ojou_elem_lshoulder.json）
+const URL_MODEL = "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/161b0d4b-a1e9-48ea-abda-3d9a7d6dd389.zip";
+const STORE = "facepick_ojou_e_v29";   // v25・v26 で選んだ分は "facepick_ojou_e_v25"、v27・v28 は "facepick_ojou_e_v27"・"…_v28"（足した板は "…_patches"）
 const PIECE_MAX = 30;
 
 const view = document.getElementById('view');
@@ -137,8 +173,20 @@ let redMesh = null, hovMesh = null, hairMat = null, cen = null;
 let show = 'hair';
 const donors = new Map();   // 選んだ面 → 色をもらう髪の面
 
-function loadSel(){ try{ const s = JSON.parse(localStorage.getItem(STORE) || "[]"); if (Array.isArray(s)) sel = new Set(s); }catch(e){} }
-function saveSel(){ try{ localStorage.setItem(STORE, JSON.stringify([...sel].sort((a,b)=>a-b))); }catch(e){} }
+// 穴をふさぐ板：{pts: [[x,y,z],..]（形の座標＝glTF）, faces: [クリックした面,..], uvf: 色をもらう髪の面}
+const PSTORE = STORE + "_patches";
+let patches = [], cur = {pts:[], faces:[]}, hoverPt = null;
+let patchMesh = null, curMesh = null, dotMesh = null;
+const dotMat = new THREE.PointsMaterial({color:0xe0262b, size:9, sizeAttenuation:false, depthTest:false});
+
+function loadSel(){
+  try{ const s = JSON.parse(localStorage.getItem(STORE) || "[]"); if (Array.isArray(s)) sel = new Set(s); }catch(e){}
+  try{ const p = JSON.parse(localStorage.getItem(PSTORE) || "[]"); if (Array.isArray(p)) patches = p; }catch(e){}
+}
+function saveSel(){
+  try{ localStorage.setItem(STORE, JSON.stringify([...sel].sort((a,b)=>a-b))); }catch(e){}
+  try{ localStorage.setItem(PSTORE, JSON.stringify(patches)); }catch(e){}
+}
 
 // 髪の面：絵が暗く、色みが少ない（まつげの茶色は色みが強いので入らない）
 const isHair = f => bright[f] < 0.35 && sat[f] < 0.3;
@@ -178,12 +226,47 @@ function hairGeo(list){
   g.setAttribute('position', new THREE.BufferAttribute(pos,3)); g.setAttribute('normal', new THREE.BufferAttribute(nor,3)); g.setAttribute('uv', new THREE.BufferAttribute(uv,2));
   return g;
 }
+// 板の形：点を順に結んだ多角形を、点の真ん中から扇に割る。UV はすべて髪の面の UV の真ん中（無地の髪の色）
+function patchGeo(list){
+  const UV = geo.attributes.uv, I = geo.index.array, pos = [], nor = [], uv = [];
+  for (const p of list){
+    const n = p.pts.length; if (n < 3) continue;
+    const c = [0,0,0]; p.pts.forEach(q => { c[0]+=q[0]/n; c[1]+=q[1]/n; c[2]+=q[2]/n; });
+    const nm = [0,0,0];   // 面の向き（Newell の方法）
+    for (let k=0;k<n;k++){ const a = p.pts[k], b = p.pts[(k+1)%n];
+      nm[0] += (a[1]-b[1])*(a[2]+b[2]); nm[1] += (a[2]-b[2])*(a[0]+b[0]); nm[2] += (a[0]-b[0])*(a[1]+b[1]); }
+    const L = Math.hypot(...nm) || 1; nm[0]/=L; nm[1]/=L; nm[2]/=L;
+    let u = 0, v = 0; for (let k=0;k<3;k++){ u += UV.getX(I[p.uvf*3+k])/3; v += UV.getY(I[p.uvf*3+k])/3; }
+    for (let k=0;k<n;k++){ for (const q of [c, p.pts[k], p.pts[(k+1)%n]]){ pos.push(...q); nor.push(...nm); uv.push(u, v); } }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
+  return g;
+}
+const hairUvFace = f => isHair(f) ? f : donor(f);
+function drawCur(){
+  for (const m of [curMesh, dotMesh]) if (m){ mesh.remove(m); m.geometry.dispose(); }
+  curMesh = dotMesh = null;
+  const pts = hoverPt ? [...cur.pts, hoverPt.p] : cur.pts;
+  if (pts.length){
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(cur.pts.flat(),3));
+    dotMesh = new THREE.Points(g, dotMat); dotMesh.renderOrder = 10; mesh.add(dotMesh);
+  }
+  if (pts.length >= 3 && cur.faces.length){
+    curMesh = new THREE.Mesh(patchGeo([{pts, uvf: hairUvFace(cur.faces[0])}]), hairMat); mesh.add(curMesh);
+  }
+  document.getElementById('fillInfo').textContent = `いまの点 ${cur.pts.length} ／ 決めた板 ${patches.length} 枚`;
+}
 function refresh(){
   if (redMesh){ mesh.remove(redMesh); redMesh.geometry.dispose(); redMesh = null; }
+  if (patchMesh){ mesh.remove(patchMesh); patchMesh.geometry.dispose(); patchMesh = null; }
   const list = [...sel];
   if (show === 'red') redMesh = new THREE.Mesh(triGeo(list), redMat);
   else if (show === 'hair') redMesh = new THREE.Mesh(hairGeo(list), hairMat);
   if (redMesh) mesh.add(redMesh);
+  if (show !== 'orig' && patches.length){ patchMesh = new THREE.Mesh(patchGeo(patches), show === 'red' ? redMat : hairMat); mesh.add(patchMesh); }
+  document.getElementById('patchOut').value = patches.length ? JSON.stringify(patches) : '';
+  drawCur();
 
   document.getElementById('nSel').textContent = sel.size;
   document.getElementById('ids').value = [...sel].sort((a,b)=>a-b).join(',');
@@ -216,12 +299,25 @@ function pick(ev){
   const h = rc.intersectObject(mesh, false)[0];
   return h ? h.faceIndex : -1;
 }
+// 穴をふさぐ時：当たった点を形の座標（glTF）で返す
+function pickPoint(ev){
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((ev.clientX-r.left)/r.width*2-1, -((ev.clientY-r.top)/r.height*2-1));
+  rc.setFromCamera(ndc, cam);
+  const h = rc.intersectObject(mesh, false)[0]; if (!h) return null;
+  const p = mesh.worldToLocal(h.point.clone());
+  return { p: [+p.x.toFixed(5), +p.y.toFixed(5), +p.z.toFixed(5)], f: h.faceIndex };
+}
 let down = null, hoverT = 0;
 renderer.domElement.addEventListener('pointerdown', e=>{ down = {x:e.clientX, y:e.clientY, b:e.button}; });
 renderer.domElement.addEventListener('pointerup', e=>{
   if (!mesh || !down || down.b !== 0) return;
   const moved = Math.hypot(e.clientX-down.x, e.clientY-down.y) > 5; down = null;
   if (moved) return;
+  if (mode === 'fill'){
+    const h = pickPoint(e); if (!h) return;
+    cur.pts.push(h.p); cur.faces.push(h.f); hoverPt = null; drawCur(); return;
+  }
   const f = pick(e); if (f < 0) return;
   const list = mode === 'piece' ? piece(f) : [f];
   const adding = !sel.has(f);
@@ -233,9 +329,18 @@ renderer.domElement.addEventListener('pointerup', e=>{
 renderer.domElement.addEventListener('pointermove', e=>{
   if (!mesh || e.buttons) { if (hover.length) showHover([]); return; }
   const now = performance.now(); if (now - hoverT < 60) return; hoverT = now;
+  if (mode === 'fill'){ hoverPt = cur.pts.length >= 2 ? pickPoint(e) : null; drawCur(); return; }   // 次の点を置いた時の板を先に見せる
   const f = pick(e); showHover(f < 0 ? [] : (mode === 'piece' ? piece(f) : [f]));
 });
-renderer.domElement.addEventListener('pointerleave', ()=>showHover([]));
+renderer.domElement.addEventListener('pointerleave', ()=>{ showHover([]); if (hoverPt){ hoverPt = null; drawCur(); } });
+
+document.getElementById('fillOk').onclick = ()=>{
+  if (cur.pts.length < 3) return;
+  patches.push({ pts: cur.pts, faces: cur.faces, uvf: hairUvFace(cur.faces[0]) });
+  cur = {pts:[], faces:[]}; hoverPt = null; saveSel(); refresh();
+};
+document.getElementById('fillBack').onclick = ()=>{ cur.pts.pop(); cur.faces.pop(); hoverPt = null; drawCur(); };
+document.getElementById('fillDel').onclick = ()=>{ if (!patches.length) return; patches.pop(); saveSel(); refresh(); };
 
 document.getElementById('undo').onclick = ()=>{
   const h = history.pop(); if (!h) return;
@@ -248,18 +353,45 @@ const setShow = s=>{ show = s; [['hair','showHair'],['red','showRed'],['orig','s
 document.getElementById('showHair').onclick = ()=>setShow('hair');
 document.getElementById('showRed').onclick = ()=>setShow('red');
 document.getElementById('showOrig').onclick = ()=>setShow('orig');
-const setMode = m=>{ mode = m; document.getElementById('modePiece').classList.toggle('on', m==='piece'); document.getElementById('modeFace').classList.toggle('on', m==='face'); showHover([]); };
+const setMode = m=>{
+  mode = m;
+  [['piece','modePiece'],['face','modeFace'],['fill','modeFill']].forEach(([k,id])=>document.getElementById(id).classList.toggle('on', m===k));
+  document.getElementById('pickHelp').style.display = m === 'fill' ? 'none' : '';
+  document.getElementById('fillHelp').style.display = m === 'fill' ? '' : 'none';
+  showHover([]); hoverPt = null; if (mesh) drawCur();
+};
 document.getElementById('modePiece').onclick = ()=>setMode('piece');
 document.getElementById('modeFace').onclick = ()=>setMode('face');
+document.getElementById('modeFill').onclick = ()=>setMode('fill');
 
 let target = new THREE.Vector3();
+const foci = {};   // 見る所：頭・右肩・左肩の真ん中（読み込んだ時に決める）
+let curAz = 0;
 function setCam(az){
+  curAz = az;
   const a = THREE.MathUtils.degToRad(az), R = 20;
   // キャラは +z を向いている。キャラの右は −x
   cam.position.set(target.x + R*Math.sin(a), target.y, target.z + R*Math.cos(a));
   cam.zoom = 1; cam.updateProjectionMatrix(); controls.target.copy(target); controls.update();
 }
 document.querySelectorAll('[data-az]').forEach(b => b.onclick = ()=>setCam(+b.dataset.az));
+// 少しずつ回す：見ている点を中心に、左右は縦の軸まわり、上下は見下ろす角度を 5 度ずつ（真上・真下の手前で止める）。
+// 手前の房と奥の服は回した時のずれ方が違うので、クリックする面が髪か服か見分けやすい
+const STEP = THREE.MathUtils.degToRad(5);
+document.querySelectorAll('[data-rot]').forEach(b => b.onclick = ()=>{
+  const [dx, dy] = b.dataset.rot.split(',').map(Number);
+  const off = cam.position.clone().sub(controls.target), sp = new THREE.Spherical().setFromVector3(off);
+  sp.theta += dx * STEP;
+  sp.phi = Math.min(Math.PI - 0.05, Math.max(0.05, sp.phi - dy * STEP));
+  cam.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(sp)); controls.update();
+});
+// 見る所を変える。肩は、髪の房のふちが欠けて服が見える所（肩の上・首の横）。向きは今のまま
+document.querySelectorAll('[data-focus]').forEach(b => b.onclick = ()=>{
+  const f = foci[b.dataset.focus]; if (!f) return;
+  target.copy(f);
+  document.querySelectorAll('[data-focus]').forEach(x => x.classList.toggle('on', x === b));
+  setCam(b.dataset.focus === 'head' ? curAz : (curAz === 0 ? (b.dataset.focus === 'rsh' ? -90 : 90) : curAz));
+});
 
 new GLTFLoader().load(URL_MODEL, gltf=>{
   const root = gltf.scene; scene.add(root); root.updateMatrixWorld(true);
@@ -300,11 +432,20 @@ new GLTFLoader().load(URL_MODEL, gltf=>{
   const box = new THREE.Box3().setFromBufferAttribute(geo.attributes.position).applyMatrix4(mesh.matrix);
   const hgt = box.max.y - box.min.y;
   if (head){ head.getWorldPosition(target); target.y += hgt*0.085; } else target.set(0, box.max.y - hgt*0.15, 0);
+  foci.head = target.clone();
+  // 肩：房のふちが欠けて服が見える所。上腕の骨の付け根（x ±0.10・高さ 0.83m）から、少し外・少し下・少しうしろ
+  //（お嬢様で欠けを調べた箱は x 0.095〜0.17・高さ 0.805〜0.84・うしろへ 0〜3.5cm）
+  for (const [k, re, sx] of [['rsh', /^(?!.*fore).*right.*arm/i, -1], ['lsh', /^(?!.*fore).*left.*arm/i, 1]]){
+    const b = sk.skeleton.bones.find(x => re.test(x.name)), p = new THREE.Vector3();
+    if (b){ b.getWorldPosition(p); p.x += sx*hgt*0.0225; p.y -= hgt*0.018; p.z -= hgt*0.03; }
+    else p.set(sx*hgt*0.108, box.min.y + hgt*0.68, -hgt*0.014);
+    foci[k] = p;
+  }
   frustum = hgt*0.14; resize(); setCam(0);
 
   loadSel(); refresh();
   document.getElementById('load').remove();
-  window.__FP = { get sel(){ return [...sel].sort((a,b)=>a-b); }, get donors(){ return Object.fromEntries([...sel].map(f => [f, donor(f)])); }, mesh, geo, cam, controls };
+  window.__FP = { get sel(){ return [...sel].sort((a,b)=>a-b); }, get donors(){ return Object.fromEntries([...sel].map(f => [f, donor(f)])); }, mesh, geo, cam, controls, foci, bones: sk.skeleton.bones.map(b => b.name), get patches(){ return patches; }, get cur(){ return cur; } };
 });
 
 (function loop(){ requestAnimationFrame(loop); renderer.render(scene, cam); })();

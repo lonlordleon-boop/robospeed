@@ -8,6 +8,12 @@
       "port": 8765
     },
     {
+      "name": "oyako-test-local",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["D:/unity-box/QuarterTest/Tools/serve.js", "C:/Users/lonlo/Desktop/AvFan/aidgames.jp/oyako-test", "8766"],
+      "port": 8766
+    },
+    {
       "name": "robospeed-local",
       "runtimeExecutable": "powershell",
       "runtimeArgs": ["-ExecutionPolicy", "Bypass", "-File", "D:/unity-box/serve.ps1"],

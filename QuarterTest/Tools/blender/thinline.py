@@ -18,7 +18,7 @@ TEX = a[3] if len(a) > 3 and a[3] else None
 DK = float(a[4]) if len(a) > 4 else 0.85
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=SRC)
-me = next(o for o in bpy.data.objects if o.type == 'MESH'); m = me.data
+me = next(o for o in bpy.data.objects if o.type == 'MESH' and not o.name.startswith('Icosphere')); m = me.data   # 生成のモデルに入っている小さな球は除く
 img = next(n.image for n in me.active_material.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image)
 if TEX: img = bpy.data.images.load(TEX)
 W, H = img.size

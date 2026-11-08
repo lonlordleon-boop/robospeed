@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuarterTest ハブ</title>
+<style>
+  /* 色は他のツール（preview.html など）とそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; --new:#1f7a4d; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.7 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:22px 24px 60px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:6px}
+  h1{font-size:21px;margin:0}
+  header .meta{color:var(--sub);font-size:13px}
+  h2{font-size:16px;margin:28px 0 10px;display:flex;align-items:baseline;gap:10px}
+  h2 small{font-weight:400;color:var(--sub);font-size:12.5px}
+  .howto{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 14px;margin:14px 0 0;font-size:13px;color:var(--sub)}
+  .howto code{background:#eef0f3;color:var(--ink);padding:1px 5px;border-radius:4px;font-size:12.5px}
+
+  /* カード */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+  a.card{display:flex;flex-direction:column;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:8px;
+         padding:11px 14px 12px;color:var(--ink);text-decoration:none;transition:border-color .12s, box-shadow .12s}
+  a.card:hover{border-color:var(--accent);box-shadow:0 1px 6px rgba(47,111,208,.12)}
+  a.card .name{font-weight:600;font-size:14.5px;display:flex;align-items:center;gap:8px}
+  a.card .file{color:var(--sub);font-size:12px;font-family:Consolas,"Yu Gothic UI",monospace}
+  a.card .desc{font-size:13px;color:#3d4350;line-height:1.6}
+  .badge{font-size:11px;font-weight:600;padding:2px 6px;border-radius:4px;line-height:1.3}
+  .badge.new{background:var(--new);color:#fff}
+  .badge.old{background:#eef0f3;color:var(--sub)}
+  a.card.main{border-left:4px solid var(--accent)}
+
+  /* 画像の資料 */
+  .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  a.thumb{display:block;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;color:var(--ink);text-decoration:none;font-size:12px}
+  a.thumb:hover{border-color:var(--accent)}
+  a.thumb img{display:block;width:100%;height:110px;object-fit:contain;background:#fafbfc;border-bottom:1px solid var(--line)}
+  a.thumb span{display:block;padding:5px 8px;line-height:1.45}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin-top:10px}
+  details summary{cursor:pointer;font-weight:600;font-size:13.5px}
+  details[open] summary{margin-bottom:10px}
+
+  /* 作業フォルダの一覧 */
+  table{border-collapse:collapse;width:100%;background:var(--panel);font-size:13px}
+  .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+  th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#f0f2f5;font-weight:600;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td code{font-size:12px;font-family:Consolas,monospace;word-break:break-all}
+  .note{color:var(--sub);font-size:12.5px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>QuarterTest ハブ</h1>
+  <span class="meta">作った物の入口 ・ 2026-09-14 更新</span>
+</header>
+
+<div class="howto">
+  開き方：3Dを使うページ（キャラクターツールなど）はプレビュー用サーバー経由で <code>http://localhost:8765/index.html</code> から開きます。
+  設計ノートとルール試作は、ファイルを直接開いても動きます。
+</div>
+
+<!-- ゲーム -->
+<h2>ゲームの設計 <small>親娘の狂詩曲（おやこのラプソディ）</small></h2>
+<div class="cards">
+  <a class="card main" href="design.html">
+    <span class="name">設計ノート <span class="badge new">新規</span></span>
+    <span class="file">design.html</span>
+    <span class="desc">ゲームのしくみとアイディアのまとめ。確定した事を緑で表示。</span>
+  </a>
+  <a class="card main" href="endings.html">
+    <span class="name">エンディング候補リスト <span class="badge new">新規</span></span>
+    <span class="file">endings.html</span>
+    <span class="desc">職業（ふつう・闇ルート・レア）と結婚の候補、決まり方、キャラの系統。種類で絞り込み・言葉で探せる。</span>
+  </a>
+  <a class="card" href="endart_test.html">
+    <span class="name">エンディングの試し絵 <span class="badge new">新規</span></span>
+    <span class="file">endart_test.html</span>
+    <span class="desc">Higgsfield で作ったエンディングの1枚絵の試し11枚。名前の文字を重ねて見られる。気づいた点つき。</span>
+  </a>
+  <a class="card main" href="opening.html">
+    <span class="name">ゲーム開始の流れ <span class="badge new">新規</span></span>
+    <span class="file">opening.html</span>
+    <span class="desc">名前を決める → 誕生の絵と国の補助金1千万円 → 「この子に何を願いますか？」でキャラが決まる。1〜4人で試せる。</span>
+  </a>
+  <a class="card main" href="babysugoroku.html">
+    <span class="name">乳児期の双六 <span class="badge new">新規</span></span>
+    <span class="file">babysugoroku.html</span>
+    <span class="desc">願いのあと・公園の前のチュートリアル。一本道12マスをハイハイの赤ちゃんで進み、1歳の誕生日がゴール。お宮参りとゴールは必ず止まる。1〜4人で試せる。</span>
+  </a>
+  <a class="card main" href="tooshi.html">
+    <span class="name">通しで遊ぶ <span class="badge new">新規</span></span>
+    <span class="file">tooshi.html</span>
+    <span class="desc">タイトル → 名前・誕生・願い → 乳児期の双六 → 育児ポートフォリオ → 公園を、名前・キャラ・能力を引き継いで続けて遊ぶ。一つ一つの試作は単独のまま。</span>
+  </a>
+  <a class="card main" href="events.html">
+    <span class="name">止まったマスの出来事（一覧表） <span class="badge new">新規</span></span>
+    <span class="file">events.html</span>
+    <span class="desc">乳児期の双六と公園で、止まったマスで起こる出来事を1つの表に。ステージ・マス・内容・能力ごとの変化量。エクセルに貼れるコピー付き。</span>
+  </a>
+  <a class="card main" href="portfolio.html">
+    <span class="name">育児ポートフォリオ <span class="badge new">新規</span></span>
+    <span class="file">portfolio.html</span>
+    <span class="desc">育児にかけるお金の配分を決めるページ。乳児期のおわり（幼稚園・学資保険・プレゼント）と、公園のあと（習い事を1つ。?stage=kids）。時期ごとに選ぶものを足していける作り。</span>
+  </a>
+  <a class="card main" href="baby_crawl.html">
+    <span class="name">赤ちゃんのハイハイ <span class="badge new">新規</span></span>
+    <span class="file">baby_crawl.html</span>
+    <span class="desc">乳児期の駒（くまの着ぐるみの赤ちゃん）。ひじを伸ばしたまま／曲げるの腕の切り替えと、1P〜4P の色を見比べられる。</span>
+  </a>
+  <a class="card main" href="emergency.html">
+    <span class="name">緊急イベント <span class="badge new">新規</span></span>
+    <span class="file">emergency.html</span>
+    <span class="desc">手番を止めて全員が同時に動く場面。ステージ1の最後「犬が公園に侵入」は確定。鬼ごっこ・隠れるの案もここ。</span>
+  </a>
+  <a class="card main" href="scratch.html">
+    <span class="name">スクラッチくじ <span class="badge new">新規</span></span>
+    <span class="file">scratch.html</span>
+    <span class="desc">ステージ終了時、増やす枠で引くくじ。9マスのうち3マスを削り、残りを開いて「ここ削ってれば！」。倍率と期待値をその場で変えて試せる。</span>
+  </a>
+  <a class="card main" href="life8.html">
+    <span class="name">ルール試作（8×8）</span>
+    <span class="file">life8.html</span>
+    <span class="desc">サイコロ → 範囲表示 → 好きな所で止まる → NPC・タッチのイベント。道をふさぐ・どくを試せる。</span>
+  </a>
+</div>
+
+<!-- マップ -->
+<h2>マップ <small>Blender で作った 3D の盤</small></h2>
+<div class="cards">
+  <a class="card main" href="park12.html">
+    <span class="name">公園マップ（12×12） <span class="badge new">新規</span></span>
+    <span class="file">park12.html</span>
+    <span class="desc">8×8 を広げ、遊具をキャラが乗れる大きさにした版。池と橋、隠れ場所あり。Unity と同じ映る大きさで、キャラを追いかけて見られる。ステージ開始の演出（公園の紹介 → スタート位置選び → 駆け足）と、魔法少女風の変身のテスト付き。元のファイルは Tools/map/park12.py。</span>
+  </a>
+  <a class="card main" href="duel.html">
+    <span class="name">対決だけを見る <span class="badge new">新規</span></span>
+    <span class="file">duel.html</span>
+    <span class="desc">公園マップの対決（風船ふくらまし・鉄骨あみだ・だるまさんが転んだ・大縄跳び）を、ゲームと人数を選んですぐ始めるページ。中身は公園マップそのもの（park12.html?duel=…）で、開始の演出を飛ばして対決から始めるだけ。</span>
+  </a>
+  <a class="card main" href="haruna.html">
+    <span class="name">峠を走る <span class="badge new">新規</span></span>
+    <span class="file">haruna.html</span>
+    <span class="desc">習い事とは別の、走るだけのモード。榛名湖から伊香保へ下る県道 33 号の形を OpenStreetMap と国土地理院の標高から起こし、1/4 に縮めて 3D のコースにしたもの。湖と山もある。カート・娘・操作はゴーカートの検定（kart3d.js）と同じ。</span>
+  </a>
+  <a class="card main" href="keiko.html">
+    <span class="name">習い事のミニゲーム <span class="badge new">新規</span></span>
+    <span class="file">keiko.html</span>
+    <span class="desc">1人用のミニゲームを取り出して試すページ。うまくいくと能力が上がる。今は塾の 4×4 ミニナンプレとそろばん（知性）、ピアノのまねっこ（感性）、ゴーカート（体力）。中身は毎回ランダムに作る。失敗しても参加の分は必ず上がり、うまくいくとボーナスが付く。中身は keiko_games.js にあり、公園マップからも同じものを呼んでいる。</span>
+  </a>
+  <a class="card" href="park8.html">
+    <span class="name">公園マップ（8×8）</span>
+    <span class="file">park8.html</span>
+    <span class="desc">遊具のある公園。ゲーム視点で表示し、マスの種類の色分け・キャラを置いて大きさ確認ができる。元のファイルは Tools/map/park8.py・park8.blend・park8.glb。</span>
+  </a>
+</div>
+
+<!-- キャラクター -->
+<h2>キャラクター <small>4人 × 4色</small></h2>
+<div class="cards">
+  <a class="card main" href="preview.html">
+    <span class="name">キャラクターツール</span>
+    <span class="file">preview.html</span>
+    <span class="desc">盤の上に立てる3Dキャラの見本。16体と動き（Idle / Run / Skip / Walk / Wave / Jump）を切り替えて再生。</span>
+  </a>
+  <a class="card main" href="meshy7.html">
+    <span class="name">Meshy7キャラテスト</span>
+    <span class="file">meshy7.html</span>
+    <span class="desc">Meshy-7 で作り直した元気少女（幼稚園児）。歩き・走り・スキップと 1P〜4P の色を切り替え、顔の寄り・形だけ・骨も見られる。</span>
+  </a>
+  <a class="card" href="dressup.html">
+    <span class="name">着せ替えテスト</span>
+    <span class="file">dressup.html</span>
+    <span class="desc">素体の上に髪や服を部品として乗せる試験。</span>
+  </a>
+  <a class="card" href="realsize.html">
+    <span class="name">実サイズ確認</span>
+    <span class="file">realsize.html</span>
+    <span class="desc">ゲーム中の駒の大きさ・盤面と同じカメラで表示。</span>
+  </a>
+</div>
+
+<!-- 検査 -->
+<h2>検査・比較 <small>以前の作業で使ったページ</small></h2>
+<div class="cards">
+  <a class="card" href="check3d.html">
+    <span class="name">3D検査シート <span class="badge old">以前</span></span>
+    <span class="file">check3d.html</span>
+    <span class="desc">補正あり／なしを、ゲーム視点・真横・正面で見比べる。</span>
+  </a>
+  <a class="card" href="compare3d.html">
+    <span class="name">骨修正の比較（動く） <span class="badge old">以前</span></span>
+    <span class="file">compare3d.html</span>
+    <span class="desc">骨を直す前と後の動きを並べて再生する。</span>
+  </a>
+</div>
+
+<!-- 手順書 -->
+<h2>手順書</h2>
+<div class="cards">
+  <a class="card" href="../キャラ作成の手順.md">
+    <span class="name">キャラ作成の手順</span>
+    <span class="file">Tools/キャラ作成の手順.md</span>
+    <span class="desc">キャラ・素体・部品・着せ替え・テクスチャの作り方。3Dに触る前に読む。（ファイルを直接開いたときに見られます）</span>
+  </a>
+</div>
+
+<!-- 画像の資料 -->
+<h2>画像の資料 <small>クリックで原寸</small></h2>
+<details open>
+  <summary>三面図</summary>
+  <div class="thumbs">
+    <a class="thumb" href="小学生用素体三面図.jpg"><img loading="lazy" src="小学生用素体三面図.jpg" alt=""><span>小学生用 素体</span></a>
+    <a class="thumb" href="中学生用の素体三面図.jpg"><img loading="lazy" src="中学生用の素体三面図.jpg" alt=""><span>中学生用 素体</span></a>
+    <a class="thumb" href="元気少女髪型の三面図リアル.jpg"><img loading="lazy" src="元気少女髪型の三面図リアル.jpg" alt=""><span>元気少女 髪型</span></a>
+    <a class="thumb" href="元気少女シャツの三面図.jpg"><img loading="lazy" src="元気少女シャツの三面図.jpg" alt=""><span>元気少女 シャツ</span></a>
+    <a class="thumb" href="元気少女ズボンの三面図.jpg"><img loading="lazy" src="元気少女ズボンの三面図.jpg" alt=""><span>元気少女 ズボン</span></a>
+    <a class="thumb" href="元気少女靴の三面図.jpg"><img loading="lazy" src="元気少女靴の三面図.jpg" alt=""><span>元気少女 靴</span></a>
+    <a class="thumb" href="お嬢様の三面図_のっぺらぼう.png"><img loading="lazy" src="お嬢様の三面図_のっぺらぼう.png" alt=""><span>お嬢様（のっぺらぼう）</span></a>
+    <a class="thumb" href="お嬢様の三面図_のっぺらぼうにv55の目と口.png"><img loading="lazy" src="お嬢様の三面図_のっぺらぼうにv55の目と口.png" alt=""><span>お嬢様（v55の目と口）</span></a>
+    <a class="thumb" href="秀才少女の三面図_のっぺらぼう.png"><img loading="lazy" src="秀才少女の三面図_のっぺらぼう.png" alt=""><span>秀才少女（のっぺらぼう）</span></a>
+    <a class="thumb" href="ギャル少女の三面図_のっぺらぼう.png"><img loading="lazy" src="ギャル少女の三面図_のっぺらぼう.png" alt=""><span>ギャル少女（のっぺらぼう）</span></a>
+    <a class="thumb" href="ギャル少女の三面図_のっぺらぼう_頭補正.png"><img loading="lazy" src="ギャル少女の三面図_のっぺらぼう_頭補正.png" alt=""><span>ギャル少女（頭補正）</span></a>
+  </div>
+</details>
+<details>
+  <summary>顔の部品・テクスチャ</summary>
+  <div class="thumbs">
+    <a class="thumb" href="元気少女の目と口.png"><img loading="lazy" src="元気少女の目と口.png" alt=""><span>元気少女 目と口</span></a>
+    <a class="thumb" href="元気少女の目と口_白.png"><img loading="lazy" src="元気少女の目と口_白.png" alt=""><span>目と口（白）</span></a>
+    <a class="thumb" href="元気少女の口シート.png"><img loading="lazy" src="元気少女の口シート.png" alt=""><span>口シート</span></a>
+    <a class="thumb" href="元気少女の口_開.png"><img loading="lazy" src="元気少女の口_開.png" alt=""><span>口（開）</span></a>
+    <a class="thumb" href="元気少女の口_閉.png"><img loading="lazy" src="元気少女の口_閉.png" alt=""><span>口（閉）</span></a>
+    <a class="thumb" href="元気少女の眉_左.png"><img loading="lazy" src="元気少女の眉_左.png" alt=""><span>眉（左）</span></a>
+    <a class="thumb" href="元気少女の眉_右.png"><img loading="lazy" src="元気少女の眉_右.png" alt=""><span>眉（右）</span></a>
+    <a class="thumb" href="元気少女の鼻.png"><img loading="lazy" src="元気少女の鼻.png" alt=""><span>鼻</span></a>
+    <a class="thumb" href="素体テクスチャ_口開.png"><img loading="lazy" src="素体テクスチャ_口開.png" alt=""><span>素体テクスチャ（口開）</span></a>
+    <a class="thumb" href="素体テクスチャ_口閉.png"><img loading="lazy" src="素体テクスチャ_口閉.png" alt=""><span>素体テクスチャ（口閉）</span></a>
+  </div>
+</details>
+<details>
+  <summary>以前の2Dスプライト（girl_*.png・gif）</summary>
+  <div class="thumbs">
+    <a class="thumb" href="gif/se_walk.gif"><img loading="lazy" src="gif/se_walk.gif" alt=""><span>se_walk.gif</span></a>
+    <a class="thumb" href="gif/se_run.gif"><img loading="lazy" src="gif/se_run.gif" alt=""><span>se_run.gif</span></a>
+    <a class="thumb" href="gif/se_skip.gif"><img loading="lazy" src="gif/se_skip.gif" alt=""><span>se_skip.gif</span></a>
+    <a class="thumb" href="gif/ne_walk.gif"><img loading="lazy" src="gif/ne_walk.gif" alt=""><span>ne_walk.gif</span></a>
+    <a class="thumb" href="gif/ne_run.gif"><img loading="lazy" src="gif/ne_run.gif" alt=""><span>ne_run.gif</span></a>
+    <a class="thumb" href="gif/ne_skip.gif"><img loading="lazy" src="gif/ne_skip.gif" alt=""><span>ne_skip.gif</span></a>
+    <a class="thumb" href="girl_se_idle.png"><img loading="lazy" src="girl_se_idle.png" alt=""><span>girl_se_idle.png</span></a>
+    <a class="thumb" href="girl_ne_idle.png"><img loading="lazy" src="girl_ne_idle.png" alt=""><span>girl_ne_idle.png</span></a>
+    <a class="thumb" href="girl_fr_idle.png"><img loading="lazy" src="girl_fr_idle.png" alt=""><span>girl_fr_idle.png</span></a>
+  </div>
+</details>
+
+<!-- 作業フォルダ -->
+<h2>作業フォルダにある物 <small>プロジェクトの外（一時フォルダ）</small></h2>
+<div class="tbl"><table>
+  <tr><th>物</th><th>中身</th><th>場所</th></tr>
+  <tr><td>ジャンプの確認場面</td><td>ギャル少女が段差に跳び乗り・跳び降りる Blender ファイル（骨は非表示）</td><td><code>scratchpad\jump\jump_demo.blend</code></td></tr>
+  <tr><td>ジャンプを足す道具</td><td>キャラの glb に Jump を足す Blender スクリプト</td><td><code>scratchpad\jump\addjump.py</code></td></tr>
+  <tr><td>3Dマップ試作（8×8）</td><td>決まった道向けの最初の試作。2026-09-15 に一時フォルダの掃除で消えていた。今は公園マップ（Tools/map/park8.py）で作り直している</td><td><code>（消えた）scratchpad\map\proto8.py など</code></td></tr>
+</table></div>
+<p class="note">scratchpad は <code>C:\Users\lonlo\AppData\Local\Temp\claude\D--unity-box\25ac1a98-f6b2-400a-aa4a-6d90e64cd9c0\scratchpad</code> です。一時フォルダなので、残したい物はプロジェクトへ移す必要があります。</p>
+
+</div>
+</body>
+</html>

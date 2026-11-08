@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>習い事のミニゲーム</title>
+<style>
+  /* 色は他のツール（index.html など）とそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.7 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  .wrap{max-width:1000px;margin:0 auto;padding:18px 22px 60px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;border-bottom:1px solid var(--line);padding-bottom:10px}
+  h1{font-size:20px;margin:0}
+  header .meta{color:var(--sub);font-size:13px;flex:1}
+  header a{color:var(--accent);font-size:13px}
+  .note{color:var(--sub);font-size:13px;margin:10px 0 0;line-height:1.7}
+
+  .cols{display:grid;grid-template-columns:1fr 300px;gap:14px;margin-top:14px}
+  @media (max-width:820px){ .cols{grid-template-columns:1fr} }
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .card h2{font-size:15px;margin:0 0 8px}
+
+  /* ミニゲームを出す場所（この箱の中に重なって出る） */
+  .stage{position:relative;height:470px;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+         background:linear-gradient(#eef3fa,#e6ecf5);display:flex;align-items:center;justify-content:center}
+  .stage .idle{color:var(--sub);font-size:13px;text-align:center;line-height:1.9;padding:0 20px}
+
+  /* 習い事の一覧 */
+  .lesson{display:grid;grid-template-columns:1fr auto auto;gap:2px 8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;background:#fff}
+  .lesson.off{opacity:.55}
+  .lesson .nm{font-weight:700}
+  .lesson .st{font-size:12px;font-weight:700;color:var(--accent)}
+  .lesson .gm{grid-column:1 / -1;font-size:12.5px;color:var(--sub);line-height:1.5}
+  .lesson .bs{display:flex;gap:5px}
+  .lesson .bs .au{font-size:12.5px;padding:5px 8px}
+  button{font:inherit;padding:5px 12px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer}
+  button:hover:not(:disabled){border-color:var(--accent)}
+  button:disabled{cursor:default;color:var(--sub)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  label.chk{display:flex;align-items:center;gap:6px;font-size:13px;margin-top:6px}
+  select{font:inherit;padding:4px 7px;border:1px solid var(--line);border-radius:6px;background:#fff}
+
+  /* 能力 */
+  .stats{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;align-items:center;margin-top:4px}
+  .stats .nm{font-size:13px}
+  .stats .bar{height:9px;background:#eef1f5;border-radius:5px;overflow:hidden}
+  .stats .bar b{display:block;height:100%;background:var(--accent);border-radius:5px;transition:width .3s}
+  .stats .vl{font-size:13px;font-variant-numeric:tabular-nums;font-weight:700;min-width:26px;text-align:right}
+  .stats .up{color:#1f7a4d}
+
+  .log{margin:6px 0 0;padding:0;list-style:none;font-size:12.5px;max-height:190px;overflow:auto}
+  .log li{border-bottom:1px solid var(--line);padding:5px 2px;line-height:1.6}
+  .log li:last-child{border-bottom:0}
+  .log .ok{color:#1f7a4d;font-weight:700}
+  .log .ng{color:#b45309;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>習い事のミニゲーム</h1>
+  <span class="meta">1人用。達成すると娘の能力が上がる</span>
+  <a href="index.html">← ハブへ戻る</a>
+  <a href="design.html#keiko">設計ノート</a>
+</header>
+<p class="note" id="note">習い事ごとに1人用のミニゲームを用意します。<b>通えば必ず能力が上がり（参加の分）、うまくいくとそこにボーナスが付きます。</b>
+「おまかせ」を押すと、遊ばずにその子の能力から結果を出します。このページは、そのミニゲームだけを取り出して試すためのものです。
+中身は <code>keiko_games.js</code> にまとめてあり、公園のステージ（<a href="park12.html">park12.html</a>）からも同じものを呼んでいます。</p>
+
+<div class="cols">
+  <div>
+    <div class="stage" id="stage"><div class="idle" id="idle">右の一覧から習い事を選んで「始める」を押してください。<br>終わると、下の能力に結果が入ります。</div></div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>習い事</h2>
+      <div id="lessons"></div>
+      <label class="chk">どの子で試すか
+        <select id="who"></select>
+      </label>
+      <label class="chk"><input type="checkbox" id="snd" checked> 音を出す</label>
+    </div>
+
+    <div class="card" style="margin-top:10px">
+      <h2>能力</h2>
+      <div class="stats" id="stats"></div>
+      <div class="row" style="margin-top:10px"><button id="reset">能力を5に戻す</button></div>
+    </div>
+
+    <div class="card" style="margin-top:10px">
+      <h2>結果</h2>
+      <ul class="log" id="log"><li style="color:var(--sub)">まだありません</li></ul>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ?v= は、古い中身がブラウザに残らないようにするための版の印。keiko_games.js の VER を変えたら、ここも同じ値に変える -->
+<script src="keiko_games.js?v=2026-11-07a"></script>
+<!-- ゴーカートの検定（3D）：kart3d.js。three.js と、ブランコの座り姿勢のデータ（swing_clips_data.js）を使う（2026-11-07） -->
+<script src="swing_clips_data.js"></script>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+// three.js を読んで kart3d.js に渡す（kart3d.js は普通の script。ファイルを直接開いた時は外の module ファイルが読めないため）
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+window.KART3D_DEPS = { THREE, GLTFLoader };
+</script>
+<script src="kart3d.js?v=2026-11-08p" defer></script>
+<script>
+const $ = id => document.getElementById(id);
+const STATS = ['体力', '知性', '魅力', '品格', '感性', '精神力'];
+const KIDS = [                                     // genre は、ゴーカートの検定で乗せる娘の 3D（小学生の体）を選ぶのに使う
+  { name: 'さくら', color: '#e5484d', genre: '元気少女' }, { name: 'ひなた', color: '#1f7a4d', genre: '秀才少女' },
+  { name: 'みお', color: '#2f6fd0', genre: 'お嬢様' }, { name: 'りん', color: '#7c3aed', genre: 'ギャル少女' }
+];
+KIDS.forEach(k => k.stats = Object.fromEntries(STATS.map(s => [s, 5])));
+let cur = 0, playing = null, lastUp = null;
+
+// ---- 音（ブラウザの機能だけ。外の部品は使わない）----
+let actx = null;
+addEventListener('pointerdown', () => { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; } }, { passive: true });
+function beep(freq, dur, type, vol, slide) {
+  if (!actx || !$('snd').checked) return;
+  try {
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.03);
+  } catch (e) { /* 鳴らせなくても遊べる */ }
+}
+const SFX = {
+  put: n => beep(n ? 620 : 380, 0.05, 'sine', 0.1),
+  end: ok => { if (ok) [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => beep(f, 0.16, 'triangle', 0.16), k * 110)); else beep(220, 0.25, 'sawtooth', 0.12, 120); },
+  note: (hz, dur) => beep(hz, dur, 'triangle', 0.2),               // ピアノの音
+  ng: () => beep(180, 0.3, 'sawtooth', 0.14, 110)                  // 間違えた音
+};
+
+// ---- 画面を作る ----
+KEIKO.LIST.forEach(L => {
+  const el = document.createElement('div');
+  el.className = 'lesson' + (L.ready ? '' : ' off');
+  el.innerHTML = '<span class="nm"></span><span class="st"></span>' +
+    '<span class="bs"><button class="primary"></button><button class="au">おまかせ</button></span><span class="gm"></span>';
+  el.querySelector('.nm').textContent = L.name;
+  el.querySelector('.gm').textContent = L.game;
+  el.querySelector('.st').textContent = L.stat;
+  const b = el.querySelector('.primary');
+  b.textContent = L.ready ? '始める' : L.skip ? '見送り' : L.hold ? '保留' : '準備中';
+  b.disabled = !L.ready;
+  b.onclick = () => start(L);
+  const au = el.querySelector('.au');                // 遊ばずに、能力から結果を出す
+  au.disabled = !L.ready;
+  au.hidden = !L.ready;
+  au.onclick = () => autoRun(L);
+  $('lessons').appendChild(el);
+});
+KIDS.forEach((k, i) => { const o = document.createElement('option'); o.value = i; o.textContent = k.name + 'ちゃん'; $('who').appendChild(o); });
+$('who').onchange = () => { cur = +$('who').value; lastUp = null; drawStats(); };
+$('reset').onclick = () => { KIDS.forEach(k => STATS.forEach(s => k.stats[s] = 5)); lastUp = null; drawStats(); };
+
+function drawStats() {
+  const k = KIDS[cur], max = Math.max(10, ...STATS.map(s => k.stats[s]));
+  $('stats').innerHTML = '';
+  STATS.forEach(s => {
+    const up = lastUp && lastUp.stat === s ? ' up' : '';
+    const nm = document.createElement('span'); nm.className = 'nm' + up; nm.textContent = s;
+    const bar = document.createElement('span'); bar.className = 'bar';
+    const b = document.createElement('b'); b.style.width = (k.stats[s] / max * 100) + '%'; bar.appendChild(b);
+    const vl = document.createElement('span'); vl.className = 'vl' + up;
+    vl.textContent = k.stats[s] + (up ? ' (+' + lastUp.gain + ')' : '');
+    $('stats').append(nm, bar, vl);
+  });
+}
+function addLog(L, res) {
+  const k = KIDS[cur], li = document.createElement('li');
+  const cls = res.cleared ? 'ok' : 'ng';
+  li.innerHTML = '<span class="' + cls + '"></span> <span class="nm"></span>';
+  li.querySelector('.' + cls).textContent = res.word;
+  li.querySelector('.nm').textContent =
+    k.name + '　' + L.name + '　' + (res.auto ? 'おまかせ（' + res.stat + res.base + '）' : res.secs.toFixed(1) + '秒') +
+    '　' + res.stat + '+' + res.gain + (res.gave ? '（とちゅうでやめた）' : '（参加' + KEIKO.JOIN + (res.bonus ? '＋ボーナス' + res.bonus : '') + '）');
+  if ($('log').firstElementChild && $('log').firstElementChild.style.color) $('log').innerHTML = '';
+  $('log').prepend(li);
+}
+function autoRun(L) {
+  if (playing) return;
+  const k = KIDS[cur], res = KEIKO.auto(L.key, k.stats);
+  if (!res) return;
+  k.stats[res.stat] += res.gain;                     // 習い事で下がることはない
+  lastUp = { stat: res.stat, gain: res.gain };
+  drawStats(); addLog(L, res);
+}
+function start(L) {
+  if (playing) return;
+  $('idle').style.display = 'none';
+  const k = KIDS[cur];
+  playing = KEIKO.open(L.key, {
+    view: $('stage'), name: k.name, color: k.color, genre: k.genre, sfx: SFX, ear: $('snd').checked,   // 音が出せない時は、耳で当てる遊びにならないので光らせる
+    onEnd: res => {
+      playing = null;
+      $('idle').style.display = '';
+      k.stats[res.stat] += res.gain;                 // 習い事で下がることはない
+      lastUp = { stat: res.stat, gain: res.gain };
+      drawStats(); addLog(L, res);
+    }
+  });
+  if (!playing) { $('idle').style.display = ''; alert('このミニゲームはまだありません'); }
+}
+drawStats();
+$('note').insertAdjacentHTML('beforeend', ' <span style="color:#9aa4b2">（ミニゲームの版：' + KEIKO.VER + '）</span>');
+</script>
+</body>
+</html>
