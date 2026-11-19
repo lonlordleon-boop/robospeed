@@ -60,6 +60,7 @@
   <p>↑ / スペース アクセル、↓ ブレーキ、← → ハンドル、Shift ドリフト。画面のボタンでも。PS5 のコントローラーは × アクセル・□ ブレーキ・○ または R1 でドリフト・左スティック / 十字キーでハンドル。</p>
   <p>ドリフト：ボタンを押しながらハンドルを切ると後ろが流れ、速いまま小さく回れる。そのぶんタイヤがこすれて速さが落ちる。離すと滑りが収まる。</p>
   <p>ガードレールに当たると速さが落ちる（失敗にはならない）。ゴールまでのタイムと、当たった回数が出る。</p>
+  <p>BGM はユーロビート風のオリジナル曲（AI で作成）。走っている間、左上の「BGM あり／なし」で消せる。</p>
 </div>
 <div class="card">
   <h2>この試作について</h2>
@@ -81,7 +82,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 window.KART3D_DEPS = { THREE, GLTFLoader };
 </script>
-<script src="kart3d.js?v=2026-11-08p" defer></script>
+<script src="kart3d.js?v=2026-11-12d" defer></script>
 <script>
 const $ = id => document.getElementById(id);
 const H = window.HARUNA;
@@ -135,6 +136,9 @@ $('go').onclick = () => {
   $('map').hidden = true;
   run = KART3D.open({
     view: $('stage'), name: k.name, color: k.color, genre: k.genre, ear: $('snd').checked,
+    // BGM（2026-11-12）：ユーロビート風のオリジナル曲「Downhill Runner」（歌あり 120 秒・くり返し）。AI（Higgsfield の音楽生成）で作ったもので、歌詞はこのゲーム用に書いた。既存の曲は使っていない。
+    // 同じ曲の写しは bgm_touge_eurobeat.mp3（このフォルダ）。ゲーム中の「BGM あり／なし」で消せる
+    bgm: 'https://d8j0ntlcm91z4.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/hf_20261112_051532_d8611533-754f-44d3-8521-6c4ce33f6f6f.mp3', bgmVol: 0.3,
     course: { key: 'haruna', name: '榛名の峠（1/4）', goal: '湖畔から伊香保側までを下る', pts: H.road, w: 6.5, lake: H.lake, lakeY: H.lakeY, terrain: H.terrain, peaks: H.peaks, mode: 'touge' },
     onEnd: res => { run = null; $('map').hidden = false; drawMap(); }   // 結果（タイム・区間・コーナーの採点）はゲームの中の表で見せる（2026-11-08）
   });

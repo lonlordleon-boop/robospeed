@@ -16,7 +16,7 @@ window.KART3D = (function () {
   'use strict';
   let THREE = null, GLTFLoader = null;
   function deps() { if (THREE) return true; const d = window.KART3D_DEPS; if (!d) return false; THREE = d.THREE; GLTFLoader = d.GLTFLoader; return true; }
-  const VER = '2026-11-08p';
+  const VER = '2026-11-12d';
   const JOIN = 2, GAVE = 1;                                             // keiko_games.js の決まりと同じ（参加 +2、とちゅうでやめたら +1）
   const LIMIT = 90;                                                     // 持ち時間（秒。やり直しも含めて）
   const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
@@ -46,67 +46,131 @@ window.KART3D = (function () {
 
   // ---- 見た目（このファイルから 1 回だけ入れる）----
   const CSS = `
-  .kart3d{position:absolute;inset:0;z-index:8;background:#9ed0f2;font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif;color:#1c1f26;overflow:hidden;user-select:none}
+  /* 2026-11-11「各表示のクオリティを上げて欲しい」：表示を 1 つの見た目にそろえた。
+     パネルは暗い半透明＋白い字（空・草・路面のどれの上でも読める）、数字は等幅で大きく、補足は小さく薄く。
+     左の列＝題・地図・進み・切り替え、右の列＝タイム・やめる、右下＝速さとターボ、真ん中の上＝区間とコーナーの知らせ */
+  .kart3d{position:absolute;inset:0;z-index:8;background:#9ed0f2;font:14px/1.5 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif;color:#fff;overflow:hidden;user-select:none;
+    --glass:rgba(17,20,28,.66);--line:rgba(255,255,255,.14);--mute:rgba(255,255,255,.7);--good:#5fe08c;--bad:#ff7d7d;--gold:#ffd166;--blue:#8fd3ff;--red:#ff9aa2;--turbo:#ffd23f;--charge:#ffffff}
   .kart3d canvas.gl{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .kart3d .hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:8px 10px;pointer-events:none}
-  .kart3d .ttl{background:rgba(255,255,255,.9);border-radius:10px;padding:5px 12px;max-width:62%}
-  .kart3d .ttl b{display:block;font-size:14px}
-  .kart3d .ttl span{font-size:12px;color:#555}
-  .kart3d .clk{background:rgba(255,255,255,.9);border-radius:10px;padding:5px 12px;text-align:right;font-variant-numeric:tabular-nums}
-  .kart3d .clk b{display:block;font-size:20px;line-height:1.2}
-  .kart3d .clk span{font-size:11px;color:#555}
-  .kart3d .clk.low span{color:#e5484d;font-weight:700}
-  .kart3d .spd{position:absolute;right:10px;bottom:92px;background:rgba(255,255,255,.9);border-radius:10px;padding:4px 12px;font-variant-numeric:tabular-nums;font-size:13px;pointer-events:none}
-  .kart3d .spd b{font-size:22px;margin-right:2px}
-  .kart3d .msg{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:34px;font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.45);pointer-events:none;letter-spacing:.06em}
-  .kart3d .msg small{display:block;font-size:15px;font-weight:700;letter-spacing:0}
-  .kart3d .lights{position:absolute;left:50%;top:14%;transform:translateX(-50%);display:flex;gap:10px;padding:8px 14px;background:rgba(20,22,28,.85);border-radius:12px;pointer-events:none}
-  .kart3d .lights i{width:22px;height:22px;border-radius:50%;background:#3a1012;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
-  .kart3d .lights i.on{background:#ff2b2b;box-shadow:0 0 10px 3px rgba(255,60,60,.8)}
+  .kart3d .ttl,.kart3d .clk,.kart3d .spd,.kart3d .prog,.kart3d .split,.kart3d .rate,.kart3d .lights,.kart3d .mini{background:var(--glass);border:1px solid var(--line);border-radius:12px;box-sizing:border-box}
+  .kart3d .hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:10px;pointer-events:none}
+  .kart3d .lcol,.kart3d .rcol{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .kart3d .lcol{align-items:flex-start;max-width:60%}
+  .kart3d .rcol{align-items:flex-end}
+  .kart3d .ttl{padding:6px 12px}
+  .kart3d .ttl b{display:block;font-size:14px;font-weight:700;line-height:1.35}
+  .kart3d .ttl span{display:block;font-size:11px;color:var(--mute);line-height:1.4}
+  .kart3d .ttl span:empty{display:none}
+  .kart3d .clk{padding:6px 14px 7px;text-align:right;font-variant-numeric:tabular-nums;min-width:136px}
+  .kart3d .clk em{display:block;font-style:normal;font-size:10px;letter-spacing:.14em;color:var(--mute);line-height:1.2}
+  .kart3d .clk b{display:block;font-size:30px;font-weight:800;line-height:1.12}
+  .kart3d .clk span{display:block;font-size:12px;color:var(--mute);line-height:1.45}
+  .kart3d .clk span:empty{display:none}
+  .kart3d .clk.low .lim{color:var(--bad);font-weight:700}
+  .kart3d .give,.kart3d .sgn,.kart3d .gst,.kart3d .bgm{font:inherit;font-size:12px;line-height:1;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:var(--glass);color:#fff;cursor:pointer;pointer-events:auto;display:inline-flex;align-items:center;gap:6px}
+  .kart3d .tgls{display:flex;gap:6px;flex-wrap:wrap}
+  .kart3d .tgl::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--good)}
+  .kart3d .tgl.off{color:var(--mute)}
+  .kart3d .tgl.off::before{background:rgba(255,255,255,.3)}
+  .kart3d .tgl:disabled{opacity:.55;cursor:default}
+  .kart3d .mini{width:132px;height:132px;display:block}
+  .kart3d .prog{width:132px;padding:7px 10px 5px;font-size:11px;font-variant-numeric:tabular-nums;line-height:1.45}
+  .kart3d .prog i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden;margin-bottom:4px}
+  .kart3d .prog u{display:block;height:100%;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
+  .kart3d .prog span{display:block;color:var(--mute)}
+  .kart3d .prog span b{color:#fff;font-weight:700}
+  .kart3d .spd{position:absolute;right:10px;bottom:96px;min-width:112px;padding:6px 14px 9px;text-align:right;font-variant-numeric:tabular-nums;pointer-events:none}
+  .kart3d .spd b{font-size:36px;font-weight:800;line-height:1.05}
+  .kart3d .spd small{font-size:11px;color:var(--mute);margin-left:4px}
+  .kart3d .spd i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden;margin-top:4px}
+  .kart3d .spd u{display:block;height:100%;background:#fff;transform-origin:0 50%;transform:scaleX(0)}
+  .kart3d .spd em{display:block;font-style:normal;font-size:9px;letter-spacing:.08em;color:var(--mute);text-align:left;line-height:1;margin-top:6px}
+  .kart3d .spd .tb{margin-top:3px}
+  .kart3d .spd .tb u{background:rgba(255,255,255,.45)}
+  .kart3d .spd.c1 .tb u{background:var(--charge)}
+  .kart3d .spd.c2 .tb u,.kart3d .spd.boost .tb u,.kart3d .spd.boost .sb u{background:var(--turbo)}
+  .kart3d .spd.c1 em{color:var(--charge)}
+  .kart3d .spd.c2 em,.kart3d .spd.boost em{color:var(--turbo)}
+  .kart3d .spd.boost{border-color:var(--turbo);box-shadow:0 0 0 2px rgba(255,210,63,.45)}
+  .kart3d .spd.boost b{color:var(--turbo)}
+  .kart3d .msg{position:absolute;left:0;right:0;top:36%;text-align:center;font-size:46px;font-weight:900;line-height:1.2;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35),0 4px 18px rgba(0,0,0,.5);pointer-events:none;letter-spacing:.06em}
+  .kart3d .msg small{display:block;font-size:16px;font-weight:700;letter-spacing:.02em;margin-top:6px}
+  .kart3d .msg.bad{color:var(--gold)}
+  .kart3d .lights{position:absolute;left:50%;top:13%;transform:translateX(-50%);display:flex;gap:12px;padding:10px 16px;background:rgba(17,20,28,.88);pointer-events:none}
+  .kart3d .lights i{width:26px;height:26px;border-radius:50%;background:#3a1012;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+  .kart3d .lights i.on{background:#ff2b2b;box-shadow:0 0 12px 4px rgba(255,60,60,.8)}
   .kart3d .lights[hidden]{display:none}
-  .kart3d .msg.bad{color:#ffd166}
-  .kart3d .pad button.kd.chg{background:#4cc3ff;color:#fff;box-shadow:0 0 0 3px rgba(76,195,255,.5)}
-  .kart3d .pad button.kd.chg2{background:#ff7a1a;color:#fff;box-shadow:0 0 0 3px rgba(255,122,26,.55)}
-  .kart3d .spd.boost{background:#ff7a1a;color:#fff}
-  .kart3d .split{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:rgba(255,255,255,.92);border-radius:10px;padding:5px 14px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap}
-  .kart3d .split b{font-size:20px;margin-left:8px}
-  .kart3d .split .up{color:#1a9c4a} .kart3d .split .dn{color:#e5484d}
-  .kart3d .split[hidden]{display:none}
-  .kart3d .rate{position:absolute;left:50%;top:30%;transform:translateX(-50%);background:rgba(28,31,38,.85);color:#fff;border-radius:10px;padding:5px 14px;font-size:14px;font-weight:700;pointer-events:none;white-space:nowrap}
-  .kart3d .rate b{font-size:22px;margin:0 6px}
-  .kart3d .rate .r0{color:#ffd166} .kart3d .rate .r1{color:#8fd3ff} .kart3d .rate .r2{color:#ff9aa2}
-  .kart3d .rate[hidden]{display:none}
-  .kart3d .res{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(255,255,255,.96);border-radius:14px;padding:14px 18px;min-width:320px;max-width:92%;max-height:86%;overflow:auto;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
-  .kart3d .res h3{margin:0 0 6px;font-size:18px}
-  .kart3d .res .sum{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;font-variant-numeric:tabular-nums}
-  .kart3d .res .sum b{font-size:20px}
-  .kart3d .res table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-  .kart3d .res th,.kart3d .res td{padding:2px 6px;text-align:right;border-bottom:1px solid #eceff3;font-weight:400;white-space:nowrap}
-  .kart3d .res th{color:#666;font-size:11px}
-  .kart3d .res td:first-child,.kart3d .res th:first-child{text-align:left}
-  .kart3d .res .r0{color:#d9a400;font-weight:800} .kart3d .res .r1{color:#2f6fd0;font-weight:800} .kart3d .res .r2{color:#e5484d;font-weight:800}
-  .kart3d .res .up{color:#1a9c4a} .kart3d .res .dn{color:#e5484d}
-  .kart3d .res button{font:inherit;font-weight:700;margin-top:10px;padding:8px 22px;border:0;border-radius:9px;background:#2f6fd0;color:#fff;cursor:pointer;width:100%}
+  .kart3d .split,.kart3d .rate{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:baseline;gap:10px;padding:6px 16px;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap;animation:k3pop .18s ease-out}
+  .kart3d .split{top:17%}
+  .kart3d .rate{top:26%}
+  .kart3d .split b,.kart3d .rate b{font-size:22px;font-weight:800;line-height:1.1}
+  .kart3d .split[hidden],.kart3d .rate[hidden]{display:none}
+  .kart3d .up{color:var(--good)} .kart3d .dn{color:var(--bad)}
+  .kart3d .r0{color:var(--gold)} .kart3d .r1{color:var(--blue)} .kart3d .r2{color:var(--red)}
+  @keyframes k3pop{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%)}}
+  /* ゴール後の結果（白いカード。数字の多い表は白地の方が読みやすい）*/
+  .kart3d .res{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(580px,94%);max-height:90%;overflow:auto;box-sizing:border-box;background:#fff;color:#1c1f26;border-radius:16px;padding:18px 20px 16px;font-size:13px;box-shadow:0 10px 40px rgba(0,0,0,.35)}
   .kart3d .res[hidden]{display:none}
-  .kart3d .gst{position:absolute;left:10px;top:244px;font:inherit;font-size:12px;padding:3px 10px;border:1px solid #d8dce4;border-radius:7px;background:rgba(255,255,255,.9);cursor:pointer}
-  .kart3d.nocourse .gst{top:64px}
-  .kart3d .sgn{position:absolute;left:10px;top:214px;font:inherit;font-size:12px;padding:3px 10px;border:1px solid #d8dce4;border-radius:7px;background:rgba(255,255,255,.9);cursor:pointer}
-  .kart3d .best{position:absolute;right:10px;top:96px;background:rgba(255,255,255,.85);border-radius:8px;padding:2px 10px;font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none}
+  .kart3d .res .hd{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .kart3d .res .hd small{font-size:12px;color:#667085;letter-spacing:.1em}
+  .kart3d .res .hd b{font-size:36px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+  .kart3d .res .tag{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:#e6f6ec;color:#16803c}
+  .kart3d .res .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 4px}
+  .kart3d .res .tile{background:#f3f5f8;border-radius:10px;padding:6px 4px 5px;text-align:center}
+  .kart3d .res .tile small{display:block;font-size:10px;color:#667085;line-height:1.3}
+  .kart3d .res .tile b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25}
+  .kart3d .res h4{margin:12px 0 5px;font-size:11px;font-weight:700;color:#667085;letter-spacing:.08em}
+  .kart3d .res .secs{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}
+  .kart3d .res .sec{background:#f3f5f8;border-radius:8px;padding:4px 6px;text-align:center;font-variant-numeric:tabular-nums;line-height:1.35}
+  .kart3d .res .sec small{display:block;font-size:10px;color:#667085}
+  .kart3d .res .sec b{display:block;font-size:14px}
+  .kart3d .res .sec i{display:block;font-style:normal;font-size:11px;font-weight:700}
+  .kart3d .res .crs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:5px}
+  .kart3d .res .cr{display:flex;align-items:center;gap:5px;border:1px solid #e4e7ec;border-radius:8px;padding:3px 7px;font-variant-numeric:tabular-nums;line-height:1.3}
+  .kart3d .res .cr small{font-size:10px;color:#98a2b3;min-width:14px}
+  .kart3d .res .cr b{font-size:16px}
+  .kart3d .res .cr i{font-style:normal;font-size:10px;color:#667085;margin-left:auto;text-align:right}
+  .kart3d .res .cr.hit{background:#fff1f1;border-color:#ffd0d0}
+  .kart3d .res .up{color:#16803c} .kart3d .res .dn{color:#d92d20}
+  .kart3d .res .r0{color:#c98a00} .kart3d .res .r1{color:#2f6fd0} .kart3d .res .r2{color:#d92d20}
+  .kart3d .res .note{font-size:11px;color:#667085;margin-top:6px}
+  .kart3d .res button{font:inherit;font-weight:700;font-size:14px;margin-top:14px;padding:10px 22px;border:0;border-radius:10px;background:#2f6fd0;color:#fff;cursor:pointer;width:100%}
+  /* 画面のボタン */
   .kart3d .pad{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
   .kart3d .pad .g{display:flex;gap:8px;pointer-events:auto}
-  .kart3d .pad button{font:inherit;font-weight:800;font-size:16px;width:58px;height:58px;border:2px solid rgba(255,255,255,.7);border-radius:50%;background:rgba(255,255,255,.55);color:#1c1f26;cursor:pointer;touch-action:none}
-  .kart3d .pad button.ka{width:70px;height:70px;background:rgba(47,111,208,.55);color:#fff;border-color:rgba(255,255,255,.8)}
-  .kart3d .pad button.kb{background:rgba(229,72,77,.5);color:#fff;width:76px;border-radius:29px;font-size:13px}
-  .kart3d .pad button.kd{background:rgba(255,178,77,.55);color:#1c1f26;width:72px;border-radius:29px;font-size:13px}
-  .kart3d .pad button.kd.on{background:#ffb24d;color:#1c1f26}
+  .kart3d .pad button{font:inherit;font-weight:800;font-size:16px;width:58px;height:58px;border:2px solid rgba(255,255,255,.75);border-radius:50%;background:rgba(17,20,28,.45);color:#fff;cursor:pointer;touch-action:none}
+  .kart3d .pad button.ka{width:70px;height:70px;background:rgba(47,111,208,.7);border-color:rgba(255,255,255,.85)}
+  .kart3d .pad button.kb{background:rgba(229,72,77,.65);width:76px;border-radius:29px;font-size:13px}
+  .kart3d .pad button.kd{background:rgba(255,178,77,.75);color:#1c1f26;width:72px;border-radius:29px;font-size:13px}
   .kart3d .pad button.on{background:#fff;color:#2f6fd0;box-shadow:0 0 0 3px rgba(47,111,208,.4)}
+  .kart3d .pad button.kd.on{background:#ffb24d;color:#1c1f26}
   .kart3d .pad button.ka.on{background:#2f6fd0;color:#fff}
   .kart3d .pad button.kb.on{background:#e5484d;color:#fff}
-  .kart3d .mini{position:absolute;left:10px;top:64px;width:120px;height:120px;pointer-events:none}
-  .kart3d .prog{position:absolute;left:10px;top:188px;background:rgba(255,255,255,.85);border-radius:8px;padding:2px 8px;font-size:12px;font-variant-numeric:tabular-nums;pointer-events:none}
-  .kart3d .give{position:absolute;right:10px;top:64px;font:inherit;font-size:12px;padding:3px 10px;border:1px solid #d8dce4;border-radius:7px;background:rgba(255,255,255,.9);cursor:pointer}
-  .kart3d .key{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;font-size:11px;color:rgba(255,255,255,.95);text-shadow:0 1px 3px rgba(0,0,0,.5);pointer-events:none;text-align:center}
-  @media (max-width:640px){ .kart3d .key{display:none} }`;
+  .kart3d .pad button.kd.chg{background:#e9edf3;color:#1c1f26;box-shadow:0 0 0 3px rgba(233,237,243,.5)}
+  .kart3d .pad button.kd.chg2{background:var(--turbo);color:#1c1f26;box-shadow:0 0 0 3px rgba(255,210,63,.55)}
+  .kart3d .key{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;font-size:11px;color:rgba(255,255,255,.95);text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none;text-align:center;white-space:nowrap}
+  @media (max-width:640px){
+    /* 狭い画面（スマホの縦）：左の列を小さくまとめ、ランプと知らせは列の下へ、ボタンは 5 つが収まる大きさに */
+    .kart3d .key{display:none}
+    .kart3d .hud{padding:8px;gap:6px}
+    .kart3d .ttl{padding:5px 10px;max-width:100%}
+    .kart3d .ttl b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .kart3d .ttl span{display:none}
+    .kart3d .clk{min-width:104px;padding:5px 10px 6px} .kart3d .clk b{font-size:24px}
+    .kart3d .mini{width:92px;height:92px}
+    .kart3d .prog{width:92px;padding:6px 8px 4px;font-size:10px} .kart3d .prog .h{display:none}
+    .kart3d .give,.kart3d .sgn,.kart3d .gst,.kart3d .bgm{font-size:11px;padding:5px 9px}
+    .kart3d .spd{min-width:92px;padding:5px 10px 8px;bottom:84px} .kart3d .spd b{font-size:28px}
+    .kart3d .msg{font-size:34px;top:40%}
+    .kart3d .lights{top:40%;gap:9px;padding:8px 12px} .kart3d .lights i{width:22px;height:22px}
+    .kart3d .split{top:40%} .kart3d .rate{top:48%}
+    .kart3d .pad{left:8px;right:8px;bottom:8px} .kart3d .pad .g{gap:6px}
+    .kart3d .pad button{width:50px;height:50px;font-size:14px}
+    .kart3d .pad button.ka{width:62px;height:62px;font-size:12px}
+    .kart3d .pad button.kb{width:60px;font-size:12px} .kart3d .pad button.kd{width:60px;font-size:12px}
+    .kart3d .res{padding:14px 14px 12px} .kart3d .res .hd b{font-size:30px}
+    .kart3d .res .tiles{grid-template-columns:repeat(3,1fr)}
+  }`;
   let styled = false;
   function ensureStyle() { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
 
@@ -306,12 +370,15 @@ window.KART3D = (function () {
 
     // 画面
     const el = document.createElement('div'); el.className = 'kart3d' + (C ? '' : ' nocourse');
+    // 2026-11-11「各表示のクオリティを上げて」：左の列（題・地図・進み・切り替え）と右の列（タイム・やめる）に並べ直した
+    const fmtT = sec => { const cs = Math.round(sec * 100), m = Math.floor(cs / 6000), r = (cs - m * 6000) / 100; return m ? m + ':' + r.toFixed(2).padStart(5, '0') : r.toFixed(2); };   // 1 分を超えたら 3:43.82 の形
     el.innerHTML = '<canvas class="gl"></canvas>' +
-      '<div class="hud"><div class="ttl"><b></b><span></span></div><div class="clk"><b class="lap">0.00</b><span class="lim"></span></div></div>' +
-      '<button class="give">やめる</button>' +
+      '<div class="hud"><div class="lcol"><div class="ttl"><b></b><span></span></div>' +
+      (C ? '<canvas class="mini" width="264" height="264"></canvas><div class="prog"><i><u></u></i><span class="d"></span><span class="h"></span></div>' : '') +
+      '<div class="tgls">' + (C ? '<button class="sgn tgl"></button>' : '') + '<button class="gst tgl"></button>' + (opts.bgm ? '<button class="bgm tgl"></button>' : '') + '</div></div>' +
+      '<div class="rcol"><div class="clk"><em>タイム</em><b class="lap">0.00</b><span class="lim"></span><span class="best"></span></div><button class="give">やめる</button></div></div>' +
       '<div class="msg"></div><div class="lights"><i></i><i></i><i></i><i></i><i></i></div>' +
-      '<div class="spd"><b>0</b>km/h</div><div class="split" hidden></div><div class="best"></div><div class="rate" hidden></div><div class="res" hidden></div><button class="gst"></button>' +
-      (C ? '<canvas class="mini" width="160" height="160"></canvas><div class="prog"></div><button class="sgn"></button>' : '') +
+      '<div class="spd"><b>0</b><small>km/h</small><i class="sb"><u></u></i><em>ターボ</em><i class="tb"><u></u></i></div><div class="split" hidden></div><div class="rate" hidden></div><div class="res" hidden></div>' +
       '<div class="pad"><div class="g"><button data-k="l">◀</button><button data-k="r">▶</button></div>' +
       '<div class="g"><button class="kd" data-k="d">ドリフト</button><button class="kb" data-k="b">ブレーキ</button><button class="ka" data-k="a">アクセル</button></div></div>' +
       '<div class="key">↑ / スペース アクセル　↓ ブレーキ　← → ハンドル　Shift ドリフト</div>';
@@ -324,25 +391,25 @@ window.KART3D = (function () {
       const c = el.querySelector('.mini'), g = c.getContext('2d');
       const K_PX = 1.45, CX = 80, CY = 112;                              // 1m あたりの画素・カートの位置（下寄り）
       return { draw() {
+        g.setTransform(264 / 160, 0, 0, 264 / 160, 0, 0);                // 2026-11-11：264 画素で描く（座標は今までどおり 160 のまま）。地の色は CSS のパネル
         g.clearRect(0, 0, 160, 160);
-        g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.roundRect(0, 0, 160, 160, 10); g.fill();
-        g.save(); g.beginPath(); g.roundRect(0, 0, 160, 160, 10); g.clip();
+        g.save(); g.beginPath(); g.roundRect(0, 0, 160, 160, 14); g.clip();
         g.translate(CX, CY); g.rotate(st.yaw); g.scale(K_PX, K_PX); g.translate(-st.x, -st.z);   // 向き（yaw、0 で -Z）が上になるよう回す
-        if (C.lake) { g.fillStyle = '#6fa6dd'; g.beginPath(); C.lake.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); }
+        if (C.lake) { g.fillStyle = 'rgba(96,165,230,.75)'; g.beginPath(); C.lake.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); }
         const i0 = Math.max(0, st.idx - 160), i1 = Math.min(N - 1, st.idx + 400);   // 後ろ 80m・先 200m ぶんの道だけ描く
-        g.strokeStyle = '#3a3f47'; g.lineWidth = half * 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
+        g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = half * 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();   // 道（白）
         for (let i = i0; i <= i1; i += 2) { const p = path[i]; if (i === i0) g.moveTo(p.x, p.z); else g.lineTo(p.x, p.z); }
         g.stroke();
-        g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 0.5; g.beginPath();
-        for (let i = i0; i <= i1; i += 2) { const p = path[i]; if (i === i0) g.moveTo(p.x, p.z); else g.lineTo(p.x, p.z); }
-        g.stroke();
-        if (finishI >= i0 && finishI <= i1) { const p = path[finishI]; g.fillStyle = '#e5484d'; g.beginPath(); g.arc(p.x, p.z, 2.5, 0, Math.PI * 2); g.fill(); }
+        if (finishI >= i0 && finishI <= i1) { const p = path[finishI]; g.fillStyle = '#fff'; g.strokeStyle = '#e5484d'; g.lineWidth = 1.6; g.beginPath(); g.arc(p.x, p.z, 3.2, 0, Math.PI * 2); g.fill(); g.stroke(); }   // ゴール（白に赤い輪）
+        if (ghost && ghost.visible) { g.fillStyle = '#4cc3ff'; g.strokeStyle = '#11141c'; g.lineWidth = 0.8; g.beginPath(); g.arc(ghost.position.x, ghost.position.z, 2.6, 0, Math.PI * 2); g.fill(); g.stroke(); }   // ゴースト（水色の点）
         g.restore();
-        g.fillStyle = '#e5484d'; g.beginPath(); g.moveTo(CX, CY - 7); g.lineTo(CX - 5, CY + 5); g.lineTo(CX + 5, CY + 5); g.closePath(); g.fill();   // カート（上向きの三角）
-        g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
+        g.fillStyle = '#ffcf33'; g.beginPath(); g.moveTo(CX, CY - 9); g.lineTo(CX - 6.5, CY + 6); g.lineTo(CX, CY + 2.5); g.lineTo(CX + 6.5, CY + 6); g.closePath(); g.fill();   // カート（上向きの矢じり）
+        g.strokeStyle = '#11141c'; g.lineWidth = 1.5; g.lineJoin = 'round'; g.stroke();
       } };
     })() : null;
     const progEl = C ? el.querySelector('.prog') : null, totalM = C ? (N - 1) * STEP : 0;
+    const progBar = C ? progEl.querySelector('u') : null, progD = C ? progEl.querySelector('.d') : null, progH = C ? progEl.querySelector('.h') : null;
+    const spdBox = el.querySelector('.spd'), spdBar = spdBox.querySelector('.sb u'), trbBar = spdBox.querySelector('.tb u');
     const msg = el.querySelector('.msg'), lapEl = el.querySelector('.lap'), limEl = el.querySelector('.lim'), clkEl = el.querySelector('.clk'), spdEl = el.querySelector('.spd b');
     const pad = el.querySelector('.pad');
     function set(k, v) { hold[k] = v; const b = pad.querySelector('[data-k="' + k + '"]'); if (b) b.classList.toggle('on', v); }
@@ -354,7 +421,7 @@ window.KART3D = (function () {
     const up = ev => { const k = ptr.get(ev.pointerId); if (k) { ptr.delete(ev.pointerId); set(k, false); } };
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
     const KEYS = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'a', ' ': 'a', w: 'a', ArrowDown: 'b', s: 'b', Shift: 'd' };
-    function kd(ev) { const k = KEYS[ev.key]; if (!k || !st.on) return; ev.preventDefault(); if (!hold[k]) audioOn(); set(k, true); }
+    function kd(ev) { const k = KEYS[ev.key]; if (!k || !st.on) return; ev.preventDefault(); audioOn(); set(k, true); }
     function ku(ev) { const k = KEYS[ev.key]; if (k) set(k, false); }
     addEventListener('keydown', kd); addEventListener('keyup', ku);
     el.querySelector('.give').onclick = () => finish({ gave: true });
@@ -546,7 +613,7 @@ window.KART3D = (function () {
           [-8, 0, 8].forEach(o => { const i = c.apex + o; if (i < c.i0 || i > c.i1) return; board(tex.c[k], i, -d * (half + 0.55), 0.9, 0.45, 0.8); });   // 外側（左へ曲がるなら右の縁）
         });
         let on = true; try { on = localStorage.getItem('kart3d.signs') !== 'off'; } catch (e) { /* 読めなくてもよい */ }
-        const sg = el.querySelector('.sgn'); const apply = () => { signs.visible = on; if (sg) sg.textContent = '看板 ' + (on ? 'あり' : 'なし'); };
+        const sg = el.querySelector('.sgn'); const apply = () => { signs.visible = on; if (sg) { sg.textContent = '看板 ' + (on ? 'あり' : 'なし'); sg.classList.toggle('off', !on); } };
         if (sg) sg.onclick = () => { on = !on; try { localStorage.setItem('kart3d.signs', on ? 'on' : 'off'); } catch (e) { /* 保存できなくてもよい */ } apply(); };
         apply();
       }
@@ -619,19 +686,55 @@ window.KART3D = (function () {
       mk.prev = cur; markGeo.attributes.position.needsUpdate = true; markGeo.setDrawRange(0, Math.min(mk.n, MARK_N) * 6);
     }
     // 煙：点の集まり。大きさは距離で変わり、消えるまでに広がる。色はミニターボのたまり具合（白→青→橙）
-    const SMK_N = 240, smkGeo = new THREE.BufferGeometry(), smkP = new Float32Array(SMK_N * 3), smkL = new Float32Array(SMK_N), smkS = new Float32Array(SMK_N), smkV = new Float32Array(SMK_N * 3), smkC = new Float32Array(SMK_N * 3);
+    const SMK_N = 240, smkGeo = new THREE.BufferGeometry(), smkP = new Float32Array(SMK_N * 3), smkL = new Float32Array(SMK_N), smkS = new Float32Array(SMK_N), smkV = new Float32Array(SMK_N * 3), smkC = new Float32Array(SMK_N * 3), smkA = new Float32Array(SMK_N);   // smkA：濃さ（白い煙は薄く、灰色の煙は濃く）
     smkGeo.setAttribute('position', new THREE.BufferAttribute(smkP, 3).setUsage(THREE.DynamicDrawUsage)); smkGeo.setAttribute('aLife', new THREE.BufferAttribute(smkL, 1).setUsage(THREE.DynamicDrawUsage));
-    smkGeo.setAttribute('aSize', new THREE.BufferAttribute(smkS, 1).setUsage(THREE.DynamicDrawUsage)); smkGeo.setAttribute('aCol', new THREE.BufferAttribute(smkC, 3).setUsage(THREE.DynamicDrawUsage));
+    smkGeo.setAttribute('aSize', new THREE.BufferAttribute(smkS, 1).setUsage(THREE.DynamicDrawUsage)); smkGeo.setAttribute('aCol', new THREE.BufferAttribute(smkC, 3).setUsage(THREE.DynamicDrawUsage)); smkGeo.setAttribute('aA', new THREE.BufferAttribute(smkA, 1).setUsage(THREE.DynamicDrawUsage));
     const smoke = new THREE.Points(smkGeo, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uPR: { value: renderer.getPixelRatio() } },
-      vertexShader: 'attribute float aLife; attribute float aSize; attribute vec3 aCol; uniform float uPR; varying float vL; varying vec3 vC; void main(){ vL = aLife; vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * (2.2 - aLife) * 150.0 * uPR / max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'varying float vL; varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5 || vL <= 0.0) discard; gl_FragColor = vec4(vC, smoothstep(0.5, 0.1, d) * vL * vL * 0.16); }' }));
+      vertexShader: 'attribute float aLife; attribute float aSize; attribute float aA; attribute vec3 aCol; uniform float uPR; varying float vL; varying float vA; varying vec3 vC; void main(){ vL = aLife; vA = aA; vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = aSize * (2.2 - aLife) * 150.0 * uPR / max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying float vL; varying float vA; varying vec3 vC; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5 || vL <= 0.0) discard; gl_FragColor = vec4(vC, smoothstep(0.5, 0.1, d) * vL * vA); }' }));
     smoke.frustumCulled = false; scene.add(smoke);
+    // 2026-11-12「白→灰色→『ギャァァーッ』という文字」：ドリフトのたまり具合の見せ方。前は青→橙の色だったが、有名なレースゲームの見た目に似るのでやめた。
+    // 文字はこのゲーム用に描く（太い書体を 1 文字ずつ大きさ・傾き・高さをばらつかせ、黒いふちの白い字）。特定の漫画の手描き文字をなぞらない。
+    // 橙までたまった瞬間と、その後 0.55 秒ごとに、カートの斜め後ろ（左右交互）へ出て、ふるえながら大きくなって消える（0.9 秒）
+    // 2026-11-12「灰色の段階を小さく白文字で『ｷｭﾙﾙ…』」：文字は 2 種類。1 段目＝小さい『ｷｭﾙﾙ…』（細いふち）、2 段目＝大きい『ギャァァーッ』（太いふち）
+    const textTex = (str, w, h, size, rot, dy, lw, x0) => { const t = canvasTex(w, h, (g, cw0, ch) => {
+      let x = x0; g.textBaseline = 'middle'; g.lineJoin = 'round';
+      for (let k = 0; k < str.length; k++) {
+        g.font = 'italic 900 ' + size[k] + 'px "Yu Gothic UI","Meiryo","Hiragino Kaku Gothic ProN",sans-serif';
+        const cw = g.measureText(str[k]).width;
+        g.save(); g.translate(x + cw / 2, ch / 2 + dy[k]); g.rotate(rot[k]); g.transform(1, 0, -0.18, 1, 0, 0);
+        g.strokeStyle = '#11141c'; g.lineWidth = lw; g.strokeText(str[k], -cw / 2, 0);
+        g.fillStyle = '#fff'; g.fillText(str[k], -cw / 2, 0);
+        g.restore(); x += cw * 0.86;
+      }
+    }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
+    const GYA_N = 6, gya = [], TXT = {
+      big: { tex: textTex('ギャァァーッ', 512, 160, [118, 104, 82, 86, 110, 92], [-0.10, 0.04, -0.06, 0.08, -0.03, 0.07], [6, -4, 14, 2, -6, 8], 16, 18), asp: 160 / 512, w0: 1.5, w1: 1.0, life: 0.9, off: 0.85, h: 1.0, rise: 0.45 },   // 1.5m → 2.5m
+      small: { tex: textTex('ｷｭﾙﾙ…', 320, 112, [84, 66, 80, 74, 70], [-0.08, 0.05, -0.04, 0.07, 0], [2, 10, -4, 4, 6], 9, 16), asp: 112 / 320, w0: 0.6, w1: 0.3, life: 0.8, off: 0.7, h: 0.8, rise: 0.3 },                              // 0.6m → 0.9m（小さく）
+    };
+    for (let k = 0; k < GYA_N; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: TXT.big.tex, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; sp.userData.life = 0; scene.add(sp); gya.push(sp); }
+    let gyaI = 0;
+    function gyaSpawn(kind) {
+      const sp = gya[gyaI % GYA_N], side = gyaI++ % 2 ? 1 : -1, K = TXT[kind || 'big'];       // カートの斜め上（左右交互）。カートに付いていくので、曲がっても画面から外れない
+      sp.material.map = K.tex; sp.material.needsUpdate = true;
+      sp.userData.K = K; sp.userData.life = 1; sp.userData.side = side; sp.userData.off = K.off + Math.random() * 0.25; sp.userData.h = K.h + Math.random() * 0.2; sp.userData.tilt = (Math.random() - 0.5) * 0.3 - side * 0.08; sp.visible = true;
+    }
+    function gyaStep(dt) {
+      for (const sp of gya) {
+        if (sp.userData.life <= 0) continue;
+        const u = sp.userData, K = u.K; u.life -= dt / K.life; const L = Math.max(0, u.life), a = 1 - L, w = K.w0 + a * K.w1, sy = Math.sin(st.yaw), cy = Math.cos(st.yaw);
+        if (L <= 0) { sp.visible = false; sp.material.opacity = 0; continue; }
+        sp.scale.set(w, w * K.asp, 1);
+        sp.position.set(st.x + sy * 0.3 + cy * u.off * u.side + (Math.random() - 0.5) * 0.05, st.y + u.h + a * K.rise + (Math.random() - 0.5) * 0.05, st.z + cy * 0.3 - sy * u.off * u.side + (Math.random() - 0.5) * 0.05);   // ふるえながら上へ
+        sp.material.rotation = u.tilt; sp.material.opacity = Math.min(1, L * 2.2);
+      }
+    }
     let smkI = 0;
-    function puff(x, y, z, col) { const i = smkI++ % SMK_N; smkP.set([x, y, z], i * 3); smkL[i] = 1; smkS[i] = 0.6 + Math.random() * 0.5; smkV.set([(Math.random() - 0.5) * 0.8, 0.35 + Math.random() * 0.3, (Math.random() - 0.5) * 0.8], i * 3); smkC.set(col, i * 3); }
+    function puff(x, y, z, col, big, alpha) { const i = smkI++ % SMK_N; smkP.set([x, y, z], i * 3); smkL[i] = 1; smkA[i] = alpha || 0.2; smkS[i] = (0.6 + Math.random() * 0.5) * (big || 1); smkV.set([(Math.random() - 0.5) * 0.8, 0.35 + Math.random() * 0.3, (Math.random() - 0.5) * 0.8], i * 3); smkC.set(col, i * 3); }
     function smokeStep(dt) {
       let any = false;
       for (let i = 0; i < SMK_N; i++) { if (smkL[i] <= 0) continue; any = true; smkL[i] -= dt * 1.1; smkP[i * 3] += smkV[i * 3] * dt; smkP[i * 3 + 1] += smkV[i * 3 + 1] * dt; smkP[i * 3 + 2] += smkV[i * 3 + 2] * dt; }
-      if (any) { smkGeo.attributes.position.needsUpdate = true; smkGeo.attributes.aLife.needsUpdate = true; smkGeo.attributes.aSize.needsUpdate = true; smkGeo.attributes.aCol.needsUpdate = true; }
+      if (any) { smkGeo.attributes.position.needsUpdate = true; smkGeo.attributes.aLife.needsUpdate = true; smkGeo.attributes.aSize.needsUpdate = true; smkGeo.attributes.aCol.needsUpdate = true; smkGeo.attributes.aA.needsUpdate = true; }
     }
     // 自分のゴースト：前のベスト走行の位置を 0.1 秒ごとに覚えておき、半透明の部品カートで一緒に走らせる（保存は localStorage。コース／課題ごと）
     const BEST_KEY = 'kart3d.best.' + (C ? C.key : 'test.' + T.key);
@@ -643,10 +746,10 @@ window.KART3D = (function () {
     const SEC_N = C ? 6 : 0, secI = [];                                 // 区間（峠だけ。等分で 6 つ）：境目を通るたびにベストとの差を出す
     for (let k = 1; k < SEC_N; k++) secI.push(startI + Math.round((finishI - startI) * k / SEC_N));
     const splitEl = el.querySelector('.split'), bestEl = el.querySelector('.best');
-    bestEl.textContent = best ? 'ベスト ' + best.secs.toFixed(2) + ' 秒' : 'ベストなし（ゴールすると記録）';
+    bestEl.textContent = best ? 'ベスト ' + fmtT(best.secs) : 'ベスト —';
     // ゴーストを消すボタン（2026-11-08「ゴーストを消すボタンも付けて」）：localStorage kart3d.ghost に覚える。記録は消さない（表示だけ）
     let ghostOn = true; try { ghostOn = localStorage.getItem('kart3d.ghost') !== 'off'; } catch (e) { /* 読めなくてもよい */ }
-    { const gb = el.querySelector('.gst'); const ap = () => { gb.textContent = 'ゴースト ' + (ghostOn ? 'あり' : 'なし'); gb.disabled = !ghost; if (!ghost) gb.title = 'ゴールすると記録される'; };
+    { const gb = el.querySelector('.gst'); const ap = () => { gb.textContent = 'ゴースト ' + (ghostOn && ghost ? 'あり' : 'なし'); gb.classList.toggle('off', !ghostOn || !ghost); gb.disabled = !ghost; if (!ghost) gb.title = 'ゴールすると記録される'; };
       gb.onclick = () => { ghostOn = !ghostOn; try { localStorage.setItem('kart3d.ghost', ghostOn ? 'on' : 'off'); } catch (e) { /* 保存できなくてもよい */ } ap(); }; ap(); }
     let newBest = false;
     rec.cr = []; st.cn = 0; st.inC = false;
@@ -731,7 +834,10 @@ window.KART3D = (function () {
     // 音（エンジンは速さで高さが変わる。ブラウザの機能だけ）
     let actx = null, eng = null;
     function audioOn() {
-      if (!ear || actx) return;
+      // 2026-11-12「音が消えてるよ」：音の準備はキーか画面のボタンを押した時だけだったので、コントローラーだけで走ると一度も鳴らなかった。
+      // 開いた時（「走る」を押した流れの中）と、コントローラーの入力でも呼ぶ。止められていたら（suspended）起こす
+      if (!ear) return;
+      if (actx) { if (actx.state === 'suspended') { try { actx.resume(); } catch (e) { /* 起こせなくてもよい */ } } return; }
       try {
         actx = new (window.AudioContext || window.webkitAudioContext)();
         const o = actx.createOscillator(), o2 = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain();
@@ -790,8 +896,18 @@ window.KART3D = (function () {
       if (cv.width !== Math.round(w * renderer.getPixelRatio()) || cv.height !== Math.round(h * renderer.getPixelRatio())) { renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
     }
     const ro = new ResizeObserver(resize); ro.observe(el);
-    placeStart(); resize();
-    KART3D.dbg = { st, hold, path, T, scene, cam, K, renderer, terrainH, get kid() { return kid; }, set, THREE, step: now => { step(now); cancelAnimationFrame(st.raf); st.raf = requestAnimationFrame(step); } };   // step：画面が隠れていて RAF が止まる時に、確かめ用に手で進める（step が予約した RAF は 1 つに戻す）   // 確かめ用（おまかせ運転・カメラの向きの確認）
+    placeStart(); resize(); audioOn();
+    // BGM（2026-11-12「峠での BGM をユーロビートに」）：opts.bgm に曲の URL。開いた時（「走る」を押した流れの中）から流し、くり返す。
+    // 「BGM あり／なし」で消せる（localStorage kart3d.bgm）。ページの「音」が外れていれば鳴らさない。音量は効果音より控えめ（opts.bgmVol、既定 0.3）
+    let bgm = null, bgmOn = true; try { bgmOn = localStorage.getItem('kart3d.bgm') !== 'off'; } catch (e) { /* 読めなくてもよい */ }
+    if (opts.bgm) {
+      const bb = el.querySelector('.bgm');
+      if (ear) { try { bgm = new Audio(opts.bgm); bgm.loop = true; bgm.volume = opts.bgmVol || 0.3; bgm.preload = 'auto'; } catch (e) { bgm = null; } }
+      const ap = () => { bb.textContent = 'BGM ' + (bgmOn && bgm ? 'あり' : 'なし'); bb.classList.toggle('off', !bgmOn || !bgm); bb.disabled = !bgm; if (bgm) { if (bgmOn) { const pr = bgm.play(); if (pr && pr.catch) pr.catch(() => { /* 止められても走れる */ }); } else bgm.pause(); } };
+      bb.onclick = () => { bgmOn = !bgmOn; try { localStorage.setItem('kart3d.bgm', bgmOn ? 'on' : 'off'); } catch (e) { /* 保存できなくてもよい */ } ap(); };
+      ap();
+    }
+    KART3D.dbg = { st, hold, path, T, scene, cam, K, renderer, terrainH, get kid() { return kid; }, get actx() { return actx; }, get bgm() { return bgm; }, set, THREE, step: now => { step(now); cancelAnimationFrame(st.raf); st.raf = requestAnimationFrame(step); } };   // step：画面が隠れていて RAF が止まる時に、確かめ用に手で進める（step が予約した RAF は 1 つに戻す）   // 確かめ用（おまかせ運転・カメラの向きの確認）
     msg.className = 'msg'; msg.innerHTML = '';
     const lightsEl = el.querySelector('.lights'), lightDots = [...lightsEl.querySelectorAll('i')];
     st.cnt = 0; st.cntHold = 0.5 + Math.random() * 0.7;                   // 5 つ目が点いてから消えるまでの間（毎回少し変える）
@@ -828,6 +944,7 @@ window.KART3D = (function () {
           gpA = gpA || bt(0); gpB = gpB || bt(2); gpD = gpD || bt(1) || bt(5) || bt(4);   // ○・R1・L1 はドリフト
           const ax = g.axes[0] || 0, dz = Math.abs(ax) < 0.15 ? 0 : (ax - Math.sign(ax) * 0.15) / 0.85;   // スティックの遊び 15%
           gpX = gpX || -dz || (bt(15) ? -1 : 0) + (bt(14) ? 1 : 0);                                      // 右が負（画面の ▶ と同じ）
+          if (bt(0) || bt(1) || bt(2) || bt(4) || bt(5) || bt(14) || bt(15) || Math.abs(ax) > 0.3) audioOn();   // コントローラーの入力でも音を始める
           if (!st.gpSeen) { st.gpSeen = true; el.querySelector('.key').textContent = 'コントローラー：× アクセル　□ ブレーキ　○ / R1 ドリフト　左スティック / 十字キー ハンドル'; }
         }
       } catch (e) { /* 読めなくてもキーと画面のボタンで走れる */ }
@@ -847,7 +964,7 @@ window.KART3D = (function () {
       // ドリフト中は横の力の限りがゆるみ、速いまま小さく回れるが、タイヤがこすれて速さが落ちる。ボタンを離すと滑りが収まる
       const wantDrift = driving && st.phase === 'run' && (hold.d || gpD) && Math.abs(st.steer) > 0.15 && st.v > 4 ? 1 : 0;   // 2026-11-08：峠のヘアピンは 5m/s 台なので、4m/s からドリフトできるように
       st.drift += (wantDrift - st.drift) * Math.min(1, dt * (wantDrift ? 7 : 3));
-      // ミニターボ（2026-11-08「疾走感」）：ドリフトを 0.7 秒続けると青、1.4 秒で橙にたまり（道が狭いので短めに）、離した時に短い加速（0.7 秒／1.1 秒）。ドリフトする理由になる
+      // ミニターボ（2026-11-08「疾走感」）：ドリフトを 0.7 秒続けると 1 段目（灰色の煙）、1.4 秒で 2 段目（文字が出る）にたまり（道が狭いので短めに）、離した時に短い加速（0.7 秒／1.1 秒）。ドリフトする理由になる
       if (wantDrift && st.drift > 0.4) { st.driftT += dt; st.chg = st.driftT >= 1.4 ? 2 : st.driftT >= 0.7 ? 1 : 0; }
       else { if (st.chg && st.phase === 'run') { st.boost = st.chg === 2 ? 1.1 : 0.7; boostSfx(st.chg); } st.driftT = 0; st.chg = 0; }
       if (st.boost > 0) { st.boost -= dt; st.v += 7 * dt; }
@@ -904,8 +1021,8 @@ window.KART3D = (function () {
         if (rec.sec < secI.length && st.idx >= secI[rec.sec]) {
           const k = rec.sec++, t = st.lap; rec.sp.push(+t.toFixed(2)); st.splitT = 2.6; splitEl.hidden = false;
           const bt = best && best.sp ? best.sp[k] : null;
-          if (bt != null) { const d = t - bt; splitEl.innerHTML = '区間 ' + (k + 1) + '<b class="' + (d <= 0 ? 'up' : 'dn') + '">' + (d <= 0 ? '−' : '+') + Math.abs(d).toFixed(2) + '</b>'; }
-          else splitEl.innerHTML = '区間 ' + (k + 1) + '<b>' + t.toFixed(2) + '</b>';
+          if (bt != null) { const d = t - bt; splitEl.innerHTML = '<span>区間 ' + (k + 1) + '</span><b class="' + (d <= 0 ? 'up' : 'dn') + '">' + (Math.abs(d) < 0.005 ? '±' : d < 0 ? '−' : '+') + Math.abs(d).toFixed(2) + '</b>'; }
+          else splitEl.innerHTML = '<span>区間 ' + (k + 1) + '</span><b>' + fmtT(t) + '</b>';
           lightBeep(660);
         }
         if (st.cn < CORNERS.length) {                                   // コーナーの採点
@@ -917,7 +1034,7 @@ window.KART3D = (function () {
             const vRef = Math.sqrt(ALAT * c.r), hit = st.hits > st.cHit, ratio = st.cMin / vRef, rate = hit ? 2 : ratio >= 0.85 ? 0 : ratio >= 0.6 ? 1 : 2;
             rec.cr.push({ n: c.n, rate, kmh: Math.round(st.cMin * 3.6), ref: Math.round(vRef * 3.6), hit, drift: !!st.cDrift });
             rateEl.hidden = false; st.rateT = 1.8;
-            rateEl.innerHTML = 'コーナー ' + c.n + '<b class="r' + rate + '">' + RATE_W[rate] + '</b>' + (rate === 2 ? (hit ? '壁に当たった' : '遅い') : RATE_T[rate]) + (st.cDrift && !hit ? '　ドリフト' : '');
+            rateEl.innerHTML = '<span>コーナー ' + c.n + '</span><b class="r' + rate + '">' + RATE_W[rate] + '</b><span>' + (rate === 2 ? (hit ? '壁に当たった' : '遅い') : RATE_T[rate]) + (st.cDrift && !hit ? '　ドリフト' : '') + '</span>';
           }
         }
         if (st.rateT > 0) { st.rateT -= dt; if (st.rateT <= 0) rateEl.hidden = true; }
@@ -925,7 +1042,7 @@ window.KART3D = (function () {
           st.phase = 'goal'; st.goalT = C ? 4.5 : 2.6; msg.className = 'msg';
           newBest = !best || st.lap < best.secs;                        // 自己ベストなら保存（次からゴーストになる）
           if (newBest) { try { localStorage.setItem(BEST_KEY, JSON.stringify({ secs: +st.lap.toFixed(2), sp: rec.sp, g: rec.g, at: Date.now() })); } catch (e) { /* 保存できなくても走れる */ } }
-          msg.innerHTML = 'ゴール！<small>' + st.lap.toFixed(2) + ' 秒' + (newBest ? (best ? '　自己ベスト更新！（前 ' + best.secs.toFixed(2) + '）' : '　記録した') : '　ベスト ' + best.secs.toFixed(2)) + '</small>';
+          msg.innerHTML = 'ゴール！<small>' + fmtT(st.lap) + (newBest ? (best ? '　自己ベスト更新！（前 ' + fmtT(best.secs) + '）' : '　記録した') : '　ベスト ' + fmtT(best.secs)) + '</small>';
           if (sfx.end) sfx.end(true);
         }
       } else if (st.phase === 'goal') {
@@ -942,9 +1059,15 @@ window.KART3D = (function () {
         const sy = Math.sin(st.yaw), cy = Math.cos(st.yaw);
         if (skidding) {
           skid();
-          if (st.drift > 0.3 || st.wallT > 0.2) { const col = st.chg === 2 ? [1, 0.55, 0.15] : st.chg === 1 ? [0.35, 0.75, 1] : [0.86, 0.86, 0.86]; for (let w = -1; w <= 1; w += 2) if (Math.random() < 0.35) puff(st.x + sy * 0.7 + cy * 0.44 * w, st.y + 0.08, st.z + cy * 0.7 - sy * 0.44 * w, col); }
+          if (st.drift > 0.3 || st.wallT > 0.2) {                       // 煙：白 → たまると灰色で濃く大きく（0.7 秒〜）→ 最大まで（1.4 秒〜）はさらに濃く、文字が出る
+            const col = st.chg === 2 ? [0.5, 0.51, 0.54] : st.chg === 1 ? [0.62, 0.63, 0.66] : [0.95, 0.95, 0.95], rate = st.chg === 2 ? 1 : st.chg === 1 ? 0.75 : 0.4, big = st.chg === 2 ? 1.5 : st.chg === 1 ? 1.25 : 1, al = st.chg === 2 ? 0.55 : st.chg === 1 ? 0.42 : 0.2;
+            for (let w = -1; w <= 1; w += 2) if (Math.random() < rate) puff(st.x + sy * 0.7 + cy * 0.44 * w, st.y + 0.08, st.z + cy * 0.7 - sy * 0.44 * w, col, big, al);
+          }
         } else mk.prev = null;
-        if (st.boost > 0) puff(st.x + sy * 0.75, st.y + 0.25, st.z + cy * 0.75, [1, 0.6, 0.2]);   // ターボ中は後ろから橙の煙
+        if (st.boost > 0) { const jx = (Math.random() - 0.5) * 0.36, rr = 0.8 + Math.random() * 0.2; puff(st.x + sy * 0.75 + cy * jx, st.y + 0.2 + Math.random() * 0.15, st.z + cy * 0.75 - sy * jx, [rr, 0.16 + Math.random() * 0.1, 0.13], 1.0 + Math.random() * 0.5, 0.3); }  // ターボ中は後ろから赤い煙（2026-11-12「黄色い煙を赤い煙に」）
+        if (st.chg === 1 && skidding) { st.kyuT = (st.kyuT || 0) - dt; if (st.kyuT <= 0) { gyaSpawn('small'); st.kyuT = 0.4; } } else st.kyuT = 0;   // 1 段目（灰色の煙）：小さい「ｷｭﾙﾙ…」
+        if (st.chg === 2 && skidding) { st.gyaT = (st.gyaT || 0) - dt; if (st.gyaT <= 0) { gyaSpawn('big'); squeal(); st.gyaT = 0.55; } } else st.gyaT = 0;   // 最大までたまったら文字（すぐ 1 つ、あとは 0.55 秒ごと）
+        gyaStep(dt);
         smokeStep(dt);
         const kdb = pad.querySelector('.kd'); if (kdb) { kdb.classList.toggle('chg', st.chg === 1); kdb.classList.toggle('chg2', st.chg === 2); }
         spdEl.parentElement.classList.toggle('boost', st.boost > 0);
@@ -991,7 +1114,12 @@ window.KART3D = (function () {
         if (shk) { cam.translateX((Math.random() - 0.5) * shk * 2); cam.translateY((Math.random() - 0.5) * shk * 2); }
         cam.rotateZ(-st.slip * 0.12);
       }
-      if (mini) { mini.draw(); progEl.textContent = Math.round(Math.min(totalM, st.idx * STEP)) + ' / ' + Math.round(totalM) + ' m　ガードレール ' + st.hits; }
+      if (mini) {                                                       // 地図と進み（数字が変わった時だけ書き換える）
+        mini.draw();
+        const m = Math.round(Math.min(totalM, st.idx * STEP));
+        if (m !== st.pm) { st.pm = m; progD.innerHTML = '<b>' + m + '</b> / ' + Math.round(totalM) + ' m'; progBar.style.transform = 'scaleX(' + Math.min(1, m / totalM).toFixed(3) + ')'; }
+        if (st.hits !== st.ph) { st.ph = st.hits; progH.innerHTML = 'ガードレール <b>' + st.hits + '</b>'; }
+      }
       if (st.phase === 'goal') {                                        // ゴール：少し前の横へ回り込んで、走り抜けるカートを見る
         // 2026-11-08「ゴールの門と旗も映るように」：カートの斜め前・少し高い所から、カートごしに後ろの門と旗が入るよう、見る先を高めにする
         const a = st.yaw + 0.6, gx = st.x + f[0] * 6.5 - Math.sin(a) * 4.2, gz = st.z + f[1] * 6.5 - Math.cos(a) * 4.2, kk = 1 - Math.exp(-dt * 3);
@@ -1003,27 +1131,31 @@ window.KART3D = (function () {
       if (st.dome) st.dome.position.set(cam.position.x, cam.position.y - 120, cam.position.z);
       engine(st.v, gas);
       // 文字
-      lapEl.textContent = st.lap.toFixed(2); if (!C) { limEl.textContent = '残り ' + Math.max(0, st.left).toFixed(0) + ' 秒'; clkEl.classList.toggle('low', st.left <= 15); }
+      lapEl.textContent = fmtT(st.lap); if (!C) { limEl.textContent = '残り ' + Math.max(0, st.left).toFixed(0) + ' 秒'; clkEl.classList.toggle('low', st.left <= 15); }
       spdEl.textContent = Math.round(st.v * 3.6);
+      spdBar.style.transform = 'scaleX(' + Math.min(1, st.v / (VMAX * 1.15)).toFixed(3) + ')';           // 速さの帯（ターボ中の上限まで）
+      trbBar.style.transform = 'scaleX(' + (st.boost > 0 ? Math.min(1, st.boost / 1.1) : Math.min(1, st.driftT / 1.4)).toFixed(3) + ')';   // ターボの帯：ドリフトでたまり（0.7 秒で青・1.4 秒で橙）、放つと減っていく
+      spdBox.classList.toggle('c1', st.chg === 1); spdBox.classList.toggle('c2', st.chg === 2);
       if (!(KART3D.dbg && KART3D.dbg.noRender)) renderer.render(scene, cam);   // noRender：確かめ用に、描かずに走りだけ進める
       if (st.left <= 0 && st.phase !== 'goal') return finish({ timeUp: true });
       st.raf = requestAnimationFrame(step);
     }
     function showResult() {
+      // 2026-11-11「各表示のクオリティを上げて」：上から、タイム → 5 つの数字（ベスト比・◎○△・ガードレール）→ 区間 → コーナー（1 つ 1 こまの小さな札。28 か所でも 1 画面に収まる）
       const cnt = [0, 0, 0]; rec.cr.forEach(c => cnt[c.rate]++);
-      const diff = best && !newBest ? st.lap - best.secs : (best && newBest ? st.lap - best.secs : null);
-      let h = '<h3>ゴール　' + st.lap.toFixed(2) + ' 秒' + (newBest ? (best ? '　<span class="up">自己ベスト更新！</span>' : '　記録した') : '') + '</h3>';
-      h += '<div class="sum"><span>' + (diff != null ? 'ベスト比 <b class="' + (diff <= 0 ? 'up' : 'dn') + '">' + (diff <= 0 ? '−' : '+') + Math.abs(diff).toFixed(2) + '</b>' : '') + '</span>' +
-           '<span>◎ <b class="r0">' + cnt[0] + '</b></span><span>○ <b class="r1">' + cnt[1] + '</b></span><span>△ <b class="r2">' + cnt[2] + '</b></span><span>ガードレール <b>' + st.hits + '</b></span></div>';
+      const diff = best ? st.lap - best.secs : null, sg = d => (Math.abs(d) < 0.005 ? '±' : d < 0 ? '−' : '+') + Math.abs(d).toFixed(2);
+      let h = '<div class="hd"><small>ゴール</small><b>' + fmtT(st.lap) + '</b>' + (newBest ? '<span class="tag">' + (best ? '自己ベスト更新！' : 'はじめての記録') + '</span>' : '') + '</div>';
+      h += '<div class="tiles"><div class="tile"><small>ベスト比</small><b class="' + (diff == null ? '' : diff <= 0 ? 'up' : 'dn') + '">' + (diff == null ? '—' : sg(diff)) + '</b></div>' +
+           '<div class="tile"><small>◎ きれい</small><b class="r0">' + cnt[0] + '</b></div><div class="tile"><small>○ まずまず</small><b class="r1">' + cnt[1] + '</b></div><div class="tile"><small>△</small><b class="r2">' + cnt[2] + '</b></div>' +
+           '<div class="tile"><small>ガードレール</small><b>' + st.hits + '</b></div></div>';
       if (rec.sp.length) {
-        h += '<table><tr><th>区間</th>' + rec.sp.map((t, k) => '<th>' + (k + 1) + '</th>').join('') + '</tr><tr><td>タイム</td>' + rec.sp.map(t => '<td>' + t.toFixed(2) + '</td>').join('') + '</tr>';
-        if (best && best.sp && !newBest) h += '<tr><td>ベスト比</td>' + rec.sp.map((t, k) => { const b = best.sp[k]; if (b == null) return '<td></td>'; const d = t - b; return '<td class="' + (d <= 0 ? 'up' : 'dn') + '">' + (d <= 0 ? '−' : '+') + Math.abs(d).toFixed(2) + '</td>'; }).join('') + '</tr>';
-        h += '</table>';
+        h += '<h4>区間（通過タイム）</h4><div class="secs">' + rec.sp.map((t, k) => { const b = best && best.sp ? best.sp[k] : null, d = b != null ? t - b : null;
+          return '<div class="sec"><small>区間 ' + (k + 1) + '</small><b>' + fmtT(t) + '</b>' + (d != null ? '<i class="' + (d <= 0 ? 'up' : 'dn') + '">' + sg(d) + '</i>' : '') + '</div>'; }).join('') + '</div>';
       }
       if (rec.cr.length) {
-        h += '<table style="margin-top:8px"><tr><th>コーナー</th><th>採点</th><th>いちばん遅い所</th><th>目安</th><th></th></tr>';
-        rec.cr.forEach(c => { h += '<tr><td>' + c.n + '</td><td class="r' + c.rate + '">' + RATE_W[c.rate] + '</td><td>' + c.kmh + ' km/h</td><td>' + c.ref + ' km/h</td><td>' + (c.hit ? '壁' : c.drift ? 'ドリフト' : '') + '</td></tr>'; });
-        h += '</table>';
+        h += '<h4>コーナー（いちばん遅い所の速さ km/h）</h4><div class="crs">' + rec.cr.map(c =>
+          '<div class="cr' + (c.hit ? ' hit' : '') + '" title="目安 ' + c.ref + ' km/h' + (c.hit ? '・壁に当たった' : c.drift ? '・ドリフト' : '') + '"><small>' + c.n + '</small><b class="r' + c.rate + '">' + RATE_W[c.rate] + '</b><i>' + (c.hit ? '壁' : c.kmh) + '</i></div>').join('') + '</div>';
+        h += '<div class="note">◎＝壁に当たらず、普通に回れる限界の 85% 以上　○＝60% 以上　△＝壁に当たった・遅い</div>';
       }
       h += '<button class="ok">閉じる</button>';
       resEl.innerHTML = h; resEl.hidden = false; pad.style.display = 'none'; msg.innerHTML = '';
@@ -1034,6 +1166,7 @@ window.KART3D = (function () {
       st.on = false; cancelAnimationFrame(st.raf); ro.disconnect();
       removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
       if (eng) { try { eng.g.gain.setTargetAtTime(0, actx.currentTime, 0.05); setTimeout(() => { try { eng.o.stop(); eng.o2.stop(); actx.close(); } catch (e) { /* 閉じられなくてもよい */ } }, 300); } catch (e) { /* 同上 */ } }
+      if (bgm) { try { bgm.pause(); bgm.removeAttribute('src'); bgm.load(); } catch (e) { /* 止められなくてもよい */ } }
       renderer.dispose(); el.remove();
       const rank = how.cleared ? (!T.times ? 'done' : st.lap <= T.times[0] ? 'gold' : st.lap <= T.times[1] ? 'silver' : st.lap <= T.times[2] ? 'bronze' : 'done') : '';
       const bonus = { gold: 4, silver: 3, bronze: 2, done: 1 }[rank] || 0;
