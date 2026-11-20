@@ -1,0 +1,1186 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>着せ替えテスト</title>
+<style>
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.6 "Segoe UI","Yu Gothic UI",system-ui,sans-serif;display:flex;flex-direction:column}
+  header{padding:14px 20px 10px}
+  h1{font-size:18px;margin:0 0 2px}
+  .lead{color:var(--sub);margin:0;font-size:13px}
+  main{flex:1;display:flex;gap:14px;padding:0 20px 18px;min-height:0}
+  #view{flex:1;position:relative;background:var(--panel);border:1px solid var(--line);
+        border-radius:8px;overflow:hidden;min-width:0}
+  #view canvas{display:block}
+  #hud{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.9);
+       border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:12px;color:var(--sub)}
+  #tag{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.94);
+       border:1px solid var(--line);border-radius:6px;padding:5px 11px;font-size:13px;font-weight:600}
+  #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+        color:var(--sub);font-size:13px;background:var(--panel)}
+  aside{width:272px;flex:0 0 272px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+  .card h2{font-size:13px;margin:0 0 9px;font-weight:600}
+  .row{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:13px;padding:6px 11px;border:1px solid var(--line);
+         background:#fff;border-radius:6px;cursor:pointer;color:var(--ink)}
+  button:hover{border-color:#b6bdca}
+  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .slot{margin-bottom:10px}
+  .slot:last-child{margin-bottom:0}
+  .slot .name{font-size:12px;color:var(--sub);margin-bottom:4px}
+  label.chk{display:flex;align-items:center;gap:7px;padding:3px 0;cursor:pointer}
+  input[type=range]{width:100%}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td{padding:3px 0;vertical-align:top}
+  td:first-child{color:var(--sub);white-space:nowrap;padding-right:10px}
+  .num{font-variant-numeric:tabular-nums}
+  .note{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.55}
+  kbd{background:#eef1f6;border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:11px}
+</style>
+
+<header>
+  <h1>着せ替えテスト</h1>
+  <p class="lead">素体（髪なし）の上に、髪や服を部品として乗せる試験。部品は同じ骨で動きます。
+    <span id="dollSw"></span></p>
+</header>
+
+<main>
+  <div id="view">
+    <div id="tag">読み込み中</div>
+    <div id="hud">ドラッグ=回転 / ホイール=拡大縮小 / 右ドラッグ=平行移動</div>
+    <div id="load">モデルを読み込んでいます…</div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <h2>部品</h2>
+      <div id="slots"></div>
+      <p class="note">1つのGLBの中に、素体と部品が別々の面の束として入っています。
+      材質の名前が「hair:」「cloth:」「shoes:」で始まるものを部品として拾い、表示を切り替えます。
+      先頭の「素体」は部品ではなく、素体そのものの表示です。部品だけを見たいときに「なし」にします。</p>
+    </div>
+
+    <div class="card">
+      <h2>髪の合わせ（手動）</h2>
+      <div class="note" style="margin:0 0 4px">大きさ <span class="num" id="hsV">1.00</span></div>
+      <input type="range" id="hs" min="70" max="140" value="100" step="1">
+      <div class="note" style="margin:6px 0 4px">左右 X <span class="num" id="hxV">0.0</span> cm</div>
+      <input type="range" id="hx" min="-100" max="100" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">前後 Y <span class="num" id="hyV">0.0</span> cm</div>
+      <input type="range" id="hy" min="-100" max="100" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">上下 Z <span class="num" id="hzV">0.0</span> cm</div>
+      <input type="range" id="hz" min="-100" max="100" value="0" step="1">
+      <div class="row" style="margin-top:8px"><button id="hreset">元に戻す</button></div>
+      <p class="note">頭の中心を基準に、髪だけを拡大縮小・移動します。決まった値を教えてもらえれば、
+      着せる道具（wearpart.py）にその数字を渡して焼き込みます。</p>
+    </div>
+
+    <div class="card">
+      <h2>服の合わせ（手動）</h2>
+      <div class="note" style="margin:0 0 4px">大きさ <span class="num" id="csV">1.00</span></div>
+      <input type="range" id="cs" min="70" max="140" value="100" step="1">
+      <div class="note" style="margin:6px 0 4px">丈（上下だけ縮める） <span class="num" id="chV">1.00</span></div>
+      <input type="range" id="ch" min="40" max="130" value="100" step="1">
+      <div class="note" style="margin:6px 0 4px">横幅（左右だけ広げる） <span class="num" id="cwV">1.00</span></div>
+      <input type="range" id="cw" min="60" max="160" value="100" step="1">
+      <div class="note" style="margin:6px 0 4px">奥行き（前後だけ広げる） <span class="num" id="cdV">1.00</span></div>
+      <input type="range" id="cd" min="60" max="160" value="100" step="1">
+      <div class="note" style="margin:6px 0 4px">肩の角度（＋で肩を下げる） <span class="num" id="caV">0</span> 度</div>
+      <input type="range" id="ca" min="-25" max="25" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">袖の穴を絞る <span class="num" id="coV">0</span> %</div>
+      <input type="range" id="co" min="0" max="150" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">左右 X <span class="num" id="cxV">0.0</span> cm</div>
+      <input type="range" id="cx" min="-100" max="100" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">前後 Y <span class="num" id="cyV">0.0</span> cm</div>
+      <input type="range" id="cy" min="-100" max="100" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">上下 Z <span class="num" id="czV">0.0</span> cm</div>
+      <input type="range" id="cz" min="-100" max="100" value="0" step="1">
+      <div class="row" style="margin-top:8px"><button id="creset">元に戻す</button></div>
+      <p class="note">服の中心を基準に、服だけを拡大縮小・移動します。動かすたびに「服の下の素体を沈める」計算をやり直します。<br>
+      「丈」は襟の高さを動かさずに上下だけを縮めます。横幅は変わらないので、細くならずに短くなります。<br>
+      この服は上着が z 0.21〜0.67、ズボンが z 0.01〜0.21 で、ズボンのすそが床まで届いています。丈を縮めると両方が同じ割合で短くなります。</p>
+    </div>
+
+    <div class="card">
+      <h2>ズボンの合わせ（手動）</h2>
+      <div class="note" style="margin:0 0 4px">大きさ <span class="num" id="ptsV">1.00</span></div>
+      <input type="range" id="pts" min="70" max="140" value="100" step="1">
+      <div class="note" style="margin:6px 0 4px">丈（上下だけ縮める） <span class="num" id="pthV">1.00</span></div>
+      <input type="range" id="pth" min="40" max="130" value="100" step="1">
+      <div class="note" style="margin:6px 0 4px">横幅（左右だけ広げる） <span class="num" id="ptwV">1.00</span></div>
+      <input type="range" id="ptw" min="60" max="160" value="100" step="1">
+      <div class="note" style="margin:6px 0 4px">奥行き（前後だけ広げる） <span class="num" id="ptdV">1.00</span></div>
+      <input type="range" id="ptd" min="60" max="160" value="100" step="1">
+      <div class="note" style="margin:6px 0 4px">左右 X <span class="num" id="ptxV">0.0</span> cm</div>
+      <input type="range" id="ptx" min="-100" max="100" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">前後 Y <span class="num" id="ptyV">0.0</span> cm</div>
+      <input type="range" id="pty" min="-100" max="100" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">上下 Z <span class="num" id="ptzV">0.0</span> cm</div>
+      <input type="range" id="ptz" min="-100" max="100" value="0" step="1">
+      <div class="row" style="margin-top:8px"><button id="ptreset">元に戻す</button></div>
+      <p class="note">ズボンは服（上着）とは別の部品です。腰の骨の高さに腰回りを合わせて着せてあります。
+      「丈」は腰回りを動かさずにすそだけを上げ下げします。</p>
+    </div>
+
+    <div class="card">
+      <h2>口の位置（手動）</h2>
+      <div class="note" style="margin:0 0 4px">上下 <span class="num" id="mhV">0.0</span> cm</div>
+      <input type="range" id="mh" min="-60" max="60" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">幅 <span class="num" id="mwV">13.0</span> cm</div>
+      <input type="range" id="mw" min="60" max="200" value="130" step="1">
+      <div class="note" style="margin:6px 0 4px">左右 <span class="num" id="mxV">0.0</span> cm</div>
+      <input type="range" id="mx" min="-30" max="30" value="0" step="1">
+      <div class="row" style="margin-top:8px"><button id="mreset">元に戻す</button></div>
+      <p class="note">口は素体の絵に重ねて描いています（焼き込みは mouthpaste.py）。上下は鼻の下 z 0.745 からのずれ、幅は口の絵の枠の幅です。
+      閉じた口と開いた口は部品の欄の「口」で切り替えます。</p>
+    </div>
+
+    <div class="card">
+      <h2>靴の合わせ・左足（手動）</h2>
+      <div class="note" style="margin:0 0 4px">大きさ <span class="num" id="slsV">1.00</span></div>
+      <input type="range" id="sls" min="70" max="140" value="100" step="1">
+      <div class="note" style="margin:6px 0 4px">左右 X <span class="num" id="slxV">0.0</span> cm</div>
+      <input type="range" id="slx" min="-100" max="100" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">前後 Y <span class="num" id="slyV">0.0</span> cm</div>
+      <input type="range" id="sly" min="-100" max="100" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">上下 Z <span class="num" id="slzV">0.0</span> cm</div>
+      <input type="range" id="slz" min="-100" max="100" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">つま先を上下に振る <span class="num" id="slrxV">0</span> 度</div>
+      <input type="range" id="slrx" min="-45" max="45" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">向きを左右に回す <span class="num" id="slryV">0</span> 度</div>
+      <input type="range" id="slry" min="-180" max="180" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">左右に傾ける <span class="num" id="slrzV">0</span> 度</div>
+      <input type="range" id="slrz" min="-45" max="45" value="0" step="1">
+      <div class="row" style="margin-top:8px"><button id="slreset">元に戻す</button></div>
+    </div>
+    <div class="card">
+      <h2>靴の合わせ・右足（手動）</h2>
+      <div class="note" style="margin:0 0 4px">大きさ <span class="num" id="srsV">1.00</span></div>
+      <input type="range" id="srs" min="70" max="140" value="100" step="1">
+      <div class="note" style="margin:6px 0 4px">左右 X <span class="num" id="srxV">0.0</span> cm</div>
+      <input type="range" id="srx" min="-100" max="100" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">前後 Y <span class="num" id="sryV">0.0</span> cm</div>
+      <input type="range" id="sry" min="-100" max="100" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">上下 Z <span class="num" id="srzV">0.0</span> cm</div>
+      <input type="range" id="srz" min="-100" max="100" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">つま先を上下に振る <span class="num" id="srrxV">0</span> 度</div>
+      <input type="range" id="srrx" min="-45" max="45" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">向きを左右に回す <span class="num" id="srryV">0</span> 度</div>
+      <input type="range" id="srry" min="-180" max="180" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">左右に傾ける <span class="num" id="srrzV">0</span> 度</div>
+      <input type="range" id="srrz" min="-45" max="45" value="0" step="1">
+      <div class="row" style="margin-top:8px"><button id="srreset">元に戻す</button></div>
+    </div>
+    <p class="note" style="margin:-4px 4px 0">靴だけ回転も付けてあります。生成された靴はつま先の向きが決まっていないので、
+    自動で合わせた向きが気に入らないときに手で直せます。回してから拡大縮小・移動する順です。
+    靴は左右で別々に動かせます。それぞれの靴の中心を基準に拡大縮小・移動します。
+    片足ずつ見て決めた値を教えてもらえれば、着せる道具（wearpart.py）に渡して焼き込みます。</p>
+
+    <div class="card">
+      <h2>カメラ</h2>
+      <div class="row">
+        <button id="camGame" class="on">ゲーム視点</button>
+        <button id="camFront">正面</button>
+        <button id="camSide">真横</button>
+        <button id="camBack">後ろ</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>表示</h2>
+      <label class="chk"><input type="checkbox" id="wire"> ワイヤーフレーム</label>
+      <label class="chk"><input type="checkbox" id="grid" checked> 地面グリッド（1マス=1m）</label>
+    </div>
+
+    <div class="card">
+      <h2>素体の姿勢（手動）</h2>
+      <div class="note" style="margin:0 0 4px">腕を広げる <span class="num" id="paV">0</span> 度</div>
+      <input type="range" id="pa" min="-40" max="40" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">腕を前に振る <span class="num" id="pfV">0</span> 度</div>
+      <input type="range" id="pf" min="-20" max="30" value="0" step="1">
+      <div class="note" style="margin:6px 0 4px">脚を広げる <span class="num" id="plV">0</span> 度</div>
+      <input type="range" id="pl" min="-20" max="30" value="0" step="1">
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="poseonly" checked> 服や髪は付いてこない</label>
+      <button class="btn" id="preset" style="margin-top:8px">元に戻す</button>
+      <p class="note">前を向く軸のまわりに、肩（LeftArm・RightArm）と腿（LeftUpLeg・RightUpLeg）を
+        左右対称に回します。足首は逆に同じだけ回して靴の裏を水平に保ちます。
+        アニメの上に重ねて掛かるので、歩いている最中でも効きます。
+        決まった角度を教えてもらえれば、spread_arms.py・spread_legs.py でモデルに焼き込みます。</p>
+    </div>
+
+    <div class="card">
+      <h2>アニメーション</h2>
+      <div class="row" id="clipBtns" style="margin-bottom:10px"></div>
+      <div class="row" style="margin-bottom:8px">
+        <button id="play" class="on">一時停止</button>
+      </div>
+      <input type="range" id="seek" min="0" max="1000" value="0">
+      <div class="note num" id="time">0.00 / 0.00 秒</div>
+    </div>
+
+    <div class="card">
+      <h2>モデル情報</h2>
+      <table>
+        <tr><td>三角形</td><td class="num" id="iTri">—</td></tr>
+        <tr><td>ボーン</td><td class="num" id="iBone">—</td></tr>
+        <tr><td>部品</td><td id="iParts">—</td></tr>
+        <tr><td>身長</td><td class="num" id="iH">—</td></tr>
+      </table>
+    </div>
+  </aside>
+</main>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// 着せ替え用の1体。素体と部品が同じファイルに入っている。
+// 焼き込み済み: 素体の姿勢 腕を広げる21度・脚を広げる4度・腕を前に振る14度（posebody.py）、
+// 服 大きさ1.08・Y+1.0cm・Z-2.0cm（wearsolo.py）。
+// 歩きは生成時のもの（Casual_Walk）をそのまま残し、girl_v55 から Idle・Run・Skip を足した（animgraft.py の keep）。
+// スキップだけ腕を15度閉じてある（spread_arms.py -15 Skip）。骨を回すので服も付いてくる。
+// Idle だけ右腕を18度前へ振ってある（swingarm.py 18 R Idle）。移植元の Idle が右腕を後ろに固定していたため。
+// 髪を追加。髪だけの三面図から単体で生成し、こめかみの線どうしを合わせて載せた。
+// 合わせは 大きさ1.18・X+5.0cm・Y+22.0cm・Z+14.0cm を焼き込み済み。Head の骨ひとつに結んである。
+// 影を焼き込み済み（bakeao.py 強さ0.85・下限0.30・届く距離0.35m）。絵は JPEG 品質92 で入れ直してある。
+// 靴を追加し、影の焼き込みをやめた版。靴は大きさ1.16、左X=-1.0cm、右X=+1.0cm で焼き込み済み。
+// 靴下は切らずに、高さごとに最大1.68倍まで横へ広げて脚を入れてある。
+// まっすぐな筒のままだとふくらはぎが入らず、引っ込めモーフが脚を引っぱって足首が裂けた。
+//
+// 影（AO）の焼き込みは外した。テクスチャが三角形ごとにバラバラに並んでいるので、
+// 焼くと三角形ごとに明るさがばらつき、白い縞が汚れたように見えた。
+// それに、髪が額に落とす影まで素体の絵に焼き付いてしまい、髪を替えても古い生え際の影が残る。
+// 着せ替えの仕組みと相容れないので、bakeao.py はこのモデルには使わない。
+// 髪は 大きさ0.95、X=-2.0、Y=-4.0、Z=-4.0 cm を追加で焼き込み済み（tunepart.py）。
+// 待機アニメは中身を捨てて、腕を広げる -29度 の立ち姿にしてある（stillclip.py）。
+// 生成された待機は右手首を左より30.6度も余計に折っていた。走りにも22.5度の折れが残っている。
+// 骨を回しているので服も袖も付いてくる。回すのはこのクリップの中だけで、歩きや走りには影響しない。
+// 走りの右手首は、左の動きを鏡写しにして入れ直してある（mirrorbone.py）。35.1度 → 11.9度。
+// 骨の素の姿勢はもともと左右対称だった（関節のずれ6〜11mm、向きのずれ0.3〜0.6度）ので、
+// 歪んでいたのはアニメのデータのほう。
+// 新しい素体（口を描かない三面図から生成、左右対称を強制、種1）に組み直した版。
+// 髪は形をそのままに、リアル版の三面図で貼り直してある（毛の筋が入り、リボンの紐も黄色に戻った）。
+// 髪の合わせを焼き込んである（一回目 大きさ1.20 X＝4.0 Y＝19.0 Z＝10.0、二回目 大きさ0.90 X＝-1.0 Y＝-2.0 Z＝-3.0）。
+// 二回目は一回目の結果に対する差分。合わせ込みは重ねて掛けるので、まとめた数値にはならない。服と靴はまだ自動のまま。
+// 走りとスキップで顔が歪んでいた。自動リグが素体の頭を「肩の一部」と判断していたため。
+// 首から上の 8400 頂点のうち 4714 本に左肩が平均0.22、4542 本に右肩が平均0.21 乗っていて、
+// 腕を振るたび頭蓋が引っぱられて卵型にねじれ、耳の大きさまで左右で変わっていた。
+// headclean.py で首から上の肩・腕・背骨の重みを外し、頭と首だけで動かすようにした（10804 頂点）。
+// 服の襟は首の関節より上まで伸びているので、素体の網だけを対象にしている（襟が頭に付いてこないように）。
+// 首の高さで一気に切ると境目に筋が出るので、6cm かけて段々に減らしてある。
+// 髪はもともと 100% 頭の骨なので触っていない。歩きにも同じ直しが効く（重みの直しでクリップ別ではない）。
+// 生成された素体の材質には、前の素体に無かった設定が三つ乗っていた。
+//   金属度1.0 …… 肌が磨いた金属として計算され、光を全反射して飛ぶ
+//   発光テクスチャ（強度1.0）…… 肌の絵が「自分で光る」設定としても貼られ、色が二重になって黄色く濁る
+//   鏡面の色2.0倍 …… さらに白飛びを足す
+// 金属度だけ直しても黄色は消えなかった。発光が本体だった。fixmat.py で三つとも落としてある。
+// 絵の縮小と隠れた面の塗り潰しは、合わせが決まってからやり直す。
+//
+// 以下は前の素体（es3）での知見。新しい素体でも同じ手順を踏む。
+// ファイルを 17.5MB から 8.67MB へ落としてある。二段構え。
+// 一つは hidefill.py。服や髪に隠れて見えない所を、その場所の平均の肌色でのっぺり塗り潰す。
+// JPEG は模様のない面をほとんど容量ゼロで詰めるので、素体の絵が 2.72MB から 0.34MB になった。
+// 透明にする手は使えない（JPEG に透明は入らず、PNG にすると倍以上に膨らむ）。効くのは平らにすること。
+// 黒や白で塗ると、まわりの肌色との差が大きくなってかえって重い（黒 15.39MB、白 15.24MB、肌色 15.13MB）。
+// のりしろとして縁から2輪ぶん内側へ下げてあるので、服がずれても塗った面は出てこない。
+// もう一つは、服・髪・靴の絵を 1024 へ落としたこと。顔の絵だけ 2048 のまま残してある。
+// 服を作り直した版。袖なしのシャツとズボンを別々の三面図から生成し、別々の部品として着せてある。
+// 前の服は上着とズボンが一枚で、体型（2頭身）と配分が合わず、ズボンのすそが床まで届いていた。
+// 縞の縁が裂けていたのは絵そのものに描き込まれていた。作り直した絵は縞がまっすぐで、
+// UVの島も 50 個・一辺 672px（前の服は 1858 個・一辺 104px）と桁違いに大きい。
+// シャツは肩に吊るし、すそを z 0.39（腰の骨のすぐ下）へ縦だけ縮めてある。袖の回しは掛けていない。
+// ズボンは腰の骨（Hips z 0.406）に腰回りを合わせた。A字では手が腰の横にあるので、横幅ではなく前後の厚みで倍率を決めている。
+// すそは z 0.124 まであり長めなので、「ズボンの合わせ」の丈スライダーで詰めるところ。
+// 引っ込めモーフ（sink_cloth / sink_pants）はまだ焼いていない。合わせが決まってから sinkbody.py で焼く。
+//
+// ズボンの合わせを焼き込んだ（大きさ1.19、丈0.79、横幅0.72、Y＝1.0、Z＝-3.0）。
+// 走りでシャツが腕に引かれ、ズボンのすそがひざに引かれていた。素体から重みを写すと、
+// 袖ぐりの近くは上腕、すその近くはひざ下の骨の重みをもらってしまうため。
+// stripbones.py で、シャツからは腕・手・頭の骨、ズボンからはひざ下・足・腕の骨の重みを外した。
+// シャツは腰〜背骨〜肩だけ、ズボンは腰〜ももだけで動く。袖なし・半ズボンなので、それで正しい。
+//
+// 袖の穴を面でふさいだ（capholes.py）。「袖の穴を絞る」は縁を寄せるだけなので、絞りきっても穴が残った。
+// シャツは二重の袋で縁が無く、穴はトンネルなので、穴の縁の輪（左右31・32点）から中心へ扇形に面を張った。
+// 足した面の絵は、いちばん大きい島（胴。z = -0.536*v + 0.671 でぴったり直線、ずれ0.1mm）の一列から
+// 高さで取っているので、縞が同じ高さでつながる。腕は面を突き抜けて外へ出る（袖なしの服なので、それでよい）。
+// 「袖の穴を絞る」スライダーは残してあるが、ふさいだ穴には要らない。
+//
+// シャツを作り直した。描いたシャツは縦が体の2.5倍長く（高さ÷幅 1.82、体に要るのは 0.72）、
+// 縦だけ60%に潰して着せていたので、縞が詰まり袖ぐりも肩も崩れていた。スライダーでは形の食い違いは直らない。
+// 元のシャツの絵を手本に、この体の比率（肩幅30・すそ幅38・襟からすそ27cm、縞7本、袖ぐり小さめ）で
+// 三面図を作り直し（gpt_image_2、6.5）、生成し直した（30）。生成物は高さ÷幅 0.87。
+// 着せ方: 肩幅で倍率を決めて（自動の厚み合わせは体の胴が服より厚いので1.6倍に膨らんだ。手動0.595で戻した）、
+// 奥行きだけ 1.21 倍、後ろへ 1.5cm。袖の穴は capholes.py でふさぎ、腕・手・頭・脚の骨の重みは stripbones.py で外した。
+// 重みは最終の位置で写し直してある（大きいまま写すとすそが脚の骨をもらい、走りで服が床まで伸びた）。
+// 引っ込めモーフ sink_cloth / sink_pants を焼いてある（着せたときだけ効く）。
+//
+// シャツの合わせを妥協点で焼き込んだ（大きさ1.31、丈0.69、横幅0.74、奥行き1.0、肩の角度25度、Z＝-3.0）。
+// 袖口（ふさいだ穴のまわり）の変形が目立つので、服はいったん後回し。次は口。
+//
+// 口を入れた。口の絵は gpt_image_2 で v55 の口を手本に「開いた口」「閉じた口」を1枚に描かせ（6.5）、
+// マゼンタ背景で抜いて mouthpaste.py で顔へ正面から投影して焼き込んだ。
+// 位置は鼻の下（鼻先 z 0.78、あご z 0.70）の z 0.745、幅 13cm。閉じた口を素体の絵に焼き、
+// 開いた口は別の絵（tex_mouth_open.png）にして、部品の欄の「口 閉/開」で差し替える。
+// 口の上に薄い筋が見えることがある。絵の島の継ぎ目で、余白の塗り広げ（texpad.py）で消せる。
+//
+// クリップごとの腕の開きを焼き込んだ（spread_arms.py）。待機 +15度、スキップ +15度、走りは 0 のまま。
+// 「素体の姿勢」の腕を広げるスライダーで決めた値。スライダーは 0 に戻して見る。
+//
+// 歩きの合わせを焼き込んだ。腕 +31度、脚 +7度（歩きのクリップだけ）、靴 大きさ1.15・左X+3.0・右X-3.0。
+// 靴の大きさを変えたので、引っ込めモーフ sink_shoes は外してから焼き直してある（古いモーフは合わない）。
+//
+// 口の位置を焼き込んだ。閉じた口は z 0.729（-1.6cm）、開いた口は z 0.707（-3.8cm）。
+// 二つで高さが違うので、口の絵ごとに別々に持っている。スライダーの「上下」も口ごとに覚える。
+//
+// 歩きを見ながらの靴の追い込み。二段階で焼いてある。
+//   一段目 大きさ1.02、左X+3.0、右X+3.0 → 対がまるごと +3cm ずれた（中心 +0.030）
+//   二段目 左X-6.0 → 左だけ戻して左右対称に。中心 0.000、幅は ±0.162（前は ±0.190）
+// 結果として「靴を少し大きくして、左右の間隔を 3cm ずつ詰めた」ことになる。
+//
+// 袖ぐりの扇を素体の中へ沈め、腕の骨に結び直した（capsink.py）。
+// capholes.py の扇は平らで腕の外に出ていたので、折った紙皿を詰めたように見えていた。
+// さらに扇は胴の重みだったので、腕を振ると腕が扇から抜けて放射状の三角形が表に出ていた。
+// いちばん近い素体の面へ移し、4mm 内側へ押し込み、左右それぞれ LeftArm / RightArm に結んだ。
+// 立ちと歩きではほぼ見えなくなった。走りの大きく振るコマではまだ少し出る。
+// 完全に消すには袖を作って穴に差し込むしかない（袖1本ぶんの生成が要る）。
+// 前の人形（園児・2頭身。ここまでのメモはこの人形のもの）。?doll=old で見られる
+const DOLL_OLD = "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/cf5d6121-567f-42ad-bd59-d0a1d68f869e.zip";
+// 新しい人形（2026-11-20、中学期・身長 1.30m）。「本当に望んでいたのは、着せ替えテストの方」「バラバラで細かく作りたい」で作り直しを始めた。
+//   素体：髪なし・無地の体操服の人形。三面図 2 から「体・顔はそのまま、髪なし・体操服」に描き替えた絵（map/jh/parts/base_body_1.png）を
+//     Meshy 7.1（multi-image、30）→ 2 万面に減らす（5）→ 骨入れ（5、身長 1.30m）→ 歩き・走り＋スキップ（3）→ blender/m7anim.py → blender/m7idlewave.py。
+//     インナー姿の素体の絵は生成サービスの安全判定で止まったので、体操服にした（服の部品はその上に重ねる）
+//   髪：頭だけを 4 方向の絵から作ったモデル（2 万面）から、色で髪と黄色のリボンだけ切り出した（scratchpad の jh/partcut.py、18,681 面）。
+//     合わせは、髪を切り出す前の頭と素体の「両目の黒い所」の位置をそろえた（jh/dolljoin.py。大きさ 0.360 倍）。Head の骨だけに結んである
+//   服・靴の部品はまだ無い。絵は減らしていないので 54MB ある（合わせが決まってから減らす）。経緯は map/jh/候補の作り方メモ.md
+//   ファイルとして開いた時（file://）は CDN から、ローカルのサーバーで開いた時は同じフォルダの glb を読む
+// v2（2026-11-20「段階Bに進めて」）：服の部品を 3 つ足した。服「セーラー」（cloth）・ズボンの欄に「スカート」（pants）・靴「赤い靴」（shoes）。
+//   手本：素体の絵を渡して「体は灰色（#606060）の人形、その服だけ色付き」で 1 つずつ描かせた（map/jh/parts/part_top_1.png・part_skirt_1.png・part_shoes_1.png）。
+//   それぞれ Meshy 7.1（30）→ 減らす（5。上・スカート 3 万面、靴 6 万面。人形ごと）→ scratchpad の jh/wearfit.py で着せた：
+//     人形ごと素体に重ね（両手の先の幅と、頭のてっぺん。靴は足の裏）、灰色の面を捨て、素体から重みを写し、要らない骨を外す
+//     （上：頭・首・前腕・手・脚／スカート：腰・背骨の下・太もも以外／靴：すね・足・つま先以外）。合わせの手直しはしていない
+//   絵は色の絵だけ残した（scratchpad の jh/slimglb.mjs。127MB → 51MB）。面は 素体 20,682＋髪 18,681＋上 16,039＋スカート 18,949＋靴 14,885
+//   分かっている所：スキップなど脚を大きく上げると、スカートが太ももに引かれて前が裂けたように伸びる（スカート用の骨か重みの直しが要る）
+//   v1（素体＋髪だけ）は meshy7/doll_jh_v1.glb・CDN 6b608dec-cf2c-41c4-9c60-35468bc1621b.zip
+// v4（2026-11-20）：v2 から 2 つ直した。v2 は meshy7/doll_jh_v2s.glb・CDN 25abd006-583d-40ed-ac82-0519609653a1.zip
+//   ・「服を着せると、干渉してるのか？顎が削れる」「真横で見たら解る」→ セーラーの襟ぐりが頭の中まで入り込んでいた（服の頂点 1,261 個。前の真ん中はあごの下端と同じ高さ・同じ前後）。
+//     頭の中の頂点を真下へ下ろし、あごの裏から 8mm 下に置いた（scratchpad の jh/headclear.py。面の向きへ押し出す方式は襟ぐりがくしゃくしゃに寄ったので没）。
+//     下の「頭の骨で動く頂点は沈めない」（headMask）も同じ指摘で入れたが、測ると沈めはあごに届いておらず、原因は服の側だった。害は無いので残してある
+//   ・「スキップだけ、肩が前にズレてるような気がする」→ Meshy のスキップは左右の肩の骨が前へ回っていて、腕の付け根が平均 2.9cm・最大 5〜5.7cm 前に出ていた（jh/shoulderpos.py で測定）。
+//     スキップの肩の骨の回りを 3 割に弱めた（jh/clavdamp.py Skip 0.3）。平均は 左 0.5cm・右 1.7cm 前になった
+// v6（2026-11-20「服の襟、ぐちゃぐちゃ過ぎる！」）：v4 の「頭の中の襟を下ろす」直しが襟を崩していた。後から形を動かす直しはどれも襟を汚したので没。
+//   上の服を作り直した（手本 map/jh/parts/part_top_2.png：襟ぐりを広く・低く、頭と襟の間に首を見せる）。着せる高さは両手の先でそろえ、服全体を同じ量だけ外へ浮かせた（上 9mm・スカート 4mm・靴 3mm）。
+//   崩れの本当の原因は、素体の体操服（半袖・だぶだぶ）が服を突き抜けていたこと。ページで「上の服から 2cm 以内の素体の面を描かない」を足したが、襟の内側と袖口に切れ端が残った。
+//   v6 は meshy7/doll_jh_v6s.glb・CDN 16feaece-bdac-49e4-b009-4846a68a5f37.zip。v4 は doll_jh_v4s.glb・CDN 022b0250-95d2-4ea6-b4fd-a4f8a4f9ebf9.zip
+// doll2 v2（2026-11-20「本当に袖を無くすだけで解決するの？」）：素体を作り直した。布を減らすのではなく「体にぴったりした運動着」にした
+//   （手本 map/jh/parts/base_body_2.png：白・丸首・肩先までの短い袖、白い太もも半ばの短パン、腰に薄い灰色の線、白い靴下。袖なし・チューブトップは生成の安全判定に掛かるので頼まない）。
+//   Meshy 7.1（30）→ 2 万面（5）→ 骨（5）→ スキップ（3）。髪・上・スカート・靴は v6 と同じ部品を同じ手順で着せ直した。
+//   しわ・すそが無いので服の下にそのまま収まり、ページの隠す処理（面を描かない・沈める）は新しい人形では使わなくなった（refreshBodyHide の先頭）
+const DOLL_JH = location.protocol === 'file:' ? "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/d45b0c01-afd2-4058-8f5a-cd337b38423a.zip" : "meshy7/doll2_jh_v2s.glb";
+const WHICH = new URLSearchParams(location.search).get('doll') === 'old' ? 'old' : 'jh';
+const DOLL = WHICH === 'old' ? DOLL_OLD : DOLL_JH;
+// 人形の切り替え（見出しの下のリンク）
+document.getElementById('dollSw').innerHTML = WHICH === 'old'
+  ? '表示中：前の人形（園児・2頭身）。<a href="dressup.html">新しい人形（中学期）を見る</a>'
+  : '表示中：新しい人形（中学期・1.30m。素体＋髪・上・スカート・靴）。<a href="dressup.html?doll=old">前の人形（園児・2頭身）を見る</a>';
+// 前の版（扇が平らなまま）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/00734973-0a19-4126-b275-edbf87dc345f.zip
+// 前の版（靴が +3cm 片寄っていた）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/63bd8e6c-fb8d-4295-97f2-050781efde10.zip
+// 前の版（口の位置を焼き込み・靴は左右対称）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/f4432356-1908-4f36-ba2a-2f0711e86155.zip
+// 前の版（歩き調整・口の位置は既定）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/8bbf9a0d-773a-4384-a966-37bf1e6267c1.zip
+// 前の版（腕の開き焼き込み・歩き未調整）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/47d20843-bc2d-41b4-a136-9552b02fec14.zip
+// 前の版（口入り・腕の開き焼き込み前）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/0f34ba7a-29cd-41fb-8dc8-b3d0a5dd9da0.zip
+// 前の版（口なし・シャツ妥協値）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/91fb4b49-6123-4942-b836-9a39340589eb.zip
+// 前の版（シャツ作り直し直後・未調整）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/3f13f60a-06ae-475b-b31a-4cf465d9c56a.zip
+// 前の版（縦長のシャツを潰して着せていた・穴ふさぎ済み）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/e7f59a1d-701b-4f3f-9f67-d5b6f8a8564b.zip
+// 前の版（袖の穴が開いたまま）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/af663913-39b3-428d-a7ea-8e9e67e8de02.zip
+// 前の版（ズボン未調整・重み直し前）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/5725e5a9-ae59-4eaa-815d-f62eca7a8b0e.zip
+// 前の版（服が一枚のまま・髪の合わせ二回目まで）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/e50ff366-4074-425c-af79-c2bef939cbb3.zip
+// 前の版（髪の合わせ一回目まで）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/db07e8a5-4110-4b34-a19a-243c2246f57d.zip
+// 前の版（肌は直したが、髪が小さく、走りで顔が歪んでいた）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/3c05af23-da9b-4ac4-87d7-6d0849d5ae5d.zip
+// 前の版（金属度だけ直し、発光が残って肌が黄色かった）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/30b449c6-e5f7-44d4-8665-7182db27de9f.zip
+// 前の版（素体es4・肌が金属で飛んでいた）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/2219f4b3-d054-4de3-ae70-bbe896885134.zip
+// 前の版（素体es3・合わせ済み・8.67MB）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/e8bad36e-dff4-47f1-b7b2-54866ea5167c.zip
+// 前の版（17.5MB・絵をそのまま）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/afffd287-b78c-4541-975e-99be9ad9e4bf.zip
+// 前の版（走りの右手首が折れたまま）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/0cc914f8-1ee1-4628-9e80-5fe6c3da205c.zip
+// 前の版（立ち姿の腕が -15度）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/675a7f69-9723-4e67-bc34-9534e0c30566.zip
+// 前の版（立ち姿の腕が -20度）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/ff3829f9-2d7a-4cab-a205-849162e5958a.zip
+// 前の版（立ち姿の腕がA字のまま）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/af3267d7-411f-4e97-a756-2816e97b1e6e.zip
+// 前の版（髪の位置が前・待機アニメあり）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/57d803f7-e7d6-4f9a-ab08-6ca5910a607e.zip
+// 前の版（影の焼き込みあり・靴の焼き込み前）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/4734f5c6-7bac-4a18-a33f-7e2126d5718a.zip
+// 前の版（靴下を切り落としてしまっていた）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/0b34815d-12d9-4bb5-be07-f7555b932ef3.zip
+// 前の版（靴なし・影の焼き込み済み）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/44609a96-a218-4e54-84c4-8e406f34b72b.zip
+// 前の版（影の焼き込み前）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/baf3db15-8745-4550-b8cb-d6e48d6e6447.zip
+// 前の版（髪の位置が未調整）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/852b9618-4a68-4ade-bf23-2383b4398cfe.zip
+// 前の版（髪なし）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/745c42fe-ff60-4f6a-9cc8-90e6a7950fc3.zip
+// 前の版（Idle の右腕が後ろ）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/1e63e1c1-86a3-40d7-bbb4-1d2573f8f7d5.zip
+// 前の版（スキップの腕を閉じる前）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/3a88a6ae-10f6-4f5c-b531-7058060049c2.zip
+// 前の版（腕が後ろ反り、歩きが Walk_Child）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/7c9d8477-e033-4805-b34b-9ba10229c508.zip
+// 前の版（姿勢を焼く前、歩きのみ）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/3c230d4e-1505-4a56-a0ba-938bf11c6435.zip
+// 袖を腕の向きへ回した版（不自然だったので戻した）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/de7267f3-4af3-4ff7-9c5e-8196d248a390.zip
+// 前の版（股が開いていた）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/152feb1f-8026-4282-a117-16cf33a0e524.zip
+// 前の版（素体es3のみ）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/b66f2a62-01aa-4b69-a936-fc739d6b40fb.zip
+// 前の版（素体es2）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/6d33ea03-fca9-4e2e-8866-98ca56bcd497.zip
+// 前の版（素体v2、doll_v7）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/0af0cd92-9a58-45f5-ba4a-1c954185e2a8.zip
+// 前の版（靴あり、doll_v5）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/710febe2-4e65-4693-9da2-7a5f14b889dc.zip
+// 前の版（服なし、doll_v3）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/e0c9d337-3c7a-46d0-bea8-95642bf24464.zip
+// 前の版（doll_v2）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/b932e445-a47c-4e23-a65f-8a1cea99650b.zip
+// 前の版（2頭身・なで肩、doll_v1）: https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/94c02905-26fa-475c-870e-4f123f7030c9.zip
+
+const view = document.getElementById('view');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+let frustum = 1.6;
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+view.appendChild(renderer.domElement);
+function resize(){
+  const w = view.clientWidth, h = view.clientHeight, a = w/h;
+  cam.left=-frustum*a; cam.right=frustum*a; cam.top=frustum; cam.bottom=-frustum;
+  cam.updateProjectionMatrix(); renderer.setSize(w, h);
+}
+// 下からの光は暖かい灰色にする（青灰色だと顎の下が青く見える）
+// 顎の下や首が、上からの光の陰になって頬より灰色っぽく見えたので、鍵の光を弱めて前からの光を足し、
+// 下からの照り返し（半球光の地面側）も明るくしてある。テクスチャ自体は顎も頬も同じ色（zonecolor.py で測定済み）
+scene.add(new THREE.HemisphereLight(0xffffff, 0xf3ebe4, 2.4));
+const key = new THREE.DirectionalLight(0xffffff, 1.0); key.position.set(3,6,4); scene.add(key);
+const front = new THREE.DirectionalLight(0xffffff, 0.7); front.position.set(0,-1,6); scene.add(front);
+const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-4,2,-3); scene.add(fill);
+const controls = new OrbitControls(cam, renderer.domElement);
+const grid = new THREE.GridHelper(10, 10, 0xa9b3c2, 0xdfe4ec); scene.add(grid);
+function setCam(elevDeg, azimDeg){
+  const e=THREE.MathUtils.degToRad(elevDeg), a=THREE.MathUtils.degToRad(azimDeg), R=20;
+  cam.position.set(R*Math.cos(e)*Math.sin(a), R*Math.sin(e), R*Math.cos(e)*Math.cos(a));
+  controls.update();
+}
+setCam(30,45);
+// 調べもの用（顔のまわりに寄って確かめる時など）。表示には関係ない
+window.__dbgCam = { cam, controls, zoomTo: (x, y, z, f)=>{ controls.target.set(x, y, z); frustum = f; resize(); controls.update(); } };
+const camBtns = {camGame:[30,45], camFront:[0,0], camSide:[0,90], camBack:[0,180]};
+Object.keys(camBtns).forEach(id=>{
+  document.getElementById(id).onclick = ()=>{
+    Object.keys(camBtns).forEach(k=>document.getElementById(k).classList.toggle('on', k===id));
+    setCam(camBtns[id][0], camBtns[id][1]);
+  };
+});
+
+let mixer=null, clips=[], action=null, dur=0, t=0, playing=true, meshes=[], parts={};
+// 素体の姿勢をその場で足す（腕と脚の開き）。読み込み後に中身を入れる
+let applyPose = ()=>{};          // 骨を回す（服も髪も付いてくる）
+let undoPose = ()=>{};           // 前のフレームで骨に足した回転を取り消す
+let deformBody = ()=>{};         // 素体のメッシュだけを曲げる（服も髪も動かない）
+const poseDeg = { arm: 0, leg: 0, fwd: 0 };
+const poseOnlyBody = ()=> document.getElementById('poseonly').checked;
+let slotsOf = {hair:"髪", cloth:"服", pants:"ズボン", shoes:"靴", item:"小物"};
+
+new GLTFLoader().load(DOLL, gltf=>{
+  const root = gltf.scene; scene.add(root);
+  let tri=0, bones=0;
+  root.traverse(o=>{
+    if (o.isSkinnedMesh || o.isMesh){
+      meshes.push(o);
+      const g=o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count)/3;
+      const name = (o.material && o.material.name) || "";
+      // 材質名「種類:名前」で部品を拾う。ここに無い種類は素体の一部とみなされ、欄もスライダーも効かない
+      const m = name.match(/^(hair|cloth|pants|shoes|item):(.+)$/);
+      if (m){ parts[m[1]] = parts[m[1]] || {}; parts[m[1]][m[2]] = parts[m[1]][m[2]] || []; parts[m[1]][m[2]].push(o); }
+      if (o.material){ o.material.metalness = 0; o.material.roughness = 0.9; }
+    }
+    if (o.isBone) bones++;
+  });
+  // 身長は素体の頂点そのものの箱から取る。setFromObject はスキン付きメッシュだと骨の姿勢が
+  // まだ計算されていない時点で測るので、モデルによって値がずれる（素体v2で 0.65m と出て、カメラが脚に寄った）。
+  // 頂点の座標はメートルのままなので、部品（髪など）を除いた素体の箱だけを合わせる。
+  const box = new THREE.Box3();
+  const partSet = new Set(); Object.values(parts).forEach(g=>Object.values(g).forEach(a=>a.forEach(o=>partSet.add(o))));
+  meshes.forEach(o=>{ if (partSet.has(o)) return; o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); });
+  const h = box.max.y - box.min.y;
+  // カメラの枠は髪なども含めた全体で決める（カツラのリボンが上で切れないように）
+  const boxAll = new THREE.Box3();
+  meshes.forEach(o=>{ o.geometry.computeBoundingBox(); boxAll.union(o.geometry.boundingBox); });
+  const hAll = boxAll.max.y - boxAll.min.y;
+  controls.target.set(0, (boxAll.min.y + boxAll.max.y)*0.5, 0); frustum = hAll*0.62; resize(); controls.update();   // 注視点を変えたら update しないとカメラが古い点を向いたまま
+  console.log("枠: 素体の高さ " + h.toFixed(3) + " m、全体の高さ " + hAll.toFixed(3) + " m、frustum " + frustum.toFixed(3) + "、画面 " + view.clientWidth + "x" + view.clientHeight + "、zoom " + cam.zoom);
+  document.getElementById("iTri").textContent = Math.round(tri).toLocaleString();
+  document.getElementById('iBone').textContent = bones + " 本";
+  document.getElementById('iH').textContent = h.toFixed(2) + " m";
+  document.getElementById('iParts').textContent = Object.keys(parts).map(k=>slotsOf[k]+" "+Object.keys(parts[k]).length).join(" / ") || "なし";
+  // 部品の切り替えボタン
+  const box2 = document.getElementById('slots');
+  Object.keys(slotsOf).forEach(kind=>{
+    if (!parts[kind]) return;
+    const d=document.createElement('div'); d.className='slot';
+    const n=document.createElement('div'); n.className='name'; n.textContent=slotsOf[kind]; d.appendChild(n);
+    const row=document.createElement('div'); row.className='row';
+    const names = ["なし", ...Object.keys(parts[kind])];
+    names.forEach((nm,i)=>{
+      const b=document.createElement('button'); b.textContent=nm; b.classList.toggle('on', i===1);
+      b.onclick=()=>{
+        row.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
+        Object.keys(parts[kind]).forEach(k=>parts[kind][k].forEach(o=>o.visible = (k===nm)));
+        refreshBodyHide();
+  onClothChanged = ()=>{ coveredCache.clear(); refreshBodyHide(); };
+  // 調べもの用（ブラウザの開発者ツールから触れるように）。表示には関係ない
+  window.__doll = { meshes, parts, bodyMesh, bodyIndexOrig, refreshBodyHide, scene, THREE };
+      };
+      row.appendChild(b);
+    });
+    d.appendChild(row); box2.appendChild(d);
+    // 最初は1つ目の部品だけを表示
+    Object.keys(parts[kind]).forEach((k,i)=>parts[kind][k].forEach(o=>o.visible = (i===0)));
+  });
+  // ---- 服の下の素体を沈める ----
+  // 服は素体の上に 8mm ほどふくらませて乗せてあるが、動くと素体（白い下着や足先）が服を突き抜けて見える。
+  // 素体の頂点から面の向きに 2cm 出た点のそばに服の頂点があれば「服の下」とみなし、その頂点を
+  // 面の向きと逆に 1.2cm 沈める。面を消す方式だと境目が穴だらけになり、裏側の面がトゲのように見えた。
+  // 服を外せば元の位置に戻す。
+  const bodyMesh = meshes.find(o=>!partSet.has(o));
+  const bodyIndexOrig = bodyMesh && bodyMesh.geometry.index ? bodyMesh.geometry.index.array.slice() : null;
+  const bodyPosOrig = bodyMesh ? bodyMesh.geometry.attributes.position.array.slice() : null;
+  const SINK = 0.02;
+  const coveredCache = new Map();
+  function coveredBy(o){
+    if (coveredCache.has(o)) return coveredCache.get(o);
+    // 素体の頂点から見て、面の向き（法線）の先 3cm 以内に服の頂点があるときだけ「服の下」とみなす。
+    // 向きの条件（法線との角度がおよそ 50 度以内）を付けないと、襟のそばの首や袖口のそばの腕まで
+    // 沈んでしまい、ポリゴンが欠けたように見えた。
+    const cell = 0.05, RMAX = 0.05, RMIN = 0.002, COSMIN = 0.65, grid = new Map();
+    const p = o.geometry.attributes.position.array;
+    for (let i=0;i<p.length;i+=3){
+      const k = Math.floor(p[i]/cell)+","+Math.floor(p[i+1]/cell)+","+Math.floor(p[i+2]/cell);
+      let a = grid.get(k); if (!a){ a=[]; grid.set(k,a); } a.push(p[i],p[i+1],p[i+2]);
+    }
+    const bp = bodyMesh.geometry.attributes.position.array, bn = bodyMesh.geometry.attributes.normal.array;
+    const n = bp.length/3, hid = new Uint8Array(n);
+    for (let v=0; v<n; v++){
+      const x = bp[v*3], y = bp[v*3+1], z = bp[v*3+2], nx = bn[v*3], ny = bn[v*3+1], nz = bn[v*3+2];
+      const cx=Math.floor(x/cell), cy=Math.floor(y/cell), cz=Math.floor(z/cell);
+      let found=false;
+      for (let dx=-1; dx<=1 && !found; dx++) for (let dy=-1; dy<=1 && !found; dy++) for (let dz=-1; dz<=1 && !found; dz++){
+        const a = grid.get((cx+dx)+","+(cy+dy)+","+(cz+dz)); if (!a) continue;
+        for (let i=0;i<a.length;i+=3){
+          const ex=a[i]-x, ey=a[i+1]-y, ez=a[i+2]-z; const d = Math.sqrt(ex*ex+ey*ey+ez*ez);
+          // 新しい人形（中学期）だけ：服の頂点がすぐそば（1.2cm 以内）にあれば、向きに関係なく「服の下」とみなす。
+          // 新しい素体は体操服を着ていて、その厚みのぶん服より外に出る所がある（服が体操服のすぐ内側にあると、下の向きの条件では拾えず、体操服が服の上に出てギザギザに見えた）
+          // ↑を試したが、首もとの体操服まで沈んでふちがギザギザになった。服の側を素体の外へ 6mm 浮かせる方（scratchpad の jh/wearfit.py の LIFT）に替えたので、今は使っていない
+          // if (WHICH !== 'old' && d < 0.012){ found=true; break; }
+          if (d < RMIN || d > RMAX) continue;
+          if ((ex*nx+ey*ny+ez*nz)/d > COSMIN){ found=true; break; }
+        }
+      }
+      hid[v] = found ? 1 : 0;
+    }
+    coveredCache.set(o, hid); return hid;
+  }
+  // 2026-11-20「服を着せると、干渉してるのか？顎が削れる」：新しい人形でセーラーを着せると、あごの下が削れた。
+  // あごの下の頂点は面の向きが下（襟・胸のリボンの方）を向いていて、5cm 以内に服の頂点があるので「服の下」と判定され、2cm 沈められていた。
+  // 頭は服の下に入らないので、頭の骨（Head・head_end・headfront）の重みが合わせて 0.5 以上の頂点は沈めない。一度だけ数えて覚えておく
+  // 素体の頂点ごとに、部品 o の頂点が R 以内（向きは問わない）にあるかどうか。部品ごとに一度だけ数える
+  const nearCache = new Map();
+  function nearBy(o){
+    if (nearCache.has(o)) return nearCache.get(o);
+    const R = 0.02, cell = 0.02, grid = new Map(), p = o.geometry.attributes.position.array;
+    for (let i=0;i<p.length;i+=3){
+      const k = Math.floor(p[i]/cell)+","+Math.floor(p[i+1]/cell)+","+Math.floor(p[i+2]/cell);
+      let a = grid.get(k); if (!a){ a=[]; grid.set(k,a); } a.push(p[i],p[i+1],p[i+2]);
+    }
+    const bp = bodyPosOrig, n = bp.length/3, m = new Uint8Array(n);
+    for (let v=0; v<n; v++){
+      const x = bp[v*3], y = bp[v*3+1], z = bp[v*3+2], cx=Math.floor(x/cell), cy=Math.floor(y/cell), cz=Math.floor(z/cell);
+      let f = false;
+      for (let dx=-1; dx<=1 && !f; dx++) for (let dy=-1; dy<=1 && !f; dy++) for (let dz=-1; dz<=1 && !f; dz++){
+        const a = grid.get((cx+dx)+","+(cy+dy)+","+(cz+dz)); if (!a) continue;
+        for (let i=0;i<a.length;i+=3){ if (Math.hypot(a[i]-x, a[i+1]-y, a[i+2]-z) < R){ f = true; break; } }
+      }
+      m[v] = f ? 1 : 0;
+    }
+    nearCache.set(o, m); return m;
+  }
+  let headMaskCache;
+  function headMask(){
+    if (headMaskCache !== undefined) return headMaskCache;
+    headMaskCache = null;
+    const g = bodyMesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, sk = bodyMesh.skeleton;
+    if (!si || !sw || !sk) return null;
+    // 「真横で見たら解る」：頭の骨だけでは足りなかった。あごの下〜のどは首の骨（neck）で動く頂点で、そこが沈むと真横から見てあごが削れて見えた → 首も沈めない
+    const isHead = sk.bones.map(b=>/^(Head|head_end|headfront|neck)$/.test(b.name));
+    const m = new Uint8Array(si.count); let c = 0;
+    for (let v=0; v<si.count; v++){
+      let w = 0;
+      for (let k=0; k<4; k++){ if (isHead[si.getComponent(v, k)]) w += sw.getComponent(v, k); }
+      if (w >= 0.5){ m[v] = 1; c++; }
+    }
+    console.log("素体: 頭の骨で動く頂点 " + c + " 個は沈めない");
+    return headMaskCache = m;
+  }
+  function refreshBodyHide(){
+    if (!bodyMesh || !bodyIndexOrig) return;
+    if (location.search.includes("nohide")) return;   // 調べもの用: ?nohide を付けると隠さない
+    // 2026-11-20 素体を作り直した版（doll2。体にぴったりした運動着）：新しい人形では、下の「面を描かない」「沈める」をぜんぶやめた。
+    // 素体にしわ・すそが無いので、浮かせた服（上 9mm・スカート 4mm・靴 3mm）の下にそのまま収まる（Idle・Wave・Run・Skip で突き抜けなしを確かめた）。
+    // 隠す処理を掛けると、かえって襟の内側と袖口にギザギザが出た。?forcehide を付けると前の処理を掛けて比べられる
+    if (WHICH !== 'old' && !location.search.includes("forcehide")){ console.log("素体: 新しい人形は隠す処理なし"); return; }
+    const on = []; ["cloth","pants","shoes"].forEach(k=>{ if (parts[k]) Object.values(parts[k]).forEach(a=>a.forEach(o=>{ if (o.visible) on.push(o); })); });
+    // sinkbody.py で焼いたモーフ（形状キー）が素体にあれば、それを使う。
+    // 下の円錐の当たり判定は近似なので取りこぼす。モーフは事前に光線で判定して作ってあるので正確。
+    const md = bodyMesh.morphTargetDictionary;
+    if (md){
+      let used = false;
+      ["cloth","pants","shoes","hair"].forEach(k=>{
+        const i = md["sink_" + k];
+        if (i === undefined) return;
+        const vis = parts[k] && Object.values(parts[k]).some(a=>a.some(o=>o.visible));
+        bodyMesh.morphTargetInfluences[i] = vis ? 1 : 0; used = true;
+      });
+      if (used){ console.log("素体: 焼き込んだ引っ込めモーフを使った", bodyMesh.morphTargetInfluences); return; }
+    }
+    // 新しい人形（中学期）だけ：上の服（cloth）を着ている間、服のすぐ下にある素体の面は「描かない」。
+    // 2026-11-20「服の襟、ぐちゃぐちゃ過ぎる！」：服だけを表示すると襟はきれいで、崩れて見えたのは素体の体操服（半袖）が服を突き抜けていたため。
+    // 2cm 沈めるだけでは、肩・袖の体操服が服より外に残ってギザギザに出た。3 つの頂点がぜんぶ「服の頂点から 2cm 以内」にある三角形を描く対象から外す（頭・首は外さない）。
+    // 服を外せば元に戻す。ゲームに持っていく時は、服ごとに「隠す面」を先に決めて持たせること
+    if (WHICH !== 'old'){
+      const tops = on.filter(o=>parts.cloth && Object.values(parts.cloth).some(a=>a.includes(o)));
+      if (tops.length){
+        const nears = tops.map(nearBy), kh = headMask(), keep = []; let cut = 0;
+        const cov = v => !(kh && kh[v]) && nears.some(h=>h[v]);
+        for (let t=0; t<bodyIndexOrig.length; t+=3){
+          const a = bodyIndexOrig[t], b = bodyIndexOrig[t+1], c = bodyIndexOrig[t+2];
+          if (cov(a) && cov(b) && cov(c)){ cut++; continue; }
+          keep.push(a, b, c);
+        }
+        bodyMesh.geometry.setIndex(keep);
+        console.log("素体: 上の服の下の面 " + cut + " 枚を描かない");
+      } else bodyMesh.geometry.setIndex(Array.from(bodyIndexOrig));
+    }
+    const pos = bodyMesh.geometry.attributes.position, nrm = bodyMesh.geometry.attributes.normal.array;
+    pos.array.set(bodyPosOrig);
+    let n = 0;
+    if (on.length){
+      const hids = on.map(coveredBy);
+      const keepHead = headMask();
+      for (let v=0; v<pos.count; v++){
+        if (!hids.some(h=>h[v])) continue;
+        if (keepHead && keepHead[v]) continue;       // 頭の骨で動く頂点（あご・ほほ・首の上）は沈めない
+        pos.array[v*3] -= nrm[v*3]*SINK; pos.array[v*3+1] -= nrm[v*3+1]*SINK; pos.array[v*3+2] -= nrm[v*3+2]*SINK; n++;
+      }
+    }
+    pos.needsUpdate = true;
+    console.log("素体の頂点: 全 " + pos.count + " のうち服の下 " + n + " 個を沈めた");
+  }
+  refreshBodyHide();
+  // アニメ
+  clips = gltf.animations || [];
+  if (clips.length){
+    mixer = new THREE.AnimationMixer(root);
+    const cb=document.getElementById('clipBtns');
+    clips.forEach((c,i)=>{
+      const b=document.createElement('button'); b.textContent=c.name; b.classList.toggle('on', i===0);
+      b.onclick=()=>{ cb.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); selectClip(i); };
+      cb.appendChild(b);
+    });
+    selectClip(0);
+  }
+  // 腕と脚の開きを、アニメの上から重ねて掛ける。
+  // やり方は spread_arms.py / spread_legs.py と同じ。「前を向く軸」（Head から headfront へ向かう向き、
+  // 上下は捨てる）のまわりに、肩と腿を左右対称に回す。足首は逆向きに同じだけ回して靴の裏を水平に保つ。
+  // 骨のローカルに移すため、親のワールド回転 Rp を使って M = Rp⁻¹ * W * Rp を掛ける。
+  // 足首の親（すね）は腿を回したあとの向きで測る必要があるので、二段に分けて計算する。
+  const poseBones = {};
+  root.traverse(o=>{ if (o.isBone) poseBones[o.name] = o; });
+  const _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _qm = new THREE.Quaternion();
+  const _qu = new THREE.Quaternion();
+  // 骨に上乗せした回転を、骨ごとに覚えておく。
+  // three.js のミキサーは「アニメの値が前のフレームと変わっていない」ときは骨に書き戻さない。
+  // 止めているときや、同じ姿勢が続くクリップでは、こちらが足した回転が消えずに残り、
+  // 毎フレーム積み上がって腕が体にめり込んだ。5度でも数秒でそうなる。
+  // だからミキサーを動かす前に、前のフレームで足した分をきっちり取り消す。
+  const poseAdded = new Map();
+  const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _fwd = new THREE.Vector3();
+  function forwardAxis(){
+    const h = poseBones['Head'], f = poseBones['headfront'];
+    if (!h || !f) return _fwd.set(0,0,1);
+    h.getWorldPosition(_v); f.getWorldPosition(_v2);
+    _fwd.copy(_v2).sub(_v); _fwd.y = 0;
+    return _fwd.lengthSq() < 1e-9 ? _fwd.set(0,0,1) : _fwd.normalize();
+  }
+  function turn(name, deg, axis){
+    const b = poseBones[name];
+    if (!b || !b.parent || !deg) return;
+    b.parent.getWorldQuaternion(_qp);
+    _q.setFromAxisAngle(axis, deg * Math.PI / 180);
+    _qm.copy(_qp).invert().multiply(_q).multiply(_qp);
+    b.quaternion.premultiply(_qm);
+    const prev = poseAdded.get(b);
+    if (prev) prev.premultiply(_qm); else poseAdded.set(b, _qm.clone());
+  }
+  undoPose = ()=>{
+    if (!poseAdded.size) return;
+    poseAdded.forEach((q, b)=>{ b.quaternion.premultiply(_qu.copy(q).invert()); });
+    poseAdded.clear();
+  };
+  applyPose = ()=>{
+    if (!poseDeg.arm && !poseDeg.leg && !poseDeg.fwd) return;
+    root.updateMatrixWorld(true);
+    const ax = forwardAxis();
+    const sx = new THREE.Vector3(0,1,0).cross(ax).normalize();
+    turn('LeftArm',    -poseDeg.fwd, sx); turn('RightArm',    -poseDeg.fwd, sx);
+    turn('LeftArm',    +poseDeg.arm, ax); turn('RightArm',    -poseDeg.arm, ax);
+    turn('LeftUpLeg',  +poseDeg.leg, ax); turn('RightUpLeg',  -poseDeg.leg, ax);
+    root.updateMatrixWorld(true);         // すねの向きが変わったので測り直す
+    turn('LeftFoot',   -poseDeg.leg, ax); turn('RightFoot',   +poseDeg.leg, ax);
+  };
+  // 開きを素体だけに効かせる仕掛け。
+  // 素体も部品も同じ骨に結んであるので、骨を回せば服も一緒に動く。
+  // 部品にだけ別の「骨の行列の置き場所」を与えて描画時の更新を止める手を試したが、
+  // three.js 側が結局そのコマで計算し直すため効かなかった。
+  // そこで骨は触らず、素体のメッシュの「結んだときの形」そのものを曲げる。
+  // 骨が動かないので服も髪も一切動かない。アニメはその上からいつもどおり掛かる。
+  // 曲げる量は、その頂点が腕（または脚）の骨にどれだけ結ばれているかで決める。
+  // 肩から離れるほど強く効き、胴のほうは動かない。
+  if (bodyMesh && bodyMesh.isSkinnedMesh && bodyMesh.geometry.attributes.skinIndex){
+    const geo = bodyMesh.geometry, pa = geo.attributes.position;
+    const orig = pa.array.slice();
+    const si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+    const bones = bodyMesh.skeleton.bones, bnames = bones.map(b=>b.name);
+    const bindI = bodyMesh.bindMatrixInverse;
+    const branch = n=>{ const s = new Set(); const b = poseBones[n]; if (b) b.traverse(o=>{ if (o.isBone) s.add(o.name); }); return s; };
+    const weightOf = set=>{
+      const idx = new Set(); bnames.forEach((n,i)=>{ if (set.has(n)) idx.add(i); });
+      const w = new Float32Array(pa.count);
+      for (let v=0; v<pa.count; v++){
+        let s = 0;
+        for (let c=0; c<4; c++) if (idx.has(si.getComponent(v,c))) s += sw.getComponent(v,c);
+        w[v] = s;
+      }
+      return w;
+    };
+    const W = {
+      armL: weightOf(branch('LeftArm')),   armR: weightOf(branch('RightArm')),
+      legL: weightOf(branch('LeftUpLeg')), legR: weightOf(branch('RightUpLeg')),
+      ftL:  weightOf(branch('LeftFoot')),  ftR:  weightOf(branch('RightFoot')),
+    };
+    // 回転の中心も軸も、メッシュの頂点と同じ座標系（メッシュのローカル）にそろえる。
+    // 骨の逆行列は「結んだときのワールド」なので、bindMatrixInverse でローカルへ落とす。
+    // そろえずに計算したら、外接箱が100倍に飛んで素体が消えた。
+    const bindPos = n=>{
+      const i = bnames.indexOf(n); if (i < 0) return null;
+      return new THREE.Vector3()
+        .setFromMatrixPosition(bodyMesh.skeleton.boneInverses[i].clone().invert())
+        .applyMatrix4(bindI);
+    };
+    const P = { armL: bindPos('LeftArm'), armR: bindPos('RightArm'),
+                legL: bindPos('LeftUpLeg'), legR: bindPos('RightUpLeg'),
+                ftL: bindPos('LeftFoot'), ftR: bindPos('RightFoot') };
+    const hd = bindPos('Head'), hf = bindPos('headfront');
+    const AX = (hd && hf) ? new THREE.Vector3(hf.x-hd.x, 0, hf.z-hd.z) : new THREE.Vector3(0,0,1);
+    if (AX.lengthSq() < 1e-12) AX.set(0,0,1); else AX.normalize();
+    // 横向きの軸。この軸のまわりに回すと腕が前後に振れる（glTF の中は Y が上）
+    const SX = new THREE.Vector3(0,1,0).cross(AX).normalize();
+    const _p = new THREE.Vector3(), _qq = new THREE.Quaternion();
+    const bend = (p, w, deg, piv, axis)=>{
+      if (!piv || !w || !deg) return;
+      _qq.setFromAxisAngle(axis || AX, deg * w * Math.PI / 180);
+      p.sub(piv).applyQuaternion(_qq).add(piv);
+    };
+    deformBody = ()=>{
+      const arr = pa.array;
+      for (let v=0; v<pa.count; v++){
+        _p.fromArray(orig, v*3);
+        bend(_p, W.armL[v], +poseDeg.arm, P.armL); bend(_p, W.armR[v], -poseDeg.arm, P.armR);
+        // 前後の振りは左右いっしょに同じ向きへ回す
+        bend(_p, W.armL[v], -poseDeg.fwd, P.armL, SX); bend(_p, W.armR[v], -poseDeg.fwd, P.armR, SX);
+        bend(_p, W.legL[v], +poseDeg.leg, P.legL); bend(_p, W.legR[v], -poseDeg.leg, P.legR);
+        // 足首は逆に同じだけ回して、靴の裏を水平に戻す（spread_legs.py と同じ）
+        bend(_p, W.ftL[v], -poseDeg.leg, P.ftL);  bend(_p, W.ftR[v], +poseDeg.leg, P.ftR);
+        _p.toArray(arr, v*3);
+      }
+      pa.needsUpdate = true; geo.computeVertexNormals();
+      geo.computeBoundingSphere(); geo.computeBoundingBox();
+      const bb = geo.boundingBox;
+      console.log("素体を曲げた: 腕 " + poseDeg.arm + "度 脚 " + poseDeg.leg +
+                  "度、外接箱 x " + bb.min.x.toFixed(3) + "〜" + bb.max.x.toFixed(3) +
+                  " z " + bb.min.z.toFixed(3) + "〜" + bb.max.z.toFixed(3));
+    };
+    console.log("素体だけを曲げる準備ができた（頂点 " + pa.count + "）");
+  }
+
+  const names = Object.keys(poseBones);
+  console.log("姿勢を動かせる骨: " +
+    ['LeftArm','RightArm','LeftUpLeg','RightUpLeg','LeftFoot','RightFoot','Head','headfront']
+      .filter(n=>names.includes(n)).join(", "));
+
+  // 素体を外して部品だけを見るスイッチ。
+  // 服から白い破片が出ているとき、それが服の穴なのか素体の突き抜けなのかを、これで切り分ける。
+  // 「表示」の欄にチェックボックスで置いていたが、部品の切り替えと操作感が違って使いにくいので、
+  // 部品の欄の先頭に、髪や服と同じボタンの並びとして移した。
+  const tagEl = document.getElementById('tag');
+  const bodyRow = document.createElement('div'); bodyRow.className = 'slot';
+  const bodyName = document.createElement('div'); bodyName.className = 'name';
+  bodyName.textContent = '素体'; bodyRow.appendChild(bodyName);
+  const bodyBtns = document.createElement('div'); bodyBtns.className = 'row';
+  [["なし", false], ["あり", true]].forEach(([label, show])=>{
+    const b = document.createElement('button'); b.textContent = label;
+    b.classList.toggle('on', show);          // 最初は「あり」
+    b.onclick = ()=>{
+      bodyBtns.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
+      if (bodyMesh) bodyMesh.visible = show;
+      tagEl.textContent = show ? "素体＋部品" : "部品だけ";
+    };
+    bodyBtns.appendChild(b);
+  });
+  bodyRow.appendChild(bodyBtns);
+  const slotsBox = document.getElementById('slots');
+  slotsBox.insertBefore(bodyRow, slotsBox.firstChild);
+  // 口。素体の絵は口なし（口を描かない三面図から生成）。閉じた口・開いた口の絵（透明つき）を、
+  // 顔の正面に投影してブラウザ上で素体の絵に重ねる。mouthpaste.py と同じ計算。
+  // 高さ・幅・左右のスライダーで位置を動かせる。決まった数字を mouthpaste.py に渡して焼き込む。
+  // 絵の三角形ごとに「口の絵の画素 → 素体の絵の画素」のアフィン変換を作り、三角形で切り抜いて描く。
+  // 読み込みが終わるまでは、glb に焼いてある閉じた口が見える。
+  const MOUTH = {
+    base:   "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/f9ee1daf-777a-490d-a0c3-421f150524f9.jpg",
+    open:   "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/32f172cc-137d-443d-addd-b513c19ccb4f.png",
+    closed: "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/60b74ed6-5f7b-4334-ba38-d477a7a601a9.png",
+    // 焼き込んである高さ。閉じた口と開いた口で違う（閉 -1.6cm、開 -3.8cm）。幅 m、絵の縦横比
+    z: { closed: 0.729, open: 0.707 }, w0: 0.13, aspect: 313/451
+  };
+  const mouthState = { open: false, dz: { closed: 0, open: 0 }, w: MOUTH.w0, dx: 0 };
+  const mimg = {};
+  let mouthCanvas = null, mouthTex = null;
+  const loadImg = url => new Promise((res, rej)=>{ const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = ()=>res(im); im.onerror = rej; im.src = url; });
+  function repaintMouth(){
+    if (WHICH !== 'old') return;      // 口の絵の差し替えは前の人形（園児）専用。新しい人形の素体は口が絵に入っていて、絵の並びも違う（重ねると体じゅうが肌色になった）
+    if (!bodyMesh || !mimg.base) return;
+    const dec = mouthState.open ? mimg.open : mimg.closed;
+    if (!dec) return;
+    const W = mimg.base.width, H = mimg.base.height;
+    if (!mouthCanvas){ mouthCanvas = document.createElement('canvas'); mouthCanvas.width = W; mouthCanvas.height = H; }
+    const ctx = mouthCanvas.getContext('2d');
+    ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(mimg.base, 0, 0);
+    // glTF の中は Y が上、前は +Z（Blender の -Y）。素体の元の頂点で計算する（沈める前の形）
+    const g = bodyMesh.geometry, pos = bodyPosOrig, uv = g.attributes.uv.array, idx = g.index ? g.index.array : null;
+    const key = mouthState.open ? 'open' : 'closed';
+    const cx = mouthState.dx, cy = MOUTH.z[key] + mouthState.dz[key], mw = mouthState.w, mh = mw * MOUTH.aspect;
+    const DW = dec.width, DH = dec.height;
+    const tri = idx ? idx.length/3 : pos.length/9;
+    let n = 0;
+    for (let t=0; t<tri; t++){
+      const vs = idx ? [idx[t*3], idx[t*3+1], idx[t*3+2]] : [t*3, t*3+1, t*3+2];
+      let ok = true; const P = [];
+      for (const v of vs){
+        const x = pos[v*3], y = pos[v*3+1], z = pos[v*3+2];
+        if (Math.abs(x-cx) > 0.8*mw || Math.abs(y-cy) > 0.8*mh || z < 0.15){ ok = false; break; }
+        P.push({dx: ((x-cx)/mw + 0.5)*DW, dy: ((cy-y)/mh + 0.5)*DH, tx: uv[v*2]*W, ty: uv[v*2+1]*H});
+      }
+      if (!ok) continue;
+      const [p0,p1,p2] = P;
+      const d = (p1.dx-p0.dx)*(p2.dy-p0.dy) - (p2.dx-p0.dx)*(p1.dy-p0.dy);
+      if (Math.abs(d) < 1e-6) continue;
+      const A11 = ((p1.tx-p0.tx)*(p2.dy-p0.dy) - (p2.tx-p0.tx)*(p1.dy-p0.dy))/d;
+      const A12 = ((p2.tx-p0.tx)*(p1.dx-p0.dx) - (p1.tx-p0.tx)*(p2.dx-p0.dx))/d;
+      const A21 = ((p1.ty-p0.ty)*(p2.dy-p0.dy) - (p2.ty-p0.ty)*(p1.dy-p0.dy))/d;
+      const A22 = ((p2.ty-p0.ty)*(p1.dx-p0.dx) - (p1.ty-p0.ty)*(p2.dx-p0.dx))/d;
+      const e = p0.tx - A11*p0.dx - A12*p0.dy, f = p0.ty - A21*p0.dx - A22*p0.dy;
+      ctx.save();
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.beginPath(); ctx.moveTo(p0.tx,p0.ty); ctx.lineTo(p1.tx,p1.ty); ctx.lineTo(p2.tx,p2.ty); ctx.closePath(); ctx.clip();
+      ctx.setTransform(A11, A21, A12, A22, e, f);   // x' = a*x + c*y + e, y' = b*x + d*y + f
+      ctx.drawImage(dec, 0, 0);
+      ctx.restore(); n++;
+    }
+    if (!mouthTex){
+      mouthTex = new THREE.CanvasTexture(mouthCanvas); mouthTex.flipY = false;
+      if ('colorSpace' in mouthTex) mouthTex.colorSpace = THREE.SRGBColorSpace; else mouthTex.encoding = THREE.sRGBEncoding;
+    }
+    mouthTex.needsUpdate = true;
+    bodyMesh.material.map = mouthTex; bodyMesh.material.needsUpdate = true;
+    ['mhV','mwV','mxV'].forEach((id, i)=>stx(id, [ (mouthState.dz[key]*100).toFixed(1), (mw*100).toFixed(1), (mouthState.dx*100).toFixed(1) ][i]));
+    console.log("口を描いた: 三角形 " + n + " 枚、高さ z " + cy.toFixed(3) + " 幅 " + mw.toFixed(3) + " 左右 " + cx.toFixed(3));
+  }
+  if (WHICH === 'old') Promise.all([loadImg(MOUTH.base), loadImg(MOUTH.closed), loadImg(MOUTH.open)])
+    .then(([b, c, o])=>{ mimg.base = b; mimg.closed = c; mimg.open = o; repaintMouth(); })
+    .catch(e=>console.warn("口の絵が読めない", e));
+  const mouthRow = document.createElement('div'); mouthRow.className = 'slot';
+  const mouthName = document.createElement('div'); mouthName.className = 'name';
+  mouthName.textContent = '口'; mouthRow.appendChild(mouthName);
+  const mouthBtns = document.createElement('div'); mouthBtns.className = 'row';
+  [["閉", false], ["開", true]].forEach(([label, open])=>{
+    const b = document.createElement('button'); b.textContent = label; b.classList.toggle('on', !open);
+    b.onclick = ()=>{
+      mouthBtns.querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
+      mouthState.open = open;
+      const mh = document.getElementById('mh');     // 上下は口ごとに別々に覚える
+      if (mh) mh.value = mouthState.dz[open ? 'open' : 'closed'] * 1000;
+      repaintMouth();
+    };
+    mouthBtns.appendChild(b);
+  });
+  mouthRow.appendChild(mouthBtns);
+  if (WHICH === 'old') slotsBox.insertBefore(mouthRow, bodyRow.nextSibling);
+  // 口の位置のスライダー（cm）
+  // スライダーの目盛りは 0.1cm 刻み（値 30 = 3.0cm）。m に直すには 1000 で割る
+  const mhEl = document.getElementById('mh');
+  if (mhEl) mhEl.oninput = ()=>{ mouthState.dz[mouthState.open ? 'open' : 'closed'] = (+mhEl.value)/1000; repaintMouth(); };
+  [['mw','w'], ['mx','dx']].forEach(([id, key])=>{
+    const el = document.getElementById(id); if (!el) return;
+    el.oninput = ()=>{ mouthState[key] = (+el.value)/1000; repaintMouth(); };
+  });
+  const mreset = document.getElementById('mreset');
+  if (mreset) mreset.onclick = ()=>{
+    document.getElementById('mh').value = 0; document.getElementById('mw').value = MOUTH.w0*1000; document.getElementById('mx').value = 0;
+    mouthState.dz = { closed: 0, open: 0 }; mouthState.w = MOUTH.w0; mouthState.dx = 0; repaintMouth();
+  };
+  tagEl.textContent = "素体＋部品";
+  document.getElementById('load').style.display='none';
+}, undefined, err=>{ document.getElementById('load').textContent = "読み込みに失敗: " + err; });
+
+function selectClip(i){
+  if (action) action.stop();
+  action = mixer.clipAction(clips[i]); action.play(); dur = clips[i].duration; t = 0;
+}
+document.getElementById('play').onclick = ev=>{
+  playing = !playing; ev.target.textContent = playing ? "一時停止" : "再生"; ev.target.classList.toggle('on', playing);
+};
+document.getElementById('seek').oninput = ev=>{ if (dur) { t = ev.target.value/1000*dur; playing=false; document.getElementById('play').textContent="再生"; } };
+document.getElementById('wire').onchange = ev=>{ meshes.forEach(m=>{ m.material.wireframe = ev.target.checked; }); };
+
+// ---- 髪の手動合わせ ----
+// 骨付きメッシュはオブジェクトを動かしても効かない（骨で位置が決まる）ので、
+// 頂点の座標そのものを、髪の中心を基準に拡大縮小・移動して書き換える。
+// スライダーは Blender の向き（X 左右・Y 前後・Z 上下）。three.js は Y が上なので、
+// Blender の (x, y, z) は three.js の (x, z, -y) に当たる。
+// 髪も服も同じ仕組み。種類（hair / cloth）とスライダーの id の頭文字（h / c）を渡す
+const partOrig = new Map();
+let onClothChanged = ()=>{};     // 服を動かしたあとに「服の下の素体を沈める」計算をやり直す（読み込み後に差し替える）
+// side に 'L' か 'R' を渡すと、その側の頂点だけを動かす。左右の靴を別々に合わせるため。
+// 左右は頂点の x の符号で分ける（画面の左に見えるのが本人の右足なので、x<0 を右足とする）。
+// 基準の中心も、その側の頂点だけの外接箱から取る（両足の真ん中を基準にすると、
+// 大きさを変えただけで靴が内側や外側へ動いてしまう）。
+// 回転のスライダーは靴にだけ付けてある。無い部品では 0 として扱う。
+// 生成された靴は、つま先がどちらを向くか決まっていない。wearsolo.py が長い向きと靴下の位置から
+// 自動でそろえるが、外したときに手で直せるように、ここでも回せるようにしてある。
+const slv = id => { const e = document.getElementById(id); return e ? +e.value : 0; };
+const stx = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+const _rv = new THREE.Vector3();
+// 袖の穴を探す。シャツの網は外側と内側の二重の袋で縁が無いので、穴は「トンネル」として探す。
+// 両脇（半幅の55%より外）の上半分の頂点を、横から見た平面（前後 z × 上下 y）の 5mm の升に落とし、
+// 升が空いていて、しかも上下左右に埋まった升があるものを「空き地」とする。
+// いちばん大きいつながった空き地が穴。中心と、面積から出した半径を返す。左右それぞれに探す。
+function findArmholes(arr, halfW, topY, botY){
+  const CELL = 0.005, out = [], ymid = botY + 0.5*(topY - botY);
+  for (const sgn of [1, -1]){
+    const occ = new Set(), colMin = new Map(), colMax = new Map(), rowMin = new Map(), rowMax = new Map();
+    for (let i=0;i<arr.length;i+=3){
+      const x = arr[i], y = arr[i+1], z = arr[i+2];
+      if (Math.sign(x) !== sgn || Math.abs(x) < 0.55*halfW || y < ymid) continue;
+      const iz = Math.round(z/CELL), iy = Math.round(y/CELL);
+      occ.add(iz+","+iy);
+      if (!colMin.has(iz) || iy < colMin.get(iz)) colMin.set(iz, iy);
+      if (!colMax.has(iz) || iy > colMax.get(iz)) colMax.set(iz, iy);
+      if (!rowMin.has(iy) || iz < rowMin.get(iy)) rowMin.set(iy, iz);
+      if (!rowMax.has(iy) || iz > rowMax.get(iy)) rowMax.set(iy, iz);
+    }
+    const empty = new Set();
+    colMin.forEach((y0, iz)=>{
+      const y1 = colMax.get(iz);
+      for (let iy=y0; iy<=y1; iy++){
+        const k = iz+","+iy; if (occ.has(k)) continue;
+        const z0 = rowMin.get(iy), z1 = rowMax.get(iy); if (z0 === undefined) continue;
+        if (iz > z0 && iz < z1 && iy > y0 && iy < y1) empty.add(k);
+      }
+    });
+    const seen = new Set(); let best = null;
+    empty.forEach(k=>{
+      if (seen.has(k)) return;
+      const st = [k]; seen.add(k); const cells = [];
+      while (st.length){
+        const q = st.pop(); cells.push(q);
+        const [a, b] = q.split(",").map(Number);
+        for (const [da, db] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const n = (a+da)+","+(b+db);
+          if (empty.has(n) && !seen.has(n)){ seen.add(n); st.push(n); }
+        }
+      }
+      if (!best || cells.length > best.length) best = cells;
+    });
+    if (!best || best.length < 4) continue;
+    let sz = 0, sy = 0; best.forEach(q=>{ const [a, b] = q.split(",").map(Number); sz += a; sy += b; });
+    out.push({sgn, hz: sz/best.length*CELL, hy: sy/best.length*CELL, R: Math.sqrt(best.length*CELL*CELL/Math.PI)});
+  }
+  console.log("袖の穴:", out.map(h=>(h.sgn>0?"左":"右")+" 中心 y "+h.hy.toFixed(3)+" z "+h.hz.toFixed(3)+" 半径 "+(h.R*100).toFixed(1)+"cm").join(" / "));
+  return out;
+}
+function applyPart(kind, p, side){
+  const s = +document.getElementById(p+'s').value/100;
+  const bx = +document.getElementById(p+'x').value/100, by = +document.getElementById(p+'y').value/100, bz = +document.getElementById(p+'z').value/100;
+  document.getElementById(p+'sV').textContent = s.toFixed(2);
+  document.getElementById(p+'xV').textContent = (bx*100).toFixed(1);
+  document.getElementById(p+'yV').textContent = (by*100).toFixed(1);
+  document.getElementById(p+'zV').textContent = (bz*100).toFixed(1);
+  const tx = bx, ty = bz, tz = -by;
+  // 丈。上下の縮尺だけを別に掛ける。基準は部品のてっぺん（服なら襟）なので、
+  // 肩の位置は動かさず、すそだけが上がる。横幅は変わらない。
+  const he = document.getElementById(p+'h');
+  const hs = he ? +he.value/100 : 1;
+  if (he) stx(p+'hV', hs.toFixed(2));
+  // 横幅。左右（X）だけの縮尺。部品の中心を基準に両側へ広がる。前後と上下は変わらない
+  const we = document.getElementById(p+'w');
+  const ws = we ? +we.value/100 : 1;
+  if (we) stx(p+'wV', ws.toFixed(2));
+  // 奥行き。前後（three.js の Z、Blender の Y）だけの縮尺。中心基準。
+  // 大きさ＝三方向いっぺん、丈＝上下、横幅＝左右、奥行き＝前後、で三方向を別々にも動かせる
+  const de = document.getElementById(p+'d');
+  const ds = de ? +de.value/100 : 1;
+  if (de) stx(p+'dV', ds.toFixed(2));
+  // 肩の角度。襟から外へ行くほど下げる（＋）か上げる（−）。
+  // 襟の幅（部品の半幅の35%）より外の頂点だけを、外へ離れた距離×tan(角度) だけ上下させる。
+  // 効くのは上から35%の高さまでで、下へ行くほど弱まる。すそまで掛けるとすそがV字になる
+  const ae = document.getElementById(p+'a');
+  const aa = ae ? +ae.value : 0;
+  if (ae) stx(p+'aV', aa);
+  // 袖の穴を絞る。穴のまわり（半径の2.2倍まで）の頂点を、穴の中心へ寄せる。
+  // 中心に近いほど強く寄せる。穴の縁（半径の位置）は 100% で 45% の大きさになる。
+  // 元の座標で計算してから、回す・拡大縮小・ずらすに渡す。縞の絵はそのままなので、縁の絵が少し伸びるだけ
+  const oe = document.getElementById(p+'o');
+  const ho = oe ? +oe.value/100 : 0;
+  if (oe) stx(p+'oV', Math.round(ho*100));
+  // three.js は Y が上。つま先の上下は X まわり、向きは Y まわり、左右の傾きは Z まわり
+  const rx = slv(p+'rx'), ry = slv(p+'ry'), rz = slv(p+'rz');
+  stx(p+'rxV', rx); stx(p+'ryV', ry); stx(p+'rzV', rz);
+  const D = Math.PI/180;
+  const rot = (rx || ry || rz)
+    ? new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx*D, ry*D, rz*D, 'XYZ'))
+    : null;
+  const list = parts[kind] ? Object.values(parts[kind]).flat() : [];
+  list.forEach(m=>{
+    if (!partOrig.has(m)){
+      const pos = m.geometry.attributes.position;
+      m.geometry.computeBoundingBox();
+      const c = new THREE.Vector3(); m.geometry.boundingBox.getCenter(c);
+      const topY = m.geometry.boundingBox.max.y;   // 丈の基準にする「てっぺん」
+      const botY = m.geometry.boundingBox.min.y;   // 肩の角度で使う、すその高さ
+      const halfW = (m.geometry.boundingBox.max.x - m.geometry.boundingBox.min.x) / 2;
+      partOrig.set(m, {arr: pos.array.slice(), c, topY, botY, halfW});
+    }
+    const rec = partOrig.get(m); const arr = rec.arr; const pos = m.geometry.attributes.position;
+    let c = rec.c;
+    if (side){
+      // その側だけの中心を一度だけ測っておく
+      const key = 'c' + side;
+      if (!rec[key]){
+        let lo = Infinity, hi = -Infinity, loY = Infinity, hiY = -Infinity, loZ = Infinity, hiZ = -Infinity, n = 0;
+        for (let i=0;i<arr.length;i+=3){
+          const isR = arr[i] < 0; if ((side === 'R') !== isR) continue;
+          n++;
+          if (arr[i] < lo) lo = arr[i]; if (arr[i] > hi) hi = arr[i];
+          if (arr[i+1] < loY) loY = arr[i+1]; if (arr[i+1] > hiY) hiY = arr[i+1];
+          if (arr[i+2] < loZ) loZ = arr[i+2]; if (arr[i+2] > hiZ) hiZ = arr[i+2];
+        }
+        rec[key] = n ? new THREE.Vector3((lo+hi)/2, (loY+hiY)/2, (loZ+hiZ)/2) : rec.c;
+      }
+      c = rec[key];
+    }
+    // 丈の基準になる、動かしたあとのてっぺんの高さ
+    const topT = c.y + s*(rec.topY - c.y) + ty;
+    // 肩の角度で使う。動かしたあとのすその高さ・部品の高さ・襟の半幅・中心x
+    const botT = topT - (topT - (c.y + s*(rec.botY - c.y) + ty)) * hs;
+    const Hp = Math.max(1e-6, topT - botT), x0 = 0.35 * rec.halfW * s * ws, cxT = c.x + tx;
+    const tanA = aa ? Math.tan(aa * Math.PI/180) : 0;
+    if (ho && !rec.holes) rec.holes = findArmholes(arr, rec.halfW, rec.topY, rec.botY);
+    const holes = ho ? rec.holes : null;
+    for (let i=0;i<arr.length;i+=3){
+      if (side){ const isR = arr[i] < 0; if ((side === 'R') !== isR) continue; }
+      // 中心を原点にして、回す→拡大縮小→ずらす、の順。回してから測り直さないので中心は動かない
+      let vx = arr[i]-c.x, vy = arr[i+1]-c.y, vz = arr[i+2]-c.z;
+      if (holes && Math.abs(arr[i]) > 0.35*rec.halfW){
+        const hh = holes.find(h=>h.sgn === Math.sign(arr[i]));
+        if (hh){
+          const dz = arr[i+2]-hh.hz, dy = arr[i+1]-hh.hy, d = Math.hypot(dy, dz), Ro = hh.R*2.2;
+          if (d < Ro){ const f = Math.max(0.1, 1 - ho*(1 - d/Ro)); vy = (hh.hy - c.y) + dy*f; vz = (hh.hz - c.z) + dz*f; }
+        }
+      }
+      if (rot){ _rv.set(vx, vy, vz).applyMatrix4(rot); vx = _rv.x; vy = _rv.y; vz = _rv.z; }
+      const y1 = c.y + s*vy + ty;
+      pos.array[i]   = c.x + s*vx*ws + tx;                              // 横幅は X だけに掛ける
+      pos.array[i+1] = (hs === 1) ? y1 : topT - (topT - y1)*hs;   // 丈。てっぺんを動かさずに縮める
+      pos.array[i+2] = c.z + s*vz*ds + tz;                              // 奥行きは Z（前後）だけに掛ける
+      if (tanA){
+        const ex = Math.abs(pos.array[i] - cxT) - x0;                    // 襟より外へどれだけ離れているか
+        const t = (pos.array[i+1] - (topT - 0.35*Hp)) / (0.35*Hp);      // 上から35%までで 1→0
+        if (ex > 0 && t > 0) pos.array[i+1] -= tanA * ex * Math.min(1, t);
+      }
+    }
+    pos.needsUpdate = true; m.geometry.computeBoundingSphere();
+  });
+  if (kind === 'cloth' || kind === 'pants' || kind === 'shoes') onClothChanged();
+}
+[['hair','h',null], ['cloth','c',null], ['pants','pt',null], ['shoes','sl','L'], ['shoes','sr','R']].forEach(([kind, p, side])=>{
+  ['s','h','w','d','a','o','x','y','z','rx','ry','rz'].forEach(k=>{
+    const e = document.getElementById(p+k);      // 丈・横幅・奥行きは服とズボン、肩の角度と穴の絞りは服、回転は靴にしか無いので、無ければ飛ばす
+    if (e) e.oninput = ()=>applyPart(kind, p, side);
+  });
+  document.getElementById(p+'reset').onclick = ()=>{
+    document.getElementById(p+'s').value=100;
+    ['h','w','d'].forEach(k=>{ const e = document.getElementById(p+k); if (e) e.value = 100; });   // 丈・横幅・奥行きも100%が元
+    ['a','o','x','y','z','rx','ry','rz'].forEach(k=>{ const e = document.getElementById(p+k); if (e) e.value = 0; });
+    applyPart(kind, p, side);
+  };
+});
+document.getElementById('grid').onchange = ev=>{ grid.visible = ev.target.checked; };
+
+// 素体の姿勢のスライダー
+function refreshPose(){
+  if (poseOnlyBody()) deformBody();     // 素体のメッシュを曲げ直す
+  else { poseDeg2zeroMesh(); }          // 骨を回す方に戻すので、メッシュは元の形へ
+}
+function poseDeg2zeroMesh(){
+  const keep = { arm: poseDeg.arm, leg: poseDeg.leg };
+  poseDeg.arm = 0; poseDeg.leg = 0; deformBody();
+  poseDeg.arm = keep.arm; poseDeg.leg = keep.leg;
+}
+[['pa','arm','paV'], ['pl','leg','plV'], ['pf','fwd','pfV']].forEach(([id, key, out])=>{
+  const el = document.getElementById(id);
+  el.oninput = ()=>{
+    poseDeg[key] = parseFloat(el.value);
+    document.getElementById(out).textContent = el.value;
+    refreshPose();
+  };
+});
+document.getElementById('poseonly').onchange = refreshPose;
+document.getElementById('preset').onclick = ()=>{
+  ['pa','pl','pf'].forEach(id=>{ document.getElementById(id).value = 0; });
+  poseDeg.arm = 0; poseDeg.leg = 0; poseDeg.fwd = 0;
+  ['paV','plV','pfV'].forEach(id=>{ document.getElementById(id).textContent = "0"; });
+  refreshPose();
+};
+
+const clock = new THREE.Clock();
+function loop(){
+  requestAnimationFrame(loop);
+  const dt = clock.getDelta();
+  // 上乗せした回転は、ミキサーを動かす前に取り消す。
+  // 取り消してからなら、ミキサーが書いても書かなくても骨はアニメの値になる。
+  undoPose();
+  if (mixer && dur){
+    if (playing) t = (t + dt) % dur;
+    mixer.setTime(t);
+    document.getElementById('seek').value = Math.round(t/dur*1000);
+    document.getElementById('time').textContent = t.toFixed(2) + " / " + dur.toFixed(2) + " 秒";
+  }
+  // 骨を回す方は、アニメが骨を書き換えたあとに上乗せする。
+  // 素体だけを曲げる方はメッシュを直接いじるので、ここではなくスライダーを動かしたときに1回だけ計算する
+  if (!poseOnlyBody()) applyPose();
+  renderer.render(scene, cam);
+}
+addEventListener('resize', resize); resize(); loop();
+</script>

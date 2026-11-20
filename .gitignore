@@ -22,6 +22,14 @@ QuarterTest/Tools/preview/*
 !QuarterTest/Tools/preview/swing_clips_data.js
 !QuarterTest/Tools/preview/haruna.html
 !QuarterTest/Tools/preview/haruna_data.js
+# Meshy-7 のキャラ確認ページ・着せ替えの試し・中学期の作り方メモ（2026-11-21。文字だけ。glb と絵は CDN と preview/meshy7・map/jh に置き、入れない）
+!QuarterTest/Tools/preview/meshy7.html
+!QuarterTest/Tools/preview/dressup.html
+!QuarterTest/Tools/map/
+QuarterTest/Tools/map/*
+!QuarterTest/Tools/map/jh/
+QuarterTest/Tools/map/jh/*
+!QuarterTest/Tools/map/jh/候補の作り方メモ.md
 !QuarterTest/Tools/blender/
 QuarterTest/Tools/blender/*
 !QuarterTest/Tools/blender/*.py
