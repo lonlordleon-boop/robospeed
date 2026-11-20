@@ -695,7 +695,9 @@ const CATALOG = {
     //   scratchpad の el/wavetilt.py … 10 5 → el/animzero0.py。ほかの動き・形・絵はそのまま。genki_e4_m7_v7 は meshy7/genki_e4_m7_v7.glb
     // v9（2026-10-01）：「手を振る、振ってる右手が顔に埋まらないように１０ｃｍくらい前に出して」→ genki_e4_m7_v8 の手を振る（Wave）だけ、右手首を体の前へ 10cm 出した
     //   （肘の曲がりを変えてから肩を支点に腕を回す 2 本の骨の IK。右手が肩より上がっている間だけ効かせる）。scratchpad の el/wavefwd.py … 0.10 → el/animzero0.py。genki_e4_m7_v8 は meshy7/genki_e4_m7_v8.glb
-    genki: { glb: "meshy7/genki_e4_m7_v9.glb", tex: { "1P": "meshy7/genki_e4_m7_v3_1p_tex.png" },
+    // 2026-11-21 v10（「顔にひび割れのような線が入っているので綺麗にして欲しい」）：首より上の法線をなめらかにした（scratchpad の jh/facesmooth.py → jh/glbpatch.mjs。60 度より急な折れ目と、
+    //   法線が面と 90 度より食い違う 39 頂点（首の付け根）はそのまま）。形・絵・骨・動きは v9 のまま。v9 は残してある（戻すときは glb を v9 に）
+    genki: { glb: "meshy7/genki_e4_m7_v10.glb", tex: { "1P": "meshy7/genki_e4_m7_v3_1p_tex.png" },
       desc: "入れ直した小学元気.glb（31,021 三角形・そのまま）に Meshy-7 で骨を入れた版（待機・歩き・走り・スキップ・手を振る・頭 0.9 倍・身長 約 1.16m）", colors: "1P のみ（赤いパーカー・紺のスカート）" },
     // v4（2026-09-30）：「全てのキャラの動き、直立・待機・歩き・走り・スキップ・手を振るのＸＹＺの位置を合わせて！」→ 腰の骨の位置だけ動かした（scratchpad の el/clipalign.py）：
     //   前後・左右は動きの中の腰の平均を直立の腰の位置に（歩きは前へ 1.1〜1.6cm ずれていた）、高さは歩きをコマごとに足の裏を床に（3〜7cm 浮くコマがあった）、
@@ -736,7 +738,8 @@ const CATALOG = {
     //   scratchpad の el/wavetilt.py … 10 5 → el/animzero0.py。ほかの動き・形・絵はそのまま。shusai_e3_m7_v5 は meshy7/shusai_e3_m7_v5.glb
     // e3 v7（2026-10-01）：「手を振る、振ってる右手が顔に埋まらないように１０ｃｍくらい前に出して」→ shusai_e3_m7_v6 の手を振る（Wave）だけ、右手首を体の前へ 10cm 出した
     //   （肘の曲がりを変えてから肩を支点に腕を回す 2 本の骨の IK。右手が肩より上がっている間だけ効かせる）。scratchpad の el/wavefwd.py … 0.10 → el/animzero0.py。shusai_e3_m7_v6 は meshy7/shusai_e3_m7_v6.glb
-    shusai: { glb: "meshy7/shusai_e3_m7_v7.glb", tex: { "1P": "meshy7/shusai_e3_m7_v1_1p_tex.png" },
+    // 2026-11-21 v8：顔のひび割れの線を消した（元気の v10 と同じ。首より上の法線をなめらかに）。v7 は残してある
+    shusai: { glb: "meshy7/shusai_e3_m7_v8.glb", tex: { "1P": "meshy7/shusai_e3_m7_v1_1p_tex.png" },
       desc: "Meshy-7 で骨・動きを入れた小学秀才（30,571 三角形・待機・歩き・走り・スキップ・手を振る・頭 0.9 倍・身長 約 1.16m）", colors: "1P のみ（水色の長袖・ベージュのサロペット）" },
     // v4（2026-09-30）：「全てのキャラの動き、直立・待機・歩き・走り・スキップ・手を振るのＸＹＺの位置を合わせて！」→ 腰の骨の位置だけ動かした（scratchpad の el/clipalign.py）：
     //   前後・左右は動きの中の腰の平均を直立の腰の位置に（歩きは前へ 1.1〜1.6cm ずれていた）、高さは歩きをコマごとに足の裏を床に（3〜7cm 浮くコマがあった）、
@@ -778,7 +781,8 @@ const CATALOG = {
     // e3 v8（2026-10-01）：「小学お嬢の太もものつけねに赤い色が出てるから、直して欲しい」→ 太もものつけね（下ばきのすそのすぐ下・高さ 0.32〜0.36m）の内側に
     //   Meshy が塗った赤茶の帯を、すぐ下の肌の色で塗り直した（絵だけ。scratchpad の el/redthigh2.py。帯にかかった肌の面は面ごと肌の色、布の面は赤い画素だけ布の色。
     //   変えた画素 5,090）。glb の中の色の絵（texture_0）を差し替え（Tools/blender/glbimage.py … 1。形・骨・動きはそのまま）。v7 は meshy7/ojou_e3_m7_v7.glb・ojou_e3_m7_v1_1p_tex.png
-    ojou: { glb: "meshy7/ojou_e3_m7_v8.glb", tex: { "1P": "meshy7/ojou_e3_m7_v2_1p_tex.png" },
+    // 2026-11-21 v9：顔のひび割れの線を消した（元気の v10 と同じ。首より上の法線をなめらかに）。v8 は残してある
+    ojou: { glb: "meshy7/ojou_e3_m7_v9.glb", tex: { "1P": "meshy7/ojou_e3_m7_v2_1p_tex.png" },
       desc: "Meshy-7 で骨・動きを入れた小学お嬢（30,632 三角形・待機・歩き・走り・スキップ・手を振る・頭 0.9 倍・身長 約 1.16m）", colors: "1P のみ（白いボレロ・小花柄のワンピース）" },
     // ギャル e2（2026-09-30）：新しい小学ギャル.glb（口が開いた顔・約 118 万三角形）を 3 万に（decibake.py --face 3 --zh 0.70 --nonormal → preview/小学ギャル_3万_2.glb）、
     //   園児期のギャル v5 から el/elempipe.sh --clothsrc --colorhead --lighthair --colorz=0.25 で骨・動きを写し、骨を左右対称に（el/restsym.py）
@@ -820,7 +824,8 @@ const CATALOG = {
     //   scratchpad の el/wavetilt.py … 10 5 → el/animzero0.py。ほかの動き・形・絵はそのまま。gal_e3_m7_v4 は meshy7/gal_e3_m7_v4.glb
     // e3 v6（2026-10-01）：「手を振る、振ってる右手が顔に埋まらないように１０ｃｍくらい前に出して」→ gal_e3_m7_v5 の手を振る（Wave）だけ、右手首を体の前へ 10cm 出した
     //   （肘の曲がりを変えてから肩を支点に腕を回す 2 本の骨の IK。右手が肩より上がっている間だけ効かせる）。scratchpad の el/wavefwd.py … 0.10 → el/animzero0.py。gal_e3_m7_v5 は meshy7/gal_e3_m7_v5.glb
-    gal: { glb: "meshy7/gal_e3_m7_v6.glb", tex: { "1P": "meshy7/gal_e3_m7_v1_1p_tex.png" },
+    // 2026-11-21 v7：顔のひび割れの線を消した（元気の v10 と同じ。首より上の法線をなめらかに）。v6 は残してある
+    gal: { glb: "meshy7/gal_e3_m7_v7.glb", tex: { "1P": "meshy7/gal_e3_m7_v1_1p_tex.png" },
       desc: "Meshy-7 で骨・動きを入れた小学ギャル（30,984 三角形・待機・歩き・走り・スキップ・手を振る・頭 0.9 倍・身長 約 1.16m）", colors: "1P のみ（黒にピンクのハートのトップス・ピンクのチェックのスカート）" },
     // 芸術・わんぱく（2026-09-30）：「小学わんぱく、小学芸術の glb を Blender で３万ポリゴン以内に」「③の手順で2人に骨と動きを入れて」「meshy7.html で見れるようにして」
     //   → 3 万に減らした版（芸術は頭 4 倍・脚 4 倍の密度 --leg 4 --zl 0.08,0.32、わんぱくは頭 3 倍）に、園児期の芸術 v10・わんぱく v12（sideclean・armhang の前）から
@@ -859,7 +864,8 @@ const CATALOG = {
     //   scratchpad の el/wavetilt.py … 10 5 → el/animzero0.py。ほかの動き・形・絵はそのまま。art_e3_m7_v2 は meshy7/art_e3_m7_v2.glb
     // e3 v4（2026-10-01）：「手を振る、振ってる右手が顔に埋まらないように１０ｃｍくらい前に出して」→ art_e3_m7_v3 の手を振る（Wave）だけ、右手首を体の前へ 10cm 出した
     //   （肘の曲がりを変えてから肩を支点に腕を回す 2 本の骨の IK。右手が肩より上がっている間だけ効かせる）。scratchpad の el/wavefwd.py … 0.10 → el/animzero0.py。art_e3_m7_v3 は meshy7/art_e3_m7_v3.glb
-    geijutsu: { glb: "meshy7/art_e3_m7_v4.glb", tex: { "1P": "meshy7/art_e3_m7_v1_1p_tex.png" },
+    // 2026-11-21 v5：顔のひび割れの線を消した（元気の v10 と同じ。首より上の法線をなめらかに）。v4 は残してある
+    geijutsu: { glb: "meshy7/art_e3_m7_v5.glb", tex: { "1P": "meshy7/art_e3_m7_v1_1p_tex.png" },
       desc: "Meshy-7 で骨・動きを入れた小学芸術（30,984 三角形・待機・歩き・走り・スキップ・手を振る・身長 1.2m）", colors: "1P のみ（からし色のコーデュロイのジャンパースカート・紫と白のボーダー）" },
     // v2（2026-09-30）：「全てのキャラの動き、直立・待機・歩き・走り・スキップ・手を振るのＸＹＺの位置を合わせて！」→ 腰の骨の位置だけ動かした（scratchpad の el/clipalign.py）：
     //   前後・左右は動きの中の腰の平均を直立の腰の位置に（歩きは前へ 1.1〜1.6cm ずれていた）、高さは歩きをコマごとに足の裏を床に（3〜7cm 浮くコマがあった）、
@@ -890,7 +896,8 @@ const CATALOG = {
     //   scratchpad の el/wavetilt.py … 10 5 → el/animzero0.py。ほかの動き・形・絵はそのまま。wanpaku_e3_m7_v1 は meshy7/wanpaku_e3_m7_v1.glb
     // e3 v3（2026-10-01）：「手を振る、振ってる右手が顔に埋まらないように１０ｃｍくらい前に出して」→ wanpaku_e3_m7_v2 の手を振る（Wave）だけ、右手首を体の前へ 10cm 出した
     //   （肘の曲がりを変えてから肩を支点に腕を回す 2 本の骨の IK。右手が肩より上がっている間だけ効かせる）。scratchpad の el/wavefwd.py … 0.10 → el/animzero0.py。wanpaku_e3_m7_v2 は meshy7/wanpaku_e3_m7_v2.glb
-    wanpaku: { glb: "meshy7/wanpaku_e3_m7_v3.glb", tex: { "1P": "meshy7/wanpaku_e3_m7_v1_1p_tex.png" },
+    // 2026-11-21 v4：顔のひび割れの線を消した（元気の v10 と同じ。首より上の法線をなめらかに）。v3 は残してある
+    wanpaku: { glb: "meshy7/wanpaku_e3_m7_v4.glb", tex: { "1P": "meshy7/wanpaku_e3_m7_v1_1p_tex.png" },
       desc: "Meshy-7 で骨・動きを入れた小学わんぱく（31,066 三角形・待機・歩き・走り・スキップ・手を振る・身長 1.2m）", colors: "1P のみ（青緑とオレンジのジャンパー・黒のショートパンツ）" },
   },
   // 中学期（2026-11-20「今ならキャラの３Dを綺麗に作れたりしないかな？」の試し。元気少女だけ）。体は 130cm・約 3.7 頭身（小学生編の三面図の体のまま、脚を縮めない）。
@@ -1007,11 +1014,87 @@ const CATALOG = {
     //   見え方：ひざを前へ高く上げるスキップから、ひざは低めで足を後ろへ跳ね上げるスキップに変わる。
     //   測り：素の姿勢でスカートに隠れている太ももの頂点のうち、前・横・後ろなど 8 方向から見えてしまう数が、いちばん多いコマで 95 → 35（脚を上げていないコマは 15〜25）
     //   → 「チョット待て！　スキップが変になってた」で v5 は取りやめ、v4 に戻した（genki_jh_user_v5.glb はファイルとして残す）
-    genki: { glb: "meshy7/genki_jh_user_v4.glb", k: 0.774, faceY: 0.96, clipName: { walk: "Walking_Woman" },
+    // ユーザー版 v6（2026-11-21「顔にひび割れのような線が入っているので綺麗にして欲しい。中学期の全キャラ、手を振るポーズで手が顔に埋まるから小学期のように、前に手を出して振って欲しい。」）：
+    //   ①顔：首より上の法線をなめらかにした（scratchpad の jh/facesmooth.py → jh/glbpatch.mjs。60 度より急な折れ目はそのまま）
+    //   ②手を振る：小学期の元気（genki_e4_m7_v9.glb）の Wave を骨ごとに写して「Wave_Front」として足し、「手を振る」で流す（jh/idlecopy.py → jh/addanim.mjs）。元の Wave_One_Hand も残してある
+    //   形・絵・ほかの動きは v4 のまま。v4 は残してある（戻すときは glb を v4 にし、clipName の wave を消す）
+    genki: { glb: "meshy7/genki_jh_user_v6.glb", k: 0.774, faceY: 0.96, clipName: { walk: "Walking_Woman", wave: "Wave_Front" },
       tex: { "1P": "meshy7/genki_jh_user_v4_1p_tex.png", "2P": "meshy7/genki_jh_user_v4_2p_tex.png",
              "3P": "meshy7/genki_jh_user_v4_3p_tex.png", "4P": "meshy7/genki_jh_user_v4_4p_tex.png" },
       desc: "ユーザーが Meshy のサイトで生成・骨入れ・動き付けした版（30,040 三角形・待機・歩き・走り・スキップ・手を振る）。襟の白い線と足の線を直し、待機を足した",
       colors: "1P 赤／2P 緑／3P 青／4P 紫（セーラー風の架空の制服の襟・リボン・スカート・袖口。髪のリボンの黄と靴の赤はそのまま）" },
+    // 秀才 v1（2026-11-21「中学期秀才のGLBをDLしたから、2で試して」＝骨は新しく入れ、動きだけ中学期の元気から写す）：
+    //   Downloads の 中学期秀才.glb（骨・動きなし、30,311 三角形、高さ 0.13m で書き出されていた）を、形はそのまま高さ 1.70m（元気と同じ）・足の裏を床にそろえ（scratchpad の jh/scaleto170.py）、
+    //   Meshy の API で骨入れ（5 クレジット、タスク 01a1f9b5-bd47-72c2-bc47-4de71473f473、骨 24 本）。
+    //   動き 5 本（待機 Idle・歩き Walking_Woman・走り Running・スキップ Skip_Forward・手を振る Wave_One_Hand）を、元気（genki_jh_user_v4.glb）から骨ごとに写した（jh/animcopy.py → jh/addanim.mjs）。
+    //   写し方：骨ごとに「素の姿勢から世界でどれだけ回ったか」を写す（腕だけ素の姿勢の向きの違いをそろえる）。腰の動きは腰の高さの比（1.02 倍）。
+    //   床：元の足が上がった量と同じだけ上がるように腰を上下させ、形の一番低い所が床より下のコマは腰を上げた（5 本とも床から 0〜−0.3mm）。
+    //   glb は骨入れの glb に動きを書き足しただけ（形・絵・骨・重みは Meshy の骨入れのまま）。Meshy の骨入れの元の動き（Armature|clip0|baselayer）も残っている
+    //   スキップでスカートから太ももが出るのは元気と同じ（直さない）
+    // 秀才 v2（2026-11-21「秀才の走り、歩き、スキップがガクガクしてるのを直して。左耳を右耳のように綺麗にして欲しい。左の顎下に汚れがあるから消して欲しい。鼻の周りに細かい線が走ってるから消して欲しい。」
+    //   「左肩に白い部分があるから、右肩のように綺麗にして欲しい。」「両袖のボタン、後ろが白っぽいから前と同じように黄色に塗って欲しい。」）。v1 は残してある（戻すときは glb を v1 に）
+    //   ・ガクガク：v1 は床合わせでコマごとに腰を上下させ、腰がコマの間で最大 4.6〜6.7cm 跳ねていた。腰は元気の上下をそのまま写し、足の裏の高さ（元気の動きでの床からの浮き）に合わせる量をなめらかな線 1 本にした
+    //     （コマの間の腰の跳ね 歩き 4.6→1.5cm・走り 6.7→1.8cm。元気は 1.6・2.8cm）。scratchpad の jh/animcopy.py
+    //   ・耳（キャラの右）：左耳の色を左右反転して写した（髪の房が乗っている所は写さない）。あご下（キャラの左）の灰色のすじ・左肩のケープの上の白い点は、まわりの色でうめた。
+    //   ・袖口の後ろのボタン：灰色を、前のボタンの金色で塗った（濃淡はそのまま）。鼻のまわり：同じ位置で分かれた頂点の法線を、まわりの面の向きの平均にそろえた（鼻から 3cm は全部・5cm で元のまま）
+    //   glb は v1 の動きを入れかえ（jh/addanim.mjs）、絵と法線だけ書きこんだ（jh/shusaifix.py → jh/glbpatch.mjs）。形・骨・重みは v1 のまま
+    // 2026-11-21 v3：「消していいよ」で耳（キャラの右）の黒いすじを片づけた。動き・形・骨・重みは v2 のまま
+    //   ・耳から浮いた黒い髪の小さな面 6 枚を消した（jh/glbdroptri.mjs）。消すと穴が開く 4 枚（頭の表面の一部）は消さずに肌色で塗った
+    //   ・耳の面に黒く塗られていた 12 面と、耳の穴のような黒い点・灰色のすじを、まわりの耳の肌色でうめた（左耳には無いもの）
+    // 2026-11-21 v4：元気の v6 と同じ 2 つ（顔の法線・手を振るは小学期の秀才の Wave を写した Wave_Front）。v3 で消した 6 枚の面を消す前の版に掛けてから、同じ 6 枚を消し直した。v3 は残してある
+    shusai: { glb: "meshy7/shusai_jh_user_v4.glb", tex: {}, k: 0.774, clipName: { walk: "Walking_Woman", wave: "Wave_Front" },
+      desc: "ユーザーが Meshy で作った形に、Meshy で骨を入れ、中学期の元気の動き 5 本（待機・歩き・走り・スキップ・手を振る）を写した版（30,311 三角形）",
+      colors: "1P のみ（赤いケープ襟とスカート・白いブラウスの架空の制服）。glb の中の絵" },
+    // お嬢 v1（2026-11-21「中学期のお嬢と芸術のGLBをDLしたから組み込んで、待機だけ無いから加えて」）：
+    //   Downloads の 中学期お嬢.glb（ユーザーが Meshy のサイトで生成・骨入れ・動き付け）を、中身に手を入れずにそのまま置いた（meshy7/ojou_jh_user_v1.glb。元のファイルと 1 バイトも違わない）。
+    //   30,209 三角形・骨 36 本（指は中指だけ。名前は mixamorig:…）・身長 1.30m。動き 5 本：Running・Walking・Idle_12・Walking_Woman・Wave_One_Hand。
+    //   待機は Idle_12（6.0 秒）がもともと入っていた（静かな待機：頭・腕の振れは 3〜7 度）ので、足していない。スキップは入っていない → 「スキップ」は直立で止まる
+    //   k 1.012：身長 1.30m を、元気（1.70m × 0.774）と同じ 1.316m に見せる表示の倍率。faceY は元気と同じ（骨の名前が Head でないので測れない）
+    // お嬢 v2（2026-11-21「スキップを入れてDLし直したので、交換して」）：Downloads の 中学期お嬢.glb（ユーザーが Skip_Forward 2.83 秒を足して DL し直したもの）をそのまま置いた。
+    //   形・骨・ほかの動きは v1 と同じ（三角形・骨の数も同じ）。v1 は残してある（戻すときは glb を v1 に）
+    // お嬢 v3（2026-11-21「お嬢の鼻、バンドエイド貼ったみたいになってるから、塗り直して」）：原因は絵ではなく法線。
+    //   鼻すじ（目の間〜鼻の先）の面の法線が面ごとにばらばらで、光が当たると白っぽい四角い板（バンドエイド）のように見えた（「形だけ」でも同じ板が見える）。
+    //   鼻すじの中心から 3.5cm は、同じ位置の頂点の法線をまわりの肌の面の向きの平均にそろえ、5.5cm で元のまま（99 頂点。scratchpad の jh/nosenrm.py → jh/glbpatch.mjs）。
+    //   絵・形・骨・重み・動きは v2 のまま。v2 は残してある（戻すときは glb を v2 に）
+    // 2026-11-21 v4：元気の v6 と同じ 2 つ（顔の法線は v3 の鼻すじも含めて顔全体・手を振るは小学期のお嬢の Wave を写した Wave_Front）。v3 は残してある
+    ojou: { glb: "meshy7/ojou_jh_user_v4.glb", tex: {}, k: 1.012, faceY: 0.96, clipName: { walk: "Walking_Woman", wave: "Wave_Front" },
+      desc: "ユーザーが Meshy のサイトで生成・骨入れ・動き付けした版（30,209 三角形・待機・歩き・走り・スキップ・手を振る）",
+      colors: "1P のみ。glb の中の絵" },
+    // 芸術 v1（2026-11-21 同じ依頼）：Downloads の 中学期芸術.glb（ユーザーが Meshy のサイトで生成・骨入れ・動き付け）に、動き「Idle」を 1 本足しただけ（形・絵・骨・ほかの動きは元のまま）。
+    //   31,003 三角形・骨 74 本（指つき。名前は mixamorig:…）・身長 1.30m。元の動き 4 本：Running・Walking・Walking_Woman・Wave_One_Hand。待機とスキップは入っていなかった
+    //   待機：中学期の元気（ユーザー版 v4）と同じやり方で、小学期の元気（map/elem/genki_e3_idle.glb。Meshy の Idle_3、7.83 秒）の動きを骨ごとに写した（scratchpad の jh/idlecopy.py → jh/addanim.mjs）。
+    //     腰の高さの比 0.998 倍。足首を素の姿勢の高さに保つための腰の上下は −10〜+15mm、コマの間の腰の跳ねは最大 0.3mm（手本と同じなめらかさ）。
+    //     先に、動きの入る 74 本の骨の素の姿勢が同じか確かめた（いちばん違う骨で 0.036 度）
+    //   スキップは無い → 「スキップ」は直立で止まる。k・faceY はお嬢と同じ
+    // 芸術 v2（2026-11-21「スキップを入れてDLし直したので、交換して」）：DL し直した 中学期芸術.glb（Skip_Forward 2.83 秒入り。待機は無いまま）に、v1 と同じやり方で待機を足した。
+    //   v1 と同じ数字（腰の高さの比 0.998・コマの間の腰の跳ね 最大 0.3mm・素の姿勢の違い 0.036 度）。v1 は残してある（戻すときは glb を v1 に）
+    // 2026-11-21 v3：元気の v6 と同じ 2 つ（顔の法線・手を振るは小学期の芸術の Wave を写した Wave_Front）。v2 は残してある
+    geijutsu: { glb: "meshy7/art_jh_user_v3.glb", tex: {}, k: 1.012, faceY: 0.96, clipName: { walk: "Walking_Woman", wave: "Wave_Front" },
+      desc: "ユーザーが Meshy のサイトで生成・骨入れ・動き付けした版に、待機を足した（31,003 三角形・待機・歩き・走り・スキップ・手を振る）",
+      colors: "1P のみ。glb の中の絵" },
+    // ギャル v1（2026-11-21「中学期のわんぱくとギャルのGLBをDLしたから、ギャルだけ待機がないから足して欲しい。」）：
+    //   Downloads の 中学期ギャル.glb（ユーザーが Meshy のサイトで生成・骨入れ・動き付け）に、動き「Idle」を 1 本足しただけ（形・絵・骨・ほかの動きは元のまま）。
+    //   30,675 三角形・骨 32 本（指なし。名前は mixamorig:…）・身長 1.30m。元の動き 5 本：Running・Walking・Skip_Forward・Walking_Woman・Wave_One_Hand
+    //   待機：芸術と同じやり方で、小学期の元気（map/elem/genki_e3_idle.glb の Idle、7.83 秒）を骨ごとに写した（scratchpad の jh/idlecopy.py → jh/addanim.mjs）。
+    //     腰の高さの比 1.102 倍。コマの間の腰の跳ね 最大 0.4mm。動きの入る 32 本の骨の素の姿勢の違いは最大 0.024 度。k・faceY はお嬢・芸術と同じ
+    // 2026-11-21 v2：元気の v6 と同じ 2 つ（顔の法線・手を振るは小学期のギャルの Wave を写した Wave_Front）。v1 は残してある
+    gal: { glb: "meshy7/gal_jh_user_v2.glb", tex: {}, k: 1.012, faceY: 0.96, clipName: { walk: "Walking_Woman", wave: "Wave_Front" },
+      desc: "ユーザーが Meshy のサイトで生成・骨入れ・動き付けした版に、待機を足した（30,675 三角形・待機・歩き・走り・スキップ・手を振る）",
+      colors: "1P のみ。glb の中の絵" },
+    // わんぱく v1（同じ依頼）：Downloads の 中学期わんぱく.glb をそのまま置いた（元のファイルと 1 バイトも違わない）。
+    //   30,840 三角形・骨 36 本（指は中指だけ）・身長 1.30m。動き 5 本：Running・Walking・Idle_10（3.67 秒）・Skip_Forward・Wave_One_Hand。
+    //   待機はもともと入っていた。女性用の歩き（Walking_Woman）は入っていないので、歩きは Walking。k・faceY はほかの子と同じ
+    // わんぱく v2（2026-11-21「わんぱくの袖とパンツの横の白い線、凄く汚いから、塗り直しをお願いしたい。」「画像を参考にして欲しい。一度、全部赤く染めてからの方が良いかもしれない。」）：
+    //   袖（肩〜袖口のゴム編みの手前）とパンツの外側（パーカーのすその下〜パンツのすそ）を、いったん赤一色にして（赤の暗いしわの陰だけ残す）、
+    //   参考の三面図のとおり外側に白い線を 2 本描いた（幅 6.5mm・間 6.5mm。3D の位置から決めるので線はまっすぐ・ふちはなめらか）。scratchpad の jh/wanstripe.py → jh/glbpatch.mjs。
+    //   すその裏・ふち・太もも・袖口・手は元のまま。形・骨・動き・凹凸の絵は v1 のまま。v1 は残してある（戻すときは glb を v1 に）
+    // わんぱく v3（2026-11-21「左肩に、赤い血のような汚れがあるから、右肩のように綺麗にして欲しい。」）：v2 に、左肩（キャラの左）のフードの白いふち線の上の暗い赤のしみだけ直した。
+    //   しみの真ん中（0.108, −0.050, 0.862）から 1.8cm は右肩の同じ所の色を左右反転して写し、2.8cm で元のまま（左右の形のずれ 0.4mm。scratchpad の jh/mirrorfix.py → jh/glbpatch.mjs）。
+    //   しみは v1（DL したまま）からあった。形・骨・動き・ほかの絵は v2 のまま。v2 は残してある（戻すときは glb を v2 に）
+    // 2026-11-21 v4：元気の v6 と同じ 2 つ（顔の法線・手を振るは小学期のわんぱくの Wave を写した Wave_Front）。v3 は残してある
+    wanpaku: { glb: "meshy7/wanpaku_jh_user_v4.glb", tex: {}, k: 1.012, faceY: 0.96, clipName: { wave: "Wave_Front" },
+      desc: "ユーザーが Meshy のサイトで生成・骨入れ・動き付けした版（30,840 三角形・待機・歩き・走り・スキップ・手を振る）",
+      colors: "1P のみ。glb の中の絵" },
   },
   // 上着を動きに合わせない試し（2026-11-20「襟が動かないようにすることできる？」「襟だけでなく、上着全体を動作に合わせない状態なのを見たい。」「袖は別ね。」）
   //   どちらも「頭＋体」の v3 と同じ形・同じ骨・同じ動きで、重みだけが違う。骨入りの本体（首・法線を直した後）に掛けてから、動きをまとめ直した
@@ -1133,6 +1216,30 @@ const CDN_OF = {
   "meshy7/genki_jh_user_v3.glb": "360d1ca9-8b29-4571-a216-68ecc4906dd9.zip",
   "meshy7/genki_jh_user_v4.glb": "94ec740c-6cb4-4da6-926a-2bc3f144f7c6.zip",
   "meshy7/genki_jh_user_v5.glb": "d9abbe49-9877-477b-afd9-2840d8fd4f5a.zip",
+  "meshy7/shusai_jh_user_v1.glb": "8caa3e60-3287-476f-b2e9-fef73152c37f.zip",
+  "meshy7/shusai_jh_user_v2.glb": "cd3f1eba-1142-4394-a14f-d2813304e6bf.zip",
+  "meshy7/shusai_jh_user_v3.glb": "fd7b1b2d-52a0-4f0f-bf20-c768a27ce5f2.zip",
+  "meshy7/ojou_jh_user_v1.glb": "d2f40899-ce21-47ff-ad80-271fffa248be.zip",
+  "meshy7/art_jh_user_v1.glb": "67c1d854-27b7-41b9-bbb2-d3287a2ad6eb.zip",
+  "meshy7/ojou_jh_user_v2.glb": "d4950a2d-21d0-4ee5-8576-cac083d4accb.zip",
+  "meshy7/art_jh_user_v2.glb": "cba19cb3-1417-4a6a-8bff-3e087f60a50f.zip",
+  "meshy7/ojou_jh_user_v3.glb": "70a5ce02-d5d4-4abb-a34c-8f7cf2d34b85.zip",
+  "meshy7/gal_jh_user_v1.glb": "9bb9c32b-80b9-420f-9316-18c812d9cb78.zip",
+  "meshy7/wanpaku_jh_user_v1.glb": "b8b34d60-d540-4a55-be03-bbb67df5639f.zip",
+  "meshy7/wanpaku_jh_user_v2.glb": "9c0ccc3d-02f3-40b3-b87a-2c820a2ccad4.zip",
+  "meshy7/wanpaku_jh_user_v3.glb": "e46fb6ce-20ea-4ae5-83a5-cb1f102df59c.zip",
+  "meshy7/genki_e4_m7_v10.glb": "d961811b-e547-471a-be35-2851a50f7d63.zip",
+  "meshy7/shusai_e3_m7_v8.glb": "de6b4438-b4c7-42ee-89ce-f9e08ba1d3ed.zip",
+  "meshy7/ojou_e3_m7_v9.glb": "53f3bc75-d810-4cde-9995-880e80f4e5e9.zip",
+  "meshy7/gal_e3_m7_v7.glb": "9708cbe1-50dd-4b0a-a971-2793c8a27b8d.zip",
+  "meshy7/art_e3_m7_v5.glb": "f216e879-f882-4212-8bd9-67038ee1457e.zip",
+  "meshy7/wanpaku_e3_m7_v4.glb": "280a5b55-3796-4b75-82d1-f05266adcb68.zip",
+  "meshy7/genki_jh_user_v6.glb": "00d21bdc-9c0f-44ea-9eb0-1465ba7479a0.zip",
+  "meshy7/shusai_jh_user_v4.glb": "6c47174b-a4f5-4478-bf1e-f77986e3b4d1.zip",
+  "meshy7/ojou_jh_user_v4.glb": "bccb63e4-2480-4f7b-aff2-7e7adef9860f.zip",
+  "meshy7/gal_jh_user_v2.glb": "d9205834-3ca9-4667-85bc-e36a7efa9fb5.zip",
+  "meshy7/art_jh_user_v3.glb": "a6233ed7-e9d0-457d-871c-791060ed4103.zip",
+  "meshy7/wanpaku_jh_user_v4.glb": "1db5b1f5-3b22-4347-9b47-bf785c977a3f.zip",
   "meshy7/genki_jh_user_v4_1p_tex.png": "fcc0dcf2-f31a-4606-9226-fc68bbdb7413.jpg",
   "meshy7/genki_jh_user_v4_2p_tex.png": "df961878-6b25-400a-9fd4-4cb34256377c.jpg",
   "meshy7/genki_jh_user_v4_3p_tex.png": "772367f1-ac4e-46b0-a789-74f8659654e9.jpg",
