@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>対決だけを見る</title>
+<style>
+  :root{--ink:#1c1f26;--sub:#6b7280;--line:#e3e6ec;--panel:#fff;--bg:#f6f7f9;--accent:#2f6fed}
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;display:flex;flex-direction:column}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+  h1{font-size:17px;margin:0 6px 0 0}
+  .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .grp .lab{font-size:12.5px;color:var(--sub);margin-right:2px}
+  .grp button{font:inherit;font-size:13px;padding:5px 12px;border:1px solid var(--line);background:#fff;border-radius:99px;cursor:pointer;color:var(--ink)}
+  .grp button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  #go{font:inherit;font-size:13px;font-weight:700;padding:6px 16px;border-radius:99px;border:0;background:#1f7a4d;color:#fff;cursor:pointer}
+  header a{margin-left:auto;font-size:13px;color:var(--accent)}
+  .note{font-size:12px;color:var(--sub);padding:4px 16px 0}
+  #frame{flex:1;width:100%;border:0;display:block;background:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>対決だけを見る</h1>
+  <div class="grp" id="games">
+    <span class="lab">ゲーム</span>
+    <button data-g="balloon" class="on">風船ふくらまし</button>
+    <button data-g="amida">鉄骨あみだ</button>
+    <button data-g="daruma">だるまさんが転んだ</button>
+    <button data-g="nawa">大縄跳び</button>
+    <button data-g="random">ランダム</button>
+  </div>
+  <div class="grp" id="nums">
+    <span class="lab">人数</span>
+    <button data-n="2" class="on">2人</button><button data-n="3">3人</button><button data-n="4">4人</button>
+  </div>
+  <div class="grp" id="dlooks" title="だるまさんが転んだの、だるまの見た目">
+    <span class="lab">だるま</span>
+    <button data-d="tex" class="on">絵を貼った</button><button data-d="plain">いつもの</button>
+  </div>
+  <button id="go">始める / もう一度</button>
+  <a id="direct" href="#" title="下の枠に出ない時は、こちらで同じ対決を画面いっぱいに開く">このタブで開く</a>
+  <a href="index.html" style="margin-left:0">← ハブへ戻る</a>
+</header>
+<p class="note">中身は公園マップ（park12.html）そのもの。開始の演出を飛ばして、読み込みが済んだらすぐ VS 画面から対決が始まる（1P が自分で動かす子。キャラの読み込みに数秒かかる）。</p>
+<iframe id="frame" title="対決"></iframe>
+<script>
+// 選んだゲームと人数を覚えておく（次に開いた時も同じ）
+let game = 'balloon', n = 2, dlook = 'tex';   // dlook：だるまの見た目（tex＝絵を貼った（ふだん）、plain＝前の手描き。2026-10-01 追加）
+// 覚えておく名前は dlook2（前の dlook は「いつもの」が初めの値で、絵を貼っただるまが出なかった）
+try { const s = JSON.parse(localStorage.getItem('duel_page') || '{}'); if (s.game) game = s.game; if (s.n) n = s.n; if (s.dlook2) dlook = s.dlook2; } catch (e) {}
+const $ = id => document.getElementById(id);
+function mark() {
+  document.querySelectorAll('#games button').forEach(b => b.classList.toggle('on', b.dataset.g === game));
+  document.querySelectorAll('#nums button').forEach(b => b.classList.toggle('on', +b.dataset.n === n));
+  document.querySelectorAll('#dlooks button').forEach(b => b.classList.toggle('on', b.dataset.d === dlook));
+}
+function go() {
+  try { localStorage.setItem('duel_page', JSON.stringify({ game, n, dlook2: dlook })); } catch (e) {}
+  $('frame').src = `park12.html?duel=${game}&n=${n}&daruma=${dlook}&t=${Date.now()}`;   // t は毎回読み直すため
+  $('direct').href = `park12.html?duel=${game}&n=${n}&daruma=${dlook}`;             // 枠に出ない時（ブラウザが枠の中の読み込みを止めた時など）の逃げ道
+  $('frame').focus();
+}
+document.querySelectorAll('#games button').forEach(b => b.onclick = () => { game = b.dataset.g; mark(); go(); });
+document.querySelectorAll('#nums button').forEach(b => b.onclick = () => { n = +b.dataset.n; mark(); go(); });
+document.querySelectorAll('#dlooks button').forEach(b => b.onclick = () => { dlook = b.dataset.d; mark(); if (game === 'daruma') go(); });
+$('go').onclick = go;
+mark(); go();
+</script>
+</body>
+</html>

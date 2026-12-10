@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>緊急イベント</title>
+<style>
+  /* 色と並びは設計ノート（design.html）にそろえる */
+  :root{
+    --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0;
+    --fix:#1f7a4d; --fix-bg:#e7f5ed; --fix-line:#9fd3b6;      /* 確定 */
+    --open:#a15c07; --open-bg:#fdf3e2;                          /* 未決定 */
+    --idea:#6b7280; --idea-bg:#f1f2f5;                          /* アイディア */
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.75 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  a{color:var(--accent)}
+  .wrap{max-width:980px;margin:0 auto;padding:20px 24px 60px}
+  header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;border-bottom:1px solid var(--line);padding-bottom:12px}
+  header.top h1{font-size:21px;margin:0}
+  header.top .meta{color:var(--sub);font-size:13px}
+  header.top .links{margin-left:auto;font-size:13px;display:flex;gap:14px}
+  h2{font-size:17px;margin:32px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+  h3{font-size:14.5px;margin:20px 0 8px}
+  p{margin:6px 0}
+  .lead{color:var(--sub);font-size:13px;margin:4px 0 10px}
+
+  /* 状態の札 */
+  .tag{display:inline-block;font-size:11.5px;font-weight:600;line-height:1;padding:4px 7px;border-radius:4px;white-space:nowrap;vertical-align:1px}
+  .tag.fix{background:var(--fix);color:#fff}
+  .tag.idea{background:var(--idea-bg);color:var(--idea);border:1px solid var(--line)}
+  .tag.open{background:var(--open-bg);color:var(--open);border:1px solid #f0d3a3}
+
+  /* 項目の並び */
+  ul.items{list-style:none;margin:8px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+  ul.items li{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:8px 12px;
+              display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;align-items:start}
+  ul.items li .tag{justify-self:start;margin-top:3px}
+  ul.items li small{display:block;color:var(--sub);font-size:12.5px;line-height:1.6}
+  ul.items li.fix{background:var(--fix-bg);border-color:var(--fix-line);box-shadow:inset 4px 0 0 var(--fix)}
+  ul.items li.fix > div{font-weight:600}
+  ul.items li.fix small{font-weight:400}
+
+  /* 表 */
+  .tbl{overflow-x:auto;margin:8px 0}
+  table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13px}
+  th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#f0f2f5;font-weight:600;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+
+  /* 誰の案か */
+  .src{display:inline-block;font-size:11px;font-weight:600;line-height:1;padding:3px 6px;border-radius:10px;white-space:nowrap;vertical-align:1px;
+       background:#e7f0fd;color:#2f6fd0;border:1px solid #c9d8f3}
+  .src.ai{background:#eef1f6;color:#526077;border-color:#d5dbe6}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>緊急イベント</h1>
+  <span class="meta">ステージの途中で全員に発令される、手番と関係なく動く場面 ・ 2026-09-18</span>
+  <span class="links"><a href="design.html#chase">設計ノートの「緊急イベントと鬼ごっこ」</a><a href="index.html">ハブへ戻る</a></span>
+</header>
+
+<p class="lead">手番を止めて、全員が同時に自由に動く場面をまとめたページ。<span class="src">発案</span> はユーザーの案、<span class="src ai">Claude</span> は話し合いで Claude が出した案。設計ノートの「8. 緊急イベントと鬼ごっこ」から移した。</p>
+
+<h2 id="dog">1. ステージ1の最後：犬が公園に侵入</h2>
+<p class="lead">公園の試作（<a href="park12.html">park12.html</a>）に組んであり、右の「緊急ミッションを始める」で動かして確かめられる。ターン制で遊んでいる時は、5周（仮。全員が1回ずつ動くのが1周）が終わると「5周が終わった！」と出て、1.6秒後に自動で始まる。以下は、その試作で決まった中身。</p>
+<ul class="items">
+  <li class="fix"><span class="tag fix">確定</span><div>ステージ1（公園）の最後に、全員参加の緊急ミッションが発令される。「犬が公園に侵入してきた！　逃げろ！」 <span class="src">発案</span></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>手番の順番は関係なく、全員が同時に自由に動ける。<b>30秒間</b>ひたすら逃げる <span class="src">発案</span></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>移動はいつもと同じでマス目を決めて進む（操作を変えない） <span class="src">発案</span></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>遊具には他の子どもたちがいて乗れない。逃げ場として使えない。<b>ただし、すべり台だけは使える</b>（上から滑って逃げる） <span class="src">発案</span>
+    <small>はじめは遊具すべてを使えなくしていた。2026-09-23 に、すべり台だけ使えるように変えた。<br>自分で動かす子は、すべり台のマスを押せば登って滑る。CPU の子も、すべり台で逃げることがある（上まで3マス以内・すべり台が空いている・出口の方が犬から遠い・犬より先に上で座れる、の時だけ。必ず使う訳ではない）。滑ると決めた子の頭の上に「すべり台で逃げよう！」と出る。<br>捕まった子がすべり台の上や出口のマスで止まったら、近くのマスへ1マスどく（出口に立ったままだと、ほかの子がすべり台を使えなくなっていた）。<br>ブランコ・ジャングルジム・鉄棒・シーソーは、今までどおり使えない。</small></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>発令された時にジャングルジムに乗っていた子は、降ろす <span class="src">発案</span>
+    <small>上で歌っている子はいつもの降り方、登っている途中の子はその高さから降りる、跳び乗る途中の子は乗りきってから降りる。前は逃げる処理から外れて、30秒ずっと上で歌っていた。</small></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>犬に捕まると、ステータスがマイナス。その代わり、獣医・ペットトリマーなど動物に関わる職業のパスポートが付く（→ <a href="design.html#henshin">設計ノート 19</a>） <span class="src">発案</span>
+    <small>「捕まって損しただけ」で終わらせない。転んで泣いた子が動物好きになる、という筋。</small></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>犬は<b>公園の入り口の外</b>から現れる。発令からの<b>2秒</b>は入り口で身構えていて、その間も子どもは動ける。犬が走り出すのと同時に30秒を数え始める <span class="src">発案</span>
+    <small>入り口のそばにいた子が不利にならないようにするため。ただし、いつまでも待たせる訳にはいかないので2秒にした。</small></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>犬は、道のりで一番近い子を追う。速さは試作で 2.2（駆け足の子どもは 2.8 だが、曲がったり止まったりするぶん犬の方が詰められる） <span class="src">発案</span>
+    <small>うまく逃げる子が犬を引きつけている間に、他の子が助かる形になる。<br>速さの決め方：同じ10通りの並びから始めて、4人とも自動で逃げる形で30秒を通し、捕まった人数の平均を見た。<b>1.75→1.4人 ／ 1.9→2.1人 ／ 2.0→2.3人 ／ 2.1→2.3人 ／ 2.2→3.0人 ／ 2.4→3.5人</b>。<b>2.2</b> を選んだ（全員つかまりは10回中5回）。手応えを見て、緩めるなら 1.9〜2.1、きつくするなら 2.4。</small></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>犬も、<b>人が入れない所には入らない</b>。池のような通れないマスや、越えられない段差は、子どもと同じ決まりで避けて回り込む <span class="src">発案</span></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>逃げている間は全員が駆け足。砂場に入っても砂遊びは始めない <span class="src">発案</span></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>画面：黄色と黒の注意書き風の警告「⚠ 緊急ミッション発生！ ⚠　犬が公園に侵入してきた！　逃げろ！」と、画面の上に大きな残り時間（囲みなし・黒い縁取り、残り5秒から赤く点滅） <span class="src">発案</span></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>30秒たつか、全員が捕まった時点で終わり <span class="src ai">Claude</span></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>犬は<b>柴犬</b>。三面図から立体を作り、骨を入れ、襲歩（ギャロップ）の動きを付けた <span class="src">発案</span>
+    <small>後脚2本 → 前脚2本 の順に蹴り、その間に<b>宙に浮く時間</b>がある。<br>その場で走る動きで、進むのは今までどおりプログラムが動かす。<b>進んだぶんだけ脚が回り、止まれば脚も止まる</b>。入り口で身構えている2秒の間は脚を止めている。<br>立体は Higgsfield（Meshy）で三面図3枚から生成（30クレジット）。骨は Blender の Rigify の四足のひな形（→ <code>Tools/キャラ作成の手順.md</code> 15〜16章）。変形用の骨は34本。1周は16コマ・0.667秒。<br>ブラウザの試作に入れてあるのは軽くした版（8千三角形・1024の絵・0.64MB）。Unity へ持っていく時は元の3万1千三角形の版を使う。<br>巻き尾は再現されず立った尾になったが、柴犬らしさは出ているのでそのまま採用した。</small></div></li>
+  <li><span class="tag proto">試作で仮</span><div>脚の回る速さ：進む速さ×0.82。ただし1.9倍で頭打ち <span class="src ai">Claude</span>
+    <small>この走りは歩幅0.163を0.133秒で蹴るので、足が滑らない速さは1.22／秒。その逆数0.82を掛ければ、<b>どの速さでも足は地面で滑らない</b>。<br>犬の速さ（2.2）のときは1.80倍＝1秒に2.7歩。頭打ちは1.9倍＝速さ2.32にあたり、<b>そこまでは速さを変えても足は滑らない</b>。それ以上にするなら、頭打ちも一緒に上げる。<br>この値は走りを作り直すたびに変わる。<code>dog_run.py</code> が最後に出すので書き写すこと。</small></div></li>
+  <li class="fix"><span class="tag fix">確定</span><div>近づくと<b>飛びかかる</b>。ためて跳び、前足から着地する（0.58秒） <span class="src">発案</span>
+    <small>1.35 まで近づくと、道のりを無視して<b>まっすぐ跳ぶ</b>。跳ぶ先は「着地する頃にその子がいる所」を読んで決める（今いる所へ跳ぶと逃げられて当たらない）。<br>跳んでいる間も「そばに来た子を捕まえる」判定は動いているので、空中で当たっても捕まる。<br>間に入れないマスや越えられない段差がある時は跳ばない。外した時は0.5秒あけてから次を狙う。<br><b>捕まる人数への影響</b>：同じ10通りで測ると、飛びかかり無し3.0人 → 有り2.3人 → 跳ぶ先を読ませて<b>2.8人</b>。全員つかまりは5回→3回（10回中）に減った。</small></div></li>
+  <li><span class="tag open">未決定</span><div>犬を増やすか（今は1匹）、気まぐれに向きを変えるような動きを足すか <span class="src ai">Claude</span></div></li>
+  <li><span class="tag open">未決定</span><div>捕まったあとどうなるか（その子だけ終わり／その場で止まって再開／何度でも捕まる）と、マイナスの中身と量 <span class="src ai">Claude</span>
+    <small>試作では、捕まった子はその場で止まり、そのミッションの間は戻ってこない。</small></div></li>
+  <li><span class="tag open">未決定</span><div>30秒逃げ切った子へのごほうび（体力＋、魅力＋ など） <span class="src ai">Claude</span></div></li>
+</ul>
+
+<h2 id="chase">2. 鬼ごっこと隠れる（案）</h2>
+<p class="lead">NPC に鬼ごっこのように追いかけられ、逃走中のように物陰に隠れる要素。「普段から時々出る鬼」と「逃走中のような特別な時間」の2つの形があり、どちらもアイディアの段階。上の犬のミッションは、この形2に近い。</p>
+
+<h3>形1：普段から時々出る鬼</h3>
+<ul class="items">
+  <li><span class="tag idea">アイディア</span><div>手番の終わりに、鬼の NPC が近くのプレイヤーへ向かって動く</div></li>
+  <li><span class="tag idea">アイディア</span><div>鬼が次に動ける範囲を赤いマスで見せる
+    <small>「そこに止まったら捕まる」が読めるので、運で捕まるのではなく判断で逃げる遊びになる。</small></div></li>
+  <li><span class="tag idea">アイディア</span><div>捕まったときの罰は軽めにする。捕まる直前に「振り切る」ミニゲーム（連打・だるまさんがころんだ）で取り返せる形も
+    <small>鬼に邪魔されすぎると、目標を取りに行く遊びがつまらなくなるため。</small></div></li>
+</ul>
+<div class="tbl"><table>
+  <tr class="head"><th>年代・場所</th><th>鬼（案）</th><th>捕まると（案）</th></tr>
+  <tr><td>乳児</td><td>お昼寝させたいママ</td><td>1回休み</td></tr>
+  <tr><td>小学生</td><td>鬼ごっこの鬼の友達・野良犬</td><td>次の鬼になる／体力-1</td></tr>
+  <tr><td>中学生</td><td>生活指導の先生</td><td>知性や魅力が下がる</td></tr>
+  <tr><td>学校の中</td><td>「廊下を走るな」の先生</td><td>教室に戻される</td></tr>
+  <tr><td>大人</td><td>仕事を頼みたい上司</td><td>お金は増えるが1回休み</td></tr>
+</table></div>
+
+<h3>物陰に隠れる</h3>
+<ul class="items">
+  <li><span class="tag idea">アイディア</span><div>鬼は「見えているプレイヤー」だけを追う。建物や塀で視線がさえぎられると、最後に見た場所へ向かい、いなければうろうろ探す
+    <small>物陰の例：塀の裏、自販機の陰、植え込み、細い路地、歩道橋の下。</small></div></li>
+  <li><span class="tag idea">アイディア</span><div>クォータービューで高い物が左奥のマスを隠す性質を、そのまま隠れ場所に使う。隠れているキャラは半透明で見せる</div></li>
+  <li><span class="tag idea">アイディア</span><div>1つの物陰には1人だけ入れる（先に入った人が場所を取る。道をふさぐのと同じ取り合い）</div></li>
+  <li><span class="tag idea">アイディア</span><div>鬼が近づくと「じっとする／飛び出して逃げる」を選ぶ。見つかるかどうかはランダムで、風船ふくらましのようなドキドキにする</div></li>
+  <li><span class="tag idea">アイディア</span><div>高台で「見晴らし」を取ると、鬼の位置が分かる</div></li>
+</ul>
+
+<h3>プレイヤー同士とのつながり</h3>
+<ul class="items">
+  <li><span class="tag idea">アイディア</span><div>鬼を渡す：捕まった人が鬼になり、他のプレイヤーにタッチすると鬼を渡せる（タッチのしくみをそのまま使う）</div></li>
+  <li><span class="tag idea">アイディア</span><div>鬼の道をふさぐ：仲間を逃がすために立ちふさがる、ライバルの逃げ道をふさいで鬼に差し出す</div></li>
+  <li><span class="tag idea">アイディア</span><div>囮になる：わざと鬼に見つかって、他の人から引き離す</div></li>
+</ul>
+
+<h3>形2：逃走中のような特別な時間</h3>
+<ul class="items">
+  <li><span class="tag idea">アイディア</span><div>学校行事のような全員参加の「鬼ごっこタイム」。決まった周回数のあいだ、鬼が数体出る</div></li>
+  <li><span class="tag idea">アイディア</span><div>1周逃げ切るごとに、ごほうび（お金や魅力）がたまる</div></li>
+  <li><span class="tag idea">アイディア</span><div>自首（途中でやめる）を選ぶと、そこまでのごほうびが確定する。捕まるとゼロ
+    <small>「続けるか、やめるか」は風船ふくらましと同じ種類のドキドキで、全員参加の見せ場になる。</small></div></li>
+</ul>
+
+<h3>作るときの目安</h3>
+<ul class="items">
+  <li><span class="tag idea">アイディア</span><div>鬼の追いかけは、今の試作の「動ける範囲の計算」を鬼にも使えば作れる。視線は、マスの上で線を引いて建物に当たるかを見る</div></li>
+  <li><span class="tag idea">アイディア</span><div>どちらもルール試作（<a href="life8.html">life8.html</a>）に足して、面白さを確かめられる規模</div></li>
+</ul>
+
+<h2 id="more">3. これから足す緊急イベント</h2>
+<ul class="items">
+  <li><span class="tag open">未決定</span><div>ステージ2以降の緊急イベント。ここに書き足していく <span class="src ai">Claude</span>
+    <small>案の例：商店街の火事の避難訓練、学校の避難訓練、にわか雨で走って帰る、迷子の子を探す。パスポートと結びつけると、逃した子にも別の機会を用意できる。</small></div></li>
+</ul>
+
+</div>
+</body>
+</html>

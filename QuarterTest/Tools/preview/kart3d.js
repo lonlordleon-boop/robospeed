@@ -16,7 +16,7 @@ window.KART3D = (function () {
   'use strict';
   let THREE = null, GLTFLoader = null;
   function deps() { if (THREE) return true; const d = window.KART3D_DEPS; if (!d) return false; THREE = d.THREE; GLTFLoader = d.GLTFLoader; return true; }
-  const VER = '2026-11-12d';
+  const VER = '2026-11-22q';
   const JOIN = 2, GAVE = 1;                                             // keiko_games.js の決まりと同じ（参加 +2、とちゅうでやめたら +1）
   const LIMIT = 90;                                                     // 持ち時間（秒。やり直しも含めて）
   const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
@@ -244,11 +244,42 @@ window.KART3D = (function () {
                                                                         // Blender で切り分けた物（0a2d31bb-…）は、カウルの一部がタイヤに付き、ハンドルの切り口も変だったので使わない（2026-11-07「切り分ける前のカートに戻して」）
     tree1: CDN + 'eb628bb1-f8b3-457f-a636-5cf58ed797a0.zip',            // 広葉樹（Meshy text-to-3d → refine）
     tree2: CDN + '0041fc22-10a2-43b1-a962-cbdc38cf3bca.zip',            // 針葉樹
-    rock: CDN + 'df40e03b-946f-4770-8a24-a88e6368d115.zip',             // 岩
+    rock: CDN + 'df40e03b-946f-4770-8a24-a88e6368d115.zip',             // 岩（2026-11-22 から使っていない。下の FireFighter の岩に替えた）
+    // 2026-11-22「石を使うなら『FireFighter』で作った石を使って欲しい」：D:\AidGames\Firefighter\concept\zelda_props\glb の 2 つを、絵を 1024 の JPEG に縮めた写し（元は 15〜19MB → 0.5MB。元のファイルは触っていない）
+    ffRock1: CDN + '608762b6-ca77-4e57-b70f-3708c4e10b93.glb',          // MossyBoulder（苔の大岩）
+    ffRock2: CDN + 'bdc455a4-efc2-4b34-b64d-bfd6e158b209.glb',          // SmallRocks（小さい石の寄せ集め）
     grass: CDN + '49b1bfaf-7e89-4a7a-b13d-411dc4b3ae07.jpg',            // 草（1024、繰り返し）
     asphalt: CDN + '57d796d1-51c1-4d1e-bc3e-8e27c300792d.jpg',          // 路面
     wall: CDN + '98929457-3ab5-48d7-9044-76189bccd35e.jpg',             // 土留めの壁
     sky: CDN + 'f58e2dd9-9c10-49b2-ac37-18d726f28e43.jpg',              // 空（21:9）
+    // 2026-11-22「③の道ばたの物も作って」：峠の道ばたの物（Meshy text-to-3d meshy-7.1 → refine、PBR。元の形は高さ 1.9・ベンチは幅 1.9、底の真ん中が原点、正面が +Z）
+    // 2026-11-22「⑤の景色に進んで」：景色の物（同じく meshy-7.1 → refine、PBR）
+    maple: CDN + '035819d5-fbc3-4134-bc2e-efadc6fc2515.glb',            // もみじ（紅葉）
+    cedar: CDN + '978fa094-168e-4655-9774-5cff49e18a8b.glb',            // 杉
+    // 2026-11-22「遠くの木を軽い形に切り替えて」：上の木 4 種の遠く用（Blender の Decimate で面を 3 割に。形だけで材質・絵なし。UV は同じなので近く用の材質を貼る）
+    tree1Far: CDN + '57e45c85-cb17-4820-b24c-d9adcad33aa6.glb',         // 広葉樹 1,195 → 358 面
+    tree2Far: CDN + 'c0ece5f2-4a53-47ec-9750-9beba98f9138.glb',         // 針葉樹 2,497 → 749 面
+    mapleFar: CDN + '4865f460-4183-445b-a2b9-ab188795a1a8.glb',         // もみじ 1,584 → 475 面
+    cedarFar: CDN + '104766b6-a530-438f-8e8c-c247549d1654.glb',         // 杉 1,811 → 543 面
+    // 低木（6eb73536-…）も作ったが使わない（2026-11-22「低木が緑の石に見えるんだよね。これは外そうか」）
+    susuki: CDN + '91c180d2-4ba7-4106-a149-c84659502b94.glb',           // ススキの草むら
+    // 湖の木のボート（45ab3691-…）も作ったが使わない（2026-11-22「湖が見えないのに…無くして」）
+    inn: CDN + '76c17edb-7aef-4f85-a0ce-7f9cb9d1a54b.glb',              // 和風の宿（2 階建て。文字・看板なし）
+    // カーブミラー（f40d9989-…）と電柱（0abfad29-…）も作ったが使わない（2026-11-22「カーブミラー要らない。電柱、日本の物じゃないから違和感ある」）
+    delin: CDN + '16d39c59-4fc3-4069-87bb-64f484259446.glb',            // 視線誘導標（白い柱にだいだいの反射板）
+    vend: CDN + '6cc7dbe0-8c0a-4083-aef7-836c1ad66c7e.glb',             // 自販機（文字・ロゴなし）
+    bench: CDN + '1843d677-9acc-4895-bbfd-89697f4f4a11.glb',            // ベンチ
+  };
+  // 2026-11-22「色カートは対戦用として残す」：上のカートを Meshy の塗り直し（retexture・meshy-7・PBR、1 台 10）で 6 色にしたもの。まだどこからも読んでいない（対戦を作る時に使う）。
+  // 形は同じだが、塗り直しで大きさがそろえ直されている（長い向き ±1.0・底 y=−0.53。上のカートは ±0.95・底 −0.50）ので、使う時は読み込んだ大きさから縮める。
+  // 枠は灰色と頼んだが白っぽくなった物が多い。赤は 3 回目・オレンジは 4 回目の物（それより前は文字の模様や黒いポッドが出た）
+  const RIVAL_KARTS = {                                                 // eslint-disable-line no-unused-vars
+    red: CDN + 'e9a32c56-37b9-49dd-900a-365ac4bd40b8.glb',
+    orange: CDN + 'e7f68cca-d91a-470d-ac4d-115dba91de43.glb',
+    yellow: CDN + 'f525de75-2896-4ac9-a6bb-bac3fa5a4b96.glb',            // 線は黒
+    green: CDN + 'fd7c11f6-b9f9-4178-bfa1-91a4135e79f6.glb',
+    blue: CDN + 'd564907c-bfef-4d6b-abee-ed6f9e222ad1.glb',
+    purple: CDN + 'f6863c03-efb2-4e2f-9d62-f9c9a80995a8.glb',
   };
   function cdnTex(url, rx, ry) {                                        // CDN の絵。届くまでは透明でなく、届いた時に差し替わる
     const t = new THREE.TextureLoader().load(url); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -462,6 +493,34 @@ window.KART3D = (function () {
         H[j][k] = Math.min(base * (1 - s) + H[j][k] * s, d < R0 + cell ? base : 1e9);   // 道のすぐそばの格子点は、どの向きの面も道の面を越えないよう、必ず base 以下
       }
       terrainH = (x, z) => { const fi = (x - Tg.x0) / cell, fj = (z - Tg.z0) / cell, i0 = Math.max(0, Math.min(nx - 2, Math.floor(fi))), j0 = Math.max(0, Math.min(nz - 2, Math.floor(fj))), fx = Math.max(0, Math.min(1, fi - i0)), fz = Math.max(0, Math.min(1, fj - j0)); return (H[j0][i0] * (1 - fx) + H[j0][i0 + 1] * fx) * (1 - fz) + (H[j0 + 1][i0] * (1 - fx) + H[j0 + 1][i0 + 1] * fx) * fz; };
+      // 2026-11-22「地形でも見えない範囲は、無くしてくれていいよ」：道から見えない地形と、そこに置く物（木・岩・ススキ・宿）を無くす。
+      // 道に沿って 10m ごとに、目の高さ（道 +4m）から 720 方向へ格子を 5m ずつたどり、手前の稜線より上に出ている格子点に印を付ける
+      // （物の頭が見える分として 4m の余裕）。稜線のすき間から空がのぞかないよう、印の周り 2 マス（10m）も残す
+      const vis = new Uint8Array(nx * nz);
+      {
+        const EYE = 4, TOL = 4, FAR = 1100, NR = 720, t0 = performance.now();
+        for (let i = 0; i < N; i += Math.round(10 / STEP)) {
+          const p = path[i], ex = p.x, ez = p.z, ey = (p.y || 0) + EYE;
+          for (let r = 0; r < NR; r++) {
+            const a = r / NR * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a); let maxT = -Infinity;
+            for (let s = cell; s < FAR; s += cell) {
+              const k = Math.round((ex + dx * s - Tg.x0) / cell), j = Math.round((ez + dz * s - Tg.z0) / cell);
+              if (k < 0 || j < 0 || k >= nx || j >= nz) break;
+              const hh = H[j][k], tt = (hh - ey) / s;
+              if ((hh + TOL - ey) / s >= maxT) vis[j * nx + k] = 1;
+              if (tt > maxT) maxT = tt;
+            }
+          }
+        }
+        for (let pass = 0; pass < 2; pass++) {                           // 2 マス広げる
+          const src = vis.slice();
+          for (let j = 0; j < nz; j++) for (let k = 0; k < nx; k++) { if (src[j * nx + k]) continue;
+            for (let dj = -1; dj <= 1 && !vis[j * nx + k]; dj++) for (let dk = -1; dk <= 1; dk++) { const jj = j + dj, kk = k + dk; if (jj >= 0 && kk >= 0 && jj < nz && kk < nx && src[jj * nx + kk]) { vis[j * nx + k] = 1; break; } } }
+        }
+        let n = 0; for (let q = 0; q < vis.length; q++) n += vis[q];
+        st.visFrac = n / vis.length; st.visMs = Math.round(performance.now() - t0);                    // 確かめ用：見える格子の割合と、調べるのにかかった時間
+      }
+      const seen = (x, z) => { const k = Math.round((x - Tg.x0) / cell), j = Math.round((z - Tg.z0) / cell); return k >= 0 && j >= 0 && k < nx && j < nz && vis[j * nx + k] === 1; };
       const geo = new THREE.PlaneGeometry((nx - 1) * cell, (nz - 1) * cell, nx - 1, nz - 1);   // 頂点は左上から右へ・下へ（z0 側が先）
       const pa = geo.attributes.position, col = new Float32Array(pa.count * 3), rnd = mulberry(11);
       for (let j = 0; j < nz; j++) for (let k = 0; k < nx; k++) {
@@ -472,6 +531,14 @@ window.KART3D = (function () {
         const near = dmin[q] < R0 + 1, g0 = 0.92 + rnd() * 0.08, t = Math.min(1, slope * 1.2);
         const r = near ? 1.0 : 0.78 + t * 0.12, gch = near ? 1.0 : g0 - t * 0.42, b = near ? 0.95 : 0.80 - t * 0.35;
         col[q * 3] = r; col[q * 3 + 1] = gch; col[q * 3 + 2] = b;
+      }
+      {                                                                   // 見えないマス（4 隅どれにも印が無い）は面を作らない（三角形の並びは PlaneGeometry と同じ向き）
+        const idx = [];
+        for (let j = 0; j < nz - 1; j++) for (let k = 0; k < nx - 1; k++) {
+          const a = j * nx + k, b = (j + 1) * nx + k, c = (j + 1) * nx + k + 1, d = j * nx + k + 1;
+          if (vis[a] || vis[b] || vis[c] || vis[d]) idx.push(a, b, d, b, c, d);
+        }
+        geo.setIndex(idx);
       }
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
       const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: cdnTex(ASSETS.grass, (nx - 1) * cell / 9, (nz - 1) * cell / 9), vertexColors: true, roughness: 1 })); ground.receiveShadow = true; scene.add(ground);
@@ -486,16 +553,28 @@ window.KART3D = (function () {
         lake.rotation.x = -Math.PI / 2; lake.position.y = (C.lakeY || 0) + 0.06; scene.add(lake);
       }
       // 木と岩（地形の上。道の近く・湖の中には置かない）。置き場所を先に決め、まず部品の木で置き、Meshy の木・岩が届いたら差し替える
+      // 2026-11-22：湖の中かどうかを「湖の水面より低いか」で見ていたため、湖より低いコースの下 8 割（標高 273m より下）に木も岩も 1 本も無かった。
+      // 湖の形（C.lake）の中かどうかで見るように直し、広がった分だけ数を増やした（木 900 → 1400、岩 140 → 200。岩はその後 60 に減らした）
+      const LK = C.lake && C.lake.length > 2 ? C.lake : null;
+      const inLakeT = (x, z) => { if (!LK) return false; let c = false; for (let a = 0, b = LK.length - 1; a < LK.length; b = a++) { const A = LK[a], B = LK[b]; if ((A[1] > z) !== (B[1] > z) && x < (B[0] - A[0]) * (z - A[1]) / (B[1] - A[1]) + A[0]) c = !c; } return c; };
+      // 2026-11-22「石が道に出てるのがあった」：道からの近さを格子点の値（dmin）だけで見ていたので、格子の中の置き場所によっては道に近すぎた。
+      // 置く前に、道の真ん中の線からの本当の距離（roadDist）でも確かめる（木・岩・低木・ススキ・宿）
+      const roadDist = (x, z) => { let b = 1e18; for (let i = 0; i < N; i += 2) { const dx = path[i].x - x, dz = path[i].z - z, d = dx * dx + dz * dz; if (d < b) b = d; } return Math.sqrt(b); };
       const spots = [], rocks = [];
-      for (let tries = 0; tries < 30000 && spots.length < 900; tries++) {
+      const TREE_N = Math.round(1400 * st.visFrac);                       // 見える所だけに置くので、見える所の濃さが前と同じになる本数に（2026-11-22）
+      for (let tries = 0; tries < 40000 && spots.length < TREE_N; tries++) {
         const k = Math.floor(rnd() * (nx - 1)), j = Math.floor(rnd() * (nz - 1)), q = j * nx + k; if (dmin[q] < R0 + 2) continue;
-        const x = Tg.x0 + (k + rnd()) * cell, z = Tg.z0 + (j + rnd()) * cell, y = terrainH(x, z); if (C.lakeY != null && y < C.lakeY + 0.8) continue;
-        spots.push({ x, y, z, s: 0.9 + rnd() * 0.9, rot: rnd() * 6.28, kind: rnd() < 0.55 ? 0 : 1 });
+        const x = Tg.x0 + (k + rnd()) * cell, z = Tg.z0 + (j + rnd()) * cell, y = terrainH(x, z); if (!seen(x, z) || inLakeT(x, z) || (dmin[q] < R0 + 2 + cell * 1.5 && roadDist(x, z) < half + 2.5)) continue;
+        // 2026-11-22「⑤の景色に進んで」：木の種類を 2 → 4 に（広葉樹 35%・針葉樹 15%・もみじ 22%・杉 28%）
+        spots.push({ x, y, z, s: 0.9 + rnd() * 0.9, rot: rnd() * 6.28, kind: (r => r < 0.35 ? 0 : r < 0.5 ? 1 : r < 0.72 ? 2 : 3)(rnd()) });
       }
-      for (let tries = 0; tries < 8000 && rocks.length < 140; tries++) {
+      // 2026-11-22「石が多過ぎる。石を使うなら『FireFighter』で作った石を使って欲しい」：岩は 200 → 60 に減らし、形は FireFighter の苔の大岩（4 割、高さ 0.8〜1.8m）と小さい石の寄せ集め（6 割、0.5〜1.0m）に
+      for (let tries = 0; tries < 12000 && rocks.length < 60; tries++) {
         const k = Math.floor(rnd() * (nx - 1)), j = Math.floor(rnd() * (nz - 1)), q = j * nx + k; if (dmin[q] < R0 + 1.5 || dmin[q] > 60) continue;   // 岩は道からそう遠くない所に
-        const x = Tg.x0 + (k + rnd()) * cell, z = Tg.z0 + (j + rnd()) * cell, y = terrainH(x, z); if (C.lakeY != null && y < C.lakeY + 0.8) continue;
-        rocks.push({ x, y, z, s: 0.35 + rnd() * 0.75, rot: rnd() * 6.28 });
+        const x = Tg.x0 + (k + rnd()) * cell, z = Tg.z0 + (j + rnd()) * cell, y = terrainH(x, z); if (!seen(x, z) || inLakeT(x, z)) continue;
+        const kind = rnd() < 0.4 ? 0 : 1, h = kind === 0 ? 0.8 + rnd() * 1.0 : 0.5 + rnd() * 0.5;
+        if (roadDist(x, z) < half + 1.5 + h * 0.6 + 1) continue;                                         // 岩の半分の幅（高さの 0.6 倍ほど）を足しても、ガードレールの外 1m 以上
+        rocks.push({ x, y, z, h, kind, rot: rnd() * 6.28 });
       }
       const m4 = new THREE.Matrix4(), tr = new THREE.Vector3(), rq = new THREE.Quaternion(), sc = new THREE.Vector3(), yAxis = new THREE.Vector3(0, 1, 0);
       const trunkM = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.24, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0x7a5230, roughness: 1 }), spots.length);
@@ -503,22 +582,90 @@ window.KART3D = (function () {
       spots.forEach((p, i) => { sc.set(p.s, p.s, p.s); rq.setFromAxisAngle(yAxis, p.rot); tr.set(p.x, p.y + 0.8 * p.s, p.z); m4.compose(tr, rq, sc); trunkM.setMatrixAt(i, m4); tr.set(p.x, p.y + 3.2 * p.s, p.z); m4.compose(tr, rq, sc); leafM.setMatrixAt(i, m4); });
       trunkM.castShadow = leafM.castShadow = true; scene.add(trunkM); scene.add(leafM);
       // Meshy の木（広葉樹・針葉樹）と岩。元の形は高さ 1.8 ほどなので、木は 3.8〜5.6m、岩は 0.6〜2m に。岩は少し地面に沈める
-      Promise.all([loadKid(ASSETS.tree1), loadKid(ASSETS.tree2), loadKid(ASSETS.rock)]).then(gs => {
+      // 2026-11-22：もみじ（3.4〜4.6m、広葉樹と同じ）と杉（6.7〜9.4m）を足した
+      // 2026-11-22「遠くの木を軽い形に切り替えて」：木の種類ごとに、面を 3 割に減らした遠く用の形（材質は近く用と同じ物を貼る）も読み、
+      // カメラから 100m より遠い木は遠く用で描く（0.2 秒ごとに分け直す）。遠く用が読めない種類は、全部近く用のまま
+      const FAR_OF = [ASSETS.tree1Far, ASSETS.tree2Far, ASSETS.mapleFar, ASSETS.cedarFar];
+      Promise.all([loadKid(ASSETS.tree1), loadKid(ASSETS.tree2), loadKid(ASSETS.maple), loadKid(ASSETS.cedar), loadKid(ASSETS.ffRock1), loadKid(ASSETS.ffRock2)].concat(FAR_OF.map(u => loadKid(u).catch(() => null)))).then(gs => {
         if (!st.on) return;
-        const kinds = gs.slice(0, 2).map(g => firstMesh(g)), rockM0 = firstMesh(gs[2]); if (kinds.some(m => !m) || !rockM0) return;
+        const kinds = gs.slice(0, 4).map(g => firstMesh(g)), rockMs = gs.slice(4, 6).map(g => firstMesh(g)), fars = gs.slice(6, 10).map(g => g ? firstMesh(g) : null); if (kinds.some(m => !m) || rockMs.some(m => !m)) return;
+        const LOD_D2 = 100 * 100, lods = [];
         kinds.forEach((m, kind) => {
           const mine = spots.filter(p => p.kind === kind); if (!mine.length) return;
+          if (kind >= 2) [].concat(m.material).forEach(mt => { if (mt.isMeshStandardMaterial) { mt.metalness = 0; mt.metalnessMap = null; mt.needsUpdate = true; } });   // 新しく作った物は金属の設定を消す（映り込みが無いと黒くなる）
           m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, h = bb.max.y - bb.min.y;
-          const im = new THREE.InstancedMesh(m.geometry, m.material, mine.length);
-          mine.forEach((p, i) => { const k = (2.1 + p.s * 1.4) / h; sc.set(k, k, k); rq.setFromAxisAngle(yAxis, p.rot); tr.set(p.x, p.y - bb.min.y * k, p.z); m4.compose(tr, rq, sc); im.setMatrixAt(i, m4); });
+          const im = new THREE.InstancedMesh(m.geometry, m.material, mine.length), M = new Float32Array(mine.length * 16);
+          mine.forEach((p, i) => { const k = (kind === 3 ? 4 + p.s * 3 : 2.1 + p.s * 1.4) / h; sc.set(k, k, k); rq.setFromAxisAngle(yAxis, p.rot); tr.set(p.x, p.y - bb.min.y * k, p.z); m4.compose(tr, rq, sc); im.setMatrixAt(i, m4); m4.toArray(M, i * 16); });
           im.castShadow = true; scene.add(im);
+          const fm = fars[kind]; if (!fm) return;
+          const imF = new THREE.InstancedMesh(fm.geometry, m.material, mine.length); imF.castShadow = true; imF.count = 0; scene.add(imF);
+          im.frustumCulled = imF.frustumCulled = false;                    // 毎回中身が入れ替わるので、まとめての見切りはしない
+          lods.push({ im, imF, M, X: Float32Array.from(mine, p => p.x), Z: Float32Array.from(mine, p => p.z) });
         });
-        rockM0.geometry.computeBoundingBox(); const rb = rockM0.geometry.boundingBox, rh = rb.max.y - rb.min.y;
-        const rim = new THREE.InstancedMesh(rockM0.geometry, rockM0.material, rocks.length);
-        rocks.forEach((p, i) => { const k = p.s * 1.6 / rh; sc.set(k, k, k); rq.setFromAxisAngle(yAxis, p.rot); tr.set(p.x, p.y - rb.min.y * k - 0.25 * rh * k, p.z); m4.compose(tr, rq, sc); rim.setMatrixAt(i, m4); });
-        rim.castShadow = true; scene.add(rim);
+        let lodT = -1e9;
+        st.lod = c => {                                                   // 描く直前に呼ぶ：近い木は近く用、遠い木は遠く用へ振り分ける
+          const now = performance.now(); if (now - lodT < 200) return; lodT = now;
+          const cx = c.position.x, cz = c.position.z; let nNear = 0;
+          lods.forEach(L => { const A = L.im.instanceMatrix.array, B = L.imF.instanceMatrix.array; let a = 0, b = 0;
+            for (let i = 0; i < L.X.length; i++) { const dx = L.X[i] - cx, dz = L.Z[i] - cz, src = L.M.subarray(i * 16, i * 16 + 16); if (dx * dx + dz * dz < LOD_D2) A.set(src, 16 * a++); else B.set(src, 16 * b++); }
+            L.im.count = a; L.imF.count = b; L.im.instanceMatrix.needsUpdate = L.imF.instanceMatrix.needsUpdate = true; nNear += a; });
+          st.lodNear = nNear;                                             // 確かめ用：近く用で描いている本数
+        };
+        st.lod(cam);
+        rockMs.forEach((m, kind) => {                                    // FireFighter の岩 2 種。高さの 1 割を地面に沈める
+          const mine = rocks.filter(p => p.kind === kind); if (!mine.length) return;
+          [].concat(m.material).forEach(mt => { if (mt.isMeshStandardMaterial) { mt.metalness = 0; mt.metalnessMap = null; mt.needsUpdate = true; } });
+          m.geometry.computeBoundingBox(); const rb = m.geometry.boundingBox, rh = rb.max.y - rb.min.y;
+          const rim = new THREE.InstancedMesh(m.geometry, m.material, mine.length);
+          mine.forEach((p, i) => { const k = p.h / rh; sc.set(k, k, k); rq.setFromAxisAngle(yAxis, p.rot); tr.set(p.x, p.y - rb.min.y * k - 0.1 * p.h, p.z); m4.compose(tr, rq, sc); rim.setMatrixAt(i, m4); });
+          rim.castShadow = true; rim.receiveShadow = true; scene.add(rim);
+        });
         scene.remove(trunkM); scene.remove(leafM);
       }).catch(e => console.warn('Meshy の木・岩が読めない（部品の木のまま）', e));
+      // 2026-11-22「⑤の景色に進んで」：低木・ススキの草むら（道のそば）、湖のボート、和風の宿（スタートの湖畔と、ゴールの伊香保側）。どれも Meshy-7.1。
+      // 木と岩とは別の乱数を使う（前からある物の置き場所は変えない）。届いたら InstancedMesh で並べ、読めなければ何も置かない
+      {
+        const rnd2 = mulberry(23), lake = LK, lakeY = C.lakeY != null ? C.lakeY : -1e9, inLake = inLakeT;
+        const dry = (x, z) => !inLake(x, z);                              // 湖の形の外なら置ける（水面の高さで比べると、湖より 100m 低いゴール側がどこも外れてしまう）
+        const dAt = (x, z) => { const k = Math.round((x - Tg.x0) / cell), j = Math.round((z - Tg.z0) / cell); return k < 0 || j < 0 || k >= nx || j >= nz ? 1e9 : dmin[j * nx + k]; };
+        const near = (lo, hi, max, s0, s1) => { const out = []; for (let t = 0; t < max * 20 && out.length < max; t++) {   // 道からの近さが lo〜hi の所（道の点から横へ探す。ほかの道に近すぎる所は外す）
+          const p = path[Math.floor(rnd2() * N)], sd = rnd2() < 0.5 ? 1 : -1, off = lo + rnd2() * (hi - lo), x = p.x - Math.cos(p.h) * sd * off, z = p.z + Math.sin(p.h) * sd * off;
+          if (!seen(x, z) || dAt(x, z) < lo - cell * 0.5 || !dry(x, z) || roadDist(x, z) < lo - 0.5) continue;
+          out.push({ x, y: terrainH(x, z) - 0.05, z, h: s0 + rnd2() * (s1 - s0), rot: rnd2() * 6.28 }); } return out; };
+        const L = { susuki: near(R0 + 0.3, 14, 260, 1.0, 1.6), inn: [] };                               // 低木（350）は「緑の石に見える」で外した（2026-11-22）
+        // 湖のボート（5 そう）も置いたが、「湖が見えないのに、そこにボート置くのもどうかしてるよ。無くして」（2026-11-22）で外した
+        // 宿：スタート（湖畔）とゴール（伊香保側）のそれぞれ最初・最後の 300m の道の横 14〜45m で、なるべく平らな所に、道の方を向けて（スタート 2 軒・ゴール 3 軒）
+        //   （はじめは端から 100m 四方で探したが、ゴール側は坂が急で 1 軒も置けなかった）
+        [[0, 2], [N - 1 - Math.round(300 / STEP), 3]].forEach(([i0, n]) => {
+          const mine = [];
+          for (let t = 0; t < 20000 && mine.length < n; t++) {
+            const p = path[Math.min(N - 1, i0 + Math.floor(rnd2() * 300 / STEP))], sd = rnd2() < 0.5 ? 1 : -1, off = 14 + rnd2() * 31;
+            const x = p.x - Math.cos(p.h) * sd * off, z = p.z + Math.sin(p.h) * sd * off; if (!seen(x, z) || dAt(x, z) < R0 + 10 || roadDist(x, z) < half + 10) continue;
+            const hs = [[0, 0], [7, 6], [-7, 6], [7, -6], [-7, -6]].map(o => terrainH(x + o[0], z + o[1])); if (Math.max(...hs) - Math.min(...hs) > 5) continue;
+            if (![[0, 0], [9, 9], [-9, 9], [9, -9], [-9, -9]].every(o => dry(x + o[0], z + o[1]))) continue;
+            if (mine.concat(L.inn).some(b => Math.hypot(b.x - x, b.z - z) < 24)) continue;
+            let best = 1e9, bx = 0, bz = 0; for (let i = 0; i < N; i += 4) { const dd = Math.hypot(path[i].x - x, path[i].z - z); if (dd < best) { best = dd; bx = path[i].x; bz = path[i].z; } }
+            mine.push({ x, y: Math.min(...hs) - 0.3, z, w: 14, rot: Math.atan2(bx - x, bz - z) });   // 正面（+Z）を一番近い道へ。低い角に合わせ、少し沈める
+          }
+          L.inn.push(...mine);
+        });
+        // 宿の中に木・岩が生えないよう、宿から 12m 以内の木・岩を外す（木・岩の Meshy の形はまだ届いていないので、届いた時にはこの並びで置かれる）
+        [spots, rocks].forEach(arr => { for (let i = arr.length - 1; i >= 0; i--) if (L.inn.some(b => Math.hypot(b.x - arr[i].x, b.z - arr[i].z) < 12)) arr.splice(i, 1); });
+        const KEYS = Object.keys(L);
+        Promise.all(KEYS.map(k => loadKid(ASSETS[k]))).then(gs => {
+          if (!st.on) return;
+          gs.forEach((g, n) => {
+            const k = KEYS[n], list = L[k], m = firstMesh(g); if (!m || !list.length) return;
+            [].concat(m.material).forEach(mt => { if (mt.isMeshStandardMaterial) { mt.metalness = 0; mt.metalnessMap = null; mt.needsUpdate = true; } });
+            m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox;
+            const im = new THREE.InstancedMesh(m.geometry, m.material, list.length);
+            list.forEach((p, i) => { const f = p.w ? p.w / (bb.max.x - bb.min.x) : p.h / (bb.max.y - bb.min.y);
+              sc.set(f, f, f); rq.setFromAxisAngle(yAxis, p.rot); tr.set(p.x, p.y - bb.min.y * f - (p.sink || 0), p.z); m4.compose(tr, rq, sc); im.setMatrixAt(i, m4); });
+            im.castShadow = k !== 'susuki'; im.receiveShadow = true; scene.add(im);
+          });
+          st.scenery = Object.fromEntries(KEYS.map(k => [k, L[k].length]));                                // 確かめ用：置いた数
+        }).catch(e => console.warn('景色の物が読めない（置かない）', e));
+      }
     }
     // 路面（真ん中の線から左右へ広げた帯）
     {
@@ -641,6 +788,48 @@ window.KART3D = (function () {
         for (let i = 0; i < N; i += 4) { const p = path[i], l = left(p); q4.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.h);
           [1, -1].forEach(sd => { v3.set(p.x + l[0] * sd * (half + 0.45), (p.y || 0) + 0.3, p.z + l[1] * sd * (half + 0.45)); m4.compose(v3, q4, s3); postM.setMatrixAt(np++, m4); }); }
         postM.count = np; scene.add(postM);
+        // 2026-11-22「③の道ばたの物も作って」：道ばたの物を置く。どれもガードレールの外なので当たり判定は無い。置き場所を先に決め、Meshy の形が届いたら InstancedMesh で並べる（読めなければ何も置かない）
+        //   視線誘導標＝コーナー以外で 16m ごと・両側（流れる物を増やして速さを見せる）
+        //   休憩所＝スタートの 22m 先とゴールの 12m 先の左側に、コンクリートの台・自販機 2 台・ベンチ
+        //   → 電柱（40m ごと・左側）とカーブミラー（コーナーの頂点の外側）も置いたが、「カーブミラー要らない。電柱、日本の物じゃないから違和感ある」（2026-11-22）で外した
+        {
+          const yAx = new THREE.Vector3(0, 1, 0), gnd = (x, z, y) => terrainH ? terrainH(x, z) : y;
+          const nearGate = i => Math.abs(i - startI) < 16 / STEP || Math.abs(i - finishI) < 10 / STEP;   // スタート・ゴールの門のそばには置かない
+          const inCrn = i => CORNERS.some(c => i >= c.i0 - 4 && i <= c.i1 + 4);                       // コーナーの中（矢印板がある）
+          const at = (i, off) => { const p = path[i], l = left(p), x = p.x + l[0] * off, z = p.z + l[1] * off, ry = p.y || 0; return { x, z, ry, gy: gnd(x, z, ry), h: p.h }; };
+          const faceRoad = (h, off) => h + (off > 0 ? Math.PI / 2 : -Math.PI / 2);                     // 道の方を向く（正面 +Z を道の真ん中へ）
+          const rdist = (x, z) => { let b = 1e18; for (let i = 0; i < N; i += 2) { const dx = path[i].x - x, dz = path[i].z - z, d = dx * dx + dz * dz; if (d < b) b = d; } return Math.sqrt(b); };   // 道の真ん中の線からの距離（どの区間でも）
+          const P = { delin: [], vend: [], bench: [] };
+          const REST = [startI + Math.round(22 / STEP), finishI + Math.round(12 / STEP)];                // 休憩所（下）
+          for (let i = startI; i < N; i += Math.round(16 / STEP)) { if (inCrn(i) || nearGate(i)) continue;
+            [1, -1].forEach(sd => { const q = at(i, sd * (half + 0.8)); if (rdist(q.x, q.z) < half + 0.6) return;   // ヘアピンの並びで、となりの道の上に出てしまう物は置かない（2026-11-22）
+              P.delin.push({ x: q.x, z: q.z, y: q.ry - 0.05, rot: faceRoad(q.h, sd) }); }); }
+          const padM = new THREE.MeshStandardMaterial({ color: 0xa9a49b, roughness: 1 });
+          REST.forEach(i => {
+            if (i < 0 || i >= N - Math.round(4 / STEP)) return;
+            const off = half + 1.9, q = at(i, off), deep = Math.max(0.6, q.ry - q.gy + 0.4);
+            const pad = new THREE.Mesh(new THREE.BoxGeometry(5.2, deep, 2.6), padM); pad.position.set(q.x, q.ry - deep / 2 - 0.02, q.z); pad.rotation.y = q.h + Math.PI / 2; pad.receiveShadow = true; scene.add(pad);   // 台（長い向きを道に沿わせる）
+            const fwd = [-Math.sin(q.h), -Math.cos(q.h)], rot = faceRoad(q.h, 1), back = 0.4;                                                 // 台の奥寄りに、道の方を向けて並べる
+            const l = left(path[i]), bx = q.x + l[0] * back, bz = q.z + l[1] * back;
+            [-1.9, -0.85].forEach(s => P.vend.push({ x: bx + fwd[0] * s, z: bz + fwd[1] * s, y: q.ry - 0.02, rot }));
+            P.bench.push({ x: bx + fwd[0] * 1.2, z: bz + fwd[1] * 1.2, y: q.ry - 0.02, rot });
+          });
+          const SIZE = { delin: { h: 1.1 }, vend: { h: 1.85 }, bench: { w: 1.6 } }, KEYS = Object.keys(P);
+          Promise.all(KEYS.map(k => loadKid(ASSETS[k]))).then(gs => {
+            if (!st.on) return;
+            const m4b = new THREE.Matrix4(), tr = new THREE.Vector3(), rq = new THREE.Quaternion(), s3b = new THREE.Vector3();
+            gs.forEach((g, n) => {
+              const k = KEYS[n], list = P[k], m = firstMesh(g); if (!m || !list.length) return;
+              [].concat(m.material).forEach(mt => { if (mt.isMeshStandardMaterial) { mt.metalness = 0; mt.metalnessMap = null; mt.needsUpdate = true; } });   // 周りの映り込みが無いので、金属の設定は黒くなる。消す
+              m.geometry.computeBoundingBox(); const bb = m.geometry.boundingBox, sz = SIZE[k];
+              const f = sz.h ? sz.h / (bb.max.y - bb.min.y) : sz.w / (bb.max.x - bb.min.x);
+              const im = new THREE.InstancedMesh(m.geometry, m.material, list.length);
+              list.forEach((p, i) => { s3b.set(f, f, f); rq.setFromAxisAngle(yAx, p.rot); tr.set(p.x, p.y - bb.min.y * f, p.z); m4b.compose(tr, rq, s3b); im.setMatrixAt(i, m4b); });
+              im.castShadow = k !== 'delin'; im.receiveShadow = true; scene.add(im);
+            });
+            st.props = Object.fromEntries(KEYS.map(k => [k, P[k].length]));                                   // 確かめ用：置いた数
+          }).catch(e => console.warn('道ばたの物が読めない（置かない）', e));
+        }
       }
       // カーブの外側のタイヤの壁と、道のそばの木（通る所には置かない。検定の時だけ）
       const tire = new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.9 }), tireGeo = new THREE.CylinderGeometry(0.33, 0.33, 0.28, 14);
@@ -738,11 +927,29 @@ window.KART3D = (function () {
     }
     // 自分のゴースト：前のベスト走行の位置を 0.1 秒ごとに覚えておき、半透明の部品カートで一緒に走らせる（保存は localStorage。コース／課題ごと）
     const BEST_KEY = 'kart3d.best.' + (C ? C.key : 'test.' + T.key);
+    // 2026-11-22「ゴーストの保存を詰めた形に変えておいて」：[x,y,z,向き] の文字の列（1 秒 約 300 バイト）をやめ、
+    // 前の点との差を整数（x・y・z は 1cm、向きは 0.001）にして可変長のバイトに詰め、base64 の文字 1 本にする（gq）。細かさは今までと同じ。
+    // 古い形（g が配列）も読める。読んだら詰めた形で書き直す。DB に上げる時もこの形のまま送れる
+    const GQ_S = [100, 100, 100, 1000];
+    const ghostPack = g => { const b = [], last = [0, 0, 0, 0];
+      for (const p of g) for (let j = 0; j < 4; j++) { const q = Math.round(p[j] * GQ_S[j]); let d = q - last[j]; last[j] = q;
+        d = d < 0 ? -d * 2 - 1 : d * 2;                                  // 符号を下の 1 ビットへ（小さい負の数も 1 バイトで済む）
+        while (d >= 128) { b.push((d % 128) | 128); d = Math.floor(d / 128); } b.push(d); }
+      let s = ''; for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode.apply(null, b.slice(i, i + 4096)); return btoa(s); };
+    const ghostUnpack = s => { const bin = atob(s), g = [], last = [0, 0, 0, 0]; let i = 0, p = [];
+      while (i < bin.length) { let d = 0, m = 1, c; do { c = bin.charCodeAt(i++); d += (c & 127) * m; m *= 128; } while (c & 128 && i < bin.length);
+        d = d % 2 ? -(d + 1) / 2 : d / 2; const j = p.length; last[j] += d; p.push(last[j] / GQ_S[j]); if (p.length === 4) { g.push(p); p = []; } }
+      return g; };
+    const bestSave = b => localStorage.setItem(BEST_KEY, JSON.stringify({ v: 2, secs: b.secs, sp: b.sp, n: b.g.length, gq: ghostPack(b.g), at: b.at }));
     let best = null; try { best = JSON.parse(localStorage.getItem(BEST_KEY) || 'null'); } catch (e) { best = null; }
+    if (best && typeof best.gq === 'string') { try { best.g = ghostUnpack(best.gq); } catch (e) { best = null; } }
+    else if (best && Array.isArray(best.g) && best.g.length && best.secs > 0) { try { bestSave(best); } catch (e) { /* 書き直せなくても古い形のまま使える */ } }
     if (best && !(best.secs > 0 && Array.isArray(best.g) && best.g.length)) best = null;
     const REC_DT = 0.1, rec = { g: [], sp: [], sec: 0 };               // 今の走り：位置の列 [x,y,z,yaw] と区間の通過タイム
     const ghost = best ? buildKart('#4cc3ff').group : null;
-    if (ghost) { ghost.scale.setScalar(1.1); ghost.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.38; o.material.depthWrite = false; } }); ghost.visible = false; scene.add(ghost); }
+    // 2026-11-22「ゴーストは黒の透明にして欲しい。色カートは対戦用として残す」：部品ごとの色（水色の車体・灰色の金具）をやめ、全部を 1 つの黒い半透明にする
+    const ghostMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false });
+    if (ghost) { ghost.scale.setScalar(1.1); ghost.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material = ghostMat; } }); ghost.visible = false; scene.add(ghost); }
     const SEC_N = C ? 6 : 0, secI = [];                                 // 区間（峠だけ。等分で 6 つ）：境目を通るたびにベストとの差を出す
     for (let k = 1; k < SEC_N; k++) secI.push(startI + Math.round((finishI - startI) * k / SEC_N));
     const splitEl = el.querySelector('.split'), bestEl = el.querySelector('.best');
@@ -1041,7 +1248,7 @@ window.KART3D = (function () {
         if (st.idx >= finishI) {
           st.phase = 'goal'; st.goalT = C ? 4.5 : 2.6; msg.className = 'msg';
           newBest = !best || st.lap < best.secs;                        // 自己ベストなら保存（次からゴーストになる）
-          if (newBest) { try { localStorage.setItem(BEST_KEY, JSON.stringify({ secs: +st.lap.toFixed(2), sp: rec.sp, g: rec.g, at: Date.now() })); } catch (e) { /* 保存できなくても走れる */ } }
+          if (newBest) { try { bestSave({ secs: +st.lap.toFixed(2), sp: rec.sp, g: rec.g, at: Date.now() }); } catch (e) { /* 保存できなくても走れる */ } }
           msg.innerHTML = 'ゴール！<small>' + fmtT(st.lap) + (newBest ? (best ? '　自己ベスト更新！（前 ' + fmtT(best.secs) + '）' : '　記録した') : '　ベスト ' + fmtT(best.secs)) + '</small>';
           if (sfx.end) sfx.end(true);
         }
@@ -1136,6 +1343,7 @@ window.KART3D = (function () {
       spdBar.style.transform = 'scaleX(' + Math.min(1, st.v / (VMAX * 1.15)).toFixed(3) + ')';           // 速さの帯（ターボ中の上限まで）
       trbBar.style.transform = 'scaleX(' + (st.boost > 0 ? Math.min(1, st.boost / 1.1) : Math.min(1, st.driftT / 1.4)).toFixed(3) + ')';   // ターボの帯：ドリフトでたまり（0.7 秒で青・1.4 秒で橙）、放つと減っていく
       spdBox.classList.toggle('c1', st.chg === 1); spdBox.classList.toggle('c2', st.chg === 2);
+      if (st.lod) st.lod(cam);                                          // 遠くの木を軽い形に（0.2 秒ごと。2026-11-22）
       if (!(KART3D.dbg && KART3D.dbg.noRender)) renderer.render(scene, cam);   // noRender：確かめ用に、描かずに走りだけ進める
       if (st.left <= 0 && st.phase !== 'goal') return finish({ timeUp: true });
       st.raf = requestAnimationFrame(step);

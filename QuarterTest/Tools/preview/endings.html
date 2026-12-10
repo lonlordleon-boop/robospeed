@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>エンディング候補リスト</title>
+<style>
+  /* 色と並びは設計ノート（design.html）にそろえる */
+  :root{
+    --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0;
+    --normal:#2f6fd0; --normal-bg:#eef3fc;
+    --dark:#5b3a8c; --dark-bg:#f1ecf8;
+    --rare:#a15c07; --rare-bg:#fdf3e2;
+    --special:#0f766e; --special-bg:#e6f5f3;
+    --love:#be185d; --love-bg:#fdeef4;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.75 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  a{color:var(--accent)}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 24px 60px}
+  header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;border-bottom:1px solid var(--line);padding-bottom:12px}
+  header.top h1{font-size:21px;margin:0}
+  header.top .meta{color:var(--sub);font-size:13px}
+  header.top .links{margin-left:auto;font-size:13px;display:flex;gap:14px}
+  h2{font-size:17px;margin:32px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--line)}
+  p{margin:6px 0}
+  .lead{color:var(--sub);font-size:13px;margin:4px 0 10px}
+  .note{color:var(--sub);font-size:12.5px}
+  ul.plain{margin:6px 0;padding-left:20px}
+  ul.plain li{margin:3px 0}
+  [hidden]{display:none!important}
+
+  /* 数のまとめ */
+  .counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+  .count{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+  .count b{display:block;font-size:24px;line-height:1.2}
+  .count span{color:var(--sub);font-size:12.5px}
+  .count.normal b{color:var(--normal)} .count.dark b{color:var(--dark)} .count.rare b{color:var(--rare)} .count.special b{color:var(--special)}
+
+  /* 決まり方 */
+  .flow{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:8px 0}
+  .flow .step{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;flex:1 1 200px}
+  .flow .step b{display:block;font-size:13.5px}
+  .flow .step.rare{border-left:4px solid var(--rare)} .flow .step.special{border-left:4px solid var(--special)}
+  .flow .step.dark{border-left:4px solid var(--dark)} .flow .step.normal{border-left:4px solid var(--normal)}
+  .flow .arrow{align-self:center;color:var(--sub)}
+
+  /* 図鑑 */
+  .zukanBar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:8px 0}
+  .zukanBar label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px}
+  .zukanBar .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--sub);margin-left:auto}
+  .zukanBar .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  .zukanWrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+  @media (max-width:900px){ .zukanWrap{grid-template-columns:1fr} }
+  .gridScroll{overflow-x:auto}
+  .grid{display:grid;grid-template-columns:28px repeat(10,minmax(64px,1fr));gap:4px;min-width:720px}
+  .rowLabel{font-size:11px;color:var(--sub);display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;letter-spacing:.05em}
+  .cell{position:relative;aspect-ratio:16/11;border-radius:6px;border:1px solid var(--line);background:#fff;cursor:pointer;padding:3px 4px;
+        display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;font:inherit;text-align:left;color:var(--ink)}
+  .cell:hover{outline:2px solid var(--accent);outline-offset:1px}
+  .cell.sel{outline:3px solid var(--accent);outline-offset:1px}
+  .cell .no{font-size:10px;color:var(--sub);line-height:1}
+  .cell .nm{font-size:11px;font-weight:600;line-height:1.25}
+  .cell.normal{border-top:4px solid var(--normal)} .cell.dark{border-top:4px solid var(--dark)}
+  .cell.rare{border-top:4px solid var(--rare)} .cell.special{border-top:4px solid var(--special)}
+  .cell.normal .nm{color:#1d4a8f} .cell.dark .nm{color:var(--dark)} .cell.rare .nm{color:#7a4405} .cell.special .nm{color:var(--special)}
+  .cell.unseen{background:#eceef2}
+  .cell.unseen .nm{font-size:22px;color:#9aa1ad;text-align:center;font-weight:700;margin:auto 0}
+  .detail{position:sticky;top:60px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13px}
+  .detail h3{margin:0 0 4px;font-size:16px}
+  .detail dl{display:grid;grid-template-columns:5em 1fr;gap:4px 8px;margin:8px 0 0}
+  .detail dt{color:var(--sub)}
+  .detail dd{margin:0}
+  .detail .ph{aspect-ratio:16/9;border-radius:6px;background:repeating-linear-gradient(45deg,#f3f4f6,#f3f4f6 10px,#eceef2 10px,#eceef2 20px);
+              display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:12px;margin:8px 0;text-align:center;padding:6px}
+  /* 一枚絵（2026-10-01：endart/ の絵を図鑑のマス・右の詳しい所・大きく見る窓に出す） */
+  .cell.pic{padding:0;justify-content:flex-end;background:#dfe3ea}
+  .cell.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .cell.pic .no,.cell.pic .nm{position:relative;background:rgba(255,255,255,.88);padding:1px 4px}
+  .cell.pic .no{position:absolute;top:0;left:0;border-bottom-right-radius:5px;font-size:9px}
+  .cell.pic .nm{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .detail .art{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;margin:8px 0 2px;cursor:zoom-in;border:1px solid var(--line);background:#eceef2}
+  .detail .artCap{font-size:12px;color:var(--sub);margin:0 0 4px}
+  .lb{position:fixed;inset:0;z-index:50;background:rgba(15,18,24,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+  .lb[hidden]{display:none}
+  .lb img{max-width:100%;max-height:calc(100vh - 110px);border-radius:6px;box-shadow:0 8px 30px rgba(0,0,0,.5);background:#222}
+  .lb .lbBar{display:flex;gap:10px;align-items:center;color:#fff;font-size:14px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+  .lb button{font:inherit;font-size:13px;padding:6px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
+  .lb button:hover{background:rgba(255,255,255,.22)}
+  .loveArt{width:128px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;cursor:zoom-in;display:block}
+
+  /* 絞り込み */
+  .filter{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px solid var(--line)}
+  .filter button{font:inherit;font-size:13px;padding:5px 12px;border:1px solid var(--line);background:#fff;border-radius:99px;cursor:pointer;color:var(--ink)}
+  .filter button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .filter input{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;margin-left:auto;min-width:200px}
+  .filter .hit{color:var(--sub);font-size:12.5px}
+
+  /* 表 */
+  .tbl{overflow-x:auto;margin:8px 0}
+  table{border-collapse:collapse;width:100%;background:var(--panel);border:1px solid var(--line);font-size:13px}
+  th,td{padding:6px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{background:#f0f2f5;font-weight:600;white-space:nowrap}
+  td.no{color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+  td.job{font-weight:600;white-space:nowrap}
+  td.nowrap{white-space:nowrap}
+  tr.group td{background:#fafbfc;font-weight:700}
+  tr.jump{cursor:pointer}
+  tr.jump:hover td{background:#f5f8ff}
+  .kind{display:inline-block;font-size:11px;font-weight:600;line-height:1;padding:3px 6px;border-radius:4px;white-space:nowrap;margin-right:4px}
+  .kind.normal{background:var(--normal-bg);color:var(--normal)} .kind.dark{background:var(--dark-bg);color:var(--dark)}
+  .kind.rare{background:var(--rare-bg);color:var(--rare)} .kind.special{background:var(--special-bg);color:var(--special)} .kind.love{background:var(--love-bg);color:var(--love)}
+  .src{display:inline-block;font-size:11px;font-weight:600;line-height:1;padding:3px 6px;border-radius:10px;white-space:nowrap;vertical-align:1px;
+       background:#fff4e5;color:#9a5b00;border:1px solid #f3d6a8;margin-left:4px}
+  .src.ai{background:#eef1f6;color:#526077;border-color:#d5dbe6}
+  .comp{display:inline-block;font-size:11.5px;padding:1px 6px;border-radius:4px;background:#f3f4f6;color:#4b5563;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <h1>エンディング候補リスト</h1>
+  <span class="meta">職業100種類と図鑑の並び ・ すべてアイディアの段階 ・ 2026-09-16</span>
+  <span class="links"><a href="design.html#henshin">設計ノートの「変身とエンディング」</a><a href="index.html">ハブへ戻る</a></span>
+</header>
+
+<p class="lead">昔の作品と同じく、エンディングは約100種類で、どれも職業にする。ゲーム開始時と同じく、エンディングも1枚絵にする予定。図鑑は10×10のマス目で、見ていない物は「？」。<span class="src">発案</span> はユーザーの案、<span class="src ai">Claude</span> は Claude の案。</p>
+
+<div class="counts" id="counts"></div>
+
+<h2>決まり方（アイディア）</h2>
+<p class="lead">上から順に調べて、当てはまった所でエンディングが決まる。</p>
+<div class="flow">
+  <div class="step rare"><b>① レア職業（20）</b>特別な条件をそろえた時だけ。能力の極端な値・遊び方の記録・偶然。その職業のパスポートが無いと絶対になれない</div><span class="arrow">→</span>
+  <div class="step special"><b>② 特別な結末（8）</b>遊び方そのものが珍しい時（変身しなかった、目標を全部叶えた など）</div><span class="arrow">→</span>
+  <div class="step dark"><b>③ 闇ルート（12）</b>カルマがとても多い時。最後のキャラごとに2つずつ、笑える悪役</div><span class="arrow">→</span>
+  <div class="step normal"><b>④ ふつうの職業（60）</b>最後のキャラで10の候補が決まる。得意な能力の高さで1〜5段目、同じ段の2つは2番目に高い能力で分かれる</div>
+</div>
+<ul class="plain note">
+  <li><b>1枚絵の女の子</b>：ふつうの職業と闇ルートは、なるキャラが決まっているので顔が見える絵にする。レア職業と特別な結末はどのキャラからでもなれるので、後ろ姿・ヘルメット・仮面・遠景など、キャラの違いが目立たない構図にする（1職業1枚で済む）。</li>
+  <li>絵の中に「〇〇〇ちゃんは、〇〇になりました」の文字を置く場所を空けておく（誕生の絵の看板と同じ考え方）。</li>
+  <li><b>名前の決まり</b>：エンディングのあとに親への感謝の手紙を流すので、「父ちゃん、アタシ、〇〇になれたよ」と言って自然な<b>職業の名前</b>だけにする。「世界記録を持つアスリート」「大富豪」のような<b>実績や状態の言い方は使わない</b>。「社長」「家業を継ぐ」のように「なんの？」と聞き返される物も使わない。ただしファンタジー（魔法少女・魔王・妖精の国の女王 など）は、手紙との落差がオチになるので面白ネタとして残す。 <span class="src">発案</span></li>
+  <li>悪い結末も「それはそれで楽しそうな人生」に見せる。現実の犯罪やつらい結末、商標になっている言葉（オリンピック、パリコレ など）は使わない。</li>
+  <li><b>全年齢（CERO A・4+）を目指す</b>：賄賂・詐欺・密輸のような<b>現実の犯罪を成功した人生として描かない</b>（魔王・山賊・怪盗のようなマンガの悪役は残す）。露出のある絵にしない（グラビアアイドルのような、水着が前提の職業も入れない）。絵に描かなくても、セリフや仕組みだけで年齢の区分は上がる。 <span class="src ai">Claude</span>
+    <br><small>宝くじは擬似ギャンブルにあたる（App Store は2025年の改定で、まれなら13+、頻繁だと18+）。一度きりにするか、商店街の福引に変えるかは未決定。出す時は各ストアの申告欄で最終確認する。</small></li>
+  <li>結婚は職業と別に決める（下の「結婚・暮らし方」）。昔の作品では結婚は1パターンだった。何パターンにするかは未決定。</li>
+</ul>
+
+<h2>キャラ（6人）</h2>
+<p class="lead">一番高い能力でキャラが決まる。派生キャラはなくした（「セレブ志望になりました」のような変身はおかしいため） <span class="src">発案</span>。2番目に高い能力は、同じ段の2つの職業のどちらになるかに効く。</p>
+<div class="tbl"><table>
+  <tr><th>キャラ</th><th>一番の能力</th><th>どんな子</th></tr>
+  <tr><td class="job">元気少女</td><td>体力</td><td>体を動かすのが好き。スポーツや、人の世話をする仕事へ</td></tr>
+  <tr><td class="job">秀才少女</td><td>知性</td><td>勉強が得意。研究・医療・法律・勝負の頭脳戦へ</td></tr>
+  <tr><td class="job">お嬢様</td><td>品格</td><td>礼儀正しい。和の仕事、おもてなし、国際的な仕事へ</td></tr>
+  <tr><td class="job">ギャル少女</td><td>魅力</td><td>人を引きつける。美容・ファッション・芸能へ</td></tr>
+  <tr><td class="job">芸術少女</td><td>感性</td><td>マイペースで空想好き。デザイン・絵・不思議な仕事へ</td></tr>
+  <tr><td class="job">わんぱく少女</td><td>精神力</td><td>ボーイッシュで負けず嫌い。男っぽい職業や、体を張る仕事へ</td></tr>
+</table></div>
+
+<h2 id="zukan">図鑑の並び（10×10）</h2>
+<p class="lead">1〜6行目はふつうの職業（1行に1キャラ、左から1段目の2つ、2段目の2つ…）。7行目と8行目の左2つは闇ルート、8行目の残りは特別な結末、9〜10行目はレア職業。マスを押すと、右に中身が出る。右の絵を押すと大きく見られる（← → で前後、Esc で閉じる）。一枚絵は 2026-10-01 に Higgsfield で作った仮の絵（endart/ に元の絵）。</p>
+<div class="zukanBar">
+  <label><input type="checkbox" id="optPic" checked> マスを絵で見る</label>
+  <label><input type="checkbox" id="optUnseen"> 見ていない物を「？」にして見る（試しに37個だけ見た状態）</label>
+  <span class="legend"><span><i style="background:var(--normal)"></i>ふつう</span><span><i style="background:var(--dark)"></i>闇ルート</span><span><i style="background:var(--special)"></i>特別</span><span><i style="background:var(--rare)"></i>レア</span></span>
+</div>
+<div class="zukanWrap">
+  <div class="gridScroll"><div class="grid" id="grid"></div></div>
+  <aside class="detail" id="detail"><p class="note" style="margin:0">マスを押すと、ここに中身が出ます。</p></aside>
+</div>
+<!-- 一枚絵を大きく見る窓（右の絵・結婚の表の絵を押すと開く。← → で前後、Esc か背景を押すと閉じる） -->
+<div class="lb" id="lb" hidden>
+  <img id="lbImg" alt="">
+  <div class="lbBar"><button type="button" id="lbPrev">← 前</button><span id="lbCap"></span><button type="button" id="lbNext">次 →</button><button type="button" id="lbClose">閉じる</button></div>
+</div>
+
+<div class="filter" id="filter" style="margin-top:22px">
+  <button data-k="all" class="on">すべて</button>
+  <button data-k="normal">ふつうの職業</button>
+  <button data-k="dark">闇ルート</button>
+  <button data-k="special">特別な結末</button>
+  <button data-k="rare">レア職業</button>
+  <button data-k="love">結婚</button>
+  <span class="hit" id="hit"></span>
+  <input type="search" id="q" placeholder="職業・条件で探す（例：宇宙、カルマ）" aria-label="職業・条件で探す">
+</div>
+
+<section data-sec="normal">
+<h2>④ ふつうの職業（6キャラ × 10 ＝ 60）</h2>
+<p class="lead">最後のキャラで10の候補が決まり、そのキャラの得意な能力の高さで段が決まる（1段目が一番低く、5段目が一番高い）。同じ段の2つは、2番目に高い能力で分かれる（〔 〕の能力なら上、それ以外なら下）。どの能力で分けるかは仮。</p>
+<div class="tbl"><table id="tNormal">
+  <tr><th>最後のキャラ（得意な能力）</th><th>1段目</th><th>2段目</th><th>3段目</th><th>4段目</th><th>5段目</th></tr>
+</table></div>
+</section>
+
+<section data-sec="dark">
+<h2>③ 闇ルート（12）</h2>
+<p class="lead">カルマがとても多い時、最後のキャラごとに行き先が決まる（1人に2つ。どちらになるかは未決定）。どれも笑える悪役にする。</p>
+<div class="tbl"><table id="tDark"><tr><th>No.</th><th>職業</th><th>最後のキャラ</th><th>どんな人生か</th><th>絵の構図</th></tr></table></div>
+</section>
+
+<section data-sec="special">
+<h2>② 特別な結末（8）</h2>
+<p class="lead">能力ではなく、遊び方そのものが珍しい時。</p>
+<div class="tbl"><table id="tSpecial"><tr><th>No.</th><th>結末</th><th>条件の例</th><th>ヒント（図鑑）</th><th>絵の構図</th></tr></table></div>
+</section>
+
+<section data-sec="rare">
+<h2>① レア職業（20）</h2>
+<p class="lead">条件の種類：能力（育て方で狙える）／記録（遊び方）／偶然。</p>
+<div class="tbl"><table id="tRare"><tr><th>No.</th><th>職業</th><th>条件の例</th><th>種類</th><th>ヒント（図鑑）</th><th>絵の構図</th></tr></table></div>
+</section>
+
+<section data-sec="love">
+<h2>結婚・暮らし方（職業とは別・100には含めない）</h2>
+<p class="lead">魅力・カルマ・仲良くなった NPC・遊び方で決める。結婚しない結末も、良い結末として同じように扱う。1枚絵を増やさないよう、職業の絵のあとに一言添える形の案。<br>全部の能力が同じ高さ（一番高い能力と一番低い能力の差が5ポイント以内）で育った子は、結婚のどれかになる。どの結婚になるかは、能力の高さで変える（高く揃えた子と、低く揃った子で違う結婚）。数値と割り当ては、試してから決める <span class="src">発案</span></p>
+<div class="tbl"><table id="tLove"><tr><th>絵</th><th>結末</th><th>条件の例</th><th>添える一言の例</th></tr></table></div>
+</section>
+
+<p class="note" style="margin-top:24px">数や条件はすべて仮。能力の種類・数値の幅・カルマのしくみが決まったら、条件を合わせて直す。前の版（56種類）は作業フォルダに控えがある。</p>
+</div>
+
+<script>
+// ---- 候補のデータ ----
+const USER_JOBS = new Set(["物理学者", "天才外科医", "歌手", "戦場カメラマン", "自衛官", "お天気お姉さん", "建築家", "映画監督", "インチキ占い師", "贋作師", "ぼったくりBarのマスター", "悪徳弁護士", "悪徳不動産屋", "ギャンブラー", "古物商", "システムエンジニア", "メイクアップアーティスト", "小説家", "老舗旅館に嫁いで女将になる", "高級クラブのママ", "金融屋", "宇宙飛行士", "マッドサイエンティスト", "悪の女幹部", "大統領（総理大臣）", "プロゴルファー", "プロテニスプレイヤー", "レーシングドライバー", "プロ野球選手", "バレリーナ", "プロフィギュアスケーター", "棋士", "SP（要人警護官）"]);   // 昔の作品にあった・ユーザーが挙げた職業
+const srcTag = name => USER_JOBS.has(name) ? '<span class="src">発案</span>' : '<span class="src ai">Claude</span>';
+
+// ④ ふつうの職業: キャラ・得意な能力・10職業（2つずつで1段。左が低い）
+// subs: 同じ段の2つのうち、上の職業になる「2番目に高い能力」（それ以外なら下の職業）
+// 派生キャラ（スポーツ少女・オタク少女・委員長・おませさん・大和撫子・セレブ志望・不思議ちゃん）はなくし、職業は6人に振り分け直した。男っぽい職業はわんぱく少女へ（発案）
+// 外した職業：古着屋さん・雑貨屋さん。足した職業：棋士（秀才少女）・SP（わんぱく少女）
+// No.28 は 美術館の館長 → 高級クラブのママ（お嬢様の4段目）に入れ替えた
+// No.14（秀才少女の2段目）は システムエンジニア、No.15（3段目・2番目が感性）は 小説家。はじめは 14＝科学館の解説員・15＝ゲームクリエイター で、14＝小説家・15＝システムエンジニア を経て、上下を入れ替えた
+// No.37（ギャル少女の4段目）は 美容室のオーナー → メイクアップアーティスト に入れ替えた
+// No.15（秀才少女の3段目）は ゲームクリエイター → システムエンジニア。ゲームクリエイターは芸術少女の2段目へ移した（ディスプレイデザイナーと入れ替え。はじめ No.44 に入れ、あとで Webデザイナーと上下を入れ替えて No.43 にし、さらに No.45 化粧品の開発者 と入れ替えて、今は No.45＝3段目・2番目が知性）
+// 芸術少女：イラストレーター（No.46）を外して 映画監督 を入れ、そのあと No.46 と No.48 を入れ替えた。今は No.46＝絵本作家（3段目）、No.48＝映画監督（4段目）
+// No.32（ギャル少女の1段目）は ショップ店員 → お天気お姉さん に入れ替えた
+// No.58（わんぱく少女の4段目）は レスキュー隊員 → 自衛官 に入れ替えた。お婆ちゃんのパスポートの職業も、レスキュー隊員 → 自衛官 に合わせた（park12.html・design.html）
+// No.55（わんぱく少女の3段目）は 秘境カメラマン → 戦場カメラマン に入れ替えた。お爺ちゃんのパスポートの職業も合わせた（park12.html・design.html）
+// No.47（芸術少女の4段目）は ジュエリーデザイナー → 歌手 → ピアニスト（レアの No.99 から移した）
+// No.35（ギャル少女の3段目）は 声優 → 歌手 に入れ替えた（歌手は、はじめ No.47 に入れたあとピアニストに替わっていた）
+// No.24（お嬢様の2段目）は 着付けの先生。パティシエは特別な結末の No.75 へ移した（町のパン屋さんと入れ替え）
+const CHARS = [
+  { ch: "元気少女", stat: "体力", subs: ["感性", "知性", "品格", "感性", "魅力"],
+    jobs: ["ペットトリマー", "保育士", "看護師", "体育の先生", "客室乗務員", "プロゴルファー", "バレリーナ", "プロテニスプレイヤー", "プロフィギュアスケーター", "冒険家"] },   // 下位・上位の関係にならないよう、プロは競技別に並べる
+  { ch: "秀才少女", stat: "知性", subs: ["品格", "体力", "感性", "精神力", "魅力"],
+    jobs: ["図書館の司書", "市役所の職員", "獣医", "システムエンジニア", "小説家", "弁護士", "棋士", "医者", "市長", "大学の教授"] },
+  { ch: "お嬢様", stat: "品格", subs: ["魅力", "感性", "知性", "魅力", "知性"],
+    jobs: ["お花屋さん", "和菓子屋さん", "書道家", "着付けの先生", "通訳", "コンシェルジュ", "アナウンサー", "高級クラブのママ", "外交官", "茶道家"] },   // No.30 は 茶道家（老舗旅館の女将は「結婚・暮らし方」へ移した）
+  { ch: "ギャル少女", stat: "魅力", subs: ["感性", "知性", "感性", "知性", "感性"],
+    jobs: ["ネイリスト", "お天気お姉さん", "雑誌の編集者", "美容師", "歌手", "ゲーム実況の配信者", "メイクアップアーティスト", "モデル", "女優", "インフルエンサー"] },
+  { ch: "芸術少女", stat: "感性", subs: ["魅力", "知性", "知性", "品格", "魅力"],
+    jobs: ["マジシャン", "占い師", "化粧品の開発者", "Webデザイナー", "ゲームクリエイター", "絵本作家", "ピアニスト", "映画監督", "ファッションデザイナー", "漫画家"] },
+  { ch: "わんぱく少女", stat: "精神力", subs: ["感性", "魅力", "感性", "品格", "知性"],
+    jobs: ["植木屋さん", "トラックドライバー", "お笑い芸人", "警察官", "戦場カメラマン", "消防士", "SP（要人警護官）", "自衛官", "レーシングドライバー", "プロ野球選手"] },
+];
+
+// ③ 闇ルート: 職業・最後のキャラ・どんな人生か・絵の構図
+const DARK = [
+  ["金融屋", "元気少女", "とんでもない利子でお金を貸し、体力にものを言わせて取り立てに走り回る", "顔が見える"],   // 何でも運ぶ運送屋は現実の犯罪（密輸など）と結びつくので差し替え。中身は闇金だが、名前は「金融屋（金貸し業）」にしておく（発案）
+  ["悪徳不動産屋", "元気少女", "「日当たり良好（ただし朝の5分だけ）」「駅から徒歩5分（全力で走れば）」のチラシを、体力にまかせて町じゅうに配って回る", "顔が見える"],   // No.62。限定品の買い占め屋と入れ替えた。地面師（現実の重い犯罪）の代わりに、誇大広告で笑える「捕まらない側」にした（暮らしぶりの文は仮）
+  ["悪徳弁護士", "秀才少女", "どんな相手も屁理屈で言いくるめて勝ってしまう。相談料は、あいさつの時間まで1分きざみで請求する", "顔が見える"],   // No.63。スパルタ塾長と入れ替えた（暮らしぶりの文は仮。ふつうの職業の No.16 弁護士 の闇版）
+  ["官僚", "秀才少女", "「国のため」と真顔で言いながら、次々に新しい税金を考え出す", "顔が見える"],
+  ["パパラッチ", "お嬢様", "「おーほっほっほ」と高笑いしながら、有名人を追い回して撮った写真を高く売りつける", "顔が見える"],
+  ["悪徳代議士", "お嬢様", "にこやかな笑顔で票を集めるが、当選したとたん言ったことを忘れる。身内には仕事を回す", "顔が見える"],
+  ["ダークアイドル", "ギャル少女", "悪魔のメイクと黒い衣装で「地獄から来た」と言い張り、絶叫するステージが大人気", "悪魔のメイクで顔が見える"],
+  ["悪の女幹部", "ギャル少女", "悪の組織で手下を引き連れて高笑いしているが、作戦はいつも正義の味方に破られる", "仮面"],   // No.68。レア職業の No.83 → 闇ルートの No.71 を経て、No.68 と交換した（魅力の高いギャル少女の闇＝手下が集まる。暮らしぶりの文は仮）
+  ["贋作師", "芸術少女", "名画そっくりの絵を描き上げるが、どの絵にも隅っこに自分の似顔絵をこっそり描き足してしまうので、すぐに偽物だとバレる", "顔が見える（絵の具だらけ）"],   // No.69。ファッション評論家と入れ替えた（発案）。現実の犯罪を重く見せないよう、「腕は本物なのに、すぐバレる」笑いにしてある（暮らしぶりの文と構図は仮）
+  ["インチキ占い師", "芸術少女", "水晶玉をのぞいて「あなたは今日、何かを食べるでしょう」と当たり前のことを重々しく告げる。なぜか行列ができる", "顔が見える（ベール越し）"],   // No.70。呪いのグッズ屋さん → 呪物屋 → 教祖 → インチキ占い師（発案。教祖は宗教に触れるのでやめた）。ふつうの職業の No.42 占い師 の闇版（暮らしぶりの文は仮。構図は最初のもの）
+  ["ぼったくりBarのマスター", "わんぱく少女", "カウンターの奥で腕組みしてにらみを利かせる。お通しのピーナッツ一皿で目玉が飛び出る値段だが、怖くて誰も文句を言えない", "顔が見える"],   // No.71。ぼったくり高級店の店主 → ぼったくりBarのマスター（発案。暮らしぶりの文は仮）。その前は 山賊の親分 → 悪の女幹部 → No.68 と交換
+  ["悪役レスラー", "わんぱく少女", "リングで反則しては、観客に大ブーイングされて喜ぶ", "顔が見える"],
+];
+
+// ② 特別な結末: 結末・条件・ヒント・絵の構図
+const SPECIAL = [
+  ["プロゲーマー", "知性が高い ＋ ミニゲームの勝ち数が一番多い", "ミニゲームに強い子が…", "大きな画面の前の後ろ姿"],   // No.73。レアの No.94 から、条件・ヒント・構図ごと移した（悪の組織の戦闘員と入れ替え。「カルマだけが多い」の結末は無くなった）
+  ["投資家", "最後の資産（所持金）が1億を超えた", "お金をたくさん増やした子が…", "大きな椅子の後ろ姿"],   // No.74。レアの No.87 から移した（便利屋さんと入れ替え）。条件は「資産が1億を超えたら」（発案）。はじめは枠の条件（全部の能力が同じ高さ）のままにしていた。構図はレアの時のもの
+  ["パティシエ", "一度も変身せず、最初のキャラのまま最後まで育った", "ずっと変わらなかった子は…", "遠景（店の前）"],   // No.75。町のパン屋さんと入れ替えた（パティシエは No.24 から移した。No.24 は空き）
+  ["ギャンブラー", "最後に所持金を全部使い切った", "お金を使い切った子が…", "後ろ姿（空っぽの財布を逆さに振っている）"],   // No.76。海外のゲストハウスのオーナーと入れ替えた（条件とヒントは枠のまま）。年齢区分 13+ に収めるため、カジノや賭けの場面は描かず、「すってんてん」の笑える絵にする（構図は仮）
+  ["カフェのマスター", "目標を一つも叶えず、ステージを最後まで過ごした", "目標を気にしない子が…", "遠景（店の窓越し）"],
+  ["ウェディングプランナー", "目標を全部叶えた", "目標を全部叶えると…", "後ろ姿（式場の飾り付けを見上げる）"],
+  ["古物商", "隠しアイテムを全部集めた", "集めた物が多いと…", "背中を向けて、古い品物を店の棚に並べている"],   // No.79。宝物館の学芸員と入れ替えた（条件とヒントは枠のまま。構図は展示ケース → 店の棚に直した）
+  ["ITベンチャーの創業メンバー", "みんなで遊んで、全員が同じキャラで終わった（多人数の時だけ）", "みんなが同じ道を選ぶと…", "4人の後ろ姿（会社の看板の前）"],
+];
+
+// ① レア職業: 職業・条件・種類・ヒント・絵の構図
+const RARE = [
+  ["宇宙飛行士", "知性と体力の両方がとても高い ＋ 高台で「星を見る」イベントを見た", "能力＋記録", "星が好きな子がなるらしい…", "ヘルメット越し"],
+  ["マッドサイエンティスト", "知性がとても高い ＋ カルマが多い ＋ 理科室の怪しい実験を選び続けた", "能力＋記録", "怪しい実験に夢中な子が…", "ゴーグルと煙で顔が隠れる"],
+  ["建築家", "知性と感性がどちらもとても高い", "能力", "考える力と感じる力の両方を伸ばした子が…", "後ろ姿（設計図を手に、建設中の建物を見上げる）"],   // No.83。空き（悪の女幹部を闇ルートへ移した跡）に入れた（発案）。条件・ヒント・構図は仮
+  ["大統領（総理大臣）", "全部の能力が高い ＋ カルマがほぼ0のまま ＋ 魅力がとても高い", "能力＋記録", "みんなのまとめ役を経験した子が…", "演説台の後ろ姿"],
+  ["魔法少女", "変身を一定回数以上した", "記録", "何度も変身した子は…", "光に包まれたシルエット"],
+  ["スーパーヒロイン", "全部の能力が最大", "能力", "何もかも最高まで育てると、どこかの組織から誘いが…", "組織のマーク入りのマントの後ろ姿"],   // 伝説の勇者（意味が分かりにくい）と入れ替え。特別な結末にあったスーパーヒロインをここへ移した
+  ["声優", "魅力が高い ＋ 変身した回数が一番多い", "能力＋記録", "何度も別の自分になった子が…", "マイクの前に立つ後ろ姿（手に台本）"],   // No.87。ギャル少女の No.35 から外れた声優を、レアとして戻した（条件・ヒント・構図は仮：何人もの役を演じる仕事＝何度も変身した子）。その前は空きで、投資家は特別な結末の No.74 へ移した（「宝くじで大当たり ＋ お金を減らさなかった」の条件は無くなった）
+  ["忍者", "物陰に隠れた回数が一番多い ＋ 体力が高い", "記録＋能力", "いつも隠れていた子が…", "覆面"],
+  ["名探偵", "知性が高い ＋ 隠しアイテムを一番多く見つけた", "記録＋能力", "よく物を見つける子が…", "帽子で目元が隠れる"],
+  ["宇宙人の通訳", "芸術少女を経験した ＋ 運がとても高い", "記録＋能力", "不思議な子が、もっと不思議な…", "UFO の光の中のシルエット"],
+  ["動物王国の園長", "犬や猫などの動物の NPC と全部仲良くなった", "記録", "動物に好かれる子が…", "動物に囲まれた遠景"],
+  ["ホテルの総料理長", "料理対決（学校行事）で一度も負けなかった", "記録", "料理で負けなかった子が…", "湯気で顔が隠れる"],
+  ["海賊船の船長", "体力と運が高い ＋ 池や川のマスを一番多く通った", "能力＋記録", "水辺が好きな子が…", "船首に立つ後ろ姿"],
+  ["天才外科医", "知性と精神力がどちらもとても高い ＋ 人を助けるイベントを選び続けた", "能力＋記録", "どんな時も人を助けた子が…", "手術着と帽子とマスクで顔が隠れる（手術室のライトの下）"],   // No.94（発案）。条件・ヒント・構図は仮。その前は空きで、プロゲーマーは特別な結末の No.73 へ移した
+  ["怪盗", "カルマがとても多い ＋ 運が高い ＋ 物陰に隠れた回数が多い", "能力＋記録", "悪いことが得意で、隠れるのも上手な子が…", "仮面"],
+  ["魔王", "カルマが最大 ＋ 体力と知性がとても高い", "能力", "強くて悪い子が…", "玉座の影"],
+  ["アイドル", "魅力が最大 ＋ 学芸会で主役をした", "能力＋記録", "舞台で一番輝いた子が…", "ステージの逆光"],
+  ["トレジャーハンター", "砂場で掘った回数が一番多い ＋ 隠しアイテムを見つけた", "記録", "よく砂場を掘る子が…", "洞窟の中の後ろ姿"],
+  ["物理学者", "知性がとことん高い ＋ カルマが少ない ＋ 理科室の実験を選び続けた", "能力＋記録", "実験が大好きで、まっすぐ育った子が…", "黒板いっぱいの数式に向かう後ろ姿（奥で核融合炉が光っている）"],   // No.99（発案）。核融合発電を実現させた物理学者。条件・ヒント・構図は仮（マッドサイエンティスト No.82 の表の版：同じ理科室の実験で、カルマが少ない側）。その前は空きで、ピアニストは芸術少女の No.47 へ移した（「品格が高い ＋ ピアノの習い事を最後まで続けた」の条件は無くなった）
+  ["妖精の国の女王", "運がとても高い ＋ 花壇の仕掛けを全部見た", "能力＋記録", "花が好きな子が…", "花びらで顔が隠れる"],
+];
+
+// 結婚・暮らし方（100には含めない）
+const LOVE = [
+  ["幼なじみと結婚", "同じ NPC と子供のころから何度も仲良くした", "「そして、幼なじみと結婚しました」"],
+  ["同じ趣味の仲間と結婚", "同じキャラを長く続けた", "「そして、同じ趣味の仲間と結婚しました」"],
+  ["職場で出会った人と結婚", "ふつうの職業の3段目以上", "「そして、職場で出会った人と結婚しました」"],
+  ["お見合いで結婚", "品格が高い ＋ まだ結婚が決まっていない", "「そして、お見合いで結婚しました」"],
+  ["運命の出会い", "運がとても高い ＋ 偶然のイベントで出会った", "「そして、運命の人と出会いました」"],
+  // 「結婚しないで夢を追う」は外した（結婚しないで夢を追っている時点で、職業の側の結末だから）。その場所に、老舗旅館の女将を職業から移した
+  ["老舗旅館に嫁いで女将になる", "品格がとても高い ＋ 旅館の女将と仲良くなった（条件は仮）", "「そして、老舗旅館に嫁いで、女将になりました」"],
+  ["親友とルームシェア", "プレイヤー同士のタッチで何度も仲良くした", "「親友と楽しく暮らしています」"],
+  ["動物たちとにぎやかに暮らす", "動物の NPC と仲良くなった", "「たくさんの動物と暮らしています」"],
+  ["世界を旅して暮らす", "旅の職業（冒険家・戦場カメラマン・海賊船の船長 など）", "「世界中を旅しています」"],
+  ["たくさんの子分に囲まれて暮らす", "闇ルートの職業", "「子分たちに囲まれて暮らしています」"],
+];
+
+// ---- 図鑑の並び（No.1〜100）を作る ----
+// 職業ごとの「どんな結末か」のメモ（絵と文章を作るときの中身。書いた職業だけ、図鑑の詳しい所に出る）
+// 絵に添える言葉を「〇〇になりました」にしない職業（職業名を言わず、セリフでそれらしく見せる）。（一人称）はその子のキャラの一人称に入れ替える
+const JOB_LINE = {
+  '天才外科医': '「（一人称）の手術は、まだ一度も失敗したことがないんだ」　※「天才外科医になりました」とは言わない',
+};
+const JOB_NOTE = {
+  '物理学者': '人類の夢だった核融合発電を実現させた物理学者。図鑑の名前は「物理学者」のままにして（実績を名前に入れない決まり）、何を成しとげたかは絵と手紙で見せる。絵は発電の炉（光る輪）にとどめ、爆発や兵器を思わせるものは描かない。手紙には「地上に小さな太陽を作りました」と書く（発案）。例：「お母さん、ワタシ、地上に小さな太陽を作りました。……町じゅうの明かりが、その太陽でついています」（一人称と親の呼び方は、その子のキャラに合わせる）',
+  '天才外科医': '「天才外科医になりました」とは言わず、自信たっぷりのセリフでそれらしく見せる（発案）。図鑑の名前は「天才外科医」のまま。セリフは仮：有名な医療ドラマの決めゼリフ（「失敗しないので」）をそのまま使うと、その作品の引き写しになるので、同じ意味の別の言い回しにしてある。どのキャラでもなれるレアなので、一人称はキャラに合わせて入れ替える（アタシ／ワタシ／ワタクシ／ウチ／ボク／俺）',
+  '戦場カメラマン': '絵は、ヘルメットと PRESS のベストでカメラを構える姿にする（砂ぼこりの町、遠くの煙くらいまで）。戦闘・武器を向ける人・けが人や亡くなった人は描かない（暴力表現として年齢区分が上がるため）。実在の国・紛争・組織を思わせる旗や文字も入れない。手紙は「世界に伝えたいことがある」の方向',
+  '自衛官': '絵は災害派遣・救助の場面にする（泥だらけで人を助ける、ヘリから降りてくる など）。武器や戦う場面は描かない（暴力表現として年齢区分に関わり、政治的な受け取られ方も避けるため）',
+  'ぼったくりBarのマスター': 'お酒を飲む・飲ませる場面は描かない（年齢区分 13+ に収めるため）。絵は店のカウンターと、腕組みした強面のマスター、目玉の飛び出る値段の伝票で笑わせる。棚にボトルが並ぶ程度はよい',
+  'ギャンブラー': 'お金を使い切った子のオチとして描く。カジノ・ルーレット・トランプ・チップなど賭けの場面や、勝って得をする姿は描かない（賭け事を魅力的に見せると年齢区分が上がるため）。手紙も「また負けちゃった。でも次は勝つ気がする！」のような、懲りない笑いの方向',
+  '高級クラブのママ': '銀座に自分の店を構えたママ。着物姿の大人として描く。年齢区分を 13+ に収めるため、お酒は背景の棚に並ぶ程度にとどめ、飲む・お酌する・乾杯する場面や、客との色恋には触れない（手紙も「お店が繁盛しています」の方向）',
+  'プロ野球選手': '男子のプロ野球で、女性として初めてドラフト1位に指名される',
+  'ダークアイドル': '悪魔のメイクと黒い衣装で、地獄から来た魔王という設定を最後まで貫くヘビーメタルのステージ。素顔はふつうの女の子で、その落差で笑わせる（手紙も地獄の言葉づかいで書き、締めだけ素に戻る）',
+  '悪徳代議士': '手紙では「議員になったよ。これから市民のために……」と立派に書き、最後に「お父さん（お母さん）に仕事も回すからね」でオチをつける',
+};
+
+const ENDS = [];   // { no, name, kind, ch, rank, cond, hint, comp, note, row, col }
+CHARS.forEach((c, k) => {
+  c.jobs.forEach((j, r) => {
+    const t = Math.floor(r / 2), sub = c.subs[t], upper = r % 2 === 0;   // 2つずつで1段。上は2番目の能力が sub のとき
+    ENDS.push({ name: j, kind: 'normal', ch: c.ch, rank: t + 1,
+      cond: `最後が${c.ch} ＋ ${c.stat}が${['少し', 'ほどほど', 'かなり', 'とても', 'とことん'][t]}高い（${t + 1}段目） ＋ 2番目に高い能力が${sub}${upper ? '' : '以外'}`,
+      hint: `${c.stat}を${['少しだけ', 'ほどほどに', 'しっかり', 'とても', 'とことん'][t]}伸ばした${c.ch}が…`, comp: '顔が見える' });
+  });
+});
+DARK.forEach(([j, ch, life, comp]) => ENDS.push({ name: j, kind: 'dark', ch, cond: `カルマがとても多い ＋ 最後が${ch}`, life, hint: `悪いことばかりした${ch}が…`, comp }));
+SPECIAL.forEach(([j, cond, hint, comp]) => ENDS.push({ name: j, kind: 'special', cond, hint, comp }));
+RARE.forEach(([j, cond, type, hint, comp]) => ENDS.push({ name: j, kind: 'rare', cond, type, hint, comp }));
+ENDS.forEach((e, i) => { e.no = i + 1; e.row = Math.floor(i / 10) + 1; e.col = i % 10 + 1; e.note = JOB_NOTE[e.name]; });
+if (ENDS.length !== 100) console.warn('エンディングの数が100ではない:', ENDS.length);
+
+const KIND_NAME = { normal: 'ふつう', dark: '闇ルート', special: '特別', rare: 'レア' };
+const ROW_LABEL = r => r <= 6 ? `ふつう${r}` : r === 7 ? '闇' : r === 8 ? '闇・特別' : 'レア';
+const pad = n => String(n).padStart(3, '0');
+
+// 図鑑のマス
+const grid = document.getElementById('grid');
+// 「？」の試し：37個だけ見た状態（毎回同じになるよう、決まった並びで選ぶ）
+const SEEN = new Set(ENDS.filter(e => (e.no * 37) % 100 < 37).map(e => e.no));
+// 一枚絵のファイル（2026-10-01 に Higgsfield で作った。endart/end_001.png〜end_100.png が元の絵、thumb/ と mid/ は縮めた JPEG）
+// 結婚・暮らし方は end_L01〜end_L10（LOVE の並び順）
+const ART = {
+  thumb: key => `endart/thumb/end_${key}.jpg`,
+  mid: key => `endart/mid/end_${key}.jpg`,
+  full: key => `endart/end_${key}.png`,
+};
+const loveKey = i => 'L' + String(i + 1).padStart(2, '0');
+function drawGrid() {
+  const unseenMode = document.getElementById('optUnseen').checked;
+  const picMode = document.getElementById('optPic').checked;
+  grid.innerHTML = '';
+  for (let r = 1; r <= 10; r++) {
+    const lab = document.createElement('div'); lab.className = 'rowLabel'; lab.textContent = ROW_LABEL(r); grid.appendChild(lab);
+    ENDS.filter(e => e.row === r).forEach(e => {
+      const b = document.createElement('button'); b.type = 'button';
+      const unseen = unseenMode && !SEEN.has(e.no);
+      const pic = picMode && !unseen;
+      b.className = `cell ${e.kind}` + (unseen ? ' unseen' : '') + (pic ? ' pic' : '');
+      b.innerHTML = (pic ? `<img src="${ART.thumb(pad(e.no))}" alt="" loading="lazy">` : '') +
+        `<span class="no">No.${pad(e.no)}</span><span class="nm">${unseen ? '？' : e.name}</span>`;
+      b.title = unseen ? `No.${pad(e.no)} ？？？` : `No.${pad(e.no)} ${e.name}`;
+      b.dataset.no = e.no;
+      b.onclick = () => showDetail(e.no);
+      grid.appendChild(b);
+    });
+  }
+  if (selectedNo) grid.querySelector(`[data-no="${selectedNo}"]`)?.classList.add('sel');
+}
+let selectedNo = null;
+function showDetail(no) {
+  const e = ENDS[no - 1];
+  selectedNo = no;
+  grid.querySelectorAll('.cell').forEach(c => c.classList.toggle('sel', +c.dataset.no === no));
+  const unseen = document.getElementById('optUnseen').checked && !SEEN.has(no);
+  const d = document.getElementById('detail');
+  if (unseen) {
+    d.innerHTML = `<span class="kind ${e.kind}">${KIND_NAME[e.kind]}</span><h3>No.${pad(no)}　？？？</h3>
+      <div class="ph">まだ見ていないエンディング（シルエットの絵）</div>
+      <dl><dt>ヒント</dt><dd>${e.hint}</dd><dt>場所</dt><dd>${e.row}行目・${e.col}列目</dd></dl>`;
+    return;
+  }
+  d.innerHTML = `<span class="kind ${e.kind}">${KIND_NAME[e.kind]}</span><h3>No.${pad(no)}　${e.name}${e.kind !== 'normal' ? srcTag(e.name) : ''}</h3>
+    <img class="art" src="${ART.mid(pad(no))}" alt="${e.name}の一枚絵" title="押すと大きく見る" data-lb="${no}">
+    <p class="artCap">押すと大きく見る・構図：${e.comp}<br>${JOB_LINE[e.name] || `「〇〇〇ちゃんは、${e.name}になりました」`}</p>
+    <dl>
+      ${e.ch ? `<dt>キャラ</dt><dd>${e.ch}${e.rank ? `（${e.rank}段目）` : ''}</dd>` : ''}
+      <dt>条件の例</dt><dd>${e.cond}</dd>
+      ${e.life ? `<dt>どんな人生</dt><dd>${e.life}</dd>` : ''}
+      ${e.note ? `<dt>どんな結末</dt><dd>${e.note}</dd>` : ''}
+      ${e.type ? `<dt>条件の種類</dt><dd>${e.type}</dd>` : ''}
+      <dt>ヒント</dt><dd>${e.hint}</dd>
+      <dt>場所</dt><dd>${e.row}行目・${e.col}列目</dd>
+    </dl>`;
+  d.querySelector('.art').onclick = () => openLB('end', no - 1);
+}
+document.getElementById('optUnseen').onchange = () => { drawGrid(); if (selectedNo) showDetail(selectedNo); };
+document.getElementById('optPic').onchange = drawGrid;
+drawGrid();
+
+// ---- 一枚絵を大きく見る窓 ----
+// set 'end'：図鑑の No.1〜100（← → で図鑑の並び順に動き、右の詳しい所も合わせて変わる。「？」の物は飛ばす）
+// set 'love'：結婚・暮らし方の10枚
+const lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg');
+let lbSet = 'end', lbIdx = 0;
+function lbItem(set, i) {
+  if (set === 'love') return { key: loveKey(i), cap: `結婚・暮らし方　${LOVE[i][0]}` };
+  const e = ENDS[i]; return { key: pad(e.no), cap: `No.${pad(e.no)}　${e.name}（${KIND_NAME[e.kind]}）` };
+}
+function lbShow() {
+  const it = lbItem(lbSet, lbIdx);
+  lbImg.src = ART.mid(it.key);   // まず中くらいの絵をすぐ出し、元の大きい絵が読めたら差し替える
+  const full = new Image(); full.onload = () => { if (lbItem(lbSet, lbIdx).key === it.key) lbImg.src = full.src; }; full.src = ART.full(it.key);
+  lbImg.alt = it.cap;
+  document.getElementById('lbCap').textContent = it.cap;
+  if (lbSet === 'end') showDetail(lbIdx + 1);
+}
+function openLB(set, i) { lbSet = set; lbIdx = i; lb.hidden = false; lbShow(); }
+function lbMove(d) {
+  const n = lbSet === 'love' ? LOVE.length : ENDS.length;
+  const unseenMode = lbSet === 'end' && document.getElementById('optUnseen').checked;
+  for (let k = 0; k < n; k++) {
+    lbIdx = (lbIdx + d + n) % n;
+    if (!unseenMode || SEEN.has(lbIdx + 1)) break;
+  }
+  lbShow();
+}
+document.getElementById('lbPrev').onclick = ev => { ev.stopPropagation(); lbMove(-1); };
+document.getElementById('lbNext').onclick = ev => { ev.stopPropagation(); lbMove(1); };
+document.getElementById('lbClose').onclick = () => { lb.hidden = true; };
+lb.onclick = ev => { if (ev.target === lb) lb.hidden = true; };
+document.addEventListener('keydown', ev => {
+  if (lb.hidden) return;
+  if (ev.key === 'Escape') lb.hidden = true;
+  else if (ev.key === 'ArrowLeft') lbMove(-1);
+  else if (ev.key === 'ArrowRight') lbMove(1);
+});
+
+// ---- 表 ----
+function row(html, kind, text, no) {
+  const tr = document.createElement('tr'); tr.innerHTML = html; tr.dataset.kind = kind; tr.dataset.text = text;
+  if (no) { tr.className = 'jump'; tr.title = '図鑑でこのマスを見る'; tr.onclick = () => { showDetail(no); document.getElementById('zukan').scrollIntoView({ behavior: 'smooth' }); }; }
+  return tr;
+}
+let lastGroup = '';
+CHARS.forEach(c => {
+  const t = document.getElementById('tNormal');
+  const cell = j => { const e = ENDS.find(x => x.kind === 'normal' && x.name === j); return `<span class="note">No.${pad(e.no)}</span> ${j}`; };
+  const cells = c.subs.map((sub, k) => `<td>${cell(c.jobs[k * 2])} <span class="note">〔${sub}〕</span><br>${cell(c.jobs[k * 2 + 1])}</td>`).join('');
+  t.appendChild(row(`<td class="job">${c.ch}<br><span class="note">${c.stat}</span></td>${cells}`, 'normal', c.ch + c.jobs.join(' ')));
+});
+ENDS.filter(e => e.kind === 'dark').forEach(e => document.getElementById('tDark').appendChild(
+  row(`<td class="no">No.${pad(e.no)}</td><td class="job"><span class="kind dark">闇</span>${e.name}${srcTag(e.name)}</td><td class="nowrap">${e.ch}</td><td>${e.life}</td><td><span class="comp">${e.comp}</span></td>`, 'dark', e.name + e.ch + e.life, e.no)));
+ENDS.filter(e => e.kind === 'special').forEach(e => document.getElementById('tSpecial').appendChild(
+  row(`<td class="no">No.${pad(e.no)}</td><td class="job"><span class="kind special">特別</span>${e.name}${srcTag(e.name)}</td><td>${e.cond}</td><td class="note">${e.hint}</td><td><span class="comp">${e.comp}</span></td>`, 'special', e.name + e.cond + e.hint, e.no)));
+ENDS.filter(e => e.kind === 'rare').forEach(e => document.getElementById('tRare').appendChild(
+  row(`<td class="no">No.${pad(e.no)}</td><td class="job"><span class="kind rare">レア</span>${e.name}${srcTag(e.name)}</td><td>${e.cond}</td><td class="nowrap">${e.type}</td><td class="note">${e.hint}</td><td><span class="comp">${e.comp}</span></td>`, 'rare', e.name + e.cond + e.hint, e.no)));
+LOVE.forEach(([end, cond, line], i) => {
+  const tr = row(`<td><img class="loveArt" src="${ART.thumb(loveKey(i))}" alt="${end}の一枚絵" title="押すと大きく見る" loading="lazy"></td><td class="job"><span class="kind love">結婚</span>${end}${srcTag(end)}</td><td>${cond}</td><td class="note">${line}</td>`, 'love', end + cond);
+  tr.querySelector('.loveArt').onclick = () => openLB('love', i);
+  document.getElementById('tLove').appendChild(tr);
+});
+
+// 数のまとめ
+const cnt = k => ENDS.filter(e => e.kind === k && e.name !== "（未定）").length;   // 空きの枠は数えない
+document.getElementById('counts').innerHTML = `
+  <div class="count"><b>${ENDS.filter(e => e.name !== "（未定）").length}</b><span>エンディング（職業）の合計</span></div>
+  <div class="count normal"><b>${cnt('normal')}</b><span>ふつうの職業（6キャラ×10）</span></div>
+  <div class="count dark"><b>${cnt('dark')}</b><span>闇ルート（キャラごとに2つ）</span></div>
+  <div class="count special"><b>${cnt('special')}</b><span>特別な結末</span></div>
+  <div class="count rare"><b>${cnt('rare')}</b><span>レア職業（うち発案 ${RARE.filter(r => USER_JOBS.has(r[0])).length}）</span></div>`;
+
+// ---- 絞り込み ----
+let kind = 'all';
+function apply() {
+  const q = document.getElementById('q').value.trim();
+  let hits = 0;
+  document.querySelectorAll('section[data-sec]').forEach(sec => {
+    const secOn = kind === 'all' || sec.dataset.sec === kind;
+    let secHits = 0;
+    sec.querySelectorAll('tr[data-kind]').forEach(tr => {
+      if (tr.dataset.group) return;
+      const on = secOn && (!q || tr.dataset.text.includes(q));
+      tr.hidden = !on; if (on) { secHits++; hits++; }
+    });
+    sec.querySelectorAll('tr[data-group]').forEach(g => {
+      let n = g.nextElementSibling, any = false;
+      while (n && !n.dataset.group) { if (!n.hidden) any = true; n = n.nextElementSibling; }
+      g.hidden = !any;
+    });
+    sec.hidden = !secOn || secHits === 0;
+  });
+  document.getElementById('hit').textContent = q ? `${hits} 件` : '';
+}
+document.querySelectorAll('#filter button').forEach(b => b.onclick = () => {
+  kind = b.dataset.k;
+  document.querySelectorAll('#filter button').forEach(x => x.classList.toggle('on', x === b));
+  apply();
+});
+document.getElementById('q').addEventListener('input', apply);
+apply();
+</script>
+</body>
+</html>

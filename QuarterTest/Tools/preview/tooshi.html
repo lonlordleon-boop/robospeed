@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通しで遊ぶ（試作）</title>
+<style>
+  /* 色と文字は他のツール（index.html・opening.html）にそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.7 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  main{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+  h1{font-size:19px;margin:0 0 2px}
+  .lead{color:var(--sub);margin:0 0 14px}
+  a.back{font-size:13px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-top:12px}
+  ol.flow{margin:6px 0 0;padding-left:1.4em}
+  ol.flow li{margin:6px 0}
+  ol.flow b{font-size:15px}
+  ol.flow small{display:block;color:var(--sub);font-size:12.5px}
+  .start{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px}
+  .btn{font:inherit;font-size:16px;font-weight:700;padding:.6em 1.8em;border:0;border-radius:10px;background:#e8618c;color:#fff;cursor:pointer}
+  .btn:hover{filter:brightness(1.05)}
+  .note{color:var(--sub);font-size:12.5px;margin:0}
+</style>
+<main>
+  <h1>通しで遊ぶ（試作）</h1>
+  <p class="lead">タイトルから公園まで、決めた名前・キャラ・能力・お金を引き継いで、続けて遊べます。一つ一つの試作は、ハブから開けば今までどおり単独で試せます。</p>
+  <a class="back" href="index.html">← ハブへ戻る</a>
+
+  <div class="panel">
+    <b>流れ</b>
+    <ol class="flow">
+      <li><b>ゲーム開始の流れ</b>（opening.html）<small>タイトル → 人数 → 名前・お父さん役かお母さん役か → 誕生の絵と1千万円 → 願い。最後のボタンが「乳児期の双六へ」になる。</small></li>
+      <li><b>乳児期の双六</b>（babysugoroku.html）<small>名前・役・願い・最初の能力を引き継ぎ、その人数ですぐに始まる。足りない人数は CPU（公園から加わる）。最後のボタンが「育児ポートフォリオへ」になる。</small></li>
+      <li><b>育児ポートフォリオ</b>（portfolio.html）<small>1人ずつ、幼稚園（公立・私立）と学資保険（入る・入らない）を選ぶ。CPU の子はおまかせ。最後のボタンが「そして、三歳になりました」になり、押すと人の子1人ずつ七五三と入園式の一枚絵（セリフ付き）を見せてから公園へ。</small></li>
+      <li><b>公園</b>（park12.html）<small>名前・キャラ（願いのキャラ）・能力を引き継ぐ。CPU の子も、決まった名前・キャラ・能力で入る。着いたらステージ開始の演出（入口の外で手を振る → 紹介 → スタート位置を選ぶ → 駆け足で入る）から始まり、そのあと 1P の手番。スタート位置は人の子が自分で選び、CPU の子はおまかせ。緊急ミッション（犬）のあと、1人ずつステータス画面：占いのカード → 幼児期の費用（60万円）を引き、国の補助金（能力の合計の順に 700・600・500・400万円）とお父さんの給料（150万円）を足す → スクラッチ。全員が終わると次へ。</small></li>
+      <li><b>育児ポートフォリオ（小学校の前）</b>（portfolio.html?stage=kids）<small>1人ずつ、習い事を1つだけ選ぶ。CPU の子はおまかせ。次のステージはまだ無いので、ここまで。</small></li>
+    </ol>
+    <div class="start">
+      <button class="btn" id="go">通しで始める</button>
+      <p class="note">押すと、前に通しで覚えた名前などを消してから始めます（このタブの間だけ覚える）。</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <b>まだ引き継がないもの</b>
+    <p class="note">お金と、お父さん／お母さんの呼び名は、公園の試作にまだ仕組みが無いので引き継いでいません。CPU の性格も、まだ入っていません。</p>
+  </div>
+</main>
+<script>
+// 通しの入口（ユーザーの指示 2026-09-26）。?flow=1 を付けて開いた時だけ、各ページが次のページへつなぐ
+document.getElementById('go').onclick = () => {
+  try { sessionStorage.removeItem('oyako_handoff'); sessionStorage.removeItem('oyako_handoff_park'); } catch (e) { /* 消せなくても始められる */ }
+  location.href = 'opening.html?flow=1';
+};
+</script>
+</html>

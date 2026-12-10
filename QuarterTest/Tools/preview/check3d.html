@@ -1,0 +1,439 @@
+<title>3D検査シート</title>
+<style>
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
+  *{box-sizing:border-box}
+  body{margin:0;padding:14px 16px 24px;background:var(--bg);color:var(--ink);
+       font:14px/1.6 "Segoe UI","Yu Gothic UI",system-ui,sans-serif}
+  h1{font-size:17px;margin:0 0 10px}
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--panel);
+       border:1px solid var(--line);border-radius:8px;padding:9px 13px;margin-bottom:12px}
+  button{font:inherit;font-size:13px;padding:5px 11px;border:1px solid var(--line);
+         background:#fff;border-radius:6px;cursor:pointer;color:var(--ink)}
+  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  #status{color:var(--sub)}
+  canvas{background:#fff;border:1px solid var(--line);border-radius:6px;display:block;max-width:100%}
+</style>
+
+<h1>3D検査シート</h1>
+<div class="bar">
+  <button id="bFix" class="on">補正あり</button>
+  <button id="bRaw">補正なし</button>
+  <span style="width:12px"></span>
+  <button id="vGame" class="on">ゲーム視点 30/45</button>
+  <button id="vSide">真横</button>
+  <button id="vFront">正面</button>
+  <span style="width:12px"></span>
+  <span id="status">読み込み中…</span>
+</div>
+<canvas id="sheet"></canvas>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// 上段＝現行モデル、下段＝Blender相当の骨修正を入れた版
+const URL_OLD = "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/437d6774-2171-4804-84e9-651b751bb84f.glb";
+const URL_NEW = "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/e6aa216c-d177-433c-b3b0-9a11fa9d6a73.zip";
+const URL = URL_OLD;
+
+// Unity 側 Model3DBoot.cs と同じ補正値。ここを変えたら向こうも合わせる。
+const FIX = {
+  spineTilt: -9.4,   // 上体の前傾を戻す（度）
+  legTilt:   -22,    // 腿の前振りを戻す（度）
+  legK:      0.75,   // 脚の振りの大きさ
+  torsoK:    0.50,   // 上体の振りの大きさ
+  sinkK:     0.40,   // 腰の沈み込み
+};
+window.FIX = FIX;
+const TORSO = ["Hips","Spine","Spine01","Spine02","neck"];
+const LEGS  = ["LeftUpLeg","LeftLeg","LeftFoot","RightUpLeg","RightLeg","RightFoot"];
+const LOW   = ["LeftToeBase","RightToeBase","LeftFoot","RightFoot"];
+
+// 服の模様の伸びまで見たいので、コマ数を減らして1コマを大きくする。
+// 上の段が補正なし、下の段が補正あり。同じ時刻で並べて差だけを見る。
+const COLS = 1;
+const CW = 390, CH = 560, PAD = 22;   // 表示パネルの実寸に合わせる
+
+const sheet = document.getElementById('sheet');
+const ctx = sheet.getContext('2d');
+const status = document.getElementById('status');
+
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:false, preserveDrawingBuffer:true});
+renderer.setPixelRatio(3);
+renderer.setSize(CW, CH, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xbcc4d0, 2.0));
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3,6,4); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-4,2,-3); scene.add(fill);
+
+const cam = new THREE.OrthographicCamera(-1,1,1,-1,-100,100);
+
+// 足元の目印。接地しているか一目で分かるように床線を引く
+const floor = new THREE.GridHelper(3, 6, 0xb8c2d0, 0xe6eaf1);
+scene.add(floor);
+
+let E = null;   // 読み込んだモデル一式
+let mode = "fix", view = "game", clipIdx = 0;
+window.setClip = i => { clipIdx = i; build(); };
+window.setView = v => { view = v; build(); };
+let frameOff = 0;
+window.setFrame = f => { frameOff = f; build(); };
+let weightFix = true;
+window.setWeightFix = b => { weightFix = b; build(); };
+
+function findBones(root){
+  const map = {};
+  root.traverse(o=>{ if (o.isBone || o.isObject3D) { if (!map[o.name]) map[o.name] = o; } });
+  return map;
+}
+
+// ------- 脚の重みの直し -------
+// 腿の骨がシャツの胸あたり（身長の42%）まで効いているため、脚を振ると胴が引っぱられる。
+// 股関節より上では腿の効きを落とし、その分を腰へ渡す。
+// 境目が出ないよう、股関節の高さから上へなだらかに消す。
+const WFIX = { lo: 0.330, hi: 0.400 };   // メッシュ座標（身長 1.2）。27.5% 〜 33.3%
+let skinOrig = null, skinnedMeshes = [];
+
+function collectSkins(root){
+  skinnedMeshes = [];
+  root.traverse(o=>{ if (o.isSkinnedMesh) skinnedMeshes.push(o); });
+  skinOrig = skinnedMeshes.map(m=>({
+    w: m.geometry.attributes.skinWeight.array.slice(),
+    i: m.geometry.attributes.skinIndex.array.slice()
+  }));
+}
+
+function applyWeightFix(on){
+  skinnedMeshes.forEach((m, mi)=>{
+    const geo = m.geometry;
+    const wa = geo.attributes.skinWeight.array;
+    const ia = geo.attributes.skinIndex.array;
+    const pos = geo.attributes.position;
+    wa.set(skinOrig[mi].w);
+    ia.set(skinOrig[mi].i);
+    if (on){
+      const names = m.skeleton.bones.map(b=>b.name);
+      const legs = [names.indexOf("LeftUpLeg"), names.indexOf("RightUpLeg")].filter(x=>x>=0);
+      const hip  = names.indexOf("Hips");
+      if (legs.length && hip >= 0){
+        for (let v = 0; v < pos.count; v++){
+          const y = pos.getY(v);
+          let t = (y - WFIX.lo) / (WFIX.hi - WFIX.lo);
+          t = Math.min(1, Math.max(0, t));
+          const keep = 1 - t*t*(3-2*t);          // なめらかに 1 → 0
+          if (keep >= 0.999) continue;
+          let moved = 0;
+          for (let k = 0; k < 4; k++){
+            const o = v*4+k;
+            if (legs.indexOf(ia[o]) >= 0){
+              const before = wa[o];
+              wa[o] = before * keep;
+              moved += before - wa[o];
+            }
+          }
+          if (moved > 0){
+            // 外した分は腰へ渡す。腰の枠が無ければ一番弱い枠を腰に置き換える
+            let slot = -1, weakest = 0, weakestW = 2;
+            for (let k = 0; k < 4; k++){
+              const o = v*4+k;
+              if (ia[o] === hip) { slot = o; break; }
+              if (wa[o] < weakestW) { weakestW = wa[o]; weakest = o; }
+            }
+            if (slot < 0){ slot = weakest; ia[slot] = hip; wa[slot] = 0; }
+            wa[slot] += moved;
+          }
+          // 合計を 1 に戻す
+          let s = wa[v*4]+wa[v*4+1]+wa[v*4+2]+wa[v*4+3];
+          if (s > 1e-6) for (let k=0;k<4;k++) wa[v*4+k] /= s;
+        }
+      }
+    }
+    geo.attributes.skinWeight.needsUpdate = true;
+    geo.attributes.skinIndex.needsUpdate = true;
+  });
+}
+window.applyWeightFix = applyWeightFix;
+window.__wTable = (on) => {
+  applyWeightFix(on);
+  const m=skinnedMeshes[0], g=m.geometry;
+  const wa=g.attributes.skinWeight.array, ia=g.attributes.skinIndex.array, pos=g.attributes.position;
+  const names=m.skeleton.bones.map(b=>b.name);
+  const legs=[names.indexOf("LeftUpLeg"),names.indexOf("RightUpLeg")];
+  const B=20, sum=new Array(B).fill(0), cnt=new Array(B).fill(0), mx=new Array(B).fill(0);
+  for(let v=0; v<pos.count; v++){
+    const y=pos.getY(v); const b=Math.min(B-1, Math.floor(y/1.2*B));
+    let w=0; for(let k=0;k<4;k++){ const o=v*4+k; if(legs.indexOf(ia[o])>=0) w+=wa[o]; }
+    sum[b]+=w; cnt[b]++; if(w>mx[b]) mx[b]=w;
+  }
+  return sum.map((s,i)=>({h:Math.round(100*(i+0.5)/B), avg:+(cnt[i]?s/cnt[i]:0).toFixed(3), max:+mx[i].toFixed(3), n:cnt[i]}));
+};
+window.__vtx = (on) => {
+  applyWeightFix(on);
+  const m=skinnedMeshes[0]; m.skeleton.update(); m.updateMatrixWorld(true);
+  const p=new THREE.Vector3(); const g=m.geometry; const pos=g.attributes.position;
+  let minY=1e9, maxY=-1e9, toeY=null;
+  let lowIdx=-1, lowBind=1e9;
+  for(let v=0; v<pos.count; v++){ const y=pos.getY(v); if(y<lowBind){lowBind=y; lowIdx=v;} }
+  for(let v=0; v<pos.count; v+=7){ m.getVertexPosition(v,p); const y=m.localToWorld(p.clone()).y; if(y<minY)minY=y; if(y>maxY)maxY=y; }
+  m.getVertexPosition(lowIdx,p); toeY=m.localToWorld(p.clone()).y;
+  return {min:+minY.toFixed(4), max:+maxY.toFixed(4), height:+(maxY-minY).toFixed(4), toe:+toeY.toFixed(4)};
+};
+window.__wobble = (on, clipIdx2) => {
+  const e=E; const clip=e.clips[clipIdx2];
+  applyWeightFix(on);
+  const m=skinnedMeshes[0], g=m.geometry, pos=g.attributes.position;
+  // 胸の帯（身長の38〜46%）の頂点を拾う
+  const sel=[]; for(let v=0; v<pos.count; v+=3){ const y=pos.getY(v)/1.2*100; if(y>=38 && y<=46) sel.push(v); }
+  const N=24, P=new Float64Array(sel.length*3*N);
+  const act=e.mixer.clipAction(clip); e.mixer.stopAllAction(); act.reset(); act.play();
+  const p=new THREE.Vector3();
+  for(let s=0;s<N;s++){
+    e.root.traverse(o=>{ o.quaternion.copy(e.restQ[o.name]); o.position.copy(e.restP[o.name]); });
+    e.root.position.set(0,0,0);
+    e.mixer.setTime(0); e.mixer.setTime(clip.duration*s/N);
+    e.root.updateMatrixWorld(true); m.skeleton.update();
+    // 腰を原点に引き戻して、全身の移動ぶんを除く
+    const hips=e.bone["Hips"]; hips.updateWorldMatrix(true,false);
+    const hp=new THREE.Vector3().setFromMatrixPosition(hips.matrixWorld);
+    for(let i=0;i<sel.length;i++){ m.getVertexPosition(sel[i],p); const w=m.localToWorld(p.clone()).sub(hp);
+      P[(i*N+s)*3]=w.x; P[(i*N+s)*3+1]=w.y; P[(i*N+s)*3+2]=w.z; }
+  }
+  let tot=0;
+  for(let i=0;i<sel.length;i++){
+    let mx=0,my=0,mz=0;
+    for(let s=0;s<N;s++){ mx+=P[(i*N+s)*3]; my+=P[(i*N+s)*3+1]; mz+=P[(i*N+s)*3+2]; }
+    mx/=N; my/=N; mz/=N;
+    let sv=0; for(let s=0;s<N;s++){ const dx=P[(i*N+s)*3]-mx, dy=P[(i*N+s)*3+1]-my, dz=P[(i*N+s)*3+2]-mz; sv+=dx*dx+dy*dy+dz*dz; }
+    tot+=Math.sqrt(sv/N);
+  }
+  return {clip:clip.name, vertices:sel.length, wobble:+(tot/sel.length/1.2*100).toFixed(3)};
+};
+window.__geoInfo = () => skinnedMeshes.map(m=>{
+  const g=m.geometry; g.computeBoundingBox();
+  const bb=g.boundingBox, s=m.getWorldScale(new THREE.Vector3());
+  const names=m.skeleton.bones.map(b=>b.name);
+  return {name:m.name, y:[bb.min.y, bb.max.y], scale:s.y,
+          legIdx:[names.indexOf("LeftUpLeg"),names.indexOf("RightUpLeg")], hipIdx:names.indexOf("Hips"),
+          boneCount:names.length, wType:g.attributes.skinWeight.array.constructor.name,
+          iType:g.attributes.skinIndex.array.constructor.name};
+});
+
+new GLTFLoader().load(URL, gltf=>{
+  const root = gltf.scene;
+  scene.add(root);
+  const bone = findBones(root);
+  collectSkins(root);
+
+  // 素の姿勢を控える（補正の基準）
+  const restQ = {}, restP = {};
+  root.traverse(o=>{ restQ[o.name] = o.quaternion.clone(); restP[o.name] = o.position.clone(); });
+
+  const box = new THREE.Box3().setFromObject(root);
+  const H = box.max.y - box.min.y;
+  root.updateMatrixWorld(true);
+
+  const mixer = new THREE.AnimationMixer(root);
+  const clips = gltf.animations.slice();
+  clips.forEach(c=>mixer.clipAction(c));
+
+  E = {root, bone, restQ, restP, H, mixer, clips, box};
+  status.textContent = "クリップ " + clips.length + " 本 / 身長 " + H.toFixed(3);
+  build();
+}, undefined, e=>{ status.textContent = "読み込み失敗: " + e; });
+
+const _v0=new THREE.Vector3(), _v1=new THREE.Vector3(), _q=new THREE.Quaternion();
+
+function bodyForward(e){
+  const h=e.bone["Head"], f=e.bone["headfront"];
+  if (!h || !f) return new THREE.Vector3(0,0,1);
+  h.updateWorldMatrix(true,false); f.updateWorldMatrix(true,false);
+  _v0.setFromMatrixPosition(f.matrixWorld).sub(_v1.setFromMatrixPosition(h.matrixWorld));
+  _v0.y = 0;
+  return _v0.lengthSq() < 1e-8 ? new THREE.Vector3(0,0,1) : _v0.clone().normalize();
+}
+
+function rotateWorld(b, axis, deg){
+  if (!b) return;
+  b.parent.updateWorldMatrix(true,false);
+  const pq = b.parent.getWorldQuaternion(new THREE.Quaternion());
+  const local = axis.clone().applyQuaternion(pq.clone().invert()).normalize();
+  b.quaternion.multiply(_q.setFromAxisAngle(local, deg*Math.PI/180));
+}
+
+function lowestY(e){
+  let y = Infinity;
+  LOW.forEach(n=>{
+    const b=e.bone[n]; if(!b) return;
+    b.updateWorldMatrix(true,false);
+    y = Math.min(y, _v0.setFromMatrixPosition(b.matrixWorld).y);
+  });
+  return y;
+}
+
+// 補正なしの素の姿勢で測った基準値
+let restLow = null, restHipY = null;
+
+function applyFix(e){
+  // 上体・脚の振りを縮める
+  TORSO.forEach(n=>{ const b=e.bone[n]; if(b) b.quaternion.slerp(e.restQ[n], 1-FIX.torsoK); });
+  LEGS.forEach(n=>{ const b=e.bone[n]; if(b) b.quaternion.slerp(e.restQ[n], 1-FIX.legK); });
+  e.root.updateMatrixWorld(true);
+
+  // 前傾を戻す（体の右軸まわり）
+  const fwd = bodyForward(e);
+  const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0), fwd).normalize();
+  rotateWorld(e.bone["Spine02"], right, FIX.spineTilt);
+  rotateWorld(e.bone["LeftUpLeg"], right, FIX.legTilt);
+  rotateWorld(e.bone["RightUpLeg"], right, FIX.legTilt);
+  e.root.updateMatrixWorld(true);
+
+  // 腰の沈み込みを戻す
+  const hips = e.bone["Hips"];
+  if (hips && restHipY !== null){
+    hips.updateWorldMatrix(true,false);
+    const now = _v0.setFromMatrixPosition(hips.matrixWorld).y;
+    const want = restHipY + (now - restHipY)*FIX.sinkK;
+    hips.position.y += (want - now);
+    e.root.updateMatrixWorld(true);
+  }
+}
+
+function placeOnFloor(e){
+  // クリップごとの前進移動を消し、足を床に乗せる。
+  // これをしないと「アニメごとに位置が違う」まま並んでしまう。
+  const hips = e.bone["Hips"];
+  if (hips){
+    hips.updateWorldMatrix(true,false);
+    _v0.setFromMatrixPosition(hips.matrixWorld);
+    e.root.position.x -= _v0.x;
+    e.root.position.z -= _v0.z;
+    e.root.updateMatrixWorld(true);
+  }
+  const low = lowestY(e);
+  if (restLow !== null && isFinite(low)){
+    e.root.position.y += Math.max(0, restLow - low);
+    e.root.updateMatrixWorld(true);
+  }
+}
+
+function saveAll(e){
+  const s = {};
+  e.root.traverse(o=>{ s[o.name] = {q:o.quaternion.clone(), p:o.position.clone()}; });
+  s.__root = {p:e.root.position.clone()};
+  return s;
+}
+function restoreAll(e, s){
+  e.root.traverse(o=>{ const v=s[o.name]; if(v){ o.quaternion.copy(v.q); o.position.copy(v.p); } });
+  e.root.position.copy(s.__root.p);
+  e.root.updateMatrixWorld(true);
+}
+
+function setCamera(e){
+  // 枠は骨から測る。スキン付きメッシュの Box3 は、実際に描かれる形ではなく
+  // メッシュ節点の行列で計算されるため当てにならない（実測で 0.692 と出た。正しくは 1.2）。
+  const top = e.bone["head_end"], low = e.bone["LeftToeBase"] || e.bone["LeftFoot"];
+  let y0 = 0, y1 = 1;
+  if (top && low){
+    top.updateWorldMatrix(true,false); low.updateWorldMatrix(true,false);
+    y1 = _v0.setFromMatrixPosition(top.matrixWorld).y;
+    y0 = _v0.setFromMatrixPosition(low.matrixWorld).y;
+  }
+  const H = Math.max(1e-4, (y1 - y0) * 1.20);   // 髪と靴のぶんの余白
+  const cy = (y1 + y0) * 0.5;
+  let el, az;
+  if (view === "game")  { el = 30; az = 45; }
+  if (view === "side")  { el = 4;  az = 90; }
+  if (view === "front") { el = 4;  az = 0;  }
+  const er = el*Math.PI/180, ar = az*Math.PI/180, R = H*20;
+  cam.position.set(R*Math.cos(er)*Math.sin(ar), R*Math.sin(er)+cy, R*Math.cos(er)*Math.cos(ar));
+  cam.lookAt(0, cy, 0);
+  const halfH = H*0.55, halfW = halfH*CW/CH;
+  cam.left=-halfW; cam.right=halfW; cam.top=halfH; cam.bottom=-halfH;
+  cam.near = -H*40; cam.far = H*40;
+  cam.updateProjectionMatrix();
+  floor.visible = true;
+  window.__dbg = {H:H, cy:cy, halfH:halfH, halfW:halfW};
+}
+
+function build(){
+  const e = E; if (!e) return;
+  const rows = 2;                       // 上=補正なし / 下=補正あり
+  sheet.width  = CW*COLS;
+  sheet.height = (CH+PAD)*rows + PAD;
+  ctx.fillStyle = "#fff"; ctx.fillRect(0,0,sheet.width,sheet.height);
+
+  // 素の姿勢での基準値を測る（1回だけ）
+  e.mixer.stopAllAction();
+  e.root.traverse(o=>{ o.quaternion.copy(e.restQ[o.name]); o.position.copy(e.restP[o.name]); });
+  e.root.position.set(0,0,0);
+  e.root.updateMatrixWorld(true);
+  restLow = lowestY(e);
+  const hips = e.bone["Hips"];
+  hips.updateWorldMatrix(true,false);
+  restHipY = _v0.setFromMatrixPosition(hips.matrixWorld).y;
+
+  setCamera(e);
+
+  ctx.fillStyle = "#1c1f26";
+  ctx.font = "bold 11px 'Segoe UI','Yu Gothic UI',sans-serif";
+  ctx.fillText((mode==="fix" ? "補正あり" : "補正なし") + "／" +
+               (view==="game" ? "ゲーム視点 30度・45度" : view==="side" ? "真横" : "正面") +
+               "　　上体の傾き " + FIX.spineTilt + "度／腿の傾き " + FIX.legTilt + "度／脚の振り " +
+               FIX.legK + "／上体の振り " + FIX.torsoK + "／沈み込み " + FIX.sinkK, 8, 18);
+
+  const clip = e.clips[clipIdx];
+  const act = e.mixer.clipAction(clip);
+  e.mixer.stopAllAction(); act.reset(); act.play();
+
+  for (let r = 0; r < 2; r++){
+    const fix = (r === 1);
+    // 下の段だけ脚の重みを直して描く。姿勢の補正とは別物。
+    applyWeightFix(fix && weightFix);
+    for (let c=0; c<COLS; c++){
+      const t = clip.duration * ((c / COLS + frameOff) % 1);
+      // 毎回きれいな状態から作り直す
+      e.root.traverse(o=>{ o.quaternion.copy(e.restQ[o.name]); o.position.copy(e.restP[o.name]); });
+      e.root.position.set(0,0,0);
+      e.mixer.setTime(0); e.mixer.setTime(t);
+      e.root.updateMatrixWorld(true);
+
+      const snap = saveAll(e);
+      if (fix) applyFix(e);
+      placeOnFloor(e);
+      renderer.render(scene, cam);
+      ctx.drawImage(renderer.domElement, c*CW, PAD + r*(CH+PAD), CW, CH);
+      restoreAll(e, snap);
+    }
+    ctx.fillStyle = fix ? "#0f4d1f" : "#7a2a2a";
+    ctx.font = "bold 12px 'Segoe UI','Yu Gothic UI',sans-serif";
+    ctx.fillText((fix ? (weightFix ? "▼ 脚の重みを直した版" : "▼ 補正あり") : "▲ 現状（素のまま）") + "　　" + clip.name +
+                 "　(" + clip.duration.toFixed(2) + "秒)", 8, PAD + r*(CH+PAD) - 6);
+    ctx.strokeStyle = "#e2e6ee";
+    ctx.beginPath(); ctx.moveTo(0, PAD + r*(CH+PAD) - 2); ctx.lineTo(sheet.width, PAD + r*(CH+PAD) - 2); ctx.stroke();
+  }
+  status.textContent = clip.name + " を描画しました";
+  window.__ready = true;
+}
+
+function pick(id, group, set){
+  document.getElementById(id).onclick = ()=>{
+    group.forEach(g=>document.getElementById(g).classList.remove('on'));
+    document.getElementById(id).classList.add('on');
+    set(); build();
+  };
+}
+pick('bFix', ['bFix','bRaw'], ()=>mode="fix");
+pick('bRaw', ['bFix','bRaw'], ()=>mode="raw");
+pick('vGame', ['vGame','vSide','vFront'], ()=>view="game");
+pick('vSide', ['vGame','vSide','vFront'], ()=>view="side");
+pick('vFront',['vGame','vSide','vFront'], ()=>view="front");
+</script>

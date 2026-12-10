@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>止まったマスの出来事（一覧表）</title>
+<style>
+  :root{--ink:#1c1f26;--sub:#6b7280;--line:#e3e6ec;--panel:#fff;--bg:#f6f7f9;--accent:#2f6fed;--plus:#1f7a4d;--minus:#b42318}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.5}
+  main{max-width:1180px;margin:0 auto;padding:22px 16px 60px}
+  h1{font-size:22px;margin:0 0 4px}
+  .lead{color:var(--sub);margin:0 0 14px;font-size:14px}
+  .lead a{color:var(--accent)}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+  .bar label{font-size:14px;display:inline-flex;align-items:center;gap:4px}
+  .bar button{font:inherit;font-size:13px;padding:5px 14px;border:1px solid var(--line);background:#fff;border-radius:99px;cursor:pointer;color:var(--accent)}
+  .bar button:hover{border-color:var(--accent)}
+  .bar .n{font-size:13px;color:var(--sub);margin-left:auto}
+  .wrap{overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:980px}
+  th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  th{position:sticky;top:0;background:#f1f3f7;font-weight:700;font-size:12.5px;white-space:nowrap;z-index:1}
+  th.num,td.num{text-align:right;width:52px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  th.stage,td.stage{white-space:nowrap}
+  td.tile{white-space:nowrap;font-weight:700}
+  td.title{white-space:nowrap}
+  td.text{color:var(--sub);min-width:220px}
+  td.plus{color:var(--plus);font-weight:700}
+  td.minus{color:var(--minus);font-weight:700}
+  td.zero{color:#c6cad2}
+  tbody tr:nth-child(even){background:#fafbfc}
+  tr.dim td.plus,tr.dim td.minus{opacity:.45;font-weight:400}   /* 乳児期：今は動かさない（案の値） */
+  .tag{display:inline-block;font-size:11px;border-radius:99px;padding:0 .6em;border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+  .tag.baby{background:#fff4f7;border-color:#f3c3d2;color:#a63d5e}
+  .tag.park{background:#eef8f0;border-color:#bfe3c8;color:#1f7a4d}
+  .tag.extra{background:#fff8e6;border-color:#f3d58a;color:#9a6a00}
+  .note{margin-top:14px;font-size:13px;color:var(--sub)}
+  .note li{margin:2px 0}
+  @media (max-width:640px){main{padding:14px 10px 40px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>止まったマスの出来事（一覧表）</h1>
+  <p class="lead">乳児期の双六（<a href="babysugoroku.html">babysugoroku.html</a> の TILES）と公園（<a href="park12.html">park12.html</a> の ARRIVE）で、止まったマスで起こる出来事と、能力の変化量。<a href="index.html">← ハブへ戻る</a></p>
+
+  <div class="bar">
+    <label><input type="checkbox" id="fBaby" checked> 乳児期</label>
+    <label><input type="checkbox" id="fPark" checked> 公園（マス）</label>
+    <label><input type="checkbox" id="fExtra" checked> 公園（光る物・遊具・お年寄り・対決など）</label>
+    <button id="copyBtn">表をコピー（エクセルに貼れる）</button>
+    <span class="n" id="count"></span>
+  </div>
+
+  <div class="wrap">
+    <table id="tbl">
+      <thead>
+        <tr>
+          <th class="stage">ステージ</th><th>マス</th><th>出来事</th><th>内容</th>
+          <th class="num">体力</th><th class="num">知性</th><th class="num">魅力</th><th class="num">品格</th><th class="num">感性</th><th class="num">精神力</th><th class="num">お金</th>
+          <th>備考</th>
+        </tr>
+      </thead>
+      <tbody id="body"></tbody>
+    </table>
+  </div>
+
+  <ul class="note">
+    <li>数値は、それぞれの試作に書いてある値をここに書き写したもの（2026-09-26）。試作の値を直した時は、このページも直す。</li>
+    <li>乳児期は、止まったマスの出来事で能力もお金も動かさない決まり（2026-09-24 の発案）。薄い数字は、もとの案の値。</li>
+    <li>乳児期で実際に動くのは「1マス進むごとに、6つの能力のどれか1つが+1」と「1回目に進み終わった時の全部+1」。マスの出来事とは別。</li>
+    <li>公園は、同じマスに止まっても、出来事は候補の中からランダムに1つ。マイナスで足りない分は、ほかの能力が払う（能力はマイナスにならない）。</li>
+    <li>公園の「光る物・遊具・お年寄り・対決など」は、マスそのものの出来事ではないが、止まった時（光る物のマス、遊具やベンチの隣、ほかの子の隣）に起こるので、黄色の札で一緒に載せた（2026-09-27 追加）。数値は park12.html の ITEMS・BIG_GAIN・DUEL_UNIT から。</li>
+    <li>対決は、2人ずつの組に分けて、組ごとに上の子 +3・下の子 −3（2人とも失敗なら2人とも −3）。4人なら 1着 +9・2着 +3・3着 −3・4着 −9、3人なら +6・0・−6。</li>
+  </ul>
+</main>
+<script>
+const STATS = ['体力', '知性', '魅力', '品格', '感性', '精神力'];
+// 乳児期：babysugoroku.html の TILES から（text の {call} は「○○ちゃんのお父さん（お母さん）」）
+const CALL = '○○ちゃんのお父さん（お母さん）';
+const BABY = [
+  { tile: 'ミルク', title: 'はじめてのミルク', text: 'ごくごく飲んで、ぐっすり。', fx: { 体力: 2 } },
+  { tile: '夜泣き', title: '夜泣き', text: `夜中に何度も起きて大泣き。${CALL}は寝不足…`, fx: { 体力: 1, 精神力: 1 } },
+  { tile: 'ニッコリ', title: 'はじめてニッコリ', text: `${CALL}の顔を見て、はじめてニッコリ笑った。`, fx: { 魅力: 2 } },
+  { tile: 'お食い初め', title: 'お食い初め', text: '一生食べ物に困らないようにと、お祝いの料理を用意する。', fx: { 体力: 2 }, note: '費用（5万円）は1歳の清算で全員が払う' },
+  { tile: '首すわり', title: '首がすわる', text: '頭をしっかり支えられるようになった。', fx: { 体力: 2 } },
+  { tile: '予防接種', title: '予防接種で大泣き', text: 'チクッとして大泣き。でも、ちゃんとがんばった。', fx: { 精神力: 3 } },
+  { tile: '寝返り', title: '寝返り', text: 'ころんと寝返りができた！', fx: { 体力: 1, 精神力: 1 } },
+  { tile: '離乳食', title: '離乳食スタート', text: 'はじめての離乳食。「好き嫌いがはっきりしている。」か「なんでもパクパク食べる。」（半々）', fx: { 体力: 2 } },
+  { tile: 'つかまり立ち', title: 'つかまり立ち', text: 'ソファにつかまって、はじめて立った！', fx: { 体力: 3 } },
+  { tile: 'はじめての言葉', title: 'はじめての言葉', text: `はじめての言葉は「${CALL}」！`, fx: { 知性: 2, 魅力: 2 } },
+];
+// 公園：park12.html の ARRIVE から（同じマスに止まると、候補の中からランダムに1つ）
+const PARK = {
+  芝生: [['寝ころんで空を見た', { 感性: 3 }], ['かけっこした', { 体力: 3, 精神力: 1 }], ['転んだけど泣かなかった', { 体力: -2, 精神力: 4 }]],
+  園路: [['友達とおしゃべりした', { 魅力: 3 }], ['落とし物を届けた', { 品格: 4 }], ['よそ見してぶつかった', { 知性: -2, 精神力: 2 }]],
+  砂場: [['砂の城を作った', { 感性: 4 }], ['砂が目に入った', { 魅力: -2, 精神力: 3 }]],
+  '築山（1段目）': [['高い所から見わたした', { 知性: 3 }]],
+  '築山（てっぺん）': [['てっぺんで叫んだ', { 精神力: 4 }], ['景色を覚えた', { 知性: 3 }]],
+  橋: [['池の魚を数えた', { 知性: 4 }], ['橋から落ちそうになった', { 体力: -2, 精神力: 3 }]],
+  入口: [['知らない人にあいさつした', { 品格: 3, 魅力: 1 }]],
+  階段: [['一段とばしで上った', { 体力: 3 }]],
+  坂: [['坂をかけ上った', { 体力: 3 }]],
+};
+// 公園：マス以外の出来事（止まった時に起こる）。park12.html の ITEMS・BIG_GAIN・DUEL_STAT・ELDER_EV・FRIEND から（2026-09-27）
+const EXTRA = [
+  { tile: '光る物', title: '四つ葉のクローバーを拾った', text: '黄色く光る物が、歩けるマスのどこかに浮かんでいる。止まった子が拾う（早い者勝ち）。3つのうちどれかが出る', fx: { 感性: 5, 魅力: 2 }, note: '取られるまで同じ所に残る。取られたら周の終わりに次が出る。拾った時は、そのマスの出来事は無し' },
+  { tile: '光る物', title: 'きれいな石を拾った', text: '同上', fx: { 知性: 4, 感性: 3 }, note: '同上' },
+  { tile: '光る物', title: '赤いリボンを拾った', text: '同上', fx: { 魅力: 5, 品格: 1 }, note: '同上' },
+  { tile: 'ブランコ', title: 'ブランコで大きくこいだ', text: '遊具の隣に止まると乗って遊ぶ', fx: { 体力: 5, 感性: 4 }, note: '乗って少し遊んだ時に入る' },
+  { tile: 'すべり台', title: 'すべり台をすべった', text: '遊具の隣に止まると遊ぶ', fx: { 体力: 4, 精神力: 5 }, note: '滑り終えて立った時に入る' },
+  { tile: 'ジャングルジム', title: 'ジャングルジムに登った', text: '遊具の隣に止まると遊ぶ', fx: { 体力: 6, 精神力: 3 }, note: '登りきった時に入る' },
+  { tile: '鉄棒', title: '鉄棒で回った', text: '遊具の隣に止まると遊ぶ', fx: { 体力: 6, 精神力: 5 }, note: '着地して決めた時に入る。一枚絵「決まった！」が出る（同じキャラでは1回だけ）' },
+  { tile: 'シーソー', title: 'シーソーで遊んだ', text: '遊具の隣に止まると乗って遊ぶ', fx: { 魅力: 6, 体力: 2 }, note: '乗って少し遊んだ時に入る' },
+  { tile: 'シーソー', title: 'シーソーの男の子と友達になった', text: 'はじめから座っている男の子と遊ぶ → 一枚絵「楽しかったよ、またな！」', fx: { 魅力: 6, 精神力: 4 }, note: '4人で最初の1人だけ。上のシーソーの分も入る。パスポート（保育士・教師・結婚）。そのターンは終わり' },
+  { tile: 'ベンチの前（お婆ちゃん）', title: 'お婆ちゃんを助けた', text: '「み、水…」→ 水飲み場へ走って水をくみ、戻って飲ませる（一枚絵）', fx: { 品格: 8, 精神力: 5 }, note: '4人で最初の1人だけ。2周目の終わりに帰る。パスポート（消防士・自衛官・看護師・医者・獣医）。そのターンは終わり' },
+  { tile: 'ベンチの前（お爺ちゃん）', title: 'お爺ちゃんの話を聞いた', text: '一枚絵「砂場に宝物を埋めた、お主に見つけることは出来るかな？」', fx: { 知性: 5, 感性: 6 }, note: '4人で最初の1人だけ。3周目の終わりに帰る。パスポート（冒険家・戦場カメラマン・トレジャーハンター）' },
+  { tile: '砂場（お爺ちゃんの宝）', title: 'お爺ちゃんの宝物を見つけた', text: '話を聞いた子が、そのまま一番近い砂場まで歩いて掘る', fx: { 感性: 6, 知性: 5 }, note: 'サイコロの歩数は使わない。歩いた分の経験・砂場の出来事・対決は無し。そのターンは終わり' },
+  { tile: 'ほかの子の隣', title: '対決：風船わり', text: '止まった所の上下左右にほかの子がいると対決（ゲームは4つからランダム）', fx: { 知性: '±3〜9' }, note: '同じ2人の対決は1ステージに1回。マスの出来事が先、対決はそのあと' },
+  { tile: 'ほかの子の隣', title: '対決：鉄骨あみだ', text: '同上', fx: { 精神力: '±3〜9' }, note: '同上' },
+  { tile: 'ほかの子の隣', title: '対決：だるまさんが転んだ', text: '同上', fx: { 体力: '±3〜9' }, note: '同上' },
+  { tile: 'ほかの子の隣', title: '対決：大縄跳び', text: '同上', fx: { 感性: '±3〜9' }, note: '同上' },
+  { tile: '（進んだマス）', title: '移動の経験', text: '1マス進むごとに、6つの能力のどれか1つが+1（ランダム）', fx: {}, note: 'プレゼントを選んだ子は、半分の割合でその能力に出る。着いた時に、マスの出来事より先に入る' },
+];
+const ROWS = [];
+BABY.forEach(e => ROWS.push({ stage: 'baby', tile: e.tile, title: e.title, text: e.text, fx: e.fx || {}, money: e.money || 0, dim: true, note: e.note || '今は動かさない（案の値）' }));
+Object.entries(PARK).forEach(([tile, list]) => list.forEach(([title, fx], j) => ROWS.push({ stage: 'park', tile, title, text: list.length > 1 ? `候補 ${j + 1}／${list.length}（ランダム）` : '', fx, money: 0, dim: false,
+  note: tile === '砂場' ? '砂場は、止まると砂遊びも始まる' : title === 'てっぺんで叫んだ' ? '一枚絵（その子のキャラの立ち絵）が出る。同じキャラでは1回だけ（2回目からは「景色を覚えた」）' : '' })));
+EXTRA.forEach(e => ROWS.push({ stage: 'extra', tile: e.tile, title: e.title, text: e.text, fx: e.fx, money: 0, dim: false, note: e.note }));
+const $ = id => document.getElementById(id);
+const cell = v => typeof v === 'string' ? `<td class="num" style="white-space:nowrap;font-weight:700">${v}</td>`   // 対決（勝ち負けで上下する）
+  : v ? `<td class="num ${v > 0 ? 'plus' : 'minus'}">${v > 0 ? '+' : '−'}${Math.abs(v)}</td>` : '<td class="num zero">–</td>';
+function draw() {
+  const showBaby = $('fBaby').checked, showPark = $('fPark').checked, showExtra = $('fExtra').checked;
+  const rows = ROWS.filter(r => (r.stage === 'baby' && showBaby) || (r.stage === 'park' && showPark) || (r.stage === 'extra' && showExtra));
+  $('body').innerHTML = rows.map(r => `<tr class="${r.dim ? 'dim' : ''}">
+    <td class="stage"><span class="tag ${r.stage}">${r.stage === 'baby' ? '乳児期' : '公園'}</span></td>
+    <td class="tile">${r.tile}</td><td class="title">${r.title}</td><td class="text">${r.text}</td>
+    ${STATS.map(s => cell(r.fx[s] || 0)).join('')}
+    ${r.money ? `<td class="num plus">+${r.money}万円</td>` : '<td class="num zero">–</td>'}
+    <td class="text">${r.note}</td></tr>`).join('');
+  $('count').textContent = `${rows.length} 行`;
+}
+$('fBaby').onchange = $('fPark').onchange = $('fExtra').onchange = draw;
+draw();
+// エクセルに貼れるように、タブ区切りでコピー
+$('copyBtn').onclick = async () => {
+  const head = ['ステージ', 'マス', '出来事', '内容', ...STATS, 'お金', '備考'];
+  const lines = [head.join('\t')].concat([...$('body').querySelectorAll('tr')].map(tr => [...tr.children].map(td => td.innerText.replace(/[–]/g, '').replace(/−/g, '-').trim()).join('\t')));
+  try { await navigator.clipboard.writeText(lines.join('\n')); $('copyBtn').textContent = 'コピーしました'; }
+  catch (e) { $('copyBtn').textContent = 'コピーできませんでした'; }
+  setTimeout(() => $('copyBtn').textContent = '表をコピー（エクセルに貼れる）', 1600);
+};
+</script>
+</body>
+</html>

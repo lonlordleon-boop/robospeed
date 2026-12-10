@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>育児ポートフォリオ（試作）</title>
+<style>
+  /* 色と文字は他のツール（babysugoroku.html・opening.html）にそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; --pink:#e8618c; --gold:#7a5b00; --red:#b42318; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  header{max-width:1140px;margin:0 auto;padding:14px 20px 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+  h1{font-size:18px;margin:0}
+  .lead{color:var(--sub);margin:0;font-size:13px}
+  main{max-width:1140px;margin:0 auto;padding:0 20px 30px}
+  #stage{position:relative;width:100%;aspect-ratio:16/9;background:linear-gradient(#fff7f9,#fdf2e9);border:1px solid var(--line);border-radius:10px;overflow:hidden;container-type:inline-size}
+  .scr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:3cqw;padding:2cqw 3cqw}
+  .scr[hidden]{display:none}
+  .btn{font:inherit;font-size:clamp(13px,1.6cqw,19px);padding:.5em 1.4em;border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--ink)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn:disabled{opacity:.45;cursor:default}
+  /* 左：だれの番か */
+  .who{width:30cqw;display:flex;flex-direction:column;gap:1cqw}
+  .pchip{align-self:flex-start;font-weight:700;font-size:clamp(12px,1.6cqw,19px);padding:.2em .9em;border-radius:99px;background:#fff;border:2px solid var(--pc);color:var(--pc)}
+  .who .name{font-size:clamp(18px,3cqw,36px);font-weight:700;margin:0}
+  .who .genre{font-size:clamp(12px,1.6cqw,19px);color:var(--sub);margin:0}
+  .who .money{font-size:clamp(14px,2.2cqw,26px);font-weight:700;color:var(--gold);margin:0}
+  .steps{display:flex;gap:.6cqw;flex-wrap:wrap;margin-top:1cqw}
+  .steps span{font-size:clamp(11px,1.3cqw,15px);padding:.1em .7em;border-radius:99px;border:1px solid var(--line);background:#fff;color:var(--sub)}
+  .steps span.now{border-color:var(--pc);color:var(--pc);font-weight:700}
+  .steps span.done{background:#eef7f0;color:#1f7a4d;border-color:#bfe3c9}
+  /* 右：選ぶもの */
+  .pick{width:58cqw;display:flex;flex-direction:column;gap:.7cqw}   /* 選ぶものが3つになったので、題名と説明は左へ移し、右は選ぶものだけにした */
+  .ptitle{margin:0;font-size:clamp(15px,2.2cqw,26px)}
+  .psub{margin:0 0 .6cqw;color:var(--sub);font-size:clamp(11px,1.35cqw,16px)}
+  .grp{margin:0}
+  .pick h2{margin:0;font-size:clamp(17px,2.6cqw,30px)}
+  .pick .sub{margin:0;color:var(--sub);font-size:clamp(12px,1.5cqw,17px)}
+  .grp b{display:block;font-size:clamp(11px,1.4cqw,17px);margin-bottom:.2em}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:1cqw}
+  .opt{font:inherit;text-align:left;font-weight:700;font-size:clamp(11px,1.45cqw,17px);padding:.35em .7em;background:#fff;border:2px solid var(--line);border-radius:12px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:.15em}
+  .opt i{font-style:normal;display:flex;justify-content:space-between;gap:.6em}
+  .opt span{color:var(--gold)}
+  .opt small{font-weight:400;color:var(--sub);font-size:.8em;line-height:1.4}
+  .opts.c3{grid-template-columns:1fr 1fr 1fr;gap:.6cqw}   /* プレゼントの6つは3列で、文字を小さめに（2列だと画面の高さに収まらない） */
+  .opts.c3 .opt{font-size:clamp(11px,1.3cqw,15px);padding:.3em .6em}
+  .opts.c3 .opt small{font-size:.85em;color:#be185d}
+  .opts.c3 .opt span{display:none}   /* プレゼントの値段は、見出しにまとめて出す（どれも同じ額） */
+  .opts.c3.price .opt span{display:inline}   /* 習い事は額が違うので、値段を出す */
+  .opt.on{border-color:var(--pink);background:#fff4f7;box-shadow:0 0 0 2px var(--pink) inset}
+  .opt:disabled{opacity:.45;cursor:default}
+  .okRow{display:flex;align-items:center;justify-content:space-between;gap:1.5cqw;margin-top:.3cqw}   /* 計算とボタンを横に並べて、高さを詰めた */
+  .calc{font-size:clamp(13px,1.9cqw,23px);font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+  .calc .use{color:var(--red)}
+  /* 全員そろった表 */
+  #sDone{flex-direction:column;gap:1.4cqw}
+  #sDone h2{margin:0;font-size:clamp(17px,2.6cqw,30px)}
+  table.sum{border-collapse:collapse;background:#fff;font-size:clamp(12px,1.45cqw,17px);border:1px solid var(--line)}
+  table.sum th,table.sum td{padding:.35em .8em;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  table.sum th{background:#f3f4f7;color:var(--sub);font-weight:600}
+  table.sum td.num{text-align:right;font-variant-numeric:tabular-nums}
+  table.sum tr.cpu td{color:var(--sub)}
+  .dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:.4em;vertical-align:-1px}
+  .note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-top:14px}
+  .note h2{font-size:14px;margin:0 0 6px}
+  .note p{margin:4px 0;color:var(--sub);font-size:13px}
+  label.chk{display:inline-flex;gap:6px;align-items:center;margin-top:10px;font-size:13px}
+  /* 三歳になってからの一枚絵（七五三・入園式）。絵を舞台いっぱいに出し、下の枠に文字を1文字ずつ。押すと次へ */
+  .evscene{position:absolute;inset:0;z-index:5;cursor:pointer;background:#fdf6ec;display:flex;flex-direction:column;justify-content:flex-end}
+  .evscene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .evmsg{position:relative;margin:0 2cqw 2cqw;min-height:5.5em;background:rgba(255,255,255,.96);border:2px solid #f0c8d2;border-radius:14px;padding:.8em 3em .9em 1.2em;font-size:clamp(13px,1.9cqw,22px);line-height:1.6;color:var(--ink)}
+  .evmsg b{display:block;font-size:.8em;color:#15803d}
+  .evmsg b[hidden]{display:none}
+  .evmsg i{position:absolute;right:1em;bottom:.5em;color:var(--pink);font-size:.8em;font-style:normal;animation:evblink 1s infinite}
+  @keyframes evblink{50%{opacity:.2}}
+</style>
+
+<header>
+  <h1>育児ポートフォリオ（試作）</h1>
+  <p class="lead">育児にかけるお金の配分を決めるページ。時期ごとに選ぶものが変わる（幼稚園の前＝?stage=infant、小学校の前＝?stage=kids）。</p>
+  <a href="index.html">← ハブへ戻る</a>
+</header>
+
+<main>
+  <div id="stage">
+    <!-- 1人ずつ選ぶ -->
+    <section class="scr" id="sPick">
+      <div class="who">
+        <h2 class="ptitle" id="pTitle"></h2>
+        <p class="psub" id="pSub"></p>
+        <span class="pchip" id="pChip"></span>
+        <p class="name" id="pName"></p>
+        <p class="genre" id="pGenre"></p>
+        <p class="money" id="pMoney"></p>
+        <div class="steps" id="pSteps"></div>
+      </div>
+      <div class="pick">
+        <div id="pGroups"></div>
+        <div class="okRow"><div class="calc" id="pCalc"></div><button class="btn primary" id="pOk" disabled>これで決める</button></div>
+      </div>
+    </section>
+    <!-- 全員そろった -->
+    <section class="scr" id="sDone" hidden>
+      <h2>育児ポートフォリオが決まりました</h2>
+      <table class="sum" id="sumTable"></table>
+      <button class="btn primary" id="next">もう一度</button>
+    </section>
+  </div>
+  <label class="chk"><input type="checkbox" id="auto"> おまかせで進める（確かめ用）</label>
+
+  <div class="note">
+    <h2>この試作について</h2>
+    <p>育児ポートフォリオは、今後の時期（小学生の習い事など）も足していけるよう、乳児期の双六から切り離した新しいページにした（ユーザーの指示 2026-09-26）。選ぶものは時期ごとの一覧（PORTFOLIO_STAGES）で切り替える。今は「乳児期のおわり（幼稚園の前）」と「公園のあと（小学校の前）」の2つ。</p>
+    <p>乳児期のおわりに選ぶもの（ユーザーの発案 2026-09-26）：1. 幼稚園　公立 100万円／私立 300万円（能力の上がる分が2倍、下がる分は1倍）。2. 学資保険（下がる能力をすべて半分にする）　入る 300万円／入らない 0円。習い事は、小学生の時期のポートフォリオで加える。</p>
+    <p>性格を導く選択として、6つのプレゼントから1つ選び、進む方向を決める（ユーザーの発案 2026-09-26）。ボール＝体力／図鑑＝知性／おめかしセット＝魅力／おままごとのティーセット＝品格／クレヨンとお絵かき帳＝感性／虫取り網と虫かご＝精神力。効き目は、そのあとの伸びがその能力に寄る（すぐには上がらない）。値段はどれも同じ（5万円は仮）。品物の名前は Claude の仮。</p>
+    <p>小学校の前（公園のあと。<a href="portfolio.html?stage=kids">?stage=kids</a>）は、まず小学校を選ぶ（ユーザーの指示 2026-09-27）：公立小学校 200万円／私立小学校 1,000万円（6年分・仮。私立は幼稚園と同じく、能力の上がる分が2倍、下がる分は1倍）。次に学資保険（幼稚園の前と同じ。入る 300万円／入らない 0円。2026-09-27）。幼稚園の前に選んだ幼稚園と学資保険は引き継がず、ここで選び直す。続けて習い事を1つだけ選ぶ（ユーザーの確定 2026-09-26）：スイミング（体力）／英会話（知性）／ダンス（魅力）／書道（品格）／ピアノ（感性）／空手（精神力）はどれも 50万円（金額は 50万円に統一する。ユーザーの指示 2026-09-27）／やらない 0円。効き目は乳児期のプレゼントと同じ（そのあとの伸びがその能力に寄る）。次のステージはまだ無いので、通しでもここで「ここまで」。</p>
+    <p>1人ずつ順番に選ぶ（1画面で遊ぶ時）。所持金を超える選び方はできない。CPU の子は、おまかせで選ぶ（今はランダム。性格で選び方を変えるのは、まだ）。</p>
+    <p>通しで遊ぶ時（tooshi.html → … → 乳児期の双六 → ここ）は、乳児期の双六から名前・キャラ・能力・お金を受け取り、決めたあと「そして、三歳になりました」を押すと、人の子1人ずつ七五三と入園式の一枚絵（セリフ付き。CPU の子は出さない）を見せてから公園へ移り、選んだ幼稚園と学資保険も一緒に公園へ渡す（2026-09-27）。このページを直接開いた時は、仮の4人（所持金 1,051万円。小学校の前は 1,436万円）で試せる。公園では、通しで来た時だけ効き目が入る（私立＝上がる分2倍、学資保険＝下がる分半分、プレゼント＝1マスごとの+1が半分の割合でその能力に出る）。</p>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const PLAYER_COLORS = ["#8b5a2b", "#3f9b5a", "#3a7bd5", "#8d5bd6"];   // 乳児期の双六と同じ（1P 茶・2P 緑・3P 青・4P 紫）
+const fmtMoney = m => m.toLocaleString('ja-JP') + '万円';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const CALLS = {                                     // キャラごとの親の呼び方（opening.html・babysugoroku.html と同じ。1歳で変身したあと）
+  "元気少女": { 男: "父ちゃん", 女: "母ちゃん" }, "お嬢様": { 男: "お父様", 女: "お母様" }, "秀才少女": { 男: "お父さん", 女: "お母さん" },
+  "ギャル少女": { 男: "パパ", 女: "ママ" }, "芸術少女": { 男: "ダディ", 女: "マミー" }, "わんぱく少女": { 男: "オヤジ", 女: "オフクロ" },
+};
+const who = k => `${k.name}ちゃんの${(CALLS[k.genre] || { 男: 'お父さん', 女: 'お母さん' })[k.sex] || 'お父さん'}`;
+
+// 時期ごとに選ぶもの。この先の時期（小学生の習い事など）は、ここに足す
+const PORTFOLIO_STAGES = {
+  infant: {
+    title: '育児ポートフォリオ（幼稚園の前）', sub: '幼稚園・学資保険・プレゼントを選ぼう（習い事は小学生から）',
+    groups: [
+      { key: 'kinder', title: '1. 幼稚園', opts: [
+        { v: 'public', label: '公立幼稚園', money: 100, note: '' },
+        { v: 'private', label: '私立幼稚園', money: 300, note: '伸びが2倍（下がる分は1倍）' } ] },
+      { key: 'insurance', title: '2. 学資保険', opts: [
+        { v: true, label: '入る', money: 300, note: '下がる能力を半分に' },
+        { v: false, label: '入らない', money: 0, note: '' } ] },
+      // 性格を導く選択（ユーザーの発案 2026-09-26）。6つのプレゼントから1つ選び、進む方向（伸びやすい能力）を決める。
+      // 効き目：そのあとの伸び（1マスごとの+1など）がその能力に寄る。すぐには上がらない。値段はどれも同じ（5万円は仮）
+      { key: 'gift', title: '3. プレゼント（進む方向・どれも5万円）', cols: 3, opts: [
+        { v: '体力', label: 'ボール', money: 5, note: '体力' },
+        { v: '知性', label: '図鑑', money: 5, note: '知性' },
+        { v: '魅力', label: 'おめかしセット', money: 5, note: '魅力' },
+        { v: '品格', label: 'おままごとのティーセット', money: 5, note: '品格' },
+        { v: '感性', label: 'クレヨンとお絵かき帳', money: 5, note: '感性' },
+        { v: '精神力', label: '虫取り網と虫かご', money: 5, note: '精神力' } ] },
+    ],
+    next: { label: 'そして、三歳になりました', href: 'park12.html?flow=1', scenes: true },   // 押すと七五三・入園式の一枚絵（人の子だけ）→ 公園へ（ユーザーの指示 2026-09-27。前は「公園へ」）
+  },
+  // 公園（幼児期）のあと＝小学校の前（ユーザーの確定 2026-09-26）：習い事を1つだけ選ぶ。効き目は乳児期のプレゼントと同じ「そのあとの伸びがその能力に寄る」。額はたたき台（仮）
+  kids: {
+    title: '育児ポートフォリオ（小学校の前）', sub: '小学校・学資保険・習い事（1つ）を選ぼう（習い事の効き目は、そのあとの伸びがその能力に寄る）',
+    groups: [
+      // 小学校：公立か私立か（ユーザーの指示 2026-09-27）。効き目は幼稚園と同じ（私立＝上がる分が2倍、下がる分は1倍）。額は6年分のたたき台（仮）
+      { key: 'school', title: '1. 小学校', opts: [
+        { v: 'public', label: '公立小学校', money: 200, note: '' },
+        { v: 'private', label: '私立小学校', money: 1000, note: '伸びが2倍（下がる分は1倍）' } ] },
+      // 学資保険も、小学校の前でもう一度選ぶ（ユーザーの指示 2026-09-27）。中身と額は幼稚園の前と同じ
+      { key: 'insurance', title: '2. 学資保険', opts: [
+        { v: true, label: '入る', money: 300, note: '下がる能力を半分に' },
+        { v: false, label: '入らない', money: 0, note: '' } ] },
+      { key: 'lesson', title: '3. 習い事（1つだけ・どれも50万円）', cols: 3, price: true, opts: [
+        // 習い事の金額は統一する（ユーザーの指示 2026-09-27。前はスイミング 40・英会話 50・ダンス 40・書道 20・ピアノ 60・空手 40）。50万円に統一（ユーザーが決めた 2026-09-27）
+        { v: '体力', label: 'スイミング', money: 50, note: '体力' },
+        { v: '知性', label: '英会話', money: 50, note: '知性' },
+        { v: '魅力', label: 'ダンス', money: 50, note: '魅力' },
+        { v: '品格', label: '書道', money: 50, note: '品格' },
+        { v: '感性', label: 'ピアノ', money: 50, note: '感性' },
+        { v: '精神力', label: '空手', money: 50, note: '精神力' },
+        { v: null, label: 'やらない', money: 0, note: '' } ] },
+    ],
+    next: null,   // 次のステージはまだ無い
+  },
+};
+const STAGE = PORTFOLIO_STAGES[new URLSearchParams(location.search).get('stage') || 'infant'] || PORTFOLIO_STAGES.infant;
+
+// 通しで遊ぶ時は、乳児期の双六から子どもたちを受け取る。直接開いた時は仮の4人
+const FLOW = new URLSearchParams(location.search).has('flow');
+let KIDS = null;
+if (FLOW) { try { const h = JSON.parse(sessionStorage.getItem('oyako_portfolio') || 'null'); if (Array.isArray(h) && h.length) KIDS = h; } catch (e) { KIDS = null; } }
+// 直接開いた時の仮の所持金：幼稚園の前は 951万円。小学校の前は、公園を終えた時の見込み（951 − 幼児期の費用 60 ＋ 補助金 500 ＋ 給料から 100）の 1,491万円（2026-09-27。
+// 私立小学校を選べるか試せるように。前は小学校の前も 951万円だった）
+// → お父さんの給料と補助金を上げたので直した（2026-09-27）：幼稚園の前は 1,000 − 乳児期の費用 49 ＋ 給料 100 ＝ 1,051万円。
+//   小学校の前は、幼稚園の前でいちばん安く選んだ（公立幼稚園・保険なし・プレゼント 105万円）4位の子の見込み 1,051 − 105 − 60 ＋ 補助金 400 ＋ 給料 150 ＝ 1,436万円（4位でも私立小学校を試せる）
+const TRIAL_MONEY = STAGE === PORTFOLIO_STAGES.kids ? 1436 : 1051;
+if (!KIDS) KIDS = [
+  { name: 'さくら', sex: '男', genre: '元気少女', money: TRIAL_MONEY, cpu: false },
+  { name: 'ひなた', sex: '女', genre: '秀才少女', money: TRIAL_MONEY, cpu: false },
+  { name: 'みお', sex: '男', genre: 'お嬢様', money: TRIAL_MONEY, cpu: true },
+  { name: 'りん', sex: '女', genre: 'ギャル少女', money: TRIAL_MONEY, cpu: true },
+];
+// 幼稚園の前に選んだ幼稚園（公立／私立）と学資保険は、小学校の前には引き継がない（ユーザーの指示 2026-09-27）。小学校の前で、小学校と学資保険を選び直す
+if (STAGE === PORTFOLIO_STAGES.kids) KIDS.forEach(k => { delete k.kinder; delete k.insurance; });
+KIDS.forEach((k, i) => { k.i = i; k.picks = {}; });
+
+// ---- 三歳になってから：七五三 → 入園式の一枚絵（ユーザーの指示 2026-09-27。絵は Higgsfield で6人分作った。events/）----
+// 育児ポートフォリオ（幼稚園の前）が終わり「そして、三歳になりました」を押したら、人の子（CPU でない子）1人ずつ、七五三と入園式の一枚絵をセリフ付きで見せてから公園へ。セリフは Claude の仮
+const GENRE_KEY = { '元気少女': 'genki', 'お嬢様': 'ojou', '秀才少女': 'shusai', 'ギャル少女': 'gal', '芸術少女': 'art', 'わんぱく少女': 'wanpaku' };
+const PRE_PARK_LINES = {                           // 子のセリフ（キャラごと。仮）
+  genki:   { s753: 'おきもの、うごきにくい〜！　でも、ちとせあめ、やった〜！', nyuen: 'ようちえん、たのしみ！　いっぱい あそぶぞ〜！' },
+  ojou:    { s753: 'おきもの、とっても きれい。わたし、おひめさまみたい。', nyuen: 'ごきげんよう。わたし、おともだちを たくさん つくります。' },
+  shusai:  { s753: 'ちとせあめは、ながいきの おねがいなんだって。ほんに かいてあった。', nyuen: 'ようちえんって、なにを おべんきょうするの？' },
+  gal:     { s753: 'みてみて〜、かわいいでしょ？　しゃしん、いっぱい とって！', nyuen: 'このぼうし、かわいい？　おともだちに みせたい〜。' },
+  art:     { s753: 'もみじ、きれい…。おうちに かえったら、えに かくの。', nyuen: 'さくらの はなびら、ひらひら…。ようちえんで、おえかき できるかな。' },
+  wanpaku: { s753: 'おきもの、はしりにくい！　ぬいで いい？', nyuen: 'ようちえん、ジャングルジム ある？　いちばんに のぼる！' },
+};
+function showEventScene(src, lines) {              // 一枚絵：絵を舞台いっぱいに出し、下の枠に文字を1文字ずつ。押すと次へ、最後で閉じる
+  return new Promise(res => {
+    const box = document.createElement('div'); box.className = 'evscene';
+    const img = new Image(); img.src = src; img.onerror = () => img.remove();
+    const win = document.createElement('div'); win.className = 'evmsg';
+    const who = document.createElement('b'), txt = document.createElement('span'), nx = document.createElement('i'); nx.textContent = '▼';
+    win.append(who, txt, nx); box.append(img, win); $('stage').appendChild(box);
+    let k = 0, n = 0, timer = null;
+    const typeLine = () => {
+      const L = lines[k]; who.textContent = L.who || ''; who.hidden = !L.who; n = 0; txt.textContent = ''; nx.style.visibility = 'hidden';
+      clearInterval(timer);
+      timer = setInterval(() => { n++; txt.textContent = L.text.slice(0, n); if (n >= L.text.length) { clearInterval(timer); timer = null; nx.style.visibility = 'visible'; if ($('auto').checked) setTimeout(() => box.onpointerup({ stopPropagation() {} }), 900); } }, 45);
+    };
+    box.onpointerup = ev => {
+      ev.stopPropagation();
+      if (timer) { clearInterval(timer); timer = null; txt.textContent = lines[k].text; nx.style.visibility = 'visible'; return; }   // 途中で押したら全部出す
+      if (++k < lines.length) return typeLine();
+      box.remove(); res();
+    };
+    typeLine();
+  });
+}
+async function preParkScenes() {
+  for (const k of KIDS) {
+    if (k.cpu) continue;                           // CPU の子は見せない（自分の子の思い出なので）
+    const name = k.name, call = who(k), g = GENRE_KEY[k.genre] || 'genki', L = PRE_PARK_LINES[g];
+    await showEventScene(`events/event_753_${g}.png`, [
+      { text: `3歳になった${name}ちゃん。七五三で、はじめての着物を着て、神社へお参りに行った。` },
+      { who: name, text: L.s753 },
+      { text: `${call}は、これからも元気に育つようにと、手を合わせた。` },
+    ]);
+    await showEventScene(`events/event_nyuen_${g}.png`, [
+      { text: `春。${name}ちゃんの、幼稚園の入園式。` },
+      { who: 'せんせい', text: 'ご入園、おめでとうございます。みんなで、なかよく あそびましょうね。' },
+      { who: name, text: L.nyuen },
+      { text: `幼稚園の門の前で、${call}と記念にパチリ。ここから、幼児期のはじまり。` },
+    ]);
+  }
+}
+
+let cur = 0;
+function showPick() {
+  const k = KIDS[cur], pc = PLAYER_COLORS[k.i], pick = {};
+  $('stage').style.setProperty('--pc', pc);
+  $('pChip').textContent = `${k.i + 1}P ・ ${who(k)}` + (k.cpu ? '（CPU）' : '');
+  $('pName').textContent = `${k.name}ちゃん`;
+  $('pGenre').textContent = k.genre;
+  $('pSteps').innerHTML = KIDS.map((q, j) => `<span class="${j === cur ? 'now' : j < cur ? 'done' : ''}">${q.i + 1}P${j < cur ? ' 決定' : ''}</span>`).join('');
+  $('pTitle').textContent = STAGE.title; $('pSub').textContent = STAGE.sub;
+  $('pGroups').innerHTML = STAGE.groups.map((g, gi) => `<div class="grp"><b>${g.title}</b><div class="opts${g.cols === 3 ? ' c3' : ''}${g.price ? ' price' : ''}">` +
+    g.opts.map((o, oi) => `<button class="opt" data-g="${gi}" data-o="${oi}"><i>${o.label}<span>${o.money ? fmtMoney(o.money) : '0円'}</span></i>${o.note ? `<small>${o.note}</small>` : ''}</button>`).join('') + '</div></div>').join('');
+  const cost = () => STAGE.groups.reduce((a, g) => a + (pick[g.key] ? pick[g.key].money : 0), 0);
+  const draw = () => {
+    document.querySelectorAll('.opt').forEach(b => {
+      const g = STAGE.groups[+b.dataset.g], o = g.opts[+b.dataset.o];
+      b.classList.toggle('on', pick[g.key] === o);
+      b.disabled = (cost() - (pick[g.key] ? pick[g.key].money : 0)) + o.money > k.money;   // 所持金を超える選び方はできない
+    });
+    const c = cost();
+    $('pMoney').textContent = `所持金 ${fmtMoney(k.money)}`;
+    $('pCalc').innerHTML = `${fmtMoney(k.money)} <span class="use">− ${fmtMoney(c)}</span> ＝ 残り ${fmtMoney(k.money - c)}`;
+    $('pOk').disabled = !STAGE.groups.every(g => pick[g.key]);
+    if (k.cpu) { document.querySelectorAll('.opt').forEach(b => b.disabled = true); $('pOk').disabled = true; }   // CPU の子の番は、人が押せない（押すと CPU のおまかせと二重になった）
+  };
+  document.querySelectorAll('.opt').forEach(b => b.onclick = () => { const g = STAGE.groups[+b.dataset.g]; pick[g.key] = g.opts[+b.dataset.o]; draw(); });
+  $('pOk').onclick = () => {
+    const c = cost();
+    STAGE.groups.forEach(g => { k.picks[g.key] = pick[g.key]; k[g.key] = pick[g.key].v; });
+    k.money -= c; k.spent = c;
+    cur++;
+    if (cur < KIDS.length) showPick(); else showDone();
+  };
+  draw();
+  const me = cur;
+  if (k.cpu || $('auto').checked) setTimeout(() => {   // CPU の子とおまかせ：買える物の中からランダムに選んで決める
+    if (cur !== me) return;                          // もう次の子の番になっていたら何もしない（前の子の分が二重に決まっていた）
+    STAGE.groups.forEach(g => {
+      const others = STAGE.groups.filter(x => x !== g).reduce((a, x) => a + (pick[x.key] ? pick[x.key].money : 0), 0);
+      const can = g.opts.filter(o => others + o.money <= k.money);
+      pick[g.key] = can[Math.floor(Math.random() * can.length)] || g.opts[g.opts.length - 1];
+    });
+    draw(); if (STAGE.groups.every(g => pick[g.key])) $('pOk').onclick();   // ボタンは CPU の番に押せなくしてあるので、決める処理を直接呼ぶ
+  }, k.cpu ? 900 : 1200);
+}
+function showDone() {
+  $('sPick').hidden = true; $('sDone').hidden = false;
+  // 見出しの（）は表では省く（長くて表が画面からはみ出した）
+  $('sumTable').innerHTML = '<tr><th>プレイヤー</th>' + STAGE.groups.map(g => `<th>${g.title.replace(/^\d+\.\s*/, '').replace(/（.*）$/, '')}</th>`).join('') + '<th>使った額</th><th>所持金</th></tr>' +
+    KIDS.map(k => `<tr class="${k.cpu ? 'cpu' : ''}"><td><span class="dot" style="background:${PLAYER_COLORS[k.i]}"></span>${k.i + 1}P ${k.cpu ? 'CPU（' + esc(k.name) + 'ちゃん）' : esc(who(k))}</td>` +
+      STAGE.groups.map(g => `<td>${k.picks[g.key].label}</td>`).join('') + `<td class="num">${fmtMoney(k.spent)}</td><td class="num">${fmtMoney(k.money)}</td></tr>`).join('');
+  if (FLOW && STAGE.next) {                         // 通しの時は、選んだものも一緒に次のステージへ渡す
+    $('next').textContent = STAGE.next.label;
+    $('next').onclick = async () => {
+      $('next').disabled = true;
+      if (STAGE.next.scenes) await preParkScenes();   // 三歳になった：七五三 → 入園式（人の子だけ）
+      const out = KIDS.map(k => ({ name: k.name, sex: k.sex, genre: k.genre, stats: k.stats, money: k.money, karma: k.karma || 0, cpu: !!k.cpu, kinder: k.kinder, insurance: k.insurance, gift: k.gift, lesson: k.lesson, school: k.school }));   // karma は乳児期から受け取ったまま公園へ（2026-09-27）
+      try { sessionStorage.setItem('oyako_handoff_park', JSON.stringify(out)); } catch (e) { /* 覚えられない時は、公園が仮の4人で始まる */ }
+      location.href = STAGE.next.href;
+    };
+  } else if (FLOW) {                                // 次のステージがまだ無い（小学校の前まで）：ここまで
+    $('next').textContent = 'ここまで（次のステージはまだありません）→ ハブへ';
+    $('next').onclick = () => location.href = 'index.html';
+  } else $('next').onclick = () => location.reload();
+}
+showPick();
+</script>
+</html>

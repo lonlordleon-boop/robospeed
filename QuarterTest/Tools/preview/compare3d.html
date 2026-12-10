@@ -1,0 +1,191 @@
+<title>骨修正の比較（動く）</title>
+<style>
+  body{margin:0;padding:10px 12px 18px;background:#f6f7f9;color:#1c1f26;
+       font:13px/1.5 "Segoe UI","Yu Gothic UI",system-ui,sans-serif}
+  .bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;
+       border:1px solid #d8dce4;border-radius:8px;padding:7px 9px;margin-bottom:8px}
+  button{font:inherit;font-size:12px;padding:4px 8px;border:1px solid #d8dce4;
+         background:#fff;border-radius:5px;cursor:pointer;color:#1c1f26}
+  button.on{background:#2f6fd0;border-color:#2f6fd0;color:#fff}
+  #status{color:#6b7280;font-size:12px}
+  canvas{background:#fff;border:1px solid #d8dce4;border-radius:6px;display:block;max-width:100%}
+  .labels{display:flex}
+  .labels div{text-align:center;font-size:12px;font-weight:600;padding:4px 0}
+</style>
+
+<div class="bar" id="clips"></div>
+<div class="bar">
+  <button class="v on" data-v="game">ゲーム視点</button>
+  <button class="v" data-v="side">真横</button>
+  <button class="v" data-v="front">正面</button>
+  <button id="play" class="on">一時停止</button>
+  <button id="slow">0.3倍速</button>
+  <span id="status">読み込み中…</span>
+</div>
+<canvas id="cv"></canvas>
+<div class="labels" id="labels"></div>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const BASE = "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/";
+const MODELS = [
+  { label:"肩下げ0.045 (v5)", url: BASE + "fadf8f4f-4a28-4a4d-afd4-6f8892415618.zip" },
+  { label:"肩下げ0.022 (v6)", url: BASE + "0095e085-e42f-4f5e-aef5-bc8b24b0d011.zip" },
+];
+
+// 背丈を揃えて並べる。そうしないと「大きさの違い」と「形の違い」が混ざる。
+const UNIT = 1.0;      // 画面上の背丈（ワールド単位）
+const GAP  = 0.85;     // 並べる間隔
+
+const cv = document.getElementById('cv');
+const renderer = new THREE.WebGLRenderer({canvas: cv, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 3));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xbcc4d0, 2.0));
+const k1 = new THREE.DirectionalLight(0xffffff, 1.6); k1.position.set(3,6,4); scene.add(k1);
+const k2 = new THREE.DirectionalLight(0xffffff, 0.5); k2.position.set(-4,2,-3); scene.add(k2);
+
+const cam = new THREE.OrthographicCamera(-1,1,1,-1,-100,100);
+const floor = new THREE.GridHelper(4, 8, 0xc0c8d4, 0xe8ecf2); scene.add(floor);
+
+const ent = [];
+let clipIdx = 0, view = "game", playing = true, speed = 1;
+const clock = new THREE.Clock();
+const _v = new THREE.Vector3();
+
+function boneY(e, n){
+  const b = e.bone[n]; if (!b) return 0;
+  b.updateWorldMatrix(true,false);
+  return _v.setFromMatrixPosition(b.matrixWorld).y;
+}
+
+let loaded = 0;
+MODELS.forEach((spec, mi)=>{
+  new GLTFLoader().load(spec.url, gltf=>{
+    const root = gltf.scene;
+    scene.add(root);
+    const bone = {};
+    root.traverse(o=>{ if (!bone[o.name]) bone[o.name] = o; });
+    root.updateMatrixWorld(true);
+
+    // 頭のてっぺんからつま先までを実測して、背丈を UNIT に揃える
+    const h = boneY({bone},"head_end") - boneY({bone},"LeftToeBase");
+    const s = UNIT / (h * 1.10);          // 髪と靴のぶんの余白
+    root.scale.setScalar(s);
+    root.updateMatrixWorld(true);
+
+    const mixer = new THREE.AnimationMixer(root);
+    const e = {root, bone, mixer, clips: gltf.animations.slice(), label: spec.label, index: mi};
+    root.updateMatrixWorld(true);
+    e.restLow = Math.min(boneY(e,"LeftToeBase"), boneY(e,"RightToeBase"));
+    ent[mi] = e;
+    if (++loaded === MODELS.length) start();
+  }, undefined, err=>{ document.getElementById('status').textContent = "読み込み失敗: " + spec.label; });
+});
+
+function start(){
+  const cbar = document.getElementById('clips');
+  ent[0].clips.forEach((c,i)=>{
+    const b = document.createElement('button');
+    b.textContent = c.name; b.className = 'c' + (i===0?' on':'');
+    b.onclick = ()=>{ clipIdx = i; setClip();
+      document.querySelectorAll('.c').forEach(x=>x.classList.remove('on')); b.classList.add('on'); };
+    cbar.appendChild(b);
+  });
+  const lb = document.getElementById('labels');
+  ent.forEach((e,i)=>{
+    const d = document.createElement('div');
+    d.textContent = e.label;
+    d.style.color = i===0 ? "#7a2a2a" : "#0f4d1f";
+    lb.appendChild(d);
+  });
+  setClip(); resize(); loop();
+  document.getElementById('status').textContent = "背丈を揃えて並べています";
+}
+
+function setClip(){
+  ent.forEach(e=>{
+    e.mixer.stopAllAction();
+    const c = e.clips[Math.min(clipIdx, e.clips.length-1)];
+    e.mixer.clipAction(c).reset().play();
+    e.dur = c.duration;
+  });
+}
+
+function resize(){
+  const w = Math.min(document.body.clientWidth - 26, 1200);
+  const h = Math.round(w * 0.62 / ent.length * 1.0);
+  renderer.setSize(w, Math.max(240, Math.min(h, 460)));
+  const px = renderer.domElement.width / renderer.getPixelRatio();
+  const py = renderer.domElement.height / renderer.getPixelRatio();
+  const halfW = GAP * ent.length * 0.62;
+  const halfH = halfW * py / px;
+  cam.left=-halfW; cam.right=halfW; cam.top=halfH; cam.bottom=-halfH;
+  cam.updateProjectionMatrix();
+  document.querySelectorAll('.labels div').forEach(d=>{ d.style.width = (px/ent.length)+"px"; });
+}
+addEventListener('resize', resize);
+
+function setCamera(){
+  let el = 30, az = 45;
+  if (view === "side")  { el = 4; az = 90; }
+  if (view === "front") { el = 4; az = 0; }
+  const er = el*Math.PI/180, ar = az*Math.PI/180, R = 20;
+  const cy = UNIT * 0.5;
+  cam.position.set(R*Math.cos(er)*Math.sin(ar), R*Math.sin(er)+cy, R*Math.cos(er)*Math.cos(ar));
+  cam.lookAt(0, cy, 0);
+}
+
+let t = 0;
+function loop(){
+  requestAnimationFrame(loop);
+  const dt = clock.getDelta();
+  if (playing) t += dt * speed;
+  setCamera();
+  // 画面の横方向は方位45度から見た (1,0,-1) 方向
+  const dir = new THREE.Vector3(1,0,-1).normalize();
+  ent.forEach((e,i)=>{
+    const d = e.dur || 1;
+    e.mixer.setTime(t % d);
+    e.root.updateMatrixWorld(true);
+    // 腰を原点へ、足を床へ。クリップの前進移動を消してその場で足踏みさせる
+    const hips = e.bone["Hips"];
+    e.root.position.set(0,0,0);
+    e.root.updateMatrixWorld(true);
+    if (hips){
+      hips.updateWorldMatrix(true,false);
+      _v.setFromMatrixPosition(hips.matrixWorld);
+      e.root.position.x -= _v.x; e.root.position.z -= _v.z;
+      e.root.updateMatrixWorld(true);
+    }
+    const low = Math.min(boneY(e,"LeftToeBase"), boneY(e,"RightToeBase"));
+    e.root.position.y -= (low - e.restLow);
+    // 横に並べる
+    const off = (i - (ent.length-1)/2) * GAP;
+    e.root.position.x += dir.x * off;
+    e.root.position.z += dir.z * off;
+    e.root.updateMatrixWorld(true);
+  });
+  renderer.render(scene, cam);
+}
+
+document.querySelectorAll('.v').forEach(b=>{
+  b.onclick = ()=>{ view = b.dataset.v;
+    document.querySelectorAll('.v').forEach(x=>x.classList.remove('on')); b.classList.add('on'); };
+});
+const pb = document.getElementById('play');
+pb.onclick = ()=>{ playing = !playing; pb.textContent = playing ? "一時停止" : "再生"; pb.classList.toggle('on', playing); };
+const sb = document.getElementById('slow');
+sb.onclick = ()=>{ speed = (speed === 1 ? 0.3 : 1); sb.textContent = speed === 1 ? "0.3倍速" : "等速へ戻す"; sb.classList.toggle('on', speed !== 1); };
+</script>

@@ -1,0 +1,3317 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公園マップ（12×12）</title>
+<style>
+  /* 色と並びは preview.html（キャラクターツール）にそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif;display:flex;flex-direction:column}
+  header{padding:14px 20px 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+  h1{font-size:18px;margin:0}
+  .lead{color:var(--sub);margin:0;font-size:13px}
+  header a{margin-left:auto;font-size:13px;color:var(--accent)}
+  main{flex:1;display:flex;gap:14px;padding:0 20px 18px;min-height:0}
+  #view{flex:1;position:relative;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:0;min-height:420px}
+  #view canvas{display:block}
+  #load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;background:var(--panel)}
+  #hud{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:6px;
+       padding:6px 10px;font-size:12px;color:var(--sub);pointer-events:none}
+  #msg{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:rgba(28,31,38,.86);color:#fff;border-radius:6px;
+       padding:5px 12px;font-size:13px;pointer-events:none;opacity:0;transition:opacity .2s}
+  aside{width:280px;flex:0 0 280px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+  .card h2{font-size:13px;margin:0 0 8px;font-weight:600}
+  .row{display:flex;flex-wrap:wrap;gap:6px}
+  button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;color:var(--ink)}
+  button:hover{border-color:#b6bdca}
+  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  label.chk{display:flex;align-items:center;gap:7px;cursor:pointer;margin:3px 0}
+  .note{color:var(--sub);font-size:12px;margin:6px 0 0;line-height:1.6}
+  dl.info{display:grid;grid-template-columns:5.5em 1fr;gap:2px 8px;margin:0;font-size:13px}
+  dl.info dt{color:var(--sub)}
+  dl.info dd{margin:0;font-weight:600}
+  .legend{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;font-size:12.5px;align-items:center}
+  .legend i{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.12)}
+  .pbtn{display:flex;align-items:center;gap:6px}
+  .pbtn i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  /* ステージ開始の演出の見出し（公園の紹介・スタート位置選び） */
+  #banner{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(255,255,255,.96);border:1px solid var(--line);
+          border-radius:8px;padding:8px 18px;text-align:center;pointer-events:none;display:none;min-width:220px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+  #banner b{display:block;font-size:16px}
+  #banner span{display:block;font-size:12.5px;color:var(--sub)}
+  #banner i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  /* 変身のあとに頭の上へ出す吹き出し */
+  .speech{position:absolute;transform:translate(-50%,-100%);background:#fff;border:2px solid var(--c,#e8618c);border-radius:12px;
+          padding:6px 12px;font-size:14px;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .speech::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--c,#e8618c);border-bottom:0}
+  /* 緊急ミッションの警告と残り時間（画面の中に重ねる） */
+  /* 工事現場の注意書きのような、黄色と黒 */
+  .warnBig{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;text-align:center;
+           width:min(92%,560px)}
+  .warnBig .stripe{padding:7px;border-radius:12px;box-shadow:0 4px 18px rgba(0,0,0,.35);
+                   background:repeating-linear-gradient(45deg,#111 0 14px,#f2c300 14px 28px);
+                   animation:warnStripe .6s linear infinite}
+  .warnBig b{display:block;font-size:clamp(18px,3.6vw,36px);font-weight:800;color:#111;letter-spacing:.06em;
+             background:#f2c300;border-radius:7px;padding:9px 18px;white-space:nowrap;
+             animation:warnBlink .5s steps(1) 6}
+  .warnBig span{display:block;margin-top:8px;font-size:clamp(13px,1.8vw,18px);font-weight:700;color:#f2c300;
+                background:rgba(17,17,17,.88);border-radius:8px;padding:5px 14px}
+  @keyframes warnBlink{50%{background:#fff0a8}}
+  @keyframes warnStripe{to{background-position:40px 0}}
+  .missionTimer{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:6;pointer-events:none;
+                text-align:center;color:#f2c300;font-weight:900;line-height:1;letter-spacing:.02em;
+                font-size:clamp(36px,6.5vw,64px);font-variant-numeric:tabular-nums;
+                text-shadow:-3px -3px 0 #111, 0 -3px 0 #111, 3px -3px 0 #111, -3px 0 0 #111, 3px 0 0 #111,
+                            -3px 3px 0 #111, 0 3px 0 #111, 3px 3px 0 #111, 0 5px 12px rgba(0,0,0,.4)}
+  .missionTimer small{display:block;margin-top:14px;font-size:14px;font-weight:800;letter-spacing:.04em;
+                      text-shadow:-2px -2px 0 #111, 0 -2px 0 #111, 2px -2px 0 #111, -2px 0 0 #111, 2px 0 0 #111,
+                                  -2px 2px 0 #111, 0 2px 0 #111, 2px 2px 0 #111}
+  .missionTimer.low{animation:timerBlink .4s steps(1) infinite}
+  @keyframes timerBlink{50%{color:#ff5a3c}}
+
+  /* 対決の前の VS 画面（背景と子は three.js、文字だけここ） */
+  .vsIntro{position:absolute;inset:0;z-index:7;cursor:pointer;overflow:hidden}
+  .vsIntro .vs{position:absolute;transform:translate(-50%,-50%) skewX(-8deg);font:italic 900 clamp(40px,8vw,88px)/1 "Segoe UI",sans-serif;
+               color:#fff;-webkit-text-stroke:4px #1c1f26;paint-order:stroke fill;text-shadow:0 5px 0 #1c1f26;animation:vsIn .35s ease-out both}
+  .vsIntro .nm{position:absolute;bottom:4%;transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:clamp(14px,2.2vw,22px);color:#fff;
+               -webkit-text-stroke:3px #1c1f26;paint-order:stroke fill}
+  .vsIntro .ttl{position:absolute;top:5%;left:0;right:0;text-align:center;font-weight:900;font-size:clamp(22px,4vw,40px);color:#fff;letter-spacing:.1em;
+                -webkit-text-stroke:4px #1c1f26;paint-order:stroke fill;animation:vsIn .3s ease-out both}
+  @keyframes vsIn{from{opacity:0;transform:translate(-50%,-50%) scale(2.2) skewX(-8deg)}}
+  .vsIntro .ttl{animation-name:ttlIn} @keyframes ttlIn{from{opacity:0;transform:scale(1.6)}}
+
+  /* 能力とターン（試作） */
+  .statTable{border-collapse:collapse;width:100%;font-size:12px;margin:2px 0 6px;font-variant-numeric:tabular-nums}
+  .statTable th,.statTable td{padding:2px 3px;text-align:center;border-bottom:1px solid var(--line)}
+  .statTable th{font-weight:600;color:var(--sub);font-size:11px}
+  .statTable td:first-child{text-align:left;white-space:nowrap}
+  .statTable td i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px}
+  .statTable td.top{font-weight:700;color:#b45309;background:#fff4e0}
+  .statTable tr.cur td:first-child{font-weight:800}
+  .statTable td small{display:block;color:#b45309;font-size:10.5px}
+  #turnLog{font-size:11.5px;color:#555;line-height:1.5;max-height:130px;overflow:auto}
+
+  /* 対決：風船ふくらまし */
+  .balloonGame{position:absolute;inset:0;z-index:7;background:rgba(20,24,32,.45);display:flex;align-items:center;justify-content:center}
+  .balloonGame .box{background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);padding:14px 20px 12px;width:min(92%,400px);text-align:center}
+  .balloonGame h3{margin:0 0 2px;font-size:18px}
+  .balloonGame .vs{font-size:13px;color:#555}
+  .balloonGame .stage{height:180px;display:flex;align-items:flex-end;justify-content:center;position:relative}
+  .balloonGame .bl{width:62px;height:74px;margin-bottom:18px;border-radius:50% 50% 47% 47%;position:relative;transform-origin:50% 100%;transition:transform .18s ease-out;
+                   background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.55) 0 11%,transparent 12%),#e5484d}
+  .balloonGame .bl::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-6px;border:6px solid transparent;border-top:9px solid #e5484d}
+  .balloonGame .bl.creak{animation:creak .22s linear infinite}
+  @keyframes creak{25%{translate:-1.5px 0}75%{translate:1.5px 0}}
+  .balloonGame .pop{position:absolute;top:38%;left:0;right:0;font-size:38px;font-weight:900;color:#e5484d}
+  .balloonGame .turn{font-weight:700;font-size:15px;margin:4px 0 0;min-height:1.4em}
+  .balloonGame .count,.balloonGame .tmr{font-size:12.5px;color:#555;font-variant-numeric:tabular-nums;min-height:1.3em}
+  .balloonGame .btns{display:flex;gap:10px;justify-content:center;margin:8px 0 4px}
+  .balloonGame .btns button{font-size:15px;padding:8px 18px}
+  .balloonGame .rule{margin:4px 0 0;font-size:12px;color:#777}
+  /* 3Dで見せるので、パネルは下に寄せて小さく。2Dの風船は出さない */
+  .balloonGame{background:none;align-items:flex-end;pointer-events:none}
+  .balloonGame .box{pointer-events:auto;margin-bottom:10px;padding:8px 14px 8px;width:min(94%,440px);box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  .balloonGame h3{font-size:15px}
+  .balloonGame .stage{height:auto;min-height:0}
+  .balloonGame .bl,.balloonGame .slot .pop{display:none}
+  .balloonGame .rule{display:none}
+  .balloonGame .btns[hidden]{display:none}
+  .amidaGame .map{margin:4px 0 0}
+  .amidaGame .map svg{display:block;margin:0 auto}
+  .amidaGame .slot{fill:rgba(47,111,208,.16);cursor:pointer}
+  .amidaGame .slot:hover{fill:rgba(47,111,208,.5)}
+  .amidaGame .btns{flex-wrap:wrap}
+  .popBig{position:absolute;z-index:8;transform:translate(-50%,-80%);pointer-events:none;font-weight:900;font-size:clamp(30px,6vw,56px);color:#e5484d;
+          -webkit-text-stroke:4px #fff;paint-order:stroke fill;animation:popIn .25s ease-out both}
+  @keyframes popIn{from{opacity:0;transform:translate(-50%,-80%) scale(.4)}}
+  .balloonGame .stage{gap:6px}
+  .balloonGame .slot{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative;height:100%}
+  .balloonGame .slot small{font-size:11.5px;min-height:1.3em;white-space:nowrap}
+  .balloonGame .slot.now small{font-weight:700}
+  .balloonGame.solo .bl{width:44px;height:53px}
+
+  /* 誕生イベントと同じ出し方の一枚絵（絵を全面に、下に文字の枠） */
+  .evscene{position:absolute;inset:0;z-index:5;cursor:pointer;background:#fdf6ec;display:flex;flex-direction:column;justify-content:flex-end}
+  .evscene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .evscene.noimg::before{content:一枚絵（あとで差し替え）;position:absolute;inset:12px 12px auto;height:55%;border:2px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px}
+  .evmsg{position:relative;margin:0 12px 12px;min-height:72px;background:rgba(255,255,255,.96);border:2px solid #f0c8d2;border-radius:14px;
+         padding:10px 16px 18px;font-size:16px;font-weight:600;line-height:1.6;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+  .evmsg b{display:block;font-size:13px;color:#15803d}
+  .evmsg b[hidden]{display:none}
+  .evmsg i{position:absolute;right:12px;bottom:6px;color:#e8618c;font-size:13px;font-style:normal;animation:evblink 1s infinite}
+  @keyframes evblink{50%{opacity:.2}}
+  .nameRow{display:grid;grid-template-columns:14px 1fr auto;gap:6px;align-items:center;margin:4px 0}
+  .nameRow i{width:12px;height:12px;border-radius:50%;display:inline-block}
+  .nameRow input{font:inherit;font-size:13px;padding:4px 7px;border:1px solid var(--line);border-radius:6px;min-width:0}
+  .nameRow small{grid-column:2/4;color:var(--sub);font-size:11.5px;margin-top:-3px}
+  button:disabled{opacity:.5;cursor:default}
+  @media (max-width:820px){ main{flex-direction:column} aside{width:auto;flex:none} #view{min-height:60vh} }
+</style>
+
+<header>
+  <h1>公園マップ（12×12）</h1>
+  <p class="lead">8×8 では狭かったので広げた版。キャラの大きさはそのままで、遊具をキャラが乗れる大きさ（本物の約1.4倍）にしました。伏角30度・方位45度の正射影で表示します。</p>
+  <a href="index.html">← ハブへ戻る</a>
+</header>
+
+<main>
+  <div id="view">
+    <div id="load">読み込み中…</div>
+    <div id="hud">ドラッグで回す ・ ホイールで拡大 ・ 右ドラッグで移動 ・ マスをクリックで選んだキャラがそこまで進む</div>
+    <div id="msg"></div>
+    <div id="banner"></div>
+  </div>
+
+  <aside>
+    <div class="card">
+      <h2>ステージ開始の演出（テスト）</h2>
+      <div class="row">
+        <button id="introFull" class="primary" disabled>演出を始める</button>
+        <button id="introShort" disabled>短い版（2回目以降）</button>
+      </div>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="optAuto" checked> 2P〜4P はおまかせで選ぶ</label>
+      <p class="note">公園の外から全体と見どころを紹介 → 候補のマスからスタート位置を選ぶ（遅れている人から。テストでは 4P→1P）→ 全員そろって駆け足で入る。紹介中は画面をクリックすると飛ばせます。1人10秒で、時間切れはおまかせ。</p>
+      <dl class="info" id="introStats" style="margin-top:8px">
+        <dt>紹介</dt><dd id="stTour">—</dd>
+        <dt>選ぶ</dt><dd id="stPick">—</dd>
+        <dt>駆け足</dt><dd id="stRun">—</dd>
+        <dt>合計</dt><dd id="stAll">—</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2>変身（テスト）</h2>
+      <div id="nameRows"></div>
+      <div class="row" style="margin-top:6px">
+        <button id="henAll" class="primary">全員順番に変身</button>
+        <button id="nameAuto">名前おまかせ</button>
+      </div>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="optHenShort"> 短い版（2回目以降の同じ変身）</label>
+      <p class="note">名前は6文字まで（「ちゃん」は自動で付けます）。「変身」を押すと、今ある4つのジャンルのうち別のジャンルへ、魔法少女のようにクルクル回ってピカッと光って変わります。初めてなるジャンルは読み込みに少し待ちます。スローにするとゆっくり見られます。</p>
+    </div>
+    <div class="card">
+      <h2>視点</h2>
+      <div class="row">
+        <button id="camGame" class="on">ゲーム視点</button>
+        <button id="camBack">反対側</button>
+        <button id="camTop">真上</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="zoomAll" class="on">盤全体</button>
+        <button id="zoomGame">Unity と同じ大きさ</button>
+      </div>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="optFollow"> 選んだキャラを追いかける</label>
+      <p class="note">「Unity と同じ大きさ」は、Unity のカメラ（orthographicSize 3.8）と同じ範囲だけを映します。盤の一部しか映らないので、キャラを追いかけます。<br>「Unity と同じ大きさ」では、選んだキャラが移動・遊びを始めると、チェックがなくてもカメラがそのキャラを中心にとらえます（「盤全体」では追いかけません）。待機中のキャラはカメラの方を向きます。</p>
+    </div>
+
+    <div class="card">
+      <h2>表示</h2>
+      <label class="chk"><input type="checkbox" id="optGrid" checked> マスの線</label>
+      <label class="chk"><input type="checkbox" id="optColor"> マスの種類で色分け</label>
+      <label class="chk"><input type="checkbox" id="optChar" checked> キャラを置く</label>
+      <label class="chk"><input type="checkbox" id="optShadow" checked> 影</label>
+    </div>
+
+    <div class="card">
+      <h2>能力とターン（試作）</h2>
+      <label class="chk"><input type="checkbox" id="optTurn" checked> ターン制で試す（外すと今までどおり自由に動かせる）</label>
+      <p class="note" id="turnNow" style="margin:4px 0;font-weight:700"></p>
+      <table class="statTable" id="statTable"></table>
+      <div id="turnLog"></div>
+      <p class="note">1マス進むごとに、6つの能力のどれかへランダムに+1。止まったマスのイベントは多めに上下し、遊具・お年寄り・宝はもっと大きく上がる（数値は仮）。一番高い能力が変わったら、その子の次のターンの始めに変身する。</p>
+    </div>
+
+    <div class="card">
+      <h2>キャラ（クリックしたマスへ移動）</h2>
+      <div class="row" id="pBtns"></div>
+      <div class="row" style="margin-top:8px"><button id="missionBtn">緊急ミッションを始める</button></div>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="optBalloonCpu" checked> 対決の相手はおまかせ（CPU）</label>
+      <div class="row" style="margin-top:4px"><button id="duelReset">対決の記録を消す（新しいステージ）</button></div>
+      <p class="note" id="missionNote" style="margin:4px 0 0">ステージ1の最後の試作。30秒間、犬から逃げる。遊具は他の子が遊んでいて使えない。捕まると獣医とペットトリマーのパスポートが付く。</p>
+      <div class="row" style="margin-top:8px" id="moveBtns">
+        <button data-clip="Skip" class="on">スキップ</button>
+        <button data-clip="Walk_Child">歩き</button>
+        <button data-clip="Run">走り</button>
+      </div>
+      <label class="chk" style="margin-top:6px"><input type="checkbox" id="optSlow"> スロー（0.4倍）</label>
+      <p class="note">道を探して1マスずつ進みます。0.7 の段差はジャンプで跳び乗り・跳び降り、それより高い段差は通れません。坂・階段は上る向きからだけ入れます。</p>
+      <p class="note"><b>遊具</b>：ブランコ・すべり台・ジャングルジム・鉄棒・シーソーのマスを押すと、選んだキャラがそこで遊びます（シーソーは2人そろうと動きます）。砂場のマスに着くと砂を掘ります。ベンチのお婆ちゃん・お爺ちゃんの前のマス（(1,7)・(10,6)）で止まると、イベントが始まります。どちらも4人で1回だけで、見た子はそのターンが終わります。お爺ちゃんの話を聞いた子だけ、砂場で宝が出ます。ブランコ・ジャングルジム・シーソーは、遊んでいる間に別のマスを押すと、降りてそこへ向かいます。</p>
+      <p class="note" id="routeNote">マスにマウスを乗せると道のりを表示します。</p>
+      <p class="note" id="charNote">キャラは身長 1.73（Unity と同じ）。</p>
+    </div>
+
+    <div class="card">
+      <h2>マスの中身</h2>
+      <dl class="info">
+        <dt>場所</dt><dd id="iPos">—</dd>
+        <dt>種類</dt><dd id="iType">—</dd>
+        <dt>高さ</dt><dd id="iH">—</dd>
+        <dt>通れるか</dt><dd id="iWalk">—</dd>
+        <dt>イベント</dt><dd id="iEvent">—</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2>色分けの意味</h2>
+      <div class="legend">
+        <i style="background:#ef4444"></i><span>スタート（入口）</span>
+        <i style="background:#f59e0b"></i><span>遊具（隣に止まるとイベント）</span>
+        <i style="background:#3b82f6"></i><span>階段・坂（矢印の向きに上る）</span>
+        <i style="background:#8b5cf6"></i><span>物陰（隠れられる）</span>
+        <i style="background:#6b7280"></i><span>通れない（木・花壇・池）</span>
+        <i style="background:#14b8a6"></i><span>遊具に乗る場所・鉄棒の前</span>
+        <i style="background:#ffffff"></i><span>歩ける</span>
+      </div>
+      <p class="note">ブランコの裏 (7,11) は、ゲーム視点から見えない隠れ場所としてわざと残しています（隠しアイテムの候補）。</p>
+    </div>
+
+    <div class="card">
+      <h2>隠れの点検</h2>
+      <div id="occ" class="note" style="margin:0"></div>
+    </div>
+  </aside>
+</main>
+
+<script src="park12_data.js"></script>
+<script src="swing_clips_data.js"></script>
+<script src="play_clips_data.js"></script>
+<script src="elders_data.js"></script>
+<script src="dog_data.js"></script>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = id => document.getElementById(id);
+if (!window.PARKMAP) { $('load').textContent = "park12_data.js が読めません。park12.py を2つ目の引数付きで実行してください。"; throw new Error("no data"); }
+const META = window.PARKMAP.meta, T = META.tile, N = META.n;
+const tileAt = (c, r) => META.tiles.find(t => t.c === c && t.r === r);
+
+// Blender (x, y, z) → three.js (x, z, −y)。マス (c, r) の中心
+const tileX = c => (c - (N - 1) / 2) * T;
+const tileZ = r => -(r - (N - 1) / 2) * T;
+
+// ---- 画面 ----
+const view = $('view');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf3f6f9);
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -200, 200);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.appendChild(renderer.domElement);
+
+// 明かりは preview.html と同じ。影は主光だけ
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe6ddd4, 2.2));
+const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(13, 26, 17); scene.add(key);
+key.castShadow = true; key.shadow.mapSize.set(4096, 4096);
+Object.assign(key.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 90 });
+key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02;
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-12, 6, -9); scene.add(fill);
+
+const controls = new OrbitControls(cam, renderer.domElement);
+controls.target.set(0, 0.6, 0);
+controls.enableDamping = true;
+
+let fitHalf = 6;
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight, asp = w / h;
+  cam.left = -fitHalf * asp; cam.right = fitHalf * asp; cam.top = fitHalf; cam.bottom = -fitHalf;
+  cam.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+addEventListener('resize', resize);
+
+// 伏角・方位からカメラを置き、盤全体が収まる大きさにする
+function setCam(elev, azim) {
+  const e = THREE.MathUtils.degToRad(elev), a = THREE.MathUtils.degToRad(azim), R = 40;
+  cam.position.set(R * Math.cos(e) * Math.sin(a), 0.6 + R * Math.sin(e), R * Math.cos(e) * Math.cos(a));
+  cam.up.set(0, 1, 0);
+  if (elev > 89) cam.up.set(0, 0, -1);
+  cam.zoom = 1;
+  controls.target.set(0, 0.6, 0);
+  cam.lookAt(controls.target); cam.updateMatrixWorld();
+  // 盤（外の飾りを少し含む）の角をカメラの向きに投影して、縦横の必要な幅を測る
+  const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
+  const up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+  const hb = N / 2 * T + 0.8; let mx = 0, my = 0;
+  for (const x of [-hb, hb]) for (const z of [-hb, hb]) for (const y of [0, 2.6]) {
+    const p = new THREE.Vector3(x, y, z).sub(controls.target);
+    mx = Math.max(mx, Math.abs(p.dot(right))); my = Math.max(my, Math.abs(p.dot(up)));
+  }
+  const asp = view.clientWidth / view.clientHeight;
+  fitHalf = zoomMode === 'game' ? UNITY_ORTHO : Math.max(my, mx / asp) * 1.04;
+  resize(); controls.update();
+  if ($('optFollow').checked) followNow();
+}
+const UNITY_ORTHO = 3.8;     // Model3DBoot.cs の OrthoSize（画面の縦の半分）
+let zoomMode = 'all';
+function curCam() { return Object.keys(camBtns).find(k => $(k).classList.contains('on')); }
+['zoomAll', 'zoomGame'].forEach(id => $(id).onclick = () => {
+  zoomMode = id === 'zoomGame' ? 'game' : 'all';
+  $('zoomAll').classList.toggle('on', zoomMode === 'all'); $('zoomGame').classList.toggle('on', zoomMode === 'game');
+  $('optFollow').checked = zoomMode === 'game';   // 盤全体に戻したら追いかけるのをやめる
+  setCam(...camBtns[curCam()]);
+});
+// 追いかける: 注視点を選んだキャラへ寄せ、カメラも同じだけ動かす（角度と拡大はそのまま）
+function followTarget() {
+  const ch = CHARS[selected]; if (!ch || !ch.root) return null;
+  const w = ch.root.getWorldPosition(new THREE.Vector3());
+  return new THREE.Vector3(w.x, (ch.ride ? w.y : w.y + ch.footY) + 0.9, w.z);
+}
+function followNow() { const p = followTarget(); if (!p) return; const d = p.sub(controls.target); controls.target.add(d); cam.position.add(d); }
+// 選んだキャラが動いている間（移動・遊び・ブランコ）は、チェックがなくても追いかける。止まったらカメラはそのまま。
+// ただし「盤全体」の表示では、チェックがない限り追いかけない（盤が画面の中心からずれるため）
+function followStep(dt) {
+  if (introActive() || BALLOON.active || AM.active) return;     // 対決中のカメラは対決の方で動かす
+  const sc = CHARS[selected], busy = !!(sc && sc.root && (sc.segs || sc.act || sc.ride));
+  if (!$('optFollow').checked && !(busy && zoomMode === 'game')) return;
+  const p = followTarget(); if (!p) return;
+  const d = p.sub(controls.target).multiplyScalar(Math.min(1, dt * 6));
+  controls.target.add(d); cam.position.add(d);
+}
+const camBtns = { camGame: [30, 45], camBack: [30, 225], camTop: [89.9, 0] };
+Object.keys(camBtns).forEach(id => $(id).onclick = () => {
+  Object.keys(camBtns).forEach(k => $(k).classList.toggle('on', k === id));
+  setCam(...camBtns[id]);
+});
+
+// ---- マップ（glb を js から読む）----
+const bin = Uint8Array.from(atob(window.PARKMAP_GLB), ch => ch.charCodeAt(0));
+new GLTFLoader().parse(bin.buffer, '', gltf => {
+  const root = gltf.scene;
+  root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(root);
+  setupSwings(root);
+  setupGym(root);
+  setupBars(root);
+  setupSeesaw(root);
+  setupElders();
+  setupDog();
+  $('load').remove();
+  setCam(30, 45);
+}, err => { $('load').textContent = "マップの読み込みに失敗しました: " + err; });
+
+// ---- ベンチのお婆ちゃん・お爺ちゃん（動かない置物。シンボルエンカウントの相手）----
+// 滑り台側のベンチ (0,7) にお婆ちゃん（+x 向き）、ジャングルジム側のベンチ (11,6) にお爺ちゃん（−x 向き）。
+// モデルはベンチの中心から 0.075 だけ前に足元の原点が来るように作ってある（elder_build.py）
+const ELDERS = {};
+function setupElders() {
+  if (!window.ELDERS_GLB) return;
+  [['grandma', 0, 7, 1], ['grandpa', 11, 6, -1]].forEach(([name, c, r, face]) => {
+    const b = Uint8Array.from(atob(window.ELDERS_GLB[name]), ch => ch.charCodeAt(0));
+    new GLTFLoader().parse(b.buffer, '', g => {
+      const o = g.scene;
+      o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+      const x = tileX(c) + face * 0.075, z = tileZ(r);
+      o.position.set(x, groundAt(x, z), z);
+      o.rotation.y = face * Math.PI / 2;      // 前（+z）を face の向きの x へ
+      scene.add(o);
+      ELDERS[name] = { obj: o, c, r };
+    }, e => console.error(e));
+  });
+}
+
+// ---- お婆ちゃん・お爺ちゃんのイベント（シンボルエンカウント）----
+// ベンチの前のマスで止まると始まる。どちらも4人の中で最初に来た1人だけ（by にその子の番号を入れる）。
+// お婆ちゃん: 「み、水…」→ 一枚絵（娘が手で水をくんで飲ませる）。
+// お爺ちゃん: 一枚絵で「砂場に宝物を埋めた…」。話を聞いた子だけ、次に砂場を掘ると宝が出る（1回）。聞くまでは誰にも出ない。
+// どちらも、見たあとはその子のターンが終わる。ほかの子が前に立つと、吹き出しで決まった返事をするだけ（本人には何も起きない）
+const ELDER_EV = {
+  grandma: { front: [1, 7], by: null, color: '#8b5cf6', reply: '飴ちゃんいる？',
+             unlocks: ['消防士', 'レスキュー隊員', '看護師', '医者', '獣医'] },
+  grandpa: { front: [10, 6], by: null, found: false, color: '#15803d', reply: '宝？なんのことじゃ？',
+             unlocks: ['冒険家', '秘境カメラマン', 'トレジャーハンター'] },
+};
+// イベントを見た子は、unlocks の職業に就ける「パスポート」を得る（持っていないと就けない。持っていても、能力や、もっと当てはまる職業で決まる）
+// 公園で逃しても、ほかのステージのイベントで同じパスポートを取れるようにする予定
+const JOB_RIGHTS = [new Set(), new Set(), new Set(), new Set()];
+// 一枚絵。画像を置けばそれを出し、無ければ仮の枠を出す
+const EVENT_PICS = { grandma_water: 'event_grandma_water.png', grandpa_treasure: 'event_grandpa_treasure.png' };
+function elderInFront(ch) {
+  if (MISSION.on) return null;          // 逃げている間は話しかけない
+  const i = CHARS.indexOf(ch);
+  for (const who of Object.keys(ELDER_EV)) {
+    const ev = ELDER_EV[who];
+    if (!ELDERS[who] || ch.at[0] !== ev.front[0] || ch.at[1] !== ev.front[1]) continue;
+    if (ev.by === null) return { who, mode: 'event' };
+    if (ev.by !== i) return { who, mode: 'reply' };
+  }
+  return null;
+}
+function startElderEvent(ch, hit) {
+  ch.act = { kind: 'elder', who: hit.who, mode: hit.mode, phase: 'turn', t: 0 };
+}
+// 誕生イベント（opening.html）と同じ出し方：絵を画面いっぱいに出し、下の枠に文字を1文字ずつ出す。押すと次へ、最後で閉じる
+function showEventScene(key, lines, onClose) {
+  const box = document.createElement('div'); box.className = 'evscene';
+  const img = new Image(); img.src = EVENT_PICS[key] || '';
+  img.onerror = () => { img.remove(); box.classList.add('noimg'); };
+  const win = document.createElement('div'); win.className = 'evmsg';
+  const who = document.createElement('b'); const txt = document.createElement('span'); const nx = document.createElement('i'); nx.textContent = '▼';
+  win.append(who, txt, nx); box.append(img, win); view.appendChild(box);
+  let k = 0, n = 0, timer = null;
+  const typeLine = () => {
+    const L = lines[k]; who.textContent = L.who || ''; who.hidden = !L.who; n = 0; txt.textContent = ''; nx.style.visibility = 'hidden';
+    clearInterval(timer);
+    timer = setInterval(() => { n++; txt.textContent = L.text.slice(0, n); if (n >= L.text.length) { clearInterval(timer); timer = null; nx.style.visibility = 'visible'; } }, 45);
+  };
+  box.onpointerup = ev => {
+    ev.stopPropagation();
+    if (timer) { clearInterval(timer); timer = null; txt.textContent = lines[k].text; nx.style.visibility = 'visible'; return; }   // 途中で押したら全部出す
+    if (++k < lines.length) return typeLine();
+    box.remove(); onClose();
+  };
+  typeLine();
+}
+function updateElder(ch, a, dt) {
+  const i = CHARS.indexOf(ch), ev = ELDER_EV[a.who], e = ELDERS[a.who].obj;
+  const turnEnd = { text: `${childName(i)}ちゃんのターンはここまで。` };
+  if (a.phase === 'turn') {                      // 娘がお年寄りの方を向く
+    const w = ch.root.position;
+    faceYaw(ch, Math.atan2(e.position.x - w.x, e.position.z - w.z), dt, 8);
+    if (a.t < 0.5) return;
+    a.t = 0;
+    if (a.mode === 'reply') { showSpeech(a.who, ev.reply, ev.color, 2200); a.phase = 'wait'; return; }
+    ev.by = i;                                   // 始まった時点でこの子のものにする（ほかの子と重ならないように）
+    bigGain(i, a.who);                           // シンボルエンカウントは大きく上がる
+    ev.unlocks.forEach(j => JOB_RIGHTS[i].add(j));
+    if (a.who === 'grandma') { showSpeech('grandma', 'み、水…', ev.color, 2000); a.phase = 'say'; }
+    else {
+      a.phase = 'scene';
+      showEventScene('grandpa_treasure', [
+        { who: 'お爺ちゃん', text: '砂場に宝物を埋めた、お主に見つけることは出来るかな？' }, turnEnd,
+      ], () => { a.phase = 'end'; });
+    }
+  } else if (a.phase === 'say') {                // お婆ちゃんの「み、水…」を読んでから一枚絵へ
+    if (a.t < 2.0) return;
+    a.phase = 'scene';
+    showEventScene('grandma_water', [
+      { text: `${childName(i)}ちゃんは両手で水をくんで、お婆ちゃんに飲ませてあげた。` }, turnEnd,
+    ], () => { a.phase = 'end'; });
+  } else if (a.phase === 'wait') {               // ほかの子への返事の吹き出しを読む間
+    if (a.t >= 2.2) a.phase = 'end';
+  } else if (a.phase === 'end') {
+    ch.act = null;
+  }
+}
+
+// ---- マスの板（色分け・線・マウスで選ぶ用）----
+const KIND_COLOR = { start: 0xef4444, event: 0xf59e0b, ramp: 0x3b82f6, hide: 0x8b5cf6, block: 0x6b7280, ride: 0x14b8a6 };
+const rideAt = (c, r) => (META.rides || []).filter(x => x.board[0] === c && x.board[1] === r);
+function kindOf(t) {
+  if (t.start) return 'start';
+  if (rideAt(t.c, t.r).length) return 'ride';
+  if (t.ramp) return 'ramp';
+  if (t.hide) return 'hide';
+  if (!t.walk) return t.event ? 'event' : 'block';
+  if (t.event) return 'event';
+  return null;
+}
+const tileGroup = new THREE.Group(); scene.add(tileGroup);
+const plates = [], edges = [];
+META.tiles.forEach(t => {
+  const g = new THREE.PlaneGeometry(T * 0.94, T * 0.94); g.rotateX(-Math.PI / 2);
+  const kind = kindOf(t);
+  const m = new THREE.MeshBasicMaterial({ color: kind ? KIND_COLOR[kind] : 0xffffff, transparent: true, opacity: 0, depthWrite: false });
+  const p = new THREE.Mesh(g, m);
+  p.position.set(tileX(t.c), t.height + 0.03, tileZ(t.r));
+  if (t.ramp) {
+    // 上る向き dir（Blender の x,y）へ lo → hi。three.js では x はそのまま、y は −z
+    const ang = Math.atan2(t.ramp.hi - t.ramp.lo, T);
+    // z 軸まわりに正に回すと +x 側が上がる。−x へ上る坂は負に回す
+    if (t.ramp.dir[0]) p.rotation.z = Math.sign(t.ramp.dir[0]) * ang;
+    else p.rotation.x = Math.sign(t.ramp.dir[1]) * ang;
+    p.position.y = (t.ramp.lo + t.ramp.hi) / 2 + 0.05;
+  }
+  p.userData.tile = t; p.userData.kind = kind;
+  tileGroup.add(p); plates.push(p);
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: 0x3d4a3a, transparent: true, opacity: 0.28 }));
+  p.add(e); edges.push(e);
+});
+// マウスを乗せたマスの枠
+const hoverBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(T * 0.94, T * 0.94).rotateX(-Math.PI / 2)),
+  new THREE.LineBasicMaterial({ color: 0x2f6fd0, depthTest: false }));
+hoverBox.renderOrder = 10; hoverBox.visible = false; scene.add(hoverBox);
+
+function applyTileView() {
+  const colorOn = $('optColor').checked, gridOn = $('optGrid').checked;
+  plates.forEach(p => { p.material.opacity = (colorOn && p.userData.kind) ? 0.55 : 0; });
+  edges.forEach(e => e.visible = gridOn);
+}
+['optGrid', 'optColor'].forEach(id => $(id).onchange = applyTileView);
+applyTileView();
+$('optShadow').onchange = () => { key.castShadow = $('optShadow').checked; };
+
+// ---- 隠れの点検の結果 ----
+(() => {
+  const occ = window.PARKMAP.occlusion || {};
+  const lines = Object.entries(occ).map(([k, v]) => {
+    if (!v.length) return `<b>${k}</b>：隠れるマスなし`;
+    return `<b>${k}</b>：${v.length} マス<br>` + v.map(h => `(${h.c},${h.r}) ${h.by.join('・').replace(/_/g, ' ')}`).join('<br>');
+  });
+  $('occ').innerHTML = lines.join('<br><br>') + '<br><br>歩けるマスに立ったキャラの体（高さ0.3・0.9・1.5）からカメラへ線を引き、物に当たったマスです。';
+})();
+
+// ---- キャラ ----
+const CHARS = [
+  { name: "1P 元気少女", color: "#e8618c", url: "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/7779a453-41f3-418a-b23b-a17086c22db8.zip", at: [5, 0] },
+  { name: "2P お嬢様", color: "#3f9b5a", url: "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/f82a6f15-49dc-49cc-bfb5-3ca2c828876e.zip", at: [6, 0] },
+  { name: "3P 秀才少女", color: "#3a7bd5", url: "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/c404ee89-82c6-43e8-a674-0f61836fa102.zip", at: [5, 1] },
+  { name: "4P ギャル少女", color: "#8d5bd6", url: "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/39730008-b096-4753-97ce-832f8969d7e3.zip", at: [6, 1], scaleAdj: 1.04 },
+];
+CHARS.forEach((ch, i) => { ch.genre = i; });    // 最初のジャンル（1P 元気少女・2P お嬢様・3P 秀才少女・4P ギャル少女）
+const MODEL_CACHE = new Map();                   // "ジャンル_色" → 読み込んだモデル（変身で使い回す）
+const charGroup = new THREE.Group(); scene.add(charGroup);
+const mixers = [];
+let selected = 0;
+function buildPBtns() {
+  const box = $('pBtns'); box.innerHTML = "";
+  CHARS.forEach((ch, i) => {
+    const b = document.createElement('button'); b.className = 'pbtn' + (i === selected ? ' on' : '');
+    b.innerHTML = `<i style="background:${ch.color}"></i>${ch.name.split(' ')[0]}`;
+    b.title = ch.name; b.onclick = () => { selected = i; buildPBtns(); };   // 追いかけ中なら followStep がなめらかに寄せる
+    box.appendChild(b);
+  });
+}
+buildPBtns();
+
+function placeChar(ch) {
+  if (!ch.root) return;
+  const t = tileAt(...ch.at);
+  ch.root.position.set(tileX(t.c), t.height - ch.footY, tileZ(t.r));
+}
+let loadedChars = 0;
+CHARS.forEach(ch => {
+  new GLTFLoader().load(ch.url, gltf => {
+    const root = gltf.scene;
+    // 大きさの合わせ方は preview.html と同じ（首の関節の高さで身長1.0にそろえる）。そのあと Unity の身長 1.7321 を掛ける
+    const gbox = new THREE.Box3();
+    root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) { o.geometry.computeBoundingBox(); gbox.union(o.geometry.boundingBox); } });
+    root.traverse(o => { if (o.isMesh && /^Icosphere/.test(o.name)) o.visible = false; });
+    let neckY = null;
+    root.traverse(o => {
+      if (!o.isSkinnedMesh || neckY !== null || /^Icosphere/.test(o.name)) return;
+      const i = o.skeleton.bones.findIndex(b => b.name === 'neck');
+      if (i >= 0) neckY = o.skeleton.boneInverses[i].clone().invert().elements[13];
+    });
+    const h0 = gbox.max.y - gbox.min.y;
+    const k = ((neckY !== null && neckY - gbox.min.y > 0.1) ? 0.438 / (neckY - gbox.min.y) : 1.0 / h0) * (ch.scaleAdj || 1) * META.charHeight;
+    root.scale.setScalar(k);
+    ch.footY = gbox.min.y * k;
+    root.rotation.y = Math.PI / 4;     // カメラの方を向く
+    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    ch.root = root; charGroup.add(root); placeChar(ch);
+    // 動きは名前で持っておき、止まっている間は Idle、進む間は選んだ動き、段差では Jump に切り替える
+    const mx = new THREE.AnimationMixer(root); mixers.push(mx);
+    ch.mixer = mx; ch.actions = {};
+    gltf.animations.forEach(c => { ch.actions[c.name] = mx.clipAction(c); });
+    if (ch.actions.Jump) { ch.actions.Jump.setLoop(THREE.LoopOnce, 1); ch.actions.Jump.clampWhenFinished = true; }
+    prepareSwing(root, mx, ch.actions, () => { ch.cur = null; playAnim(ch, ch.segs ? ch.clip : 'Idle', 0); });   // 測るために動きを止めるので、戻す
+    ch.cur = null; playAnim(ch, 'Idle', 0);
+    ch.yaw = root.rotation.y;
+    MODEL_CACHE.set(ch.genre + '_' + CHARS.indexOf(ch), Promise.resolve({ root, footY: ch.footY, mixer: mx, actions: ch.actions }));
+    loadedChars++;
+    if (ch === CHARS[selected] && $('optFollow').checked) followNow();
+    $('charNote').textContent = `キャラは身長 1.73（Unity と同じ）。読み込み ${loadedChars}/${CHARS.length}`;
+    if (loadedChars === CHARS.length) { $('introFull').disabled = false; $('introShort').disabled = false; }
+  }, undefined, () => { $('charNote').textContent = ch.name + " の読み込みに失敗しました（ネット接続が要ります）"; });
+});
+$('optChar').onchange = () => { charGroup.visible = $('optChar').checked; };
+
+// ---- マウス ----
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let hoverTile = null, downAt = null;
+function pick(ev) {
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, cam);
+  const hit = ray.intersectObjects(plates, false)[0];
+  return hit ? hit.object : null;
+}
+function showInfo(p) {
+  if (!p) { hoverBox.visible = false; ['iPos', 'iType', 'iH', 'iWalk', 'iEvent'].forEach(id => $(id).textContent = '—'); return; }
+  const t = p.userData.tile;
+  hoverBox.visible = true; hoverBox.position.copy(p.position); hoverBox.rotation.copy(p.rotation); hoverBox.position.y += 0.02;
+  $('iPos').textContent = `(${t.c}, ${t.r})`;
+  $('iType').textContent = t.label + (t.hide ? '・物陰' : '') + (t.start ? '・スタート' : '');
+  $('iH').textContent = t.ramp ? `${t.ramp.lo.toFixed(1)} → ${t.ramp.hi.toFixed(1)}` : t.height.toFixed(2);
+  $('iWalk').textContent = t.walk ? '通れる' : '通れない';
+  let ev = t.event || '—';
+  const rides = rideAt(t.c, t.r);
+  if (rides.length) ev = rides.map(x => x.name + '：' + x.note).join(' ／ ');
+  $('iEvent').textContent = ev + (!t.walk && t.event ? '（隣に止まる）' : '');
+}
+renderer.domElement.addEventListener('pointermove', ev => { hoverTile = pick(ev); showInfo(hoverTile); showRoute(hoverTile); });
+renderer.domElement.addEventListener('pointerleave', () => { hoverTile = null; showInfo(null); showRoute(null); });
+renderer.domElement.addEventListener('pointerdown', ev => { downAt = [ev.clientX, ev.clientY]; });
+renderer.domElement.addEventListener('pointerup', ev => {
+  // ドラッグで回したときは移動しない
+  if (!downAt || Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) > 5 || ev.button !== 0) return;
+  if (introActive()) return introClick(ev);
+  const p = pick(ev); if (!p) return;
+  if (turnOn()) {                                   // ターン制：ターンの子だけが、1回だけ動ける
+    if (TURN.phase !== 'ready') return flash(TURN.phase === 'henshin' ? '変身の途中です' : `${childName(TURN.cur)}ちゃんのターンの途中です`);
+    if (selected !== TURN.cur) { selected = TURN.cur; buildPBtns(); }
+    turnClicked();
+  }
+  const t = p.userData.tile, ch = CHARS[selected];
+  if (!ch.root) return flash(`${ch.name} はまだ読み込み中です`);
+  if (ch.ride && ch.ride.phase !== 'ride') return flash(`${ch.name} はブランコの乗り降りの途中です`);
+  if (actBusy(ch)) return flash(`${ch.name} は遊んでいる途中です`);
+  if (ch.segs) return flash(`${ch.name} は移動中です`);
+  if (MISSION.on && (swingColOf(t) !== null || playKindOf(t))) return flash('ほかの子どもたちが遊んでいて使えません');
+  if (swingColOf(t) !== null) return requestRide(selected, swingColOf(t));
+  if (playKindOf(t) === 'slide') { stopDig(ch); return requestSlide(selected); }
+  if (playKindOf(t) === 'gym') { stopDig(ch); return requestGym(selected); }
+  if (playKindOf(t) === 'bar') return requestBar(selected, t.r);
+  if (playKindOf(t) === 'seesaw') return requestSeesaw(selected, t.c);
+  if (!t.walk) return flash(`${t.label} のマスには立てません`);
+  const other = CHARS.find((o, i) => i !== selected && o.at[0] === t.c && o.at[1] === t.r);
+  if (other) return flash(`${other.name} がいます（同じマスには止まれない）`);
+  if (ch.ride) return startGetOff(ch, { type: 'move', goal: [t.c, t.r] });
+  if (ch.act && ch.act.kind === 'gym') return gymGetDown(ch, { type: 'move', goal: [t.c, t.r] });
+  if (ch.act && ch.act.kind === 'seesaw') return seesawGetOff(ch, { type: 'move', goal: [t.c, t.r] });
+  stopDig(ch);
+  if (ch.at[0] === t.c && ch.at[1] === t.r) return;
+  const route = findRoute(selected, [t.c, t.r]);
+  if (!route) return flash(`${t.label} (${t.c},${t.r}) へは行けません`);
+  startMove(ch, route);
+  showRoute(null);
+});
+
+// ---- 道を探す ----
+// マスの縁の高さ。坂・階段は上る向きの縁が上端、反対の縁が下端。横の縁からは入れない（null）
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function edgeHeight(t, d) {
+  if (!t.ramp) return t.height;
+  const [rx, ry] = t.ramp.dir;
+  if (d[0] === rx && d[1] === ry) return t.ramp.hi;
+  if (d[0] === -rx && d[1] === -ry) return t.ramp.lo;
+  return null;
+}
+const JUMP_MAX = 0.75;     // 0.7 の段差まで跳べる
+function stepKind(a, b, d) {
+  const ea = edgeHeight(a, d), eb = edgeHeight(b, [-d[0], -d[1]]);
+  if (ea === null || eb === null) return null;
+  const diff = Math.abs(ea - eb);
+  if (diff < 0.25) return 'walk';      // 橋の板（0.12）くらいの差は歩いて越える
+  if (diff <= JUMP_MAX) return 'jump';
+  return null;
+}
+// 歩き1・ジャンプ1.3 の重みで一番近い道（同じ長さなら坂や階段を使う道を選ぶ）
+function findRoute(who, goal, ignoreOthers = false) {
+  // ignoreOthers: 開始の演出で一斉に走るときは、他のキャラと重なって通ってよい
+  const blocked = ignoreOthers ? new Set() : new Set(CHARS.filter((o, i) => i !== who).map(o => o.at.join(',')));
+  const start = CHARS[who].at, key = (c, r) => c + ',' + r;
+  const dist = { [key(...start)]: 0 }, prev = {}, open = [[0, ...start]];
+  while (open.length) {
+    open.sort((x, y) => x[0] - y[0]);
+    const [dcur, c, r] = open.shift();
+    if (c === goal[0] && r === goal[1]) break;
+    if (dcur > dist[key(c, r)]) continue;
+    const a = tileAt(c, r);
+    for (const d of DIRS) {
+      const nc = c + d[0], nr = r + d[1];
+      if (nc < 0 || nr < 0 || nc > N - 1 || nr > N - 1) continue;
+      const b = tileAt(nc, nr);
+      if (!b.walk || blocked.has(key(nc, nr))) continue;
+      const kind = stepKind(a, b, d); if (!kind) continue;
+      const nd = dcur + (kind === 'jump' ? 1.3 : 1);
+      if (dist[key(nc, nr)] === undefined || nd < dist[key(nc, nr)]) {
+        dist[key(nc, nr)] = nd; prev[key(nc, nr)] = [c, r, kind, d]; open.push([nd, nc, nr]);
+      }
+    }
+  }
+  if (dist[key(...goal)] === undefined) return null;
+  const steps = []; let cur = goal;
+  while (cur[0] !== start[0] || cur[1] !== start[1]) {
+    const [pc, pr, kind, d] = prev[key(...cur)];
+    steps.unshift({ from: [pc, pr], to: cur, kind, d });
+    cur = [pc, pr];
+  }
+  return steps;
+}
+
+// その場所の地面の高さ（坂・階段の中は上る向きに沿って直線で変わる）
+function groundAt(x, z) {
+  const c = Math.min(N - 1, Math.max(0, Math.floor(x / T + N / 2))), r = Math.min(N - 1, Math.max(0, Math.floor(-z / T + N / 2)));
+  const t = tileAt(c, r);
+  if (!t.ramp) return t.height;
+  const [dx, dy] = t.ramp.dir;
+  const u = Math.min(1, Math.max(0, ((x - tileX(c)) * dx + (-z - (-tileZ(r))) * dy) / T + 0.5));
+  return t.ramp.lo + (t.ramp.hi - t.ramp.lo) * u;
+}
+
+// 道を「歩く区間」と「跳ぶ区間」に分ける。跳ぶときは縁の手前 0.35 まで歩き、縁をはさんだ 0.7 を跳ぶ
+const JUMP_INSET = 0.35;
+function buildSegments(ch, route) {
+  const segs = []; let p = new THREE.Vector2(tileX(ch.at[0]), tileZ(ch.at[1]));
+  const walkTo = q => { if (p.distanceTo(q) > 1e-3) segs.push({ kind: 'walk', p0: p.clone(), p1: q.clone() }); p = q.clone(); };
+  for (const s of route) {
+    const center = new THREE.Vector2(tileX(s.to[0]), tileZ(s.to[1]));
+    if (s.kind === 'walk') { walkTo(center); continue; }
+    // Blender の +y は three.js の −z
+    const dir = new THREE.Vector2(s.d[0], -s.d[1]);
+    const from = new THREE.Vector2(tileX(s.from[0]), tileZ(s.from[1]));
+    walkTo(from.clone().addScaledVector(dir, T / 2 - JUMP_INSET));
+    const land = center.clone().addScaledVector(dir, -(T / 2 - JUMP_INSET));
+    segs.push({ kind: 'jump', p0: p.clone(), p1: land.clone() }); p = land.clone();
+    walkTo(center);
+  }
+  return segs;
+}
+
+// ---- 動かす ----
+const MOVE_SPEED = { Skip: 1.7, Walk_Child: 1.0, Run: 2.8 };   // m/秒。足が滑って見えない速さに合わせる
+let moveClip = 'Skip';
+document.querySelectorAll('#moveBtns button').forEach(b => b.onclick = () => {
+  moveClip = b.dataset.clip;
+  document.querySelectorAll('#moveBtns button').forEach(x => x.classList.toggle('on', x === b));
+});
+function playAnim(ch, name, fade = 0.15) {
+  const next = ch.actions[name] || ch.actions.Idle; if (!next) return;
+  if (ch.cur === next && name !== 'Jump' && name !== 'Pump_Push') return;   // 跳ぶ・空気入れを押すは、続けても最初から
+  next.reset(); next.enabled = true; next.setEffectiveWeight(1); next.play();
+  if (ch.cur && ch.cur !== next && fade > 0) ch.cur.crossFadeTo(next, fade, false);
+  else if (ch.cur && ch.cur !== next) ch.cur.stop();
+  ch.cur = next;
+}
+function startMove(ch, route) {
+  ch.segs = buildSegments(ch, route); ch.segI = 0; ch.segT = 0; ch.clip = moveClip; ch.speed = null; ch.animScale = 1;
+  ch.at = route[route.length - 1].to.slice();      // 行き先を先に取っておく（他のキャラが同じマスを選べない）
+  if (ch.turnMove) ch.expPending += route.length;   // ターンで進んだマスの数（着いた時に経験になる）
+  beginSeg(ch);
+}
+function beginSeg(ch) {
+  const s = ch.segs[ch.segI];
+  if (!s) {
+    ch.segs = null;
+    if (ch.actions[ch.clip]) ch.actions[ch.clip].timeScale = 1;
+    ch.speed = null; ch.animScale = 1;
+    playAnim(ch, 'Idle', 0.2);
+    const hadNext = !!ch.next, noDuel = ch.noDuel; ch.noDuel = false;
+    if (ch.next) { const n = ch.next; ch.next = null; if (ch.turnMove && BIG_GAIN[n.type]) bigGain(CHARS.indexOf(ch), n.type); runNext(ch, n); }
+    // noDuel：対決に負けてどいた時。自分で止まったのではないので、お年寄り・砂遊び・止まったマスのイベントは起こさない
+    else if (!noDuel && !ch.act && !ch.ride && !introActive() && elderInFront(ch)) startElderEvent(ch, elderInFront(ch));
+    else if (!noDuel && !ch.act && !ch.ride && !MISSION.on && tileAt(ch.at[0], ch.at[1]).label === '砂場') startDig(ch);   // 逃げている最中は砂遊びをしない
+    if (noDuel) ch.expPending = 0;                   // どいた1マスは経験にしない
+    else if (ch.turnMove) onArrive(ch, !hadNext);    // 経験（1マス+1）と、止まったマスのイベント
+    if (!hadNext && !noDuel && !ch.ride) queueDuel(CHARS.indexOf(ch));   // 対決はマスのイベントが終わってから（updateBalloon が待つ）
+    return;
+  }
+  ch.segT = 0;
+  s.len = s.p0.distanceTo(s.p1);
+  if (s.kind === 'walk') {
+    // ch.speed: 開始の演出で、全員が同じ時間で着くように決めた速さ。足が滑らないよう、動きの再生速度も同じ割合で変える
+    s.dur = s.len / (ch.speed || MOVE_SPEED[ch.clip]); playAnim(ch, ch.clip);
+    if (ch.actions[ch.clip]) ch.actions[ch.clip].timeScale = ch.animScale || 1;
+  }
+  else {
+    // Jump は22コマ（24fps）。8コマ目で踏み切り、15コマ目で着地
+    s.dur = 22 / 24; s.t0 = 8 / 24; s.t1 = 15 / 24;
+    s.y0 = groundAt(s.p0.x, s.p0.y); s.y1 = groundAt(s.p1.x, s.p1.y);
+    s.peak = s.peakFix ?? (0.3 + Math.max(0, s.y1 - s.y0) * 0.35);   // peakFix: ブランコの柵を跳び越えるときの高さ
+    playAnim(ch, 'Jump', 0.1);
+  }
+  const d = s.p1.clone().sub(s.p0);
+  if (d.lengthSq() > 1e-6) ch.yawTarget = Math.atan2(d.x, d.y);    // 前は +z
+}
+function updateMove(ch, dt) {
+  if (!ch.segs) return;
+  const s = ch.segs[ch.segI];
+  ch.segT += dt;
+  let x, z, y;
+  if (s.kind === 'walk') {
+    const u = Math.min(1, ch.segT / s.dur);
+    x = s.p0.x + (s.p1.x - s.p0.x) * u; z = s.p0.y + (s.p1.y - s.p0.y) * u; y = groundAt(x, z);
+  } else {
+    const u = Math.min(1, Math.max(0, (ch.segT - s.t0) / (s.t1 - s.t0)));
+    x = s.p0.x + (s.p1.x - s.p0.x) * u; z = s.p0.y + (s.p1.y - s.p0.y) * u;
+    y = s.y0 + (s.y1 - s.y0) * u + s.peak * 4 * u * (1 - u);
+  }
+  ch.root.position.set(x, y - ch.footY, z);
+  // 向きはなめらかに回す
+  if (ch.yawTarget !== undefined) {
+    let dy = ch.yawTarget - ch.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    ch.yaw += dy * Math.min(1, dt * 12); ch.root.rotation.y = ch.yaw;
+  }
+  if (ch.segT >= s.dur) { ch.segI++; beginSeg(ch); }
+}
+
+// 待機中（移動も遊びもしていない）のキャラは、カメラのある方へゆっくり向く。キャラの前は +z
+function idleFaceCamera(dt) {
+  if (introActive()) return;
+  const dx = cam.position.x - controls.target.x, dz = cam.position.z - controls.target.z;
+  if (dx * dx + dz * dz < 1e-6) return;
+  const yaw = Math.atan2(dx, dz);
+  CHARS.forEach((ch, i) => {
+    if (!ch.root || ch.segs || ch.act || ch.ride || ch.next || (henBusy && henBusy.i === i)) return;
+    if (VS.active && VS.who.includes(i)) return;             // VS 画面に出ている間はそのまま
+    if (BALLOON.active && BALLOON.who.includes(i)) return;   // 対決中は、始めに合わせた向き（みんなの真ん中）のまま
+    if (AM.active && AM.who.includes(i)) return;
+    faceYaw(ch, yaw, dt, 4);
+  });
+}
+
+// ---- 道のりの表示 ----
+const routeGroup = new THREE.Group(); scene.add(routeGroup);
+function showRoute(p) {
+  routeGroup.clear();
+  const ch = CHARS[selected];
+  if (!p || !ch.root || ch.segs || introActive()) { $('routeNote').textContent = 'マスにマウスを乗せると道のりを表示します。'; return; }
+  const t = p.userData.tile;
+  if (swingColOf(t) !== null) { $('routeNote').textContent = `押すと ${ch.name} がブランコ（${swingColOf(t) === 8 ? '左' : '右'}）に乗ります。`; return; }
+  if (playKindOf(t) === 'slide') { $('routeNote').textContent = `押すと ${ch.name} がすべり台で滑ります。`; return; }
+  if (playKindOf(t) === 'gym') { $('routeNote').textContent = `押すと ${ch.name} がジャングルジムに登って歌います。`; return; }
+  if (playKindOf(t) === 'seesaw') { $('routeNote').textContent = `押すと ${ch.name} がシーソーに乗ります（${t.c === 9 ? '右' : t.c === 7 ? '左' : '空いている方'}）。`; return; }
+  if (ch.act && ch.act.kind === 'seesaw') { $('routeNote').textContent = '押すと、シーソーから降りてそのマスへ向かいます。'; return; }
+  if (playKindOf(t) === 'bar') { $('routeNote').textContent = `押すと ${ch.name} が${t.r === 4 ? '高い' : '低い'}鉄棒で逆上がりと空中逆上がりをします。`; return; }
+  if (ch.ride) { $('routeNote').textContent = '押すと、ブランコから降りてそのマスへ向かいます。'; return; }
+  if (ch.act && ch.act.kind === 'gym') { $('routeNote').textContent = '押すと、ジャングルジムから降りてそのマスへ向かいます。'; return; }
+  if (!t.walk || (ch.at[0] === t.c && ch.at[1] === t.r)) { $('routeNote').textContent = t.walk ? '今いるマスです。' : '立てないマスです。'; return; }
+  if (CHARS.some((o, i) => i !== selected && o.at[0] === t.c && o.at[1] === t.r)) { $('routeNote').textContent = '他のキャラがいます。'; return; }
+  const route = findRoute(selected, [t.c, t.r]);
+  if (!route) { $('routeNote').textContent = `(${t.c},${t.r}) へは行けません。`; return; }
+  const segs = buildSegments(ch, route);
+  segs.forEach(s => {
+    const pts = [];
+    const n = s.kind === 'jump' ? 12 : 2;
+    const y0 = groundAt(s.p0.x, s.p0.y), y1 = groundAt(s.p1.x, s.p1.y);
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, x = s.p0.x + (s.p1.x - s.p0.x) * u, z = s.p0.y + (s.p1.y - s.p0.y) * u;
+      const y = s.kind === 'jump' ? y0 + (y1 - y0) * u + (0.3 + Math.max(0, y1 - y0) * 0.35) * 4 * u * (1 - u) : null;
+      pts.push(new THREE.Vector3(x, (y ?? groundAt(x, z)) + 0.08, z));
+    }
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+      new THREE.LineBasicMaterial({ color: s.kind === 'jump' ? 0xf59e0b : 0x2f6fd0, depthTest: false }));
+    line.renderOrder = 11; routeGroup.add(line);
+  });
+  const jumps = route.filter(s => s.kind === 'jump').length;
+  $('routeNote').textContent = `(${t.c},${t.r}) まで ${route.length} マス` + (jumps ? `（ジャンプ ${jumps} 回）` : '') + '。青は歩く道、橙は跳ぶ所。';
+}
+let msgTimer = 0;
+function flash(text) { $('msg').textContent = text; $('msg').style.opacity = 1; clearTimeout(msgTimer); msgTimer = setTimeout(() => $('msg').style.opacity = 0, 1600); }
+
+// ---- ステージ開始の演出（テスト）----
+// 公園の外に4人が立つ → カメラが全体と見どころを回って紹介 → スタート位置を順に選ぶ → 全員そろって駆け足で入る。
+// テンポを確かめるため、場面ごとにかかった秒数を測って表示する（スローの切り替えは効かせず、実際の秒数で測る）
+const CANDIDATES = [[1, 1], [5, 3], [11, 3], [1, 6], [10, 6], [7, 7], [1, 10], [6, 10]];   // スタート位置の候補
+const OUTSIDE_X = [-1.125, -0.375, 0.375, 1.125];      // 入口の外に並ぶ横の位置（1P〜4P）
+const OUTSIDE_Z = tileZ(-1.35);                          // 盤の手前の縁より外
+const GOAL_TILE = [3, 2];                                // 紹介で見せる目標（例）: 砂場
+const RUN_SPEED = MOVE_SPEED.Run;
+const PICK_SECS = 10, AUTO_SECS = 0.8;
+let intro = null;
+function introActive() { return !!intro && intro.phase !== 'done'; }
+
+const introGroup = new THREE.Group(); scene.add(introGroup);
+const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshStandardMaterial({ color: 0xf5b301, emissive: 0x6b4a00, roughness: 0.4 }));
+star.position.set(tileX(GOAL_TILE[0]), 1.5, tileZ(GOAL_TILE[1])); star.visible = false; star.castShadow = true; scene.add(star);
+
+function camDir(elev, azim) {
+  const e = THREE.MathUtils.degToRad(elev), a = THREE.MathUtils.degToRad(azim);
+  return new THREE.Vector3(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
+}
+// 盤全体が収まる大きさ（setCam と同じ測り方）
+function fitHalfFor(elev, azim) {
+  const c = new THREE.OrthographicCamera(); const target = new THREE.Vector3(0, 0.6, 0);
+  c.position.copy(target).addScaledVector(camDir(elev, azim), 40); c.lookAt(target); c.updateMatrixWorld();
+  const right = new THREE.Vector3().setFromMatrixColumn(c.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(c.matrixWorld, 1);
+  const hb = N / 2 * T + 0.8; let mx = 0, my = 0;
+  for (const x of [-hb, hb]) for (const z of [-hb, hb]) for (const y of [0, 2.6]) {
+    const p = new THREE.Vector3(x, y, z).sub(target);
+    mx = Math.max(mx, Math.abs(p.dot(right))); my = Math.max(my, Math.abs(p.dot(up)));
+  }
+  return Math.max(my, mx / (view.clientWidth / view.clientHeight)) * 1.04;
+}
+// カメラの場面。c, r はマスの位置（小数可）、half は画面の縦の半分（'fit' は盤全体）。dur はこの場面へ移る秒数
+function shotList(short) {
+  const S = [
+    { c: 5.5, r: -1.35, y: 0.95, half: 2.4, azim: 15, elev: 12, cap: 'きょうの舞台', sub: '遊具のある公園', dur: 0 },
+    { c: 5.5, r: 5.5, y: 0.6, half: 'fit', azim: 25, elev: 40, cap: '公園の全体', dur: 2.2 },
+    { c: 2.5, r: 10, y: 1.0, half: 4.2, azim: 60, elev: 30, cap: '築山とすべり台', dur: 1.6 },
+    { c: 9.5, r: 10, y: 1.3, half: 4.2, azim: 35, elev: 28, cap: 'ブランコとジャングルジム', dur: 1.6 },
+    { c: 9, r: 1.5, y: 0.2, half: 3.6, azim: 20, elev: 35, cap: '池と橋', dur: 1.5 },
+    { c: GOAL_TILE[0], r: GOAL_TILE[1], y: 0.6, half: 3.4, azim: 45, elev: 34, cap: '今回の目標（例）', sub: '砂場で山を作る', dur: 1.5, goal: true },
+    { c: 5.5, r: 5.5, y: 0.6, half: 'fit', azim: 45, elev: 30, cap: 'スタート位置を選ぼう', dur: 1.2 },
+  ];
+  const L = short ? [S[0], { ...S[1], dur: 1.0 }, { ...S[5], dur: 1.0 }, { ...S[6], dur: 0.8 }] : S;
+  return L.map(s => ({ ...s, target: new THREE.Vector3(tileX(s.c), s.y, tileZ(s.r)), h: s.half === 'fit' ? fitHalfFor(s.elev, s.azim) : s.half }));
+}
+function applyCam(target, half, azim, elev) {
+  controls.target.copy(target);
+  cam.up.set(0, 1, 0);
+  cam.position.copy(target).addScaledVector(camDir(elev, azim), 40);
+  cam.lookAt(target);
+  fitHalf = half;
+  const asp = view.clientWidth / view.clientHeight;
+  cam.left = -half * asp; cam.right = half * asp; cam.top = half; cam.bottom = -half; cam.zoom = 1;
+  cam.updateProjectionMatrix();
+}
+function banner(html) { const b = $('banner'); if (html) { b.innerHTML = html; b.style.display = 'block'; } else b.style.display = 'none'; }
+const ease = u => u * u * (3 - 2 * u);
+
+function startIntro(short) {
+  if (CHARS.some(ch => ch.ride || ch.next || ch.act)) return flash('遊具から降りてから試してください');
+  intro = { phase: 'tour', t: 0, short, shots: shotList(short), capIdx: -1, times: { tour: 0, pick: 0, run: 0 },
+            order: [3, 2, 1, 0], turn: 0, left: PICK_SECS, auto: 0, picks: {}, wait: 0 };
+  ['stTour', 'stPick', 'stRun', 'stAll'].forEach(id => $(id).textContent = '…');
+  controls.enabled = false; $('introFull').disabled = true; $('introShort').disabled = true;
+  routeGroup.clear(); introGroup.clear(); star.visible = false;
+  // 4人を入口の外へ。カメラの方（+z）を向いて手を振る
+  CHARS.forEach((ch, i) => {
+    ch.segs = null; ch.at = [i < 2 ? 5 : 6, 0];
+    ch.root.position.set(OUTSIDE_X[i], -ch.footY, OUTSIDE_Z);
+    ch.yaw = 0; ch.yawTarget = 0; ch.root.rotation.y = 0;
+    playAnim(ch, ch.actions.Wave ? 'Wave' : 'Idle', 0);
+  });
+  const s0 = intro.shots[0]; applyCam(s0.target, s0.h, s0.azim, s0.elev);
+}
+function introClick(ev) {
+  if (intro.phase === 'tour') { intro.t = 1e9; return; }                 // 紹介は飛ばせる
+  if (intro.phase !== 'pick' || intro.wait > 0) return;
+  const who = intro.order[intro.turn];
+  if (who !== 0 && $('optAuto').checked) return;                          // おまかせの人の番
+  const p = pick(ev); if (!p) return;
+  const t = p.userData.tile;
+  const k = CANDIDATES.findIndex(([c, r]) => c === t.c && r === t.r);
+  if (k < 0) return flash('光っているマスから選んでください');
+  if (Object.values(intro.picks).some(q => q === k)) return flash('そのマスはもう選ばれています');
+  pickStart(k);
+}
+function startPick() {
+  intro.phase = 'pick'; intro.turn = 0; intro.left = PICK_SECS; intro.auto = AUTO_SECS;
+  const last = intro.shots[intro.shots.length - 1]; applyCam(last.target, last.h, last.azim, last.elev);
+  CHARS.forEach(ch => playAnim(ch, 'Idle', 0.2));
+  // 候補のマスに輪を置く
+  CANDIDATES.forEach(([c, r], k) => {
+    const t = tileAt(c, r);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.56, 36).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.9, depthTest: false }));
+    ring.position.set(tileX(c), t.height + 0.08, tileZ(r)); ring.renderOrder = 12; ring.userData.k = k;
+    introGroup.add(ring);
+  });
+}
+function pickStart(k) {
+  const who = intro.order[intro.turn];
+  intro.picks[who] = k;
+  const ring = introGroup.children.find(m => m.userData.k === k);
+  ring.material.color.set(CHARS[who].color); ring.userData.taken = true; ring.scale.setScalar(1.15);
+  intro.turn++; intro.left = PICK_SECS; intro.auto = AUTO_SECS;
+  if (intro.turn >= intro.order.length) { intro.wait = 0.5; banner('<b>全員決まりました</b><span>駆け足でスタート位置へ</span>'); }
+}
+function autoPick() {
+  const free = CANDIDATES.map((_, k) => k).filter(k => !Object.values(intro.picks).includes(k));
+  pickStart(free[Math.floor(Math.random() * free.length)]);
+}
+function startRun() {
+  intro.phase = 'run';
+  // 道のりを作り、全員が同じ秒数で着くよう速さを決める
+  const plans = CHARS.map((ch, i) => {
+    const goal = CANDIDATES[intro.picks[i]];
+    const gate = ch.at.slice();
+    const route = (gate[0] === goal[0] && gate[1] === goal[1]) ? [] : findRoute(i, goal, true);
+    const outside = new THREE.Vector2(ch.root.position.x, ch.root.position.z);
+    const gateC = new THREE.Vector2(tileX(gate[0]), tileZ(gate[1]));
+    const segs = [{ kind: 'walk', p0: outside, p1: gateC }].concat(route ? buildSegments(ch, route) : []);
+    const walkLen = segs.filter(s => s.kind === 'walk').reduce((a, s) => a + s.p0.distanceTo(s.p1), 0);
+    const jumpT = segs.filter(s => s.kind === 'jump').length * 22 / 24;
+    return { ch, goal, segs, walkLen, jumpT, natural: walkLen / RUN_SPEED + jumpT };
+  });
+  const targetT = Math.min(5, Math.max(2.5, Math.max(...plans.map(p => p.natural))));
+  plans.forEach(p => {
+    const walkT = Math.max(0.5, targetT - p.jumpT);
+    p.ch.speed = Math.min(7, Math.max(1.2, p.walkLen / walkT));
+    p.ch.animScale = Math.min(2, Math.max(0.6, p.ch.speed / RUN_SPEED));
+    p.ch.clip = 'Run'; p.ch.at = p.goal.slice();
+    p.ch.segs = p.segs; p.ch.segI = 0; p.ch.segT = 0;
+    beginSeg(p.ch);
+  });
+  intro.runTarget = targetT;
+}
+function finishIntro() {
+  intro.phase = 'done'; controls.enabled = true;
+  introGroup.clear();
+  banner('<b>スタート！</b>'); setTimeout(() => { if (!introActive()) banner(null); }, 1400);
+  const f = x => x.toFixed(1) + ' 秒';
+  $('stTour').textContent = f(intro.times.tour) + (intro.short ? '（短い版）' : '');
+  $('stPick').textContent = f(intro.times.pick) + ($('optAuto').checked ? '（2P〜4P おまかせ）' : '');
+  $('stRun').textContent = f(intro.times.run);
+  $('stAll').textContent = f(intro.times.tour + intro.times.pick + intro.times.run);
+  $('introFull').disabled = false; $('introShort').disabled = false;
+  // カメラの方へ向き直る（向きを回すのは移動中だけなので、ここで直接向ける）
+  CHARS.forEach(ch => { ch.yaw = ch.yawTarget = Math.PI / 4; ch.root.rotation.y = ch.yaw; });
+}
+function updateIntro(dt) {
+  if (!introActive()) return;
+  intro.times[intro.phase] += dt;
+  star.rotation.y += dt * 2;
+  if (intro.phase === 'tour') {
+    intro.t += dt;
+    const S = intro.shots; let acc = 0, i = 1;
+    for (; i < S.length; i++) { if (intro.t < acc + S[i].dur) break; acc += S[i].dur; }
+    if (i >= S.length) { banner(null); return startPick(); }
+    const a = S[i - 1], b = S[i];
+    const u = ease(Math.min(1, (intro.t - acc) / (b.dur * 0.75)));      // 75% で移り、残りは止めて見せる
+    applyCam(a.target.clone().lerp(b.target, u), a.h + (b.h - a.h) * u, a.azim + (b.azim - a.azim) * u, a.elev + (b.elev - a.elev) * u);
+    const capShot = u < 0.35 ? a : b;
+    if (intro.capIdx !== S.indexOf(capShot)) {
+      intro.capIdx = S.indexOf(capShot);
+      banner(`<b>${capShot.cap}</b>${capShot.sub ? `<span>${capShot.sub}</span>` : ''}<span>クリックで飛ばす</span>`);
+      if (capShot.goal) star.visible = true;
+      if (intro.capIdx >= 2) CHARS.forEach(ch => playAnim(ch, 'Idle', 0.3));
+    }
+    return;
+  }
+  if (intro.phase === 'pick') {
+    introGroup.children.forEach(m => { if (!m.userData.taken) m.scale.setScalar(1 + 0.12 * Math.sin(performance.now() / 180)); });
+    if (intro.wait > 0) { intro.wait -= dt; if (intro.wait <= 0) { banner(null); startRun(); } return; }
+    const who = intro.order[intro.turn], ch = CHARS[who];
+    const isAuto = who !== 0 && $('optAuto').checked;
+    intro.left -= dt;
+    banner(`<b><i style="background:${ch.color}"></i>${ch.name} の番</b><span>${isAuto ? 'おまかせで選んでいます…' : '光っているマスをクリック'}　残り ${Math.max(0, Math.ceil(intro.left))} 秒</span>`);
+    if (isAuto) { intro.auto -= dt; if (intro.auto <= 0) autoPick(); }
+    else if (intro.left <= 0) autoPick();
+    return;
+  }
+  if (intro.phase === 'run') {
+    if (CHARS.every(ch => !ch.segs)) finishIntro();
+  }
+}
+$('introFull').onclick = () => startIntro(false);
+$('introShort').onclick = () => startIntro(true);
+
+// ---- 変身（テスト）----
+// ステータスのバランスでジャンルが変わる、の見た目の確認。クルクル回ってピカッと光り、光の中でモデルを入れ替える。
+// 入れ替えるモデルは同じ骨の組み方なので、Wave などの動きはそのまま使える
+const CDN = "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/";
+const GENRES = [
+  { name: "元気少女", glow: "#ff9f43", urls: ["7779a453-41f3-418a-b23b-a17086c22db8", "b7c59fbb-7828-4411-add5-bb7bf236ceb8", "04fd0ed5-3506-4ccf-8565-cb2d0883bc2b", "d921dc89-321e-49fa-a11c-8c289293b483"] },
+  { name: "お嬢様", glow: "#ffd166", urls: ["4b497b76-0d98-4beb-8011-f044464ca4f9", "f82a6f15-49dc-49cc-bfb5-3ca2c828876e", "6e4a2a93-57a3-4c11-8051-cd94ec831058", "6e3d3a66-3408-4ac5-bd29-6ace91127d16"] },
+  { name: "秀才少女", glow: "#4dabf7", urls: ["95278608-a0c7-4c66-b3ae-7ab31d98a815", "740e6ad2-800f-47ce-bf29-9702b5571b73", "c404ee89-82c6-43e8-a674-0f61836fa102", "2ee8693a-c5ea-4a66-b0c4-58a05f99cd62"] },
+  { name: "ギャル少女", glow: "#ff6fb5", scaleAdj: 1.04, urls: ["8b99b37c-cf7f-440f-81ff-c87f008bd695", "5996abf4-b298-4241-b3f0-c054c2525f16", "53171bb1-33c5-4e67-a4aa-f7d14cfea2ee", "39730008-b096-4753-97ce-832f8969d7e3"] },
+];
+const NAME_POOL = ["さくら", "ひなた", "みお", "りん", "ゆい", "あおい", "ことね", "つむぎ", "めい", "はな", "ミク", "花子"];
+const MAX_NAME = 6;
+
+// 名前の欄
+CHARS.forEach((ch, i) => {
+  const row = document.createElement('div'); row.className = 'nameRow';
+  row.innerHTML = `<i style="background:${ch.color}"></i><input id="name${i}" maxlength="${MAX_NAME}" value="${NAME_POOL[i]}" aria-label="${i + 1}P の子の名前">
+    <button id="hen${i}">変身</button><small id="genre${i}">${i + 1}P ・ ${GENRES[i].name}</small>`;
+  $('nameRows').appendChild(row);
+  $('hen' + i).onclick = () => queueHenshin([i]);
+});
+$('nameAuto').onclick = () => {
+  const pool = NAME_POOL.slice().sort(() => Math.random() - 0.5);
+  CHARS.forEach((_, i) => { $('name' + i).value = pool[i]; });
+};
+$('henAll').onclick = () => queueHenshin(CHARS.map((_, i) => i));
+function childName(i) {
+  const v = [...($('name' + i).value || '').trim()].slice(0, MAX_NAME).join('');
+  return v || NAME_POOL[i];
+}
+
+// モデルを読み、キャラと同じ大きさの合わせ方をする（読み込み済みなら使い回す）
+function loadGenreModel(genre, color) {
+  const key = genre + '_' + color;
+  if (MODEL_CACHE.has(key)) return MODEL_CACHE.get(key);
+  const g = GENRES[genre];
+  const p = new Promise((resolve, reject) => {
+    new GLTFLoader().load(CDN + g.urls[color] + ".zip", gltf => {
+      const root = gltf.scene;
+      const gbox = new THREE.Box3();
+      root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) { o.geometry.computeBoundingBox(); gbox.union(o.geometry.boundingBox); } });
+      root.traverse(o => { if (o.isMesh && /^Icosphere/.test(o.name)) o.visible = false; });
+      let neckY = null;
+      root.traverse(o => {
+        if (!o.isSkinnedMesh || neckY !== null || /^Icosphere/.test(o.name)) return;
+        const i = o.skeleton.bones.findIndex(b => b.name === 'neck');
+        if (i >= 0) neckY = o.skeleton.boneInverses[i].clone().invert().elements[13];
+      });
+      const h0 = gbox.max.y - gbox.min.y;
+      const k = ((neckY !== null && neckY - gbox.min.y > 0.1) ? 0.438 / (neckY - gbox.min.y) : 1.0 / h0) * (g.scaleAdj || 1) * META.charHeight;
+      root.scale.setScalar(k);
+      root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+      const mixer = new THREE.AnimationMixer(root), actions = {};
+      gltf.animations.forEach(c => { actions[c.name] = mixer.clipAction(c); });
+      if (actions.Jump) { actions.Jump.setLoop(THREE.LoopOnce, 1); actions.Jump.clampWhenFinished = true; }
+      prepareSwing(root, mixer, actions);
+      resolve({ root, footY: gbox.min.y * k, mixer, actions });
+    }, undefined, reject);
+  });
+  MODEL_CACHE.set(key, p);
+  return p;
+}
+
+// 光の粒と閃光に使う、ぼかした丸の絵
+const glowTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)'); grd.addColorStop(0.35, 'rgba(255,255,255,0.85)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+
+// 順番待ち。何人も変身するときは1人ずつ（演出＋吹き出しが終わってから次）
+const henQueue = []; let henBusy = null;
+const seenHenshin = new Set();     // 一度見た「子→ジャンル」。短い版の自動切り替えには使わず、表示の参考だけ
+function queueHenshin(list) {
+  if (introActive()) return flash('開始の演出が終わってから試してください');
+  list.forEach(i => { if (!henQueue.includes(i) && henBusy?.i !== i) henQueue.push(i); });
+  if (!henBusy) nextHenshin();
+}
+async function nextHenshin() {
+  const i = henQueue.shift();
+  if (i === undefined) { henBusy = null; return; }
+  const ch = CHARS[i];
+  if (!ch.root) { flash(`${ch.name} はまだ読み込み中です`); return nextHenshin(); }
+  if (ch.segs) { flash(`${childName(i)}ちゃんは移動中です`); return nextHenshin(); }
+  if (ch.ride || ch.act) { flash(`${childName(i)}ちゃんは遊んでいる途中です`); return nextHenshin(); }
+  const to = henTo[i] ?? (ch.genre + 1 + Math.floor(Math.random() * (GENRES.length - 1))) % GENRES.length;   // 今と違うジャンル（性格が変わった時は、その性格のジャンル）
+  delete henTo[i];
+  henBusy = { i, to, t: 0, swapped: false, short: $('optHenShort').checked, loading: true };
+  $('hen' + i).disabled = true;
+  if (!MODEL_CACHE.has(to + '_' + i)) flash(`${GENRES[to].name}を準備中…`);
+  let model;
+  try { model = await loadGenreModel(to, i); }
+  catch (e) { flash('読み込みに失敗しました（ネット接続が要ります）'); $('hen' + i).disabled = false; return nextHenshin(); }
+  henBusy.model = model; henBusy.loading = false;
+  if ($('optFollow').checked) { selected = i; buildPBtns(); }
+  startHenFx(henBusy);
+}
+
+function startHenFx(h) {
+  const ch = CHARS[h.i], color = new THREE.Color(GENRES[h.to].glow);
+  const grp = new THREE.Group(); scene.add(grp); h.grp = grp;
+  const base = new THREE.Vector3(ch.root.position.x, ch.root.position.y + ch.footY, ch.root.position.z);
+  h.base = base; h.ground = base.y;
+  // 足元の光の輪
+  h.ring = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.62, 48).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  h.ring.position.copy(base).y += 0.04; grp.add(h.ring);
+  // 体のまわりを上へ舞うキラキラ
+  h.sparks = [];
+  if (!h.short) for (let k = 0; k < 28; k++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: k % 3 === 0 ? 0xffffff : color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    s.userData = { a: Math.random() * Math.PI * 2, r: 0.45 + Math.random() * 0.3, delay: Math.random() * 0.35, size: 0.1 + Math.random() * 0.12, sp: 5 + Math.random() * 3 };
+    grp.add(s); h.sparks.push(s);
+  }
+  // ピカーッと光る丸（キャラを隠す大きさまで広がる）
+  h.flash = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
+  h.flash.renderOrder = 20; h.flash.position.copy(base).y += 0.95; grp.add(h.flash);
+  h.tint = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false }));
+  h.tint.renderOrder = 19; h.tint.position.copy(h.flash.position); grp.add(h.tint);
+  h.light = new THREE.PointLight(color, 0, 6); h.light.position.copy(h.flash.position); grp.add(h.light);
+  // 通常版 1.5 秒、短い版 0.8 秒。swapAt で入れ替える
+  h.dur = h.short ? 0.8 : 1.5; h.swapAt = h.short ? 0.35 : 0.9;
+  h.turns = h.short ? 1 : 4;
+  ch.yaw = Math.PI / 4; ch.root.rotation.y = ch.yaw;
+  playAnim(ch, 'Idle', 0.1);
+}
+
+function swapModel(h) {
+  const ch = CHARS[h.i], m = h.model;
+  const pos = new THREE.Vector3(ch.root.position.x, 0, ch.root.position.z), rotY = ch.root.rotation.y;
+  charGroup.remove(ch.root);
+  const mi = mixers.indexOf(ch.mixer); if (mi >= 0) mixers.splice(mi, 1);
+  ch.root = m.root; ch.footY = m.footY; ch.mixer = m.mixer; ch.actions = m.actions; ch.cur = null;
+  ch.root.position.set(pos.x, 0, pos.z); ch.root.rotation.y = rotY;
+  charGroup.add(ch.root); mixers.push(ch.mixer);
+  playAnim(ch, 'Idle', 0);
+  ch.genre = h.to; ch.name = `${h.i + 1}P ${GENRES[h.to].name}`;
+  $('genre' + h.i).textContent = `${h.i + 1}P ・ ${GENRES[h.to].name}`;
+  buildPBtns();
+  h.swapped = true;
+}
+
+function updateHenshin(dt) {
+  const h = henBusy; if (!h || h.loading || !h.grp) { updateSpeech(); return; }
+  const ch = CHARS[h.i];
+  h.t += dt;
+  const t = h.t, S = h.short;
+  const clamp01 = x => Math.min(1, Math.max(0, x));
+  // 浮く: 0〜0.3 で上がり、swapAt のあと 0.4 秒で降りる
+  const up = S ? 0.12 : 0.35;
+  const lift = up * (ease(clamp01(t / (S ? 0.15 : 0.3))) - ease(clamp01((t - h.swapAt) / (S ? 0.3 : 0.4))));
+  ch.root.position.y = h.ground + lift - ch.footY;
+  // 回転: 速くなってから、ゆっくり止まる（最後は正面 = カメラの方）
+  const spinT = clamp01((t - (S ? 0 : 0.2)) / (h.dur - (S ? 0.1 : 0.4)));
+  ch.root.rotation.y = Math.PI / 4 + h.turns * Math.PI * 2 * ease(spinT);
+  // 光の輪
+  h.ring.scale.setScalar(0.3 + 1.5 * ease(clamp01(t / 0.35)));
+  h.ring.material.opacity = 0.9 * clamp01(t / 0.1) * (1 - clamp01((t - h.dur + 0.3) / 0.3));
+  // キラキラ: 螺旋を描いて上へ
+  h.sparks.forEach(s => {
+    const u = clamp01((t - 0.2 - s.userData.delay) / 0.9);
+    const ang = s.userData.a + u * s.userData.sp;
+    s.position.set(h.base.x + Math.cos(ang) * s.userData.r, h.ground + 0.1 + u * 2.1, h.base.z + Math.sin(ang) * s.userData.r);
+    s.material.opacity = Math.sin(Math.PI * u);
+    s.scale.setScalar(s.userData.size * (1 + Math.sin(t * 30 + s.userData.a) * 0.3));
+  });
+  // ピカーッ: swapAt の直前に広がり、あとでほどける
+  const fIn = clamp01((t - (h.swapAt - (S ? 0.15 : 0.25))) / (S ? 0.15 : 0.25)), fOut = clamp01((t - h.swapAt) / (S ? 0.25 : 0.4));
+  const f = fIn * (1 - fOut);
+  h.flash.material.opacity = f; h.flash.scale.setScalar(0.6 + 2.6 * f);
+  h.tint.material.opacity = 0.8 * f; h.tint.scale.setScalar(1 + 3.2 * f);
+  h.light.intensity = 25 * f;
+  if (!h.swapped && t >= h.swapAt) swapModel(h);
+  if (t >= h.dur) {
+    ch.root.position.y = h.ground - ch.footY; ch.yaw = Math.PI / 4; ch.root.rotation.y = ch.yaw;
+    scene.remove(h.grp); h.grp = null;
+    if (ch.actions.Wave) { playAnim(ch, 'Wave', 0.15); setTimeout(() => { if (!ch.segs && ch.cur === ch.actions.Wave) playAnim(ch, 'Idle', 0.3); }, 2600); }
+    showSpeech(h.i, `${childName(h.i)}ちゃんは、${GENRES[h.to].name}になりました`, GENRES[h.to].glow);
+    seenHenshin.add(h.i + '_' + h.to);
+    $('hen' + h.i).disabled = false;
+    // 吹き出しを読む時間（2秒）をとってから次の子
+    setTimeout(nextHenshin, 2000);
+    henBusy = { done: true };
+  }
+  updateSpeech();
+}
+
+// 吹き出し
+const speeches = [];
+function showSpeech(i, text, color, ms = 2200) {   // i はキャラの番号、または 'grandma' / 'grandpa'
+  const el = document.createElement('div'); el.className = 'speech'; el.textContent = text; el.style.setProperty('--c', color);
+  view.appendChild(el);
+  const sp = { i, el, until: performance.now() + ms }; speeches.push(sp);
+}
+function updateSpeech() {
+  const now = performance.now();
+  for (let k = speeches.length - 1; k >= 0; k--) {
+    const sp = speeches[k];
+    if (now > sp.until) { sp.el.remove(); speeches.splice(k, 1); continue; }
+    let p;
+    if (typeof sp.i === 'string') { const o = ELDERS[sp.i].obj; p = new THREE.Vector3(o.position.x, o.position.y + 2.05, o.position.z).project(cam); }
+    else if (ROOM.active) { const ch = CHARS[sp.i]; p = new THREE.Vector3(ch.root.position.x, 2.15, ch.root.position.z).project(ROOM.cam); }   // 対決ルームの中
+    else if (AM.active) { const ch = CHARS[sp.i]; p = new THREE.Vector3(ch.root.position.x, ch.root.position.y + 1.95, ch.root.position.z).project(AM.cam); }   // 鉄骨あみだ
+    else { const ch = CHARS[sp.i]; p = new THREE.Vector3(ch.root.position.x, ch.root.position.y + ch.footY + 2.05, ch.root.position.z).project(cam); }
+    sp.el.style.left = ((p.x + 1) / 2 * view.clientWidth) + 'px';
+    sp.el.style.top = ((1 - p.y) / 2 * view.clientHeight) + 'px';
+  }
+}
+
+// 確認用: ブラウザのコンソールから足の高さなどを測れるようにしておく
+window.PARKMAP_DEBUG = { get swings() { return swings; }, get gym() { return GYM; }, get bars() { return BARS; }, get elders() { return ELDERS; }, ELDER_EV, JOB_RIGHTS, get MISSION() { return MISSION; }, get DOG() { return DOG; }, startMission, stopMission, get BALLOON() { return BALLOON; }, get DUEL() { return DUEL; }, get VS() { return VS; }, get D3() { return D3; }, get ROOM() { return ROOM; }, get AM() { return AM; }, get TURN() { return TURN; }, gainStats, startTurn, turnClicked, get henBusy() { return henBusy; }, startAmida, amPick, amAdd, get cam() { return cam; }, get controls() { return controls; }, startVs, startBalloon, snap: () => { renderer.render(VS.active ? VS.scene : ROOM.active ? ROOM.scene : AM.active ? AM.scene : scene, VS.active ? VS.cam : ROOM.active ? ROOM.cam : AM.active ? AM.cam : cam); return renderer.domElement.toDataURL('image/png'); }, balloonPump, balloonPass, get BARJ() { return BARJ; }, get seesaw() { return SEESAW; }, requestBar, requestSeesaw, seesawGetOff, get play() { return play; }, requestRide, startGetOff, updateRide, requestSlide, requestGym, gymGetDown, startDig, updateAct, CHARS, groundAt, tileAt, findRoute, startMove, startIntro, get intro() { return intro; }, get hen() { return henBusy; }, MODEL_CACHE,
+  step: dt => { CHARS.forEach(ch => updateMove(ch, dt)); CHARS.forEach(ch => updateRide(ch, dt)); CHARS.forEach(ch => updateAct(ch, dt)); updateSeesaw(dt); updateMission(dt); updateBalloon(dt); updateTurn(dt); updateHenshin(dt); updateFx(dt); idleFaceCamera(dt); followStep(dt); mixers.forEach(m => m.update(dt)); controls.update(); } };
+
+// ---- ブランコ（乗る・こぐ・降りる）----
+// 動きのデータ（swing_clips_data.js）は元気少女の骨で作った「座面の上での体の動き」だけ。
+// 揺れは、横木を軸に座面・鎖・キャラをまとめて回して付ける。
+// 動きは、読み込んだキャラごとに骨の素の向きの違いを直してから使う（Tools/blender/animretarget.py と同じ計算）。
+const SWING_AMP = 22;          // 揺れの最大（度）
+const SWING_PERIOD = 2.0;      // 1往復の秒数（Swing_Pump の長さ）
+const SWING_CHAIN_DEF = 0.40;  // 誰も乗っていないときの鎖の左右（元気少女の手の位置）
+const swings = {};             // 列 c → { pivot, seat, chains, ... }
+let FENCE_Z = null;
+const swingColOf = t => (t && t.label === 'ブランコ') ? t.c : null;
+
+function setupSwings(mapRoot) {
+  mapRoot.updateMatrixWorld(true);
+  const boxOf = o => new THREE.Box3().setFromObject(o);
+  let top = null, fence = null; const chains = [], seats = {};
+  mapRoot.traverse(o => {
+    if (!o.isMesh) return;
+    if (o.name.startsWith('swing_top')) top = o;
+    else if (o.name.startsWith('swing_fence') && !o.name.includes('post')) fence = o;
+    else if (o.name.startsWith('swing_chain')) chains.push(o);
+    else if (o.name.startsWith('swing_seat_')) seats[+o.name.slice(11)] = o;
+  });
+  if (!top) return;
+  const pivotY = boxOf(top).getCenter(new THREE.Vector3()).y;
+  if (fence) FENCE_Z = boxOf(fence).getCenter(new THREE.Vector3()).z;
+  [8, 9].forEach(c => {
+    const seat = seats[c]; if (!seat) return;
+    const sb = boxOf(seat), sc_ = sb.getCenter(new THREE.Vector3());
+    const pivot = new THREE.Group(); pivot.position.set(sc_.x, pivotY, sc_.z); scene.add(pivot);
+    // 地図の鎖は間隔が狭く、頭に刺さるので隠し、手の位置に合わせた鎖を作る
+    const mine = chains.filter(o => Math.abs(boxOf(o).getCenter(new THREE.Vector3()).x - sc_.x) < 0.6);
+    mine.forEach(o => o.visible = false);
+    pivot.attach(seat);
+    const mat = mine[0] ? mine[0].material : new THREE.MeshStandardMaterial({ color: 0xb0b4ba });
+    const seatTop = sb.max.y - pivotY;
+    const made = [-1, 1].map(sx => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1, 6), mat);
+      m.castShadow = true; m.scale.y = -seatTop; m.position.y = seatTop / 2; pivot.add(m); return m;
+    });
+    swings[c] = { c, pivot, seat, chains: made, seatTop, baseW: sb.max.x - sb.min.x, x: sc_.x, z: sc_.z, pivotY, occupant: null };
+    setChains(swings[c], SWING_CHAIN_DEF, 0);
+  });
+}
+function setChains(sw, hx, hz) {
+  sw.chains.forEach((m, k) => { m.position.x = (k ? 1 : -1) * hx; m.position.z = hz; });
+  sw.seat.scale.x = Math.max(1, (2 * hx + 0.12) / sw.baseW);
+}
+
+// 動きのデータを読む（素の姿勢の向きも取っておく）
+const BONE_NAMES = ['Hips', 'Spine02', 'Spine01', 'Spine', 'neck', 'Head', 'head_end', 'headfront',
+  'LeftShoulder', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightShoulder', 'RightArm', 'RightForeArm', 'RightHand',
+  'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'LeftToeBase', 'RightUpLeg', 'RightLeg', 'RightFoot', 'RightToeBase'];
+function restOf(nodes) {   // nodes: 名前 → 骨。素の姿勢の「親から見た向き」と「体全体（腰の親）から見た向き」
+  const rest = {};
+  const armQ = n => {
+    if (rest[n].arm) return rest[n].arm;
+    const b = nodes[n], p = b.parent && nodes[b.parent.name] ? b.parent.name : null;
+    rest[n].arm = p ? armQ(p).clone().multiply(rest[n].q) : rest[n].q.clone();
+    return rest[n].arm;
+  };
+  Object.keys(nodes).forEach(n => { rest[n] = { q: nodes[n].quaternion.clone(), p: nodes[n].position.clone(), s: nodes[n].scale.clone() }; });
+  Object.keys(nodes).forEach(armQ);
+  return rest;
+}
+const SWING_SRC = new Promise((resolve, reject) => {
+  if (!window.SWING_CLIPS_GLB) return reject('no data');
+  const b = Uint8Array.from(atob(window.SWING_CLIPS_GLB), ch => ch.charCodeAt(0));
+  new GLTFLoader().parse(b.buffer, '', g => {
+    const nodes = {}; g.scene.traverse(o => { if (BONE_NAMES.includes(o.name)) nodes[o.name] = o; });
+    resolve({ rest: restOf(nodes), clips: g.animations });
+  }, reject);
+});
+SWING_SRC.catch(() => flash('ブランコの動きのデータ（swing_clips_data.js）が読めません'));
+
+// 読み込んだ直後（まだ動かしていない）モデルの骨と素の姿勢
+function captureRest(root) {
+  let sk = null;
+  root.traverse(o => { if (!sk && o.isSkinnedMesh && !/^Icosphere/.test(o.name)) sk = o.skeleton; });
+  if (!sk) return null;
+  const nodes = {}; sk.bones.forEach(b => { if (BONE_NAMES.includes(b.name)) nodes[b.name] = b; });
+  return restOf(nodes);
+}
+// 出し側の動きを、受け側の骨の向きに直す
+//   差（体の空間）= 出し側の体の向き × (出し側の素の向き⁻¹ × 動きの向き) × 出し側の体の向き⁻¹
+//   受け側の向き   = 受け側の素の向き × 受け側の体の向き⁻¹ × 差 × 受け側の体の向き
+function retargetClip(clip, src, dst) {
+  const tracks = [], q = new THREE.Quaternion(), d = new THREE.Quaternion();
+  const ratio = dst.Hips.p.length() / Math.max(1e-6, src.Hips.p.length());
+  clip.tracks.forEach(tr => {
+    const [name, prop] = tr.name.split('.');
+    if (!src[name] || !dst[name]) return;
+    const S = src[name], D = dst[name], v = tr.values.slice();
+    if (prop === 'quaternion') {
+      const sInv = S.q.clone().invert(), sArmInv = S.arm.clone().invert(), dArmInv = D.arm.clone().invert();
+      for (let i = 0; i < v.length; i += 4) {
+        q.fromArray(v, i);
+        d.copy(sInv).multiply(q);                                  // 出し側の、素の姿勢からの回転
+        d.premultiply(S.arm).multiply(sArmInv);                    // 体の空間へ
+        d.premultiply(dArmInv).multiply(D.arm);                    // 受け側の骨の空間へ
+        q.copy(D.q).multiply(d).normalize();
+        q.toArray(v, i);
+      }
+      tracks.push(new THREE.QuaternionKeyframeTrack(tr.name, tr.times.slice(), v));
+    } else if (prop === 'position' && name === 'Hips') {
+      for (let i = 0; i < v.length; i += 3) {
+        v[i] = D.p.x + (v[i] - S.p.x) * ratio; v[i + 1] = D.p.y + (v[i + 1] - S.p.y) * ratio; v[i + 2] = D.p.z + (v[i + 2] - S.p.z) * ratio;
+      }
+      tracks.push(new THREE.VectorKeyframeTrack(tr.name, tr.times.slice(), v));
+    }
+  });
+  return new THREE.AnimationClip(clip.name, clip.duration, tracks);
+}
+const comp = (a, i, k) => k === 0 ? a.getX(i) : k === 1 ? a.getY(i) : k === 2 ? a.getZ(i) : a.getW(i);
+// 座った姿勢で、座面に当たる所（腿の付け根側の肉の一番低い所）と手の位置を測る（モデルの単位。キャラの向きに依らない）
+//   腰の骨に付いた点を含めると、スカートの裾が一番低くなり、体が浮く（秀才少女 5.4cm、ギャル少女 1.8cm 浮いた）。
+//   そこで、腿の骨に付いた点のうち、付け根から6割までの範囲で、骨からの距離が中央値の1.15倍以内（広がったスカートを除く）の点だけを見る
+function measureSit(root, mixer, sitAction) {
+  mixer.stopAllAction();
+  sitAction.reset().play(); mixer.update(0); root.updateMatrixWorld(true);
+  const bone = nm => { let p = null; root.traverse(o => { if (!p && o.isBone && o.name === nm) p = root.worldToLocal(o.getWorldPosition(new THREE.Vector3())); }); return p; };
+  const axes = { LeftUpLeg: [bone('LeftUpLeg'), bone('LeftLeg')], RightUpLeg: [bone('RightUpLeg'), bone('RightLeg')] };
+  const v = new THREE.Vector3(), cand = []; let anyMin = Infinity;
+  root.traverse(o => {
+    if (!o.isSkinnedMesh || /^Icosphere/.test(o.name)) return;
+    const names = o.skeleton.bones.map(b => b.name);
+    const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, n = si.count;
+    for (let i = 0; i < n; i++) {
+      let best = 0, bi = 0;
+      for (let k = 0; k < 4; k++) { const w = comp(sw, i, k); if (w > best) { best = w; bi = comp(si, i, k); } }
+      const nm = names[bi];
+      if (nm !== 'Hips' && !axes[nm]) continue;
+      o.getVertexPosition(i, v); o.localToWorld(v); root.worldToLocal(v);
+      if (v.y < anyMin) anyMin = v.y;
+      const ax = axes[nm]; if (!ax || !ax[0] || !ax[1]) continue;
+      const d = ax[1].clone().sub(ax[0]), L = d.length(); d.divideScalar(L);
+      const rel = v.clone().sub(ax[0]), t = rel.dot(d) / L;
+      if (t < 0 || t > 0.6) continue;
+      cand.push([rel.sub(d.multiplyScalar(t * L)).length(), v.y, v.z]);
+    }
+  });
+  let minY = anyMin, cz = 0;
+  if (cand.length > 50) {
+    const ds = cand.map(c => c[0]).sort((p, q) => p - q), lim = ds[Math.floor(ds.length / 2)] * 1.15;
+    const flesh = cand.filter(c => c[0] <= lim);
+    minY = Math.min(...flesh.map(c => c[1]));
+    const zs = flesh.filter(c => c[1] < minY + 0.015).map(c => c[2]).sort((p, q) => p - q);   // 当たる所の前後の真ん中（滑り台で使う）
+    cz = zs[Math.floor(zs.length / 2)] || 0;
+  }
+  const L = bone('LeftHand'), R = bone('RightHand');
+  sitAction.stop(); mixer.stopAllAction();
+  return { minY, anyMin, cz, hx: (Math.abs(L.x) + Math.abs(R.x)) / 2, hy: (L.y + R.y) / 2, hz: (L.z + R.z) / 2 };
+}
+// 読み込んだモデルにブランコの動きを足す。onReady はモデルの動きを止めたあとに呼ぶ（待機に戻す用）
+function prepareSwing(root, mixer, actions, onReady) {
+  const rest = captureRest(root);
+  if (!rest || !rest.Hips) return;
+  Promise.all([SWING_SRC.catch(() => null), PLAY_SRC.catch(() => null)]).then(srcs => {
+    srcs.forEach(src => src && src.clips.forEach(c => { actions[c.name] = mixer.clipAction(retargetClip(c, src.rest, rest)); }));
+    if (actions.Swing_Sit) root.userData.sit = measureSit(root, mixer, actions.Swing_Sit);
+    if (actions.Slide_Ride) root.userData.slide = measureSit(root, mixer, actions.Slide_Ride);
+    if (actions.Bar_Hang) root.userData.bar = measureSit(root, mixer, actions.Bar_Hang);   // 手の高さと前後を使う
+    if (actions.Bar_Support) root.userData.barSup = measureSit(root, mixer, actions.Bar_Support);
+    if (actions.Seesaw_Ride) root.userData.seesaw = measureSit(root, mixer, actions.Seesaw_Ride);
+    ['Pump_Push', 'Pump_Surprise'].forEach(n => { if (actions[n]) { actions[n].setLoop(THREE.LoopOnce, 1); actions[n].clampWhenFinished = true; } });   // 1回で止める
+    if (actions.Sand_Dig) root.userData.feet = { rest: measureFeet(root, mixer, null, rest), dig: measureFeet(root, mixer, actions.Sand_Dig, rest) };
+    if (onReady) onReady();
+  }).catch(e => console.error(e));
+}
+
+// 乗り場（柵の手前）→ 柵を跳び越える → 座面の前、の道
+const V2 = (x, z) => new THREE.Vector2(x, z);
+function swingPath(c, toSeat) {
+  const sw = swings[c], board = V2(tileX(c), tileZ(8));
+  const front = V2(sw.x, FENCE_Z + 0.4), back = V2(sw.x, FENCE_Z - 0.4), seatFront = V2(sw.x, sw.z + 0.55);
+  const seg = (kind, a, b) => ({ kind, p0: a.clone(), p1: b.clone(), peakFix: kind === 'jump' ? 0.62 : undefined });
+  return toSeat
+    ? [seg('walk', board, front), seg('jump', front, back), seg('walk', back, seatFront)]
+    : [seg('walk', V2(sw.x, sw.z + 1.0), back), seg('jump', back, front), seg('walk', front, board)];
+}
+function runSegs(ch, segs, next) {
+  ch.segs = segs; ch.segI = 0; ch.segT = 0; ch.clip = 'Walk_Child'; ch.speed = null; ch.animScale = 1; ch.next = next;
+  beginSeg(ch);
+}
+function requestRide(i, c) {
+  const ch = CHARS[i], sw = swings[c];
+  if (!sw || FENCE_Z === null) return flash('ブランコの準備中です');
+  if (!ch.actions.Swing_Pump || !ch.root.userData.sit) return flash('ブランコの動きを準備中です');
+  if (sw.occupant !== null && sw.occupant !== i) return flash(`${CHARS[sw.occupant].name} が乗っています`);
+  stopDig(ch);
+  if (ch.act && ch.act.kind === 'gym') { sw.occupant = i; return gymGetDown(ch, { type: 'ride', c }); }
+  if (ch.act && ch.act.kind === 'seesaw') { sw.occupant = i; return seesawGetOff(ch, { type: 'ride', c }); }
+  if (ch.ride) {
+    if (ch.ride.c === c) return flash('もう乗っています');
+    sw.occupant = i;
+    return startGetOff(ch, { type: 'ride', c });
+  }
+  const other = CHARS.find((o, k) => k !== i && o.at[0] === c && o.at[1] === 8);
+  if (other) return flash(`${other.name} が乗り場 (${c},8) にいます`);
+  sw.occupant = i;
+  if (ch.at[0] === c && ch.at[1] === 8) return runSegs(ch, swingPath(c, true), { type: 'sit', c });
+  const route = findRoute(i, [c, 8]);
+  if (!route) { sw.occupant = null; return flash('ブランコの乗り場へ行けません'); }
+  startMove(ch, route); ch.next = { type: 'board', c };
+}
+function runNext(ch, n) {
+  const i = CHARS.indexOf(ch);
+  if (n.type === 'board') runSegs(ch, swingPath(n.c, true), { type: 'sit', c: n.c });
+  else if (n.type === 'sit') { ch.ride = { c: n.c, phase: 'turn', t: 0 }; ch.yawTarget = 0; playAnim(ch, 'Idle', 0.2); }
+  else if (n.type === 'ride') requestRide(i, n.c);
+  else if (n.type === 'move') {
+    if (ch.at[0] === n.goal[0] && ch.at[1] === n.goal[1]) return;
+    const route = findRoute(i, n.goal);
+    if (route) startMove(ch, route); else flash(`(${n.goal}) へは行けません`);
+  }
+  else runPlayNext(ch, n);
+}
+function startGetOff(ch, after) {
+  const r = ch.ride; if (!r) return;
+  r.after = after || null;
+  if (r.phase === 'ride') { r.phase = 'slow'; playAnim(ch, 'Swing_Sit', 0.4); }
+}
+function seatedPos(ch, sw) {
+  const s = ch.root.userData.sit, k = ch.root.scale.x;
+  return new THREE.Vector3(sw.x, sw.pivotY + sw.seatTop - s.minY * k, sw.z - s.hz * k);
+}
+const easeIO = u => u * u * (3 - 2 * u);
+function updateRide(ch, dt) {
+  const r = ch.ride; if (!r) return;
+  const sw = swings[r.c], root = ch.root; r.t += dt;
+  const turnTo = (target, rate) => {
+    let d = target - ch.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    ch.yaw += d * Math.min(1, dt * rate); root.rotation.y = ch.yaw;
+  };
+  const swingStep = () => {
+    r.ph += dt * 2 * Math.PI / SWING_PERIOD;
+    sw.pivot.rotation.x = THREE.MathUtils.degToRad(r.amp * Math.sin(r.ph));   // 負で前（+z）へ振れる
+    const a = ch.actions.Swing_Pump;
+    if (ch.cur === a) a.time = ((r.ph / (2 * Math.PI)) % 1) * a.getClip().duration;
+  };
+  if (r.phase === 'turn') {                       // 座面に背を向ける
+    turnTo(0, 10);
+    if (r.t > 0.35) {
+      r.phase = 'hop'; r.t = 0; r.from = root.position.clone(); r.to = seatedPos(ch, sw);
+      playAnim(ch, 'Swing_Sit', 0.3);
+    }
+  } else if (r.phase === 'hop') {                 // 座面に跳び乗る
+    const u = Math.min(1, r.t / 0.45);
+    root.position.lerpVectors(r.from, r.to, easeIO(u)); root.position.y += 0.22 * 4 * u * (1 - u);
+    ch.yaw = 0; root.rotation.set(0, 0, 0);
+    if (u >= 1) {
+      sw.pivot.attach(root);
+      const s = root.userData.sit;
+      setChains(sw, s.hx * root.scale.x, 0);
+      r.phase = 'ride'; r.amp = 0; r.ph = 0;
+      playAnim(ch, 'Swing_Pump', 0.4);
+    }
+  } else if (r.phase === 'ride') {                // こぐ。だんだん大きく
+    r.amp = Math.min(SWING_AMP, r.amp + dt * 6); swingStep();
+  } else if (r.phase === 'slow') {                // 脚を止めて揺れを弱める
+    r.amp = Math.max(0, r.amp - dt * 14); swingStep();
+    if (r.amp <= 0.3) {
+      sw.pivot.rotation.x = 0; sw.pivot.updateMatrixWorld(true);
+      charGroup.attach(root); root.rotation.set(0, 0, 0); ch.yaw = 0;
+      r.phase = 'jump'; r.t = 0; r.from = root.position.clone();
+      r.to = new THREE.Vector3(sw.x, groundAt(sw.x, sw.z + 1.0) - ch.footY, sw.z + 1.0);
+      playAnim(ch, 'Jump', 0.1);
+    }
+  } else if (r.phase === 'jump') {                // 前へ飛び降りる（Jump は8〜15コマ目が空中）
+    const u = Math.min(1, Math.max(0, (r.t - 8 / 24) / (7 / 24)));
+    root.position.lerpVectors(r.from, r.to, u); root.position.y += 0.3 * 4 * u * (1 - u);
+    if (r.t >= 22 / 24) {
+      ch.ride = null;
+      if (sw.occupant === CHARS.indexOf(ch)) sw.occupant = null;
+      setChains(sw, SWING_CHAIN_DEF, 0);
+      runSegs(ch, swingPath(r.c, false), r.after);
+    }
+  }
+}
+
+// ---- 遊具（滑り台・砂場・ジャングルジム）----
+// 動きのデータ（play_clips_data.js）は元気少女の骨で作ったもの。読み込んだキャラごとに骨の向きを直してから使う（ブランコと同じ）。
+const PLAY_SRC = new Promise((resolve, reject) => {
+  if (!window.PLAY_CLIPS_GLB) return reject('no data');
+  const b = Uint8Array.from(atob(window.PLAY_CLIPS_GLB), ch => ch.charCodeAt(0));
+  new GLTFLoader().parse(b.buffer, '', g => {
+    const nodes = {}; g.scene.traverse(o => { if (BONE_NAMES.includes(o.name)) nodes[o.name] = o; });
+    resolve({ rest: restOf(nodes), clips: g.animations });
+  }, reject);
+});
+PLAY_SRC.catch(() => flash('遊具の動きのデータ（play_clips_data.js）が読めません'));
+
+// 足の一番低い所（モデルの単位）。action を渡さないと、読み込んだ時に控えた素の姿勢（rest）に戻して測る
+// skeleton.pose() は腰の骨の親（Armature）の縮尺を無視して腰の位置と大きさを書き換えるので使わない
+function measureFeet(root, mixer, action, rest) {
+  mixer.stopAllAction();
+  if (action) { action.reset().play(); mixer.update(0); }
+  else root.traverse(o => { const r = o.isBone && rest[o.name]; if (r) { o.quaternion.copy(r.q); o.position.copy(r.p); o.scale.copy(r.s); } });
+  root.updateMatrixWorld(true);
+  const v = new THREE.Vector3(); let minY = Infinity;
+  root.traverse(o => {
+    if (!o.isSkinnedMesh || /^Icosphere/.test(o.name)) return;
+    const names = o.skeleton.bones.map(b => b.name);
+    const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
+    for (let i = 0; i < si.count; i++) {
+      let best = 0, bi = 0;
+      for (let k = 0; k < 4; k++) { const w = comp(sw, i, k); if (w > best) { best = w; bi = comp(si, i, k); } }
+      if (!/Foot|ToeBase/.test(names[bi])) continue;
+      o.getVertexPosition(i, v); o.localToWorld(v); root.worldToLocal(v);
+      if (v.y < minY) minY = v.y;
+    }
+  });
+  if (action) action.stop();
+  mixer.stopAllAction();
+  return minY;
+}
+
+const play = { slide: null, gym: null };      // 使っているキャラの番号
+const playKindOf = t => !t ? null : t.label === 'すべり台' ? 'slide' : t.label === 'ジャングルジム' ? 'gym' : t.label === '鉄棒' ? 'bar' : t.label === 'シーソー' ? 'seesaw' : null;
+// 移動の指示を受け付けない途中の状態（砂場と、ジャングルジムの上で歌っている間は受け付ける）
+const actBusy = ch => !!ch.act && ch.act.kind !== 'dig' && !(ch.act.kind === 'gym' && ch.act.phase === 'sing') && !(ch.act.kind === 'seesaw' && ch.act.phase === 'ride');
+const occupiedBy = (i, c, r) => CHARS.find((o, k) => k !== i && o.at[0] === c && o.at[1] === r);
+const lerpAngle = (a, b, u) => { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + d * u; };
+function faceYaw(ch, target, dt, rate = 10) { ch.yaw = lerpAngle(ch.yaw, target, Math.min(1, dt * rate)); ch.root.rotation.set(0, ch.yaw, 0); }
+
+// ---- 飾り（キラッ・♪）----
+const fxs = [];
+const noteTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 96;
+  const g = c.getContext('2d'); g.font = 'bold 76px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 8; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText('♪', 48, 52);
+  g.fillStyle = '#ffffff'; g.fillText('♪', 48, 52);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+function addFx(sprite, dur, step) { scene.add(sprite); fxs.push({ sprite, t: 0, dur, step }); }
+function updateFx(dt) {
+  for (let k = fxs.length - 1; k >= 0; k--) {
+    const f = fxs[k]; f.t += dt;
+    const u = Math.min(1, f.t / f.dur);
+    f.step(f.sprite, u, dt);
+    if (u >= 1) { scene.remove(f.sprite); f.sprite.material.dispose(); fxs.splice(k, 1); }
+  }
+}
+function sparkle(pos, color = 0xffd54a) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  s.position.copy(pos);
+  addFx(s, 0.9, (o, u) => { const k = Math.sin(Math.PI * u); o.scale.setScalar(0.25 + 0.7 * k); o.material.opacity = k; o.material.rotation = u * 3; });
+}
+const NOTE_COLORS = [0xff6fa3, 0x4f9dff, 0xffb020, 0x3cc48a, 0xa66bff];
+function note(pos) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: noteTex, color: NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)], transparent: true, depthWrite: false }));
+  s.position.copy(pos).add(new THREE.Vector3((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5));
+  const drift = (Math.random() - 0.5) * 0.4;
+  addFx(s, 1.6, (o, u, dt) => { o.position.y += dt * 0.55; o.position.x += dt * drift; o.scale.setScalar(0.22 + 0.08 * Math.sin(u * 9)); o.material.opacity = u < 0.2 ? u / 0.2 : 1 - (u - 0.2) / 0.8; });
+}
+
+// ---- 滑り台 ----
+// 地図の作り（park12.py）と同じ: てっぺん (2,11) の右端 x0（高さ 2段）から (5,11) の右端 x1（高さ 0.1）へ。表面は板の厚み 0.06 の上
+const SLIDE = (() => {
+  const x0 = tileX(2) + T / 2, x1 = tileX(5) + T / 2, h0 = 2 * (META.level || 0.7), h1 = 0.1;
+  return { x0, x1, h0, h1, z: tileZ(11), ang: Math.atan2(h0 - h1, x1 - x0), surf: x => h0 + (h1 - h0) * Math.min(1, Math.max(0, (x - x0) / (x1 - x0))) + 0.06 };
+})();
+const SLIDE_START = SLIDE.x0 + 0.6;     // 入口の握り棒より先で座る（頭が大きく、棒に当たるため）
+function slidePose(ch, x, pitch) {
+  const s = ch.root.userData.slide, k = ch.root.scale.x;
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), pitch));
+  const off = new THREE.Vector3(0, s.minY * k, s.cz * k).applyQuaternion(q);
+  const y = x <= SLIDE.x1 ? SLIDE.surf(x) : SLIDE.h1 + 0.06;
+  return { pos: new THREE.Vector3(x, y, SLIDE.z).sub(off), q };
+}
+function requestSlide(i) {
+  const ch = CHARS[i];
+  if (!ch.actions.Slide_Ride || !ch.root.userData.slide) return flash('滑り台の動きを準備中です');
+  if (play.slide !== null && play.slide !== i) return flash(`${CHARS[play.slide].name} が滑っています`);
+  if (ch.ride) { play.slide = i; return startGetOff(ch, { type: 'slide' }); }
+  if (ch.act && ch.act.kind === 'gym') { play.slide = i; return gymGetDown(ch, { type: 'slide' }); }
+  if (ch.act && ch.act.kind === 'seesaw') { play.slide = i; return seesawGetOff(ch, { type: 'slide' }); }
+  const o1 = occupiedBy(i, 2, 11); if (o1) return flash(`${o1.name} がすべり台の上 (2,11) にいます`);
+  const o2 = occupiedBy(i, 6, 11); if (o2) return flash(`${o2.name} がすべり台の出口 (6,11) にいます`);
+  play.slide = i;
+  if (ch.at[0] === 2 && ch.at[1] === 11) return runNext(ch, { type: 'slideStart' });
+  const route = findRoute(i, [2, 11]);
+  if (!route) { play.slide = null; return flash('すべり台の上へ行けません'); }
+  startMove(ch, route); ch.next = { type: 'slideStart' };
+}
+function updateSlide(ch, a, dt) {
+  const root = ch.root;
+  if (a.phase === 'hop') {                       // 滑り台に跳び乗って座る
+    const u = Math.min(1, a.t / 0.45), e = easeIO(u);
+    root.position.lerpVectors(a.from, a.to.pos, e); root.position.y += 0.2 * 4 * u * (1 - u);
+    root.quaternion.slerpQuaternions(a.q0, a.to.q, e);
+    if (u >= 1) { a.phase = 'slide'; a.x = SLIDE_START; a.v = 0.3; }
+  } else if (a.phase === 'slide') {              // だんだん速く
+    a.v += 3.0 * dt; a.x += a.v * dt;
+    const p = slidePose(ch, Math.min(a.x, SLIDE.x1), SLIDE.ang);
+    root.position.copy(p.pos); root.quaternion.copy(p.q);
+    if (a.x >= SLIDE.x1 - 0.02) { a.phase = 'out'; a.t = 0; a.xo = a.x; }
+  } else if (a.phase === 'out') {                // 下の台で止まる
+    const u = Math.min(1, a.t / 0.55);
+    const x = a.xo + (1 - (1 - u) * (1 - u)) * 0.45;
+    const p = slidePose(ch, x, SLIDE.ang * (1 - easeIO(Math.min(1, u * 1.6))));
+    root.position.copy(p.pos); root.quaternion.copy(p.q);
+    if (u >= 1) {
+      a.phase = 'stand'; a.t = 0; a.from = root.position.clone();
+      a.to = new THREE.Vector3(SLIDE.x1 + 0.75, groundAt(SLIDE.x1 + 0.75, SLIDE.z) - ch.footY, SLIDE.z);
+      playAnim(ch, 'Idle', 0.3);
+    }
+  } else if (a.phase === 'stand') {              // 立ち上がって降りる
+    const u = Math.min(1, a.t / 0.4);
+    root.position.lerpVectors(a.from, a.to, easeIO(u)); root.position.y += 0.15 * 4 * u * (1 - u);
+    if (u >= 1) {
+      ch.act = null; ch.yaw = Math.PI / 2; root.rotation.set(0, ch.yaw, 0);
+      if (play.slide === CHARS.indexOf(ch)) play.slide = null;
+      runSegs(ch, [{ kind: 'walk', p0: V2(a.to.x, a.to.z), p1: V2(tileX(6), tileZ(11)) }], a.after || null);
+    }
+  }
+}
+
+// ---- 砂場 ----
+const FINDS = ['きれいな石', '貝がら', 'ビー玉', '恐竜の骨？', 'どんぐり', 'おもちゃの指輪'];
+function startDig(ch) {
+  if (!ch.actions.Sand_Dig || !ch.root.userData.feet) return;
+  const f = ch.root.userData.feet, k = ch.root.scale.x;
+  ch.act = { kind: 'dig', phase: 'dig', t: 0, baseY: ch.root.position.y, dy: (f.rest - f.dig) * k };
+  playAnim(ch, 'Sand_Dig', 0.3);
+}
+function stopDig(ch) {
+  if (!ch.act || ch.act.kind !== 'dig') return;
+  ch.root.position.y = ch.act.baseY; ch.act = null;
+}
+function updateDig(ch, a, dt) {
+  const root = ch.root;
+  if (a.phase === 'dig') {
+    root.position.y = a.baseY + a.dy * Math.min(1, a.t / 0.3);
+    if (a.t >= 4.5) { a.phase = 'find'; a.t = 0; playAnim(ch, 'Sand_Find', 0.25); }
+  } else if (a.phase === 'find') {
+    root.position.y = a.baseY + a.dy * Math.max(0, 1 - a.t / 0.25);
+    if (!a.shown && a.t > 0.25) {
+      a.shown = true;
+      const w = root.getWorldPosition(new THREE.Vector3());
+      sparkle(new THREE.Vector3(w.x, a.baseY + ch.footY + 1.45, w.z));
+      const i = CHARS.indexOf(ch), gp = ELDER_EV.grandpa;
+      if (gp.by === i && !gp.found) {                  // お爺ちゃんの話を聞いた子だけ、1回だけ宝が出る
+        gp.found = true; bigGain(i, 'treasure');
+        sparkle(new THREE.Vector3(w.x, a.baseY + ch.footY + 1.45, w.z), 0xffd54a);
+        showSpeech(i, 'お爺ちゃんの宝物を見つけた！', '#b45309', 3000);
+      } else showSpeech(i, `${FINDS[Math.floor(Math.random() * FINDS.length)]}を見つけた！`, '#d97706');
+    }
+    if (a.t >= 1.8) { ch.act = null; root.position.y = a.baseY; playAnim(ch, 'Idle', 0.3); }
+  }
+}
+
+// ---- ジャングルジム ----
+let GYM = null;     // 地図の jg_ の棒から測る
+function setupGym(mapRoot) {
+  const box = new THREE.Box3();
+  mapRoot.traverse(o => { if (o.isMesh && o.name.startsWith('jg_')) box.expandByObject(o); });
+  if (box.isEmpty()) return;
+  GYM = { top: box.max.y, face: box.max.z, x: tileX(10), rung: 0.5 };
+}
+const CLIMB = { hand: 0.76, foot: 0.30, standoff: 0.30, line0: -0.172 };   // play_pose.py の値（素のモデルの単位）と、段に手足が合う高さ
+function requestGym(i) {
+  const ch = CHARS[i];
+  if (!GYM) return flash('ジャングルジムの準備中です');
+  if (!ch.actions.Climb || !ch.actions.Sing) return flash('ジャングルジムの動きを準備中です');
+  if (play.gym !== null && play.gym !== i) return flash(`${CHARS[play.gym].name} が登っています`);
+  if (ch.act && ch.act.kind === 'gym') return flash('もう登っています');
+  if (ch.ride) { play.gym = i; return startGetOff(ch, { type: 'gym' }); }
+  if (ch.act && ch.act.kind === 'seesaw') { play.gym = i; return seesawGetOff(ch, { type: 'gym' }); }
+  const o = occupiedBy(i, 10, 9); if (o) return flash(`${o.name} がジャングルジムの前 (10,9) にいます`);
+  play.gym = i;
+  if (ch.at[0] === 10 && ch.at[1] === 9) return runNext(ch, { type: 'gymStart' });
+  const route = findRoute(i, [10, 9]);
+  if (!route) { play.gym = null; return flash('ジャングルジムへ行けません'); }
+  startMove(ch, route); ch.next = { type: 'gymStart' };
+}
+function gymLineY(ch, t) {       // 登っている間の体の高さ（地面の高さ基準）。1秒で1段
+  return -ch.footY + CLIMB.line0 * ch.root.scale.x / 1.377 + GYM.rung * t;
+}
+function gymGetDown(ch, after) {
+  const a = ch.act; if (!a || a.kind !== 'gym' || a.phase !== 'sing') return;
+  a.after = after || null; a.phase = 'toEdge'; a.t = 0;
+  a.from = ch.root.position.clone();
+  a.to = new THREE.Vector3(GYM.x, GYM.top - ch.footY, GYM.face - 0.35);
+  playAnim(ch, 'Walk_Child', 0.2);
+}
+function updateGym(ch, a, dt) {
+  const root = ch.root, k = root.scale.x;
+  const syncClimb = (t, dir) => {
+    const act = ch.actions.Climb, dur = act.getClip().duration;
+    act.timeScale = 0; act.time = (((dir * t) % 1) + 1) % 1 * dur;
+  };
+  if (a.phase === 'turn') {                      // ジャングルジムの方を向く
+    faceYaw(ch, Math.PI, dt);
+    if (a.t > 0.3) { a.phase = 'climb'; a.t = 0; a.y0 = root.position.y; playAnim(ch, 'Climb', 0.25); }
+  } else if (a.phase === 'climb') {              // 手足を1本ずつ運んで登る
+    syncClimb(a.t, 1);
+    const line = gymLineY(ch, a.t);
+    root.position.y = a.t < 0.3 ? a.y0 + (line - a.y0) * easeIO(a.t / 0.3) : line;
+    if (line + CLIMB.foot * k >= GYM.top - 0.08) {
+      a.phase = 'mount'; a.t = 0; a.from = root.position.clone();
+      a.to = new THREE.Vector3(GYM.x, GYM.top - ch.footY, GYM.face - 0.45);
+      ch.actions.Climb.timeScale = 1; playAnim(ch, 'Jump', 0.1);
+    }
+  } else if (a.phase === 'mount') {              // てっぺんに跳び乗る
+    const u = Math.min(1, Math.max(0, (a.t - 4 / 24) / (10 / 24)));
+    root.position.lerpVectors(a.from, a.to, easeIO(u)); root.position.y += 0.35 * 4 * u * (1 - u);
+    if (a.t >= 22 / 24) { a.phase = 'sing'; a.t = 0; a.noteT = 0; playAnim(ch, 'Sing', 0.3); ch.at = [10, 9]; }
+  } else if (a.phase === 'sing') {               // 公園の内側（盤の真ん中）を向いて歌う
+    const wp = root.getWorldPosition(new THREE.Vector3());
+    faceYaw(ch, Math.atan2(-wp.x, -wp.z), dt, 4);
+    a.noteT -= dt;
+    if (a.noteT <= 0) {
+      a.noteT = 0.45 + Math.random() * 0.3;
+      const w = root.getWorldPosition(new THREE.Vector3());
+      note(new THREE.Vector3(w.x, w.y + ch.footY + 1.75, w.z));
+    }
+  } else if (a.phase === 'toEdge') {             // 前の縁まで歩く
+    const d = a.from.distanceTo(a.to), u = Math.min(1, a.t / Math.max(0.3, d / 0.9));
+    root.position.lerpVectors(a.from, a.to, u);
+    faceYaw(ch, Math.atan2(a.to.x - a.from.x, a.to.z - a.from.z), dt);
+    if (u >= 1) { a.phase = 'turnBack'; a.t = 0; playAnim(ch, 'Idle', 0.2); }
+  } else if (a.phase === 'turnBack') {           // ジャングルジムの方へ向き直る
+    faceYaw(ch, Math.PI, dt);
+    if (a.t > 0.35) {
+      a.phase = 'dismount'; a.t = 0; a.from = root.position.clone();
+      a.tDown = (GYM.top - 0.08 - CLIMB.foot * k - gymLineY(ch, 0)) / GYM.rung;
+      a.to = new THREE.Vector3(GYM.x, gymLineY(ch, a.tDown), GYM.face + CLIMB.standoff * k);
+      playAnim(ch, 'Jump', 0.1);
+    }
+  } else if (a.phase === 'dismount') {           // 外側の段へ移る
+    const u = Math.min(1, Math.max(0, (a.t - 4 / 24) / (10 / 24)));
+    root.position.lerpVectors(a.from, a.to, easeIO(u)); root.position.y += 0.2 * 4 * u * (1 - u);
+    if (a.t >= 14 / 24) { a.phase = 'down'; a.t = 0; playAnim(ch, 'Climb', 0.2); }
+  } else if (a.phase === 'down') {               // 逆の動きで降りる
+    const tt = a.tDown - a.t;
+    syncClimb(tt, 1);
+    const ground = groundAt(GYM.x, GYM.face + 0.5) - ch.footY;
+    root.position.y = Math.max(ground, gymLineY(ch, tt));
+    if (tt <= 0 || root.position.y <= ground + 1e-3) {
+      a.phase = 'land'; a.t = 0; a.from = root.position.clone();
+      ch.actions.Climb.timeScale = 1; playAnim(ch, 'Idle', 0.25);
+    }
+  } else if (a.phase === 'land') {
+    const g = groundAt(GYM.x, GYM.face + 0.5) - ch.footY;
+    root.position.y = a.from.y + (g - a.from.y) * easeIO(Math.min(1, a.t / 0.3));
+    if (a.t >= 0.3) {
+      ch.act = null;
+      if (play.gym === CHARS.indexOf(ch)) play.gym = null;
+      const p = root.position;
+      runSegs(ch, [{ kind: 'walk', p0: V2(p.x, p.z), p1: V2(tileX(10), tileZ(9)) }], a.after || null);
+    }
+  }
+}
+
+// ---- 鉄棒 ----
+// 跳びついてぶら下がり → 逆上がりで腰の位置まで上がり（つばめ）→ 空中逆上がりで1回転（キラキラの跡と光）→ 棒の下へ振り下りて前へ振り出し、脚の方から宙で1回転して立っていたマスへ着地し、両手を挙げて決めポーズ（体操の鉄棒の下り方）。
+// 頭が大きく腕が短いので、本物の逆上がりの形にはしない。回すのは棒を軸にした入れ物（pivot）
+const BARS = {};      // 行 r → { x, y, z, pivot }。高い棒は (0,4)、低い棒は (0,5)。立つのは (1,r)
+function setupBars(mapRoot) {
+  const box = new THREE.Box3();
+  [['bar_hi', 4], ['bar_lo', 5]].forEach(([nm, r]) => {
+    let o = null; mapRoot.traverse(m => { if (!o && m.isMesh && m.name.startsWith(nm)) o = m; });
+    if (!o) return;
+    box.setFromObject(o);
+    const c = box.getCenter(new THREE.Vector3());
+    const pivot = new THREE.Group(); pivot.position.set(c.x, c.y, tileZ(r)); scene.add(pivot);
+    BARS[r] = { x: c.x, y: c.y, z: tileZ(r), pivot, user: null };
+  });
+}
+const BAR_YAW = Math.PI / 2;       // 公園の内側（+x）を向く。棒の下まで歩いてから向き直り、真上へ跳びつく
+function requestBar(i, r) {
+  const ch = CHARS[i], bar = BARS[r];
+  if (!bar) return flash('鉄棒の準備中です');
+  if (!ch.actions.Bar_Hang || !ch.root.userData.bar || !ch.root.userData.barSup) return flash('鉄棒の動きを準備中です');
+  if (bar.user !== null && bar.user !== i) return flash(`${CHARS[bar.user].name} が鉄棒で遊んでいます`);
+  if (ch.act && ch.act.kind === 'bar') return flash('鉄棒で遊んでいる途中です');
+  stopDig(ch);
+  if (ch.ride) { bar.user = i; return startGetOff(ch, { type: 'bar', r }); }
+  if (ch.act && ch.act.kind === 'gym') { bar.user = i; return gymGetDown(ch, { type: 'bar', r }); }
+  if (ch.act && ch.act.kind === 'seesaw') { bar.user = i; return seesawGetOff(ch, { type: 'bar', r }); }
+  const o = occupiedBy(i, 1, r); if (o) return flash(`${o.name} が鉄棒の前 (1,${r}) にいます`);
+  bar.user = i;
+  if (ch.at[0] === 1 && ch.at[1] === r) return runPlayNext(ch, { type: 'barStart', r });
+  const route = findRoute(i, [1, r]);
+  if (!route) { bar.user = null; return flash('鉄棒へ行けません'); }
+  startMove(ch, route); ch.next = { type: 'barStart', r };
+}
+function barHangPos(ch, bar, key) {
+  const s = ch.root.userData[key || 'bar'], k = ch.root.scale.x;
+  // キャラの前（+z）は、内側を向くと +x。棒は胸の前・あごの下で握る（play_pose.py）。
+  // 測った手の位置は手首なので、手のひらの下（手首の 0.04 前・0.03 下）に棒が来るように体を置く
+  return new THREE.Vector3(bar.x - (s.hz + 0.04) * k, bar.y - (s.hy - 0.03) * k, bar.z);
+}
+// 逆上がり・空中逆上がり・跳び下りの時間と形（back/cast は脚を後ろへ引く角度（度）。pullMove は逆上がりで腰を棒へ運ぶ範囲。
+// 跳び下りは、ぶら下がって backSwing（度）後ろへ振り、relAng（度）まで前へ振り出してから手を離し、宙で残りを回る。cUp は宙で回す軸の足元からの高さ、rotEnd は回り終える位置 u、openAt は脚を伸ばす位置 u）
+const BARJ = { back: 20, pullT: 1.3, pullSupAt: 0.8, pullMove: [0.2, 0.9], cast: 15, circleT: 1.2, fallT: 0.6, backSwing: 35, swingT: 0.9, swingEase: 0.8, pikeAt: 2, relAng: 100, cUp: 0.3, leapT: 0.9, up: 0.5, xPow: 3, full: true, tuckAt: 0.1, rotStart: 0, rotIO: true, rotEnd: 0.85, openAt: 0.75, poseT: 1.4 };
+function updateBar(ch, a, dt) {
+  const root = ch.root, bar = BARS[a.r];
+  // 棒は胸の前・あごの下で握るので、体は棒の外側（−x）にぶら下がり、内側（+x）を向く。
+  // 立ったままだと頭（リボンまで 1.73）が棒に当たるので、棒の下はしゃがんでくぐり、跳ぶときは頭が棒より上に出てから近づく
+  const f = root.userData.feet, k = root.scale.x;
+  const crouchY = x => groundAt(x, bar.z) - ch.footY + (f ? (f.rest - f.dig) * k : 0);
+  const crouch = on => {
+    const dig = ch.actions.Sand_Dig;
+    if (on) { playAnim(ch, 'Sand_Dig', 0.2); dig.timeScale = 0; dig.time = 0; }
+    else { dig.timeScale = 1; playAnim(ch, 'Idle', 0.2); }
+  };
+  if (a.phase === 'duck') {                      // しゃがんで棒の下をくぐる（外側へ）
+    if (!a.started) { a.started = true; a.x0 = root.position.x; a.x1 = bar.x - 0.6; crouch(true); faceYaw(ch, -Math.PI / 2, 1); }
+    const u = Math.min(1, a.t / 1.0), x = a.x0 + (a.x1 - a.x0) * easeIO(u);
+    root.position.x = x;
+    root.position.y = (groundAt(x, bar.z) - ch.footY) + (crouchY(x) - (groundAt(x, bar.z) - ch.footY)) * Math.min(1, a.t / 0.2);
+    if (u >= 1) { a.phase = 'turn'; a.t = 0; crouch(false); }
+  } else if (a.phase === 'turn') {               // 立ち上がって内側へ向き直る
+    root.position.y += ((groundAt(root.position.x, bar.z) - ch.footY) - root.position.y) * Math.min(1, dt * 10);
+    faceYaw(ch, BAR_YAW, dt);
+    if (a.t > 0.55) { a.phase = 'jump'; a.t = 0; a.from = root.position.clone(); a.to = barHangPos(ch, bar); playAnim(ch, 'Jump', 0.1); }
+  } else if (a.phase === 'jump') {               // 真上に跳んでから、前へ寄って握る
+    if (!a.grab && a.t > 6 / 24) { a.grab = true; playAnim(ch, 'Bar_Hang', 0.15); }
+    const u = Math.min(1, Math.max(0, (a.t - 5 / 24) / (10 / 24)));
+    const uy = easeIO(Math.min(1, u / 0.6)), ux = easeIO(Math.max(0, (u - 0.45) / 0.55));
+    root.position.set(a.from.x + (a.to.x - a.from.x) * ux, a.from.y + (a.to.y - a.from.y) * uy + 0.12 * Math.sin(Math.PI * u), a.to.z);
+    if (u >= 1) {
+      ch.yaw = BAR_YAW; root.rotation.set(0, BAR_YAW, 0);
+      bar.pivot.rotation.z = 0; bar.pivot.attach(root);
+      a.phase = 'kick'; a.t = 0;
+    }
+  } else if (a.phase === 'kick') {               // 脚を後ろへ引いて、逆上がりの勢いをつける
+    const R = THREE.MathUtils.degToRad;
+    bar.pivot.rotation.z = -R(BARJ.back) * Math.sin(Math.PI / 2 * Math.min(1, a.t / 0.5));   // 負で足が −x（後ろ）へ
+    if (a.t >= 0.5) {
+      a.phase = 'pull'; a.t = 0;
+      // 入れ物（pivot）の中の位置：ぶら下がり → つばめ（棒が腰の前）
+      const b = new THREE.Vector3(bar.x, bar.y, bar.z);
+      a.l0 = root.position.clone(); a.l1 = barHangPos(ch, bar, 'barSup').sub(b);
+    }
+  } else if (a.phase === 'pull') {               // 逆上がり：膝を抱えて足を前→上へ蹴り上げ、棒のまわりを1回転してつばめに上がる
+    const R = THREE.MathUtils.degToRad, u = Math.min(1, a.t / BARJ.pullT);
+    if (!a.tuck && u > 0.05) { a.tuck = true; playAnim(ch, 'Bar_Tuck', 0.2); }
+    if (!a.sup && u > BARJ.pullSupAt) { a.sup = true; playAnim(ch, 'Bar_Support', 0.2); }
+    bar.pivot.rotation.z = -R(BARJ.back) + (2 * Math.PI + R(BARJ.back)) * easeIO(u);   // 正で足が +x（前）へ出る
+    root.position.lerpVectors(a.l0, a.l1, easeIO(Math.min(1, Math.max(0, (u - BARJ.pullMove[0]) / (BARJ.pullMove[1] - BARJ.pullMove[0])))));
+    if (u >= 1) { bar.pivot.rotation.z = 0; a.phase = 'sup'; a.t = 0; }
+  } else if (a.phase === 'sup') {                // つばめで一息
+    if (a.t >= 0.4) { a.phase = 'circle'; a.t = 0; a.trail = 0; }
+  } else if (a.phase === 'circle') {             // 空中逆上がり：脚を後ろへ振ってから、腰の棒を軸に後ろ向きに1回転。足の通り道にキラキラ
+    const R = THREE.MathUtils.degToRad, u = Math.min(1, a.t / BARJ.circleT), c0 = 0.25;
+    bar.pivot.rotation.z = u < c0 ? -R(BARJ.cast) * Math.sin(Math.PI / 2 * u / c0)
+                                  : -R(BARJ.cast) + (2 * Math.PI + R(BARJ.cast)) * easeIO((u - c0) / (1 - c0));
+    a.trail -= dt;
+    if (a.trail <= 0 && u > c0 && u < 0.97) {
+      a.trail = 0.035;
+      bar.pivot.updateMatrixWorld(true);
+      sparkle(root.localToWorld(new THREE.Vector3(0, 0.1, 0)), 0xfff1a8);
+    }
+    if (u >= 1) {
+      bar.pivot.rotation.z = 0;
+      a.phase = 'sup2'; a.t = 0;
+      sparkle(new THREE.Vector3(bar.x, bar.y, bar.z), 0xffffff);
+      showSpeech(CHARS.indexOf(ch), 'くるっと回れた！', '#2f6fd0');
+    }
+  } else if (a.phase === 'sup2') {
+    if (a.t >= 0.35) { a.phase = 'fall'; a.t = 0; playAnim(ch, 'Bar_Hang', 0.3); }
+  } else if (a.phase === 'fall') {               // つばめから腰を棒の下へ落とし、ぶら下がって後ろへ振る
+    const R = THREE.MathUtils.degToRad, u = Math.min(1, a.t / BARJ.fallT);
+    root.position.lerpVectors(a.l1, a.l0, easeIO(u));
+    bar.pivot.rotation.z = -R(BARJ.backSwing) * easeIO(u);   // 負で足が −x（後ろ）へ
+    if (u >= 1) { a.phase = 'swing'; a.t = 0; }
+  } else if (a.phase === 'swing') {              // 前へ大きく振り出す。足が前・上へ出たところで手を離す
+    const R = THREE.MathUtils.degToRad, u = Math.min(1, a.t / BARJ.swingT);
+    // 脚をそろえて前へ（pikeAt が 1 より大きければ使わない。秀才少女はそろえるとすねが棒にかするので、今は使わない）
+    if (!a.pk && u > BARJ.pikeAt) { a.pk = true; playAnim(ch, 'Bar_Kip', 0.25); }
+    const S = x => x * x * (3 - 2 * x), k = BARJ.swingEase;   // 最後まで減速しきらない（手を離すときに勢いが残る）
+    const rel = R(BARJ.relAng);
+    bar.pivot.rotation.z = -R(BARJ.backSwing) + (rel + R(BARJ.backSwing)) * S(k * u) / S(k);
+    if (u >= 1) {
+      bar.pivot.updateMatrixWorld(true);
+      charGroup.attach(root);
+      bar.pivot.rotation.z = 0;
+      a.qYaw = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, BAR_YAW, 0));
+      a.phi0 = rel;
+      const c = BARJ.cUp * root.scale.x;
+      a.c0 = root.position.clone().add(new THREE.Vector3(0, c, 0).applyAxisAngle(new THREE.Vector3(0, 0, 1), rel));
+      const x = tileX(1), z = tileZ(a.r);
+      a.to = new THREE.Vector3(x, groundAt(x, z) - ch.footY, z);
+      a.c1 = a.to.clone().add(new THREE.Vector3(0, c, 0));
+      a.phase = 'leap'; a.t = 0;
+    }
+  } else if (a.phase === 'leap') {               // 脚の方から回って（足が上→後ろ）宙で1回転しながら前へ飛び、足から着地
+    const u = Math.min(1, a.t / BARJ.leapT);
+    if (!a.ltuck && u > BARJ.tuckAt) { a.ltuck = true; playAnim(ch, 'Bar_Tuck', 0.15); }   // 手を離してから膝を抱えて回る
+    if (!a.open && u > BARJ.openAt) { a.open = true; playAnim(ch, 'Idle', 0.15); }
+    const c = BARJ.cUp * root.scale.x;
+    const ux = 1 - Math.pow(1 - u, BARJ.xPow);        // 前へは初めが速い
+    const cy = a.c0.y + (a.c1.y - a.c0.y) * u + BARJ.up * 4 * u * (1 - u);
+    const ur = Math.min(1, Math.max(0, (u - BARJ.rotStart) / (BARJ.rotEnd - BARJ.rotStart)));   // 棒から離れるまでは回りを遅らせる
+    // 回り終える角度：full なら同じ向きに回し続けて1回転、そうでなければ足を下ろして体を起こす（本物の棒下振り出し下り）
+    const phiEnd = BARJ.full ? 2 * Math.PI : 0;
+    const phi = a.phi0 + (phiEnd - a.phi0) * (BARJ.rotIO ? easeIO(ur) : 1 - (1 - ur) * (1 - ur));
+    const qz = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), phi);
+    root.quaternion.copy(qz).multiply(a.qYaw);
+    const off = new THREE.Vector3(0, c, 0).applyQuaternion(qz);
+    root.position.set(a.c0.x + (a.c1.x - a.c0.x) * ux - off.x, cy - off.y, a.c0.z + (a.c1.z - a.c0.z) * ux);
+    if (u >= 1) {
+      root.position.copy(a.to); root.rotation.set(0, BAR_YAW, 0); ch.yaw = BAR_YAW;
+      a.phase = 'pose'; a.t = 0;
+      playAnim(ch, 'Sand_Find', 0.15);                // 両手を挙げて決めポーズ
+      root.updateMatrixWorld(true);
+      sparkle(root.localToWorld(new THREE.Vector3(0, 0.9, 0)), 0xffffff);
+      showSpeech(CHARS.indexOf(ch), 'きまった！', '#2f6fd0');
+    }
+  } else if (a.phase === 'pose') {
+    if (a.t >= BARJ.poseT) {
+      playAnim(ch, 'Idle', 0.3);
+      ch.act = null;
+      if (bar.user === CHARS.indexOf(ch)) bar.user = null;
+      if (a.after) runNext(ch, a.after);
+    }
+  } else if (a.phase === 'drop') {
+    const u = Math.min(1, a.t / 0.45);
+    root.position.x = a.from.x + (a.to.x - a.from.x) * easeIO(Math.min(1, u / 0.35));
+    root.position.y = a.from.y + (a.to.y - a.from.y) * u * u;
+    if (u >= 1) { a.phase = 'duckBack'; a.t = 0; a.x0 = root.position.x; a.x1 = bar.x + 0.55; crouch(true); }
+  } else if (a.phase === 'duckBack') {           // しゃがんで棒の下をくぐって内側へ戻る
+    const u = Math.min(1, a.t / 1.1), x = a.x0 + (a.x1 - a.x0) * easeIO(u);
+    root.position.x = x;
+    root.position.y = (groundAt(x, bar.z) - ch.footY) + (crouchY(x) - (groundAt(x, bar.z) - ch.footY)) * Math.min(1, a.t / 0.2);
+    if (u >= 1) {
+      crouch(false);
+      root.position.y = groundAt(x, bar.z) - ch.footY;
+      ch.act = null;
+      if (bar.user === CHARS.indexOf(ch)) bar.user = null;
+      runSegs(ch, [{ kind: 'walk', p0: V2(x, bar.z), p1: V2(tileX(1), tileZ(a.r)) }], a.after || null);
+    }
+  }
+}
+
+// ---- シーソー ----
+// 板の両端に1人ずつ、真ん中を向いてまたがる。2人そろうと交互に上下し、1人だけのときはその子の側に傾いて待つ。
+// 地図の板は −9度（+x 側が下）に傾けて作ってある。板と握り手を支点の入れ物（pivot）へ移し、その中に「板と平らな枠（level）」を作ってキャラを乗せる
+const SEESAW = { pivot: null, level: null, users: { L: null, R: null }, seated: { L: false, R: false }, alpha: -9 * Math.PI / 180, ph: 0, rocking: false };
+const SS_BAKED = -9 * Math.PI / 180, SS_AMP = 12 * Math.PI / 180, SS_PERIOD = 2.0, SS_SEAT = 1.55, SS_TOP = 0.035;
+const SS_SIDE = { L: { dir: 1, yaw: Math.PI / 2, board: [7, 3] }, R: { dir: -1, yaw: -Math.PI / 2, board: [9, 3] } };
+function setupSeesaw(mapRoot) {
+  const parts = [];
+  mapRoot.traverse(o => { if (o.isMesh && (o.name.startsWith('seesaw_plank') || o.name.startsWith('seesaw_handle'))) parts.push(o); });
+  if (!parts.length) return;
+  mapRoot.updateMatrixWorld(true);
+  const pivot = new THREE.Group(); pivot.position.set(tileX(8), 0.52, tileZ(4)); scene.add(pivot);
+  parts.forEach(o => pivot.attach(o));
+  const level = new THREE.Group(); level.rotation.z = SS_BAKED; pivot.add(level);
+  SEESAW.pivot = pivot; SEESAW.level = level;
+}
+// 板の上に座ったときのキャラの位置（level の中）
+function ssSeatLocal(ch, side) {
+  const s = ch.root.userData.seesaw, k = ch.root.scale.x, d = SS_SIDE[side].dir;
+  return new THREE.Vector3(-d * SS_SEAT - d * s.cz * k, SS_TOP - s.minY * k, 0);
+}
+function requestSeesaw(i, c) {
+  const ch = CHARS[i];
+  if (!SEESAW.pivot) return flash('シーソーの準備中です');
+  if (!ch.actions.Seesaw_Ride || !ch.root.userData.seesaw) return flash('シーソーの動きを準備中です');
+  if (ch.act && ch.act.kind === 'seesaw') return flash('もうシーソーに乗っています');
+  const free = sd => SEESAW.users[sd] === null || SEESAW.users[sd] === i;
+  let side = c === 7 ? 'L' : c === 9 ? 'R' : (free('L') ? 'L' : 'R');
+  if (!free(side)) side = side === 'L' ? 'R' : 'L';
+  if (!free(side)) return flash('シーソーは2人とも乗っています');
+  const [bc, br] = SS_SIDE[side].board;
+  stopDig(ch);
+  const o = occupiedBy(i, bc, br); if (o) return flash(`${o.name} がシーソーの乗り場 (${bc},${br}) にいます`);
+  SEESAW.users[side] = i;
+  if (ch.ride) return startGetOff(ch, { type: 'seesaw', c });
+  if (ch.act && ch.act.kind === 'gym') return gymGetDown(ch, { type: 'seesaw', c });
+  if (ch.at[0] === bc && ch.at[1] === br) return runPlayNext(ch, { type: 'ssStart', side });
+  const route = findRoute(i, [bc, br]);
+  if (!route) { SEESAW.users[side] = null; return flash('シーソーへ行けません'); }
+  startMove(ch, route); ch.next = { type: 'ssStart', side };
+}
+function seesawGetOff(ch, after) {
+  const a = ch.act; if (!a || a.kind !== 'seesaw' || a.phase !== 'ride') return;
+  a.after = after || null;
+  SEESAW.seated[a.side] = false;
+  SEESAW.pivot.updateMatrixWorld(true);
+  charGroup.attach(ch.root);
+  const w = ch.root.position.clone();
+  ch.yaw = SS_SIDE[a.side].yaw; ch.root.rotation.set(0, ch.yaw, 0);
+  a.phase = 'off'; a.t = 0; a.from = w;
+  const x = w.x, z = tileZ(4) + 0.55;
+  a.to = new THREE.Vector3(x, groundAt(x, z) - ch.footY, z);
+  playAnim(ch, 'Idle', 0.2);
+}
+function updateSeesawRider(ch, a, dt) {
+  const root = ch.root, sd = SS_SIDE[a.side];
+  if (a.phase === 'turn') {                      // 真ん中の方を向く
+    faceYaw(ch, sd.yaw, dt);
+    if (a.t > 0.35) {
+      a.phase = 'hop'; a.t = 0; a.from = root.position.clone();
+      SEESAW.pivot.updateMatrixWorld(true);
+      a.local = ssSeatLocal(ch, a.side);
+      playAnim(ch, 'Seesaw_Ride', 0.25);
+      ssPose(ch, a.side);
+    }
+  } else if (a.phase === 'hop') {                // 板にまたがる
+    SEESAW.pivot.updateMatrixWorld(true);
+    const to = SEESAW.level.localToWorld(a.local.clone());
+    const u = Math.min(1, a.t / 0.4);
+    root.position.lerpVectors(a.from, to, easeIO(u)); root.position.y += 0.18 * 4 * u * (1 - u);
+    faceYaw(ch, sd.yaw, dt);
+    if (u >= 1) {
+      SEESAW.level.attach(root);
+      root.position.copy(a.local); root.rotation.set(0, sd.yaw, 0);
+      SEESAW.seated[a.side] = true;
+      a.phase = 'ride';
+    }
+  } else if (a.phase === 'off') {                // 横へ降りる
+    const u = Math.min(1, a.t / 0.4);
+    root.position.lerpVectors(a.from, a.to, easeIO(u)); root.position.y += 0.15 * 4 * u * (1 - u);
+    if (u >= 1) {
+      ch.act = null;
+      if (SEESAW.users[a.side] === CHARS.indexOf(ch)) SEESAW.users[a.side] = null;
+      const [bc, br] = sd.board;
+      runSegs(ch, [{ kind: 'walk', p0: V2(a.to.x, a.to.z), p1: V2(tileX(bc), tileZ(br)) }], a.after || null);
+    }
+  }
+}
+// 動きの時刻を板の揺れに合わせる。L は sin(ph) > 0 で下、R はその逆
+function ssPose(ch, side) {
+  const act = ch.actions.Seesaw_Ride; if (!act) return;
+  const dur = act.getClip().duration;
+  act.timeScale = 0;
+  const ph = SEESAW.rocking ? SEESAW.ph + (side === 'R' ? Math.PI : 0) : Math.PI / 2;
+  act.time = (((ph / (2 * Math.PI)) % 1) + 1) % 1 * dur;
+}
+function updateSeesaw(dt) {
+  if (!SEESAW.pivot) return;
+  const L = SEESAW.seated.L, R = SEESAW.seated.R;
+  if (L && R) {
+    if (!SEESAW.rocking) { SEESAW.rocking = true; SEESAW.ph = Math.asin(Math.max(-1, Math.min(1, SEESAW.alpha / SS_AMP))); }
+    SEESAW.ph += dt * 2 * Math.PI / SS_PERIOD;
+    SEESAW.alpha = SS_AMP * Math.sin(SEESAW.ph);
+  } else {
+    SEESAW.rocking = false;
+    const target = L ? SS_AMP : R ? -SS_AMP : SS_BAKED;       // 乗っている側へ傾く（L が下 = 正）
+    SEESAW.alpha += (target - SEESAW.alpha) * Math.min(1, dt * 3);
+  }
+  SEESAW.pivot.rotation.z = SEESAW.alpha - SS_BAKED;
+  ['L', 'R'].forEach(sd => {
+    const i = SEESAW.users[sd]; if (i === null || !SEESAW.seated[sd]) return;
+    ssPose(CHARS[i], sd);
+  });
+}
+
+// ---- ターンと能力（試作）----
+// 1マス進むごとに、主要な能力6つのどれか1つへランダムに+1（人生の経験値）。止まったマスではイベントが起き、多めに上げ下げする。
+// お爺ちゃん・お婆ちゃん（シンボルエンカウント）・宝・遊具は、移動の+1を積み重ねても勝てない大きさで上がる。
+// 一番高い能力（性格）が変わったら、その子の次のターンの始めに変身の演出から始める（→ design.html 11章・19章）
+const STATS = ['体力', '知性', '魅力', '品格', '感性', '精神力'];
+const PERSONA = { 体力: { name: '元気少女', genre: 0 }, 品格: { name: 'お嬢様', genre: 1 }, 知性: { name: '秀才少女', genre: 2 },
+                  魅力: { name: 'ギャル少女', genre: 3 }, 感性: { name: '芸術少女', genre: null }, 精神力: { name: 'わんぱく少女', genre: null } };   // genre が null はモデルがまだ無い
+const GENRE_STAT = ['体力', '品格', '知性', '魅力'];
+const TURN = { cur: 0, phase: 'ready', t: 0, stable: 0, seen: false, act0: null, ride0: null, log: [] };
+const henTo = {};                                  // 変身先の指定（無ければ今までどおりランダム）
+CHARS.forEach((ch, i) => {                         // 最初の能力：最初のジャンルの能力だけ少し高い（数値は仮）
+  ch.stats = Object.fromEntries(STATS.map(s => [s, s === GENRE_STAT[ch.genre] ? 12 : 6]));
+  ch.persona = GENRE_STAT[ch.genre]; ch.pendingPersona = null; ch.expPending = 0; ch.turnMove = false;
+});
+const turnOn = () => $('optTurn').checked && !MISSION.on && !introActive();
+function topStat(ch) {                             // 一番高い能力。並んだら今の性格のまま
+  const m = Math.max(...STATS.map(s => ch.stats[s]));
+  return ch.stats[ch.persona] === m ? ch.persona : STATS.find(s => ch.stats[s] === m);
+}
+function gainStats(i, delta, text) {               // 能力を動かし、性格が変わったら次のターンの変身を予約する
+  const ch = CHARS[i], parts = [];
+  Object.entries(delta).forEach(([s, v]) => { ch.stats[s] = Math.max(0, ch.stats[s] + v); parts.push(`${s}${v > 0 ? '+' : ''}${v}`); });
+  const top = topStat(ch);
+  ch.pendingPersona = top !== ch.persona ? top : null;
+  turnLog(`${childName(i)}：${text ? text + '　' : ''}${parts.join(' ')}` + (ch.pendingPersona ? `（→ 次のターンで${PERSONA[top].name}へ）` : ''));
+  drawStats();
+  return parts.join(' ');
+}
+function turnLog(t) { TURN.log.unshift(t); TURN.log.length = Math.min(TURN.log.length, 7); const el = $('turnLog'); if (el) el.innerHTML = TURN.log.map(x => `<div>${x.replace(/[<>&]/g, '')}</div>`).join(''); }
+function drawStats() {
+  const tb = $('statTable'); if (!tb) return;
+  let h = '<tr><th></th>' + STATS.map(s => `<th>${s}</th>`).join('') + '<th>性格</th></tr>';
+  CHARS.forEach((ch, i) => {
+    const top = topStat(ch);
+    h += `<tr class="${turnOn() && i === TURN.cur ? 'cur' : ''}"><td><i style="background:${ch.color}"></i>${childName(i)}</td>` +
+      STATS.map(s => `<td class="${s === top ? 'top' : ''}">${ch.stats[s]}</td>`).join('') +
+      `<td>${PERSONA[ch.persona].name}${ch.pendingPersona ? `<small>→${PERSONA[ch.pendingPersona].name}</small>` : ''}</td></tr>`;
+  });
+  tb.innerHTML = h;
+  $('turnNow').textContent = turnOn() ? `${childName(TURN.cur)}ちゃんのターン` + (TURN.phase === 'henshin' ? '（変身中）' : TURN.phase === 'act' ? '（行動中）' : '') : 'ターン制は止まっています';
+}
+// 止まったマスのイベント（多めに上げ下げ。数値は仮）
+const ARRIVE = {
+  芝生: [['寝ころんで空を見た', { 感性: 3 }], ['かけっこした', { 体力: 3, 精神力: 1 }], ['転んだけど泣かなかった', { 体力: -2, 精神力: 4 }]],
+  園路: [['友達とおしゃべりした', { 魅力: 3 }], ['落とし物を届けた', { 品格: 4 }], ['よそ見してぶつかった', { 知性: -2, 精神力: 2 }]],
+  砂場: [['砂の城を作った', { 感性: 4 }], ['砂が目に入った', { 魅力: -2, 精神力: 3 }]],
+  '築山（1段目）': [['高い所から見わたした', { 知性: 3 }]],
+  '築山（てっぺん）': [['てっぺんで叫んだ', { 精神力: 4 }], ['景色を覚えた', { 知性: 3 }]],
+  橋: [['池の魚を数えた', { 知性: 4 }], ['橋から落ちそうになった', { 体力: -2, 精神力: 3 }]],
+  入口: [['知らない人にあいさつした', { 品格: 3, 魅力: 1 }]],
+  階段: [['一段とばしで上った', { 体力: 3 }]], 坂: [['坂をかけ上った', { 体力: 3 }]],
+};
+// 遊具・シンボルエンカウント・宝（移動の+1では勝てない大きさ。数値は仮）
+const BIG_GAIN = {
+  board: ['ブランコで大きくこいだ', { 体力: 5, 感性: 4 }], slideStart: ['すべり台をすべった', { 体力: 4, 精神力: 5 }],
+  gymStart: ['ジャングルジムに登った', { 体力: 6, 精神力: 3 }], barStart: ['鉄棒で回った', { 体力: 6, 精神力: 5 }],
+  ssStart: ['シーソーで遊んだ', { 魅力: 6, 体力: 2 }],
+  grandma: ['お婆ちゃんを助けた', { 品格: 8, 精神力: 5 }], grandpa: ['お爺ちゃんの話を聞いた', { 知性: 5, 感性: 6 }],
+  treasure: ['宝物を見つけた', { 感性: 6, 知性: 5 }],
+};
+const DUEL_GAIN = {
+  balloonWin: ['風船の対決に勝った', { 精神力: 3, 体力: 1 }], balloonSecond: ['風船の対決で2位', { 精神力: 1 }], balloonLose: ['風船の対決に負けた', { 精神力: -2 }],
+  amidaSafe: ['鉄骨を渡りきった', { 精神力: 4, 知性: 1 }], amidaFall: ['鉄骨から落ちた', { 精神力: -2, 体力: -1 }],
+};
+function duelGain(k, key) { if (!$('optTurn').checked) return ''; const [t, d] = DUEL_GAIN[key]; return '　' + gainStats(k, d, t); }
+function bigGain(i, key) { if (!$('optTurn').checked) return; const [t, d] = BIG_GAIN[key]; showSpeech(i, `${t}！ ${gainStats(i, d, t)}`, CHARS[i].color, 2600); }
+// 着いた時：まず移動した分の経験（1マス+1をランダムに）、次に止まったマスのイベント
+function onArrive(ch, withTile) {                // withTile: 遊具へ向かった時は、止まったマスのイベントは無し
+  const i = CHARS.indexOf(ch);
+  if (ch.expPending > 0) {
+    const d = {}; for (let k = 0; k < ch.expPending; k++) { const s = STATS[Math.floor(Math.random() * STATS.length)]; d[s] = (d[s] || 0) + 1; }
+    gainStats(i, d, `${ch.expPending}マス進んだ経験`); ch.expPending = 0;
+  }
+  if (!withTile || (ch.act && ch.act.kind === 'elder')) return;   // お爺ちゃん・お婆ちゃんの時は、そちらのイベント
+  const list = ARRIVE[tileAt(ch.at[0], ch.at[1]).label]; if (!list) return;
+  const [t, d] = list[Math.floor(Math.random() * list.length)];
+  showSpeech(i, `${t}　${gainStats(i, d, t)}`, CHARS[i].color, 2600);
+}
+// ターンの進め方
+function startTurn(i) {
+  TURN.cur = i; TURN.t = 0; TURN.stable = 0;
+  selected = i; buildPBtns();
+  const ch = CHARS[i];
+  if (ch.pendingPersona) {                         // 性格が変わっていたら、まず変身
+    const to = ch.pendingPersona, P = PERSONA[to];
+    ch.persona = to; ch.pendingPersona = null;
+    if (P.genre === null) { showSpeech(i, `${childName(i)}ちゃんは、${P.name}になりました（モデルはまだ無いので見た目はそのまま）`, ch.color, 3000); TURN.phase = 'wait'; TURN.waitT = 3.0; }
+    else if (P.genre === ch.genre) TURN.phase = 'ready';
+    else { henTo[i] = P.genre; TURN.phase = 'henshin'; queueHenshin([i]); }
+    turnLog(`${childName(i)}：性格が変わった → ${P.name}`);
+  } else TURN.phase = 'ready';
+  if (TURN.phase === 'ready') flash(`${childName(i)}ちゃんのターン`);
+  drawStats();
+}
+function turnClicked() {                           // ターンの子がマスを押した
+  const ch = CHARS[TURN.cur];
+  TURN.phase = 'act'; TURN.t = 0; TURN.stable = 0; TURN.seen = false; TURN.sig0 = kidSig(ch);
+  ch.turnMove = true;
+  drawStats();
+}
+// 子の今の様子（押したあとに何か始まったかを見るため）。遊具から降りる途中などは、動き出す前に段階だけが変わる
+function kidSig(ch) { return [!!ch.segs, ch.next && ch.next.type, ch.ride && ch.ride.phase, ch.act && ch.act.kind, ch.act && ch.act.phase, ch.at.join(',')].join('|'); }
+function kidSettled(ch) {
+  if (ch.segs || ch.next || VS.active || BALLOON.active || AM.active || DUEL.pending.length || document.querySelector('.evscene') || henBusy) return false;
+  if (ch.act && !['gym', 'seesaw'].includes(ch.act.kind)) return false;   // 砂遊び・すべり台・鉄棒・お年寄りのイベントは終わるまで待つ
+  if (ch.ride && ch.ride.phase !== 'ride') return false;
+  return true;
+}
+function updateTurn(dt) {
+  if (!turnOn()) { drawStatsLazy(dt); return; }
+  const ch = CHARS[TURN.cur]; TURN.t += dt;
+  if (TURN.phase === 'henshin') { if (!henBusy) { TURN.phase = 'ready'; flash(`${childName(TURN.cur)}ちゃんのターン`); drawStats(); } return; }
+  if (TURN.phase === 'wait') { TURN.waitT -= dt; if (TURN.waitT <= 0) { TURN.phase = 'ready'; flash(`${childName(TURN.cur)}ちゃんのターン`); drawStats(); } return; }
+  if (TURN.phase === 'ready' && ch.turnMove && (ch.segs || ch.next)) { TURN.phase = 'act'; TURN.seen = true; TURN.stable = 0; }   // 念のため：動き出したのに受付中のままなら、行動中に戻す
+  if (TURN.phase !== 'act') return;
+  if (!TURN.seen) {                                // 押したのに何も始まらなかった（行けないマスなど）なら、押し直せる
+    if (kidSig(ch) !== TURN.sig0) TURN.seen = true;
+    else if (TURN.t > 0.5) { TURN.phase = 'ready'; drawStats(); }   // 何も始まらなかった（行けないマスなど）。turnMove は残し、遅れて動き出したら上で拾う
+    return;
+  }
+  if (kidSettled(ch)) TURN.stable += dt; else TURN.stable = 0;
+  if (TURN.stable > ((ch.act || ch.ride) ? 2.5 : 0.8)) {   // 落ち着いたらターン終わり。遊具で遊び続けている子は、そのまま次の子へ
+    ch.turnMove = false;
+    startTurn((TURN.cur + 1) % CHARS.length);
+  }
+}
+let statsT = 0;
+function drawStatsLazy(dt) { statsT += dt; if (statsT > 0.5) { statsT = 0; drawStats(); } }
+
+// ---- 緊急ミッション：犬が公園に侵入（ステージ1の最後の試作）----
+// 手番に関係なく30秒間、全員が同時に逃げる。犬は一番近い子をまっすぐ追う。
+// 遊具は「ほかの子どもたちが遊んでいる」ことにして使えない。捕まった子は、獣医とペットトリマーのパスポートを得る（→ design.html の19章）
+const DOG = { obj: null, x: 0, z: 0, yaw: 0, speed: 1.75, catchR: 0.55 };
+const MISSION = { on: false, t: 0, dur: 30, wait: 2, autoAll: false, caught: new Set(), ended: null,
+                  unlocks: ['獣医', 'ペットトリマー'], entry: [5.5, -1.35] };   // entry: 公園の入り口の外（子どもたちが並ぶ所と同じ）
+// wait: 入り口で犬が身構えている間。犬だけが止まっていて、子どもはこの間も動ける（入り口のそばの子が不利にならないための、2秒だけの逃げ出し）
+// 犬が走り出すのと同時に30秒を数え始める
+function setupDog() {
+  if (!window.DOG_GLB) return;
+  const b = Uint8Array.from(atob(window.DOG_GLB), ch => ch.charCodeAt(0));
+  new GLTFLoader().parse(b.buffer, '', g => {
+    const o = g.scene;
+    o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+    o.visible = false; scene.add(o);
+    DOG.obj = o;
+  }, e => console.error(e));
+}
+function showWarn(title, sub) {          // 画面の真ん中に大きく出して、少ししたら消える
+  const el = document.createElement('div'); el.className = 'warnBig';
+  el.innerHTML = '<div class="stripe"><b></b></div><span></span>';
+  el.querySelector('b').textContent = '⚠ ' + title + ' ⚠'; el.querySelector('span').textContent = sub;
+  view.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+function missionTimer(text, low) {       // 画面の上に残り時間を出す（text が null なら消す）
+  let el = view.querySelector('.missionTimer');
+  if (text === null) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.className = 'missionTimer'; view.appendChild(el); }
+  el.innerHTML = '<span></span><small>犬から逃げろ！</small>';
+  el.firstChild.textContent = text;
+  el.classList.toggle('low', !!low);
+}
+function missionMsg(text) { $('missionNote').textContent = text; }
+function startMission() {
+  if (!DOG.obj) return flash('犬の準備中です');
+  if (MISSION.on) return flash('もうミッション中です');
+  if (CHARS.some(ch => !ch.root)) return flash('キャラの読み込み中です');
+  if (introActive()) return flash('開始の演出が終わってからにしてください');
+  if (BALLOON.active || VS.active || AM.active) return flash('対決の途中です');
+  DUEL.stageOver = true; DUEL.pending.length = 0;                  // ミッションはステージの最後。以後は対決しない
+  CHARS.forEach(ch => { stopDig(ch); ch.next = null; });
+  MISSION.on = true; MISSION.t = 0; MISSION.caught.clear(); MISSION.ended = null;
+  MISSION.prevClip = moveClip; moveClip = 'Run';   // 逃げる間はみんな駆け足
+  document.querySelectorAll('#moveBtns button').forEach(b => b.classList.toggle('on', b.dataset.clip === 'Run'));
+  DOG.x = tileX(MISSION.entry[0]); DOG.z = tileZ(MISSION.entry[1]);   // 入り口の外から走り込んでくる
+  DOG.yaw = Math.PI;                                                  // 公園の中（-z）を向く
+  DOG.obj.position.set(DOG.x, groundAt(DOG.x, DOG.z), DOG.z);
+  DOG.obj.visible = true;
+  $('missionBtn').textContent = 'ミッションをやめる';
+  showWarn('緊急ミッション発生！', '犬が公園に侵入してきた！　逃げろ！');
+  missionTimer(MISSION.dur.toFixed(1), false);
+  CHARS.forEach((ch, i) => showSpeech(i, 'わ、犬だ！', '#b45309', 1800));
+}
+function stopMission(byUser) {
+  if (!MISSION.on) return;
+  MISSION.on = false; DOG.obj.visible = false;
+  missionTimer(null);
+  moveClip = MISSION.prevClip || moveClip;
+  document.querySelectorAll('#moveBtns button').forEach(b => b.classList.toggle('on', b.dataset.clip === moveClip));
+  $('missionBtn').textContent = '緊急ミッションを始める';
+  const caught = [...MISSION.caught].map(i => CHARS[i].name.slice(0, 2)), n = CHARS.length - MISSION.caught.size;
+  MISSION.ended = byUser ? '途中でやめました。' :
+    `30秒おわり。逃げ切った ${n}人${caught.length ? ' ／ 捕まった ' + caught.join('・') + '（獣医・ペットトリマーのパスポート）' : ''}`;
+  missionMsg(MISSION.ended);
+}
+// 逃げる先を選ぶ：近くの行けるマスのうち、犬から一番遠いマスへ
+function fleeGoal(i) {
+  const ch = CHARS[i], [c0, r0] = ch.at;
+  let best = null, bestD = -1;
+  for (let c = Math.max(0, c0 - 2); c <= Math.min(N - 1, c0 + 2); c++) {   // 近くだけを見て、こまめに選び直す
+    for (let r = Math.max(0, r0 - 2); r <= Math.min(N - 1, r0 + 2); r++) {
+      const t = tileAt(c, r);
+      if (!t.walk || (c === c0 && r === r0)) continue;
+      if (playKindOf(t) || swingColOf(t) !== null) continue;        // 遊具は使えない
+      if (CHARS.some((o, k) => k !== i && o.at[0] === c && o.at[1] === r)) continue;
+      const d = Math.hypot(tileX(c) - DOG.x, tileZ(r) - DOG.z);
+      if (d > bestD) { bestD = d; best = [c, r]; }
+    }
+  }
+  if (!best) return null;
+  return findRoute(i, best) ? best : null;
+}
+// 犬の足元のマス（公園の外なら null）
+function dogTile() {
+  const c = Math.floor(DOG.x / T + N / 2), r = Math.floor(-DOG.z / T + N / 2);
+  return (c < 0 || r < 0 || c > N - 1 || r > N - 1) ? null : [c, r];
+}
+// 犬のいるマスから、人と同じ決まり（入れないマス・越えられない段差は通らない）で道のりを測る
+function dogField(from) {
+  const key = (c, r) => c + ',' + r;
+  const dist = { [key(...from)]: 0 }, prev = {}, q = [from];
+  while (q.length) {
+    const [c, r] = q.shift(), a = tileAt(c, r);
+    for (const d of DIRS) {
+      const nc = c + d[0], nr = r + d[1];
+      if (nc < 0 || nr < 0 || nc > N - 1 || nr > N - 1 || dist[key(nc, nr)] !== undefined) continue;
+      const b = tileAt(nc, nr);
+      if (!b.walk || !stepKind(a, b, d)) continue;
+      dist[key(nc, nr)] = dist[key(c, r)] + 1; prev[key(nc, nr)] = [c, r]; q.push([nc, nr]);
+    }
+  }
+  return { dist, prev, from };
+}
+// その道のりをたどって、犬が次に足を置くマスを返す（同じマスなら null）
+function dogStep(f, goal) {
+  const key = (c, r) => c + ',' + r;
+  if (f.dist[key(...goal)] === undefined) return null;
+  let cur = goal;
+  while (f.prev[key(...cur)] && key(...f.prev[key(...cur)]) !== key(...f.from)) cur = f.prev[key(...cur)];
+  return f.prev[key(...cur)] ? cur : null;
+}
+function updateMission(dt) {
+  if (!MISSION.on) return;
+  MISSION.t += dt;
+  const held = MISSION.t < MISSION.wait;              // 犬が走り出すまでの間
+  // 犬は、道のりで一番近い子を追う。池のような人が入れない所や、越えられない段差は犬も通らない
+  if (!held) {
+    const here = dogTile();
+    let aim = null;
+    if (!here) aim = new THREE.Vector2(tileX(MISSION.entry[0]), tileZ(0));   // 外にいる間は、まず入り口へ
+    else {
+      const f = dogField(here);
+      let best = null, bd = 1e9;
+      CHARS.forEach((ch, i) => {
+        if (MISSION.caught.has(i) || !ch.root) return;
+        const d = f.dist[ch.at[0] + ',' + ch.at[1]];
+        if (d !== undefined && d < bd) { bd = d; best = i; }
+      });
+      if (best !== null) {
+        const nx = dogStep(f, CHARS[best].at);
+        const p = CHARS[best].root.getWorldPosition(new THREE.Vector3());
+        aim = nx ? new THREE.Vector2(tileX(nx[0]), tileZ(nx[1])) : new THREE.Vector2(p.x, p.z);   // 同じマスなら本人へ
+      }
+    }
+    if (aim) {
+      const dx = aim.x - DOG.x, dz = aim.y - DOG.z, len = Math.hypot(dx, dz) || 1;
+      const step = Math.min(len, DOG.speed * dt);
+      DOG.x += dx / len * step; DOG.z += dz / len * step;
+      DOG.yaw = lerpAngle(DOG.yaw, Math.atan2(dx, dz), Math.min(1, dt * 6));
+      DOG.obj.position.set(DOG.x, groundAt(DOG.x, DOG.z) + 0.04 * Math.abs(Math.sin(MISSION.t * 9)), DOG.z);
+      DOG.obj.rotation.y = DOG.yaw;
+    }
+    // そばに来た子を捕まえる
+    CHARS.forEach((ch, i) => {
+      if (MISSION.caught.has(i) || !ch.root) return;
+      const p = ch.root.getWorldPosition(new THREE.Vector3());
+      if (Math.hypot(p.x - DOG.x, p.z - DOG.z) > DOG.catchR) return;
+      MISSION.caught.add(i);
+      ch.segs = null; ch.next = null; playAnim(ch, 'Idle', 0.2);
+      MISSION.unlocks.forEach(j => JOB_RIGHTS[i].add(j));
+      showSpeech(i, 'つかまった〜！', '#b45309', 2500);
+    });
+  }
+  // 自分が動かしていない子は、自動で逃げる
+  CHARS.forEach((ch, i) => {
+    if ((i === selected && !MISSION.autoAll) || MISSION.caught.has(i) || !ch.root || ch.segs || ch.act || ch.ride) return;
+    const g = fleeGoal(i);
+    if (g) startMove(ch, findRoute(i, g));
+  });
+  const left = Math.max(0, Math.min(MISSION.dur, MISSION.dur + MISSION.wait - MISSION.t));
+  missionMsg(held ? `犬が入り口で身構えている…！　今のうちに逃げろ！` : `残り ${left.toFixed(1)}秒　／　捕まった ${MISSION.caught.size}人`);
+  missionTimer(left.toFixed(1), !held && left <= 5);
+  if (MISSION.t >= MISSION.dur + MISSION.wait || MISSION.caught.size === CHARS.length) stopMission(false);
+}
+
+// ---- 対決ルーム（武道会の舞台のような場所）----
+// その場で対決すると、遊具や他の子に隠れて見えにくい。VS 画面のあとは別の場所へ移り、石の舞台に横一列で並んで対決する。
+// 舞台・門・観客席は three.js の箱と円柱で組む。終わったら子を公園の元の場所へ戻す
+const ROOM = { active: false, built: false, saved: [], scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(34, 1, 0.1, 200) };
+function roomTex(draw, w = 512, h = 512) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function buildRoom() {
+  const S = ROOM.scene, M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, ...o });
+  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; S.add(o); return o; };
+  const cyl = (r, h, m, x, y, z) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20), m); o.position.set(x, y, z); o.castShadow = true; S.add(o); return o; };
+  // 空：上が青く、下へ行くほど白い
+  S.background = roomTex((g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#5fa8e8'); gr.addColorStop(0.7, '#cfe6fa'); gr.addColorStop(1, '#f4f8fc'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 8, 256);
+  S.add(new THREE.HemisphereLight(0xffffff, 0xd8cfc2, 2.0));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(4, 9, 7); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
+  sun.shadow.bias = -0.0005; S.add(sun);
+  // 地面（踏み固めた土）
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), M(0xd9c7a3)); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.55; ground.receiveShadow = true; S.add(ground);
+  // 石の舞台：上面は石畳の模様。上面がちょうど高さ0
+  const tiles = roomTex((g, w, h) => {
+    g.fillStyle = '#d6d3cc'; g.fillRect(0, 0, w, h);
+    const n = 8, s = w / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = 200 + Math.floor(Math.random() * 30); g.fillStyle = `rgb(${v},${v - 3},${v - 10})`; g.fillRect(i * s + 2, j * s + 2, s - 4, s - 4); }
+  });
+  tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping; tiles.repeat.set(1.25, 0.75);
+  const side = M(0xa9a39a), top = M(0xffffff, { map: tiles });
+  box(8, 0.55, 4.8, [side, side, top, side, side, side], 0, -0.275, 0);
+  box(8.3, 0.12, 5.1, M(0x8f887e), 0, -0.49, 0);                                   // 台の縁
+  box(2.6, 0.27, 0.6, M(0xb9b3aa), 0, -0.41, 2.7);                                 // 前の階段
+  // 奥の門：赤い柱2本と、黒い横木、瓦の屋根
+  const red = M(0xc8372d), dark = M(0x2b2b30);
+  [-2.6, 2.6].forEach(x => cyl(0.16, 3.4, red, x, 1.15, -3.6));
+  box(6.6, 0.24, 0.34, dark, 0, 2.55, -3.6); box(5.6, 0.16, 0.26, red, 0, 2.05, -3.6);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 4.4, 0.9, 4, 1), M(0x3d4a5c)); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.28);
+  roof.position.set(0, 3.1, -3.6); roof.castShadow = true; S.add(roof);
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.5), new THREE.MeshBasicMaterial({ map: roomTex((g, w, h) => {
+    g.fillStyle = '#1c1f26'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d4a93a'; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#f2d27a'; g.font = 'bold 110px "Yu Gothic UI","Meiryo",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('対決', w / 2, h / 2 + 6);
+  }, 512, 160) }));
+  sign.position.set(0, 2.3, -3.4); S.add(sign);
+  // 左右の観客席と、観客（色とりどりの頭）
+  const seat = M(0x9c7b56);
+  [-1, 1].forEach(sx => {
+    for (let r = 0; r < 3; r++) box(3.2, 0.35, 0.9, seat, sx * 6.6, -0.37 + r * 0.35, -1.6 - r * 0.9);
+  });
+  const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 12, 10), new THREE.MeshStandardMaterial({ roughness: 0.8 }), 60);
+  const mtx = new THREE.Matrix4(), col = new THREE.Color();
+  for (let i = 0; i < 60; i++) {
+    const sx = i % 2 ? 1 : -1, r = Math.floor(i / 20), x = sx * (5.2 + Math.random() * 2.8);
+    mtx.setPosition(x, 0.2 + r * 0.35 + Math.random() * 0.05, -1.6 - r * 0.9 + (Math.random() - 0.5) * 0.2);
+    heads.setMatrixAt(i, mtx); heads.setColorAt(i, col.setHSL(Math.random(), 0.45, 0.55));
+  }
+  S.add(heads);
+  // 舞台の四隅の旗
+  [[-3.8, 2.2], [3.8, 2.2], [-3.8, -2.2], [3.8, -2.2]].forEach(([x, z], i) => {
+    cyl(0.03, 2.2, dark, x, 0.9, z);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.36), new THREE.MeshStandardMaterial({ color: [0xe5484d, 0x2f6fd0, 0xf2c300, 0x3f9b5a][i], side: THREE.DoubleSide }));
+    flag.position.set(x + 0.3, 1.8, z); S.add(flag);
+  });
+  ROOM.built = true;
+}
+// 子を舞台に横一列で並べる（公園の元の場所は VS 画面の時に取ってある）
+function roomEnter(who, saved) {
+  if (!ROOM.built) buildRoom();
+  ROOM.active = true; ROOM.saved = saved;
+  const gap = who.length <= 2 ? 1.7 : 1.4, x0 = -gap * (who.length - 1) / 2;
+  who.forEach((k, j) => {
+    const ch = CHARS[k], r = ch.root, s0 = saved.find(s => s.k === k).s.x;
+    let top = 0; r.scale.setScalar(s0); r.position.set(0, 0, 0); r.updateMatrixWorld(true);
+    r.traverse(o => { if (o.isBone) top = Math.max(top, o.getWorldPosition(new THREE.Vector3()).y); });
+    const k2 = 1.9 / Math.max(0.1, top * 1.25);                 // 背の高さを約1.9にそろえる
+    ROOM.scene.add(r); r.scale.setScalar(s0 * k2); r.position.set(x0 + gap * j, -ch.footY * k2, 0);
+    ch.yaw = 0; r.rotation.set(0, 0, 0);                         // カメラの方を向く
+    playAnim(ch, 'Idle', 0);
+  });
+  const asp = view.clientWidth / view.clientHeight, span = gap * (who.length - 1) + 1.7;
+  const dist = Math.max(5.0, span / 2 / Math.tan(THREE.MathUtils.degToRad(34) / 2) / asp + 0.8);   // 並んだ子と風船が横に収まる距離
+  ROOM.cam.aspect = asp; ROOM.cam.updateProjectionMatrix();
+  ROOM.cam.position.set(0, 1.6, dist); ROOM.cam.lookAt(0, 0.95, 0);
+}
+function roomExit() {                              // 公園の元の場所・向き・大きさへ戻す
+  ROOM.saved.forEach(s => {
+    const ch = CHARS[s.k], r = ch.root;
+    s.parent.add(r); r.position.copy(s.p); r.quaternion.copy(s.q); r.scale.copy(s.s); ch.yaw = s.yaw;
+    playAnim(ch, 'Idle', 0);
+  });
+  ROOM.active = false; ROOM.saved = [];
+}
+
+// ---- 対決の3D：自転車の空気入れで風船をふくらませる ----
+// 空気入れは子の前に置き、持ち手は毎コマ両手の間へ動かす（Pump_Push の手に合わせる）。風船は子の横でホースにつなぐ。
+// 2人は1組の空気入れを渡し合い、3人以上は1人1組。どれも対決ルームの舞台の上に置く
+const D3 = { sets: [], bits: [], cam: null, half: 2.6 };
+const PUMP_TOP = 0.32;                            // 筒の上の高さ（持ち手を押し切った高さより少し下）
+function pumpMat(c, r = 0.55, m = 0.1) { return new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }); }
+function makePumpSet() {
+  const g = new THREE.Group(), red = pumpMat(0xe5484d, 0.35, 0);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.025, 0.12), pumpMat(0x3a3f4a)); base.position.y = 0.0125;
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.04, PUMP_TOP - 0.025, 16), pumpMat(0x2f6fd0, 0.4, 0.3));
+  barrel.position.y = 0.025 + (PUMP_TOP - 0.025) / 2;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 1, 8), pumpMat(0xcfd4dc, 0.3, 0.8));
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.22, 10), pumpMat(0x1c1f26)); grip.rotation.z = Math.PI / 2;
+  const handle = new THREE.Group(); handle.add(grip);
+  const neck = new THREE.Vector3(0.30, 0.40, 0.05);                       // 風船の口（ここは動かさない）
+  const hose = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.03, 0.06, 0), new THREE.Vector3(0.16, 0.02, 0.05), new THREE.Vector3(0.30, 0.16, 0.05), neck.clone().add(new THREE.Vector3(0, -0.02, 0))]), 24, 0.008, 6), pumpMat(0x22252b));
+  const balloon = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), red);
+  const knot = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.045, 10), red); knot.position.copy(neck).add(new THREE.Vector3(0, 0.012, 0));
+  [base, barrel, rod, grip, hose, balloon, knot].forEach(m => { m.castShadow = true; });
+  g.add(base, barrel, rod, handle, hose, balloon, knot);
+  ROOM.scene.add(g);
+  return { g, rod, handle, balloon, knot, neck, shown: 0, grow: [], creak: false, burstAt: null, owner: null };
+}
+function handBones(ch) {
+  if (!ch.hands) { const hb = {}; ch.root.traverse(o => { if (o.isBone && (o.name === 'LeftHand' || o.name === 'RightHand')) hb[o.name] = o; }); ch.hands = [hb.LeftHand, hb.RightHand]; }
+  return ch.hands;
+}
+function placeSet(set, k) {                        // k の子の前へ置く（子の向きに合わせる）
+  const ch = CHARS[k], r = ch.root, s = r.scale.x / 1.377, fw = 0.30 * s;
+  set.owner = k;
+  set.g.scale.setScalar(s);
+  set.g.position.set(r.position.x + Math.sin(ch.yaw) * fw, 0, r.position.z + Math.cos(ch.yaw) * fw);   // 舞台の上面は高さ0
+  set.g.rotation.set(0, ch.yaw, 0);
+}
+function gripPump(k) {                             // 押す前の形（持ち手を握って立つ）で止める
+  const a = CHARS[k].actions.Pump_Push; if (!a) return;
+  playAnim(CHARS[k], 'Pump_Push', 0.15);
+  a.time = a.getClip().duration;
+}
+function setOf(j) { return D3.sets[BALLOON.mode === 'solo' ? j : 0]; }
+function duel3dStart() {
+  const B = BALLOON;
+  D3.sets = B.n.map(() => makePumpSet());          // 子は対決ルームで横一列・カメラ向きに並んでいる
+  if (B.mode === 'solo') B.who.forEach((k, j) => placeSet(D3.sets[j], k)); else placeSet(D3.sets[0], B.who[0]);
+  gripPump(B.who[0]);
+}
+function duel3dPump(j) {                           // 1回押す。風船は押し下げたころにふくらむ
+  const set = setOf(j), k = set.owner;
+  playAnim(CHARS[k], 'Pump_Push', 0);
+  set.grow.push(0.18);
+}
+function duel3dBurst(j) { setOf(j).burstAt = 0.18; }
+function duel3dTurn() {                            // 番が変わった
+  const B = BALLOON, k = B.who[B.turn];
+  B.who.forEach(o => { if (o !== k && CHARS[o].cur === CHARS[o].actions.Pump_Push) playAnim(CHARS[o], 'Idle', 0.25); });
+  if (B.mode === 'pass') placeSet(D3.sets[0], k);   // 2人：空気入れと風船を相手の前へ渡す
+  gripPump(k);
+}
+function popBalloon(set) {
+  const w = set.balloon.getWorldPosition(new THREE.Vector3()), R = set.balloon.scale.x * set.g.scale.x;
+  set.balloon.visible = false; set.knot.visible = false;
+  for (let m = 0; m < 16; m++) {                     // 破片
+    const bit = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.04), new THREE.MeshBasicMaterial({ color: 0xe5484d, side: THREE.DoubleSide, transparent: true }));
+    const d = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).normalize();
+    bit.position.copy(w).addScaledVector(d, R * 0.8);
+    ROOM.scene.add(bit); D3.bits.push({ bit, v: d.multiplyScalar(1.6 + Math.random()), t: 0 });
+  }
+  const p = w.clone().project(ROOM.cam), el = document.createElement('div'); el.className = 'popBig'; el.textContent = 'パーン！';
+  el.style.left = ((p.x + 1) / 2 * 100) + '%'; el.style.top = ((1 - p.y) / 2 * 100) + '%';
+  view.appendChild(el); setTimeout(() => el.remove(), 1400);
+  playAnim(CHARS[set.owner], 'Pump_Surprise', 0.08);
+}
+function duel3dUpdate(dt) {
+  const B = BALLOON;
+  D3.sets.forEach((set, j) => {
+    const idx = B.mode === 'solo' ? j : 0;
+    const left = [];                                 // 押し下げたころに1回分ふくらむ
+    set.grow.forEach(t => { t -= dt; if (t <= 0) set.shown = Math.min(B.n[idx], set.shown + 1); else left.push(t); });
+    set.grow = left;
+    if (set.burstAt !== null) { set.burstAt -= dt; if (set.burstAt <= 0) { set.burstAt = null; popBalloon(set); } }
+    // 風船：口を動かさずに、ふくらむほど上へ大きくなる
+    const R = 0.08 + set.shown * 0.026, creak = !B.stop[idx] && set.shown >= B.creakAt[idx];
+    const wob = creak ? 1 + 0.035 * Math.sin(performance.now() / 18) : 1;
+    set.balloon.scale.set(R * wob, R * 1.12 / wob, R * wob);
+    set.balloon.position.copy(set.neck).add(new THREE.Vector3(creak ? 0.004 * Math.sin(performance.now() / 11) : 0, R * 1.05, 0));
+    // 持ち手：持ち主が空気入れを握っている間は両手の間、ほかは筒の上で休める
+    const ch = CHARS[set.owner], hb = handBones(ch);
+    let hp = new THREE.Vector3(0, PUMP_TOP + 0.24, 0);
+    if (ch.cur === ch.actions.Pump_Push && hb[0] && hb[1]) {
+      const a = hb[0].getWorldPosition(new THREE.Vector3()), b = hb[1].getWorldPosition(new THREE.Vector3());
+      hp = set.g.worldToLocal(a.add(b).multiplyScalar(0.5)); hp.x = 0; hp.z = 0; hp.y = Math.max(PUMP_TOP + 0.02, hp.y - 0.02);
+    }
+    set.handle.position.copy(hp);
+    set.rod.position.set(0, (PUMP_TOP + hp.y) / 2, 0); set.rod.scale.set(1, Math.max(0.01, hp.y - PUMP_TOP + 0.03), 1);
+  });
+  for (let m = D3.bits.length - 1; m >= 0; m--) {    // 破片が落ちて消える
+    const b = D3.bits[m]; b.t += dt;
+    b.v.y -= 4 * dt; b.bit.position.addScaledVector(b.v, dt); b.bit.rotation.x += dt * 9; b.bit.rotation.y += dt * 7;
+    b.bit.material.opacity = Math.max(0, 1 - b.t / 0.9);
+    if (b.t > 0.9) { b.bit.removeFromParent(); b.bit.geometry.dispose(); b.bit.material.dispose(); D3.bits.splice(m, 1); }
+  }
+}
+function camFrustum() {
+  const asp = view.clientWidth / view.clientHeight;
+  cam.left = -fitHalf * asp; cam.right = fitHalf * asp; cam.top = fitHalf; cam.bottom = -fitHalf; cam.updateProjectionMatrix();
+}
+function duel3dEnd() {
+  D3.sets.forEach(set => { set.g.removeFromParent(); set.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); });
+  D3.sets = [];
+  BALLOON.who.forEach(k => { const ch = CHARS[k]; if ([ch.actions.Pump_Push, ch.actions.Pump_Surprise].includes(ch.cur)) playAnim(ch, 'Idle', 0.25); });
+  if (D3.cam) { controls.target.copy(D3.cam.target); cam.position.copy(D3.cam.pos); fitHalf = D3.cam.half; camFrustum(); D3.cam = null; }
+  D3.view = null;
+}
+
+// ---- 対決：鉄骨あみだ（夜のビルの間の鉄骨を、あみだくじのように渡る）----
+// 縦の鉄骨は人数+1本。向こう側にビルがある鉄骨はゴール、無い鉄骨は行き止まりで、下の安全ネットへ落ちる。
+// 1. 着いた子から順に、渡る鉄骨を選ぶ  2. 順に、横の鉄骨を0〜3本（好きな数）足す（見えている。番には時間制限）
+// 3. もとからある横の鉄骨は霧で隠れていて、誰かが近づくと見える  4. 全員でそろそろ渡る。横の鉄骨があれば必ず曲がる
+// ゴールに着けば勝ち、ネットに落ちたら負け（どく）。作品の名前は使わない
+// 当たり外れは渡り終えるまで分からない：向こう側はどの鉄骨の先にも同じビルがあり、行き止まりは最後のひと区間が乗った時に崩れ落ちる
+const AM = { active: false, built: false, scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(50, 1, 0.1, 400), dyn: null,
+             who: [], B: 3, R: 8, GAP: 1.3, ROW: 1.0, base: [], added: [], safe: [], start: [], phase: '', turn: 0, t: 0, secs: 10,
+             cpuWait: 0, walkers: [], el: null, endT: 0, losers: [], saved: [], camZ: 0 };
+AM.beamOf = x => Math.round(x / AM.GAP + (AM.B - 1) / 2);
+const AM_ADD_MAX = 3, amSecs = () => AM.phase === 'add' ? 8 : 10;   // 1人が足せる本数と、1回の番の秒数
+const amX = b => (b - (AM.B - 1) / 2) * AM.GAP, amZ = r => -(r + 1) * AM.ROW, amEnd = () => -(AM.R + 1) * AM.ROW;
+function amTex(draw, w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const windowsTex = () => amTex((g, w, h) => {                  // 夜のビルの窓
+  g.fillStyle = '#1b2033'; g.fillRect(0, 0, w, h);
+  for (let y = 6; y < h; y += 16) for (let x = 5; x < w; x += 12) { g.fillStyle = Math.random() < 0.35 ? '#f7d774' : '#2a3150'; g.fillRect(x, y, 7, 9); }
+}, 128, 512);
+function buildAmidaStatic() {
+  const S = AM.scene;
+  S.background = amTex((g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#070b1f'); gr.addColorStop(0.6, '#1c1d45'); gr.addColorStop(1, '#4a3558'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, 8, 256);
+  S.fog = new THREE.Fog(0x1c1d3a, 14, 55);
+  S.add(new THREE.HemisphereLight(0x9fb2ff, 0x1a1a2a, 1.5));
+  const moon = new THREE.DirectionalLight(0xe4ecff, 1.6); moon.position.set(-3, 9, 6); S.add(moon);
+  const warm = new THREE.PointLight(0xffc987, 12, 14); warm.position.set(0, 3, 1.5); S.add(warm);
+  // ずっと下の街の明かり
+  const city = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshBasicMaterial({ color: 0x0c0f1c })); city.rotation.x = -Math.PI / 2; city.position.y = -36; S.add(city);
+  const dots = new THREE.InstancedMesh(new THREE.BoxGeometry(0.35, 0.35, 0.35), new THREE.MeshBasicMaterial(), 500);
+  const m4 = new THREE.Matrix4(), c = new THREE.Color();
+  for (let i = 0; i < 500; i++) { m4.setPosition((Math.random() - 0.5) * 90, -35.6, -Math.random() * 80 + 15); dots.setMatrixAt(i, m4); dots.setColorAt(i, c.set([0xf7d774, 0xffffff, 0xff9f6b, 0x9fd3ff][i % 4])); }
+  S.add(dots);
+  for (let i = 0; i < 24; i++) {                                  // まわりの黒いビル
+    const w = 2 + Math.random() * 3, h = 20 + Math.random() * 28, sx = i % 2 ? 1 : -1;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshStandardMaterial({ map: windowsTex(), roughness: 0.9 }));
+    b.position.set(sx * (8 + Math.random() * 14), -36 + h / 2, -Math.random() * 40 + 6); S.add(b);
+  }
+  // 手前のビル（スタートの屋上）
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(9, 40, 4), [0, 0, 0, 0, 0, 0].map((_, k) => k === 2 ? new THREE.MeshStandardMaterial({ color: 0x7d7f86, roughness: 0.95 }) : new THREE.MeshStandardMaterial({ map: windowsTex(), roughness: 0.9 })));
+  roof.position.set(0, -20, 2); S.add(roof);
+  for (const x of [-4.4, 4.4]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.5, 4), new THREE.MeshStandardMaterial({ color: 0x5c5e66 })); p.position.set(x, 0.25, 2); S.add(p); }
+  // 安全ネット（落ちても平気）
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(10, 13), new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, map: amTex((g, w, h) => {
+    g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(235,240,255,.75)'; g.lineWidth = 2;
+    for (let x = 0; x <= w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = 0; y <= h; y += 16) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  }, 256, 320) }));
+  net.rotation.x = -Math.PI / 2; net.position.set(0, -6, -6); S.add(net);
+  AM.net = net;
+  AM.built = true;
+}
+function buildAmidaCourse() {                                     // 人数で本数が変わる所は、対決ごとに作り直す
+  if (AM.dyn) { AM.dyn.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(m => m.dispose()); } }); AM.dyn.removeFromParent(); }
+  const G = AM.dyn = new THREE.Group(); AM.scene.add(G);
+  const steel = new THREE.MeshStandardMaterial({ color: 0x8a4a38, roughness: 0.6, metalness: 0.45 }), L = -amEnd();
+  const L0 = -amZ(AM.R - 1), tail = L - L0;                       // 最後の段から先（ひと区間）は別の部品
+  AM.tail = []; AM.falling = [];
+  for (let b = 0; b < AM.B; b++) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, L0), steel); beam.position.set(amX(b), -0.14, -L0 / 2); G.add(beam);
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, tail), steel); tl.position.set(amX(b), -0.14, -L0 - tail / 2); G.add(tl); AM.tail[b] = tl;
+    // 向こう側のビルは、どの鉄骨の先にも同じ物を置く（ゴールかどうかは見た目で分からない）
+    const t = new THREE.Mesh(new THREE.BoxGeometry(1.1, 40, 2.4), [0, 0, 0, 0, 0, 0].map((_, k) => k === 2 ? new THREE.MeshStandardMaterial({ color: 0x9a9ca3 }) : new THREE.MeshStandardMaterial({ map: windowsTex() })));
+    t.position.set(amX(b), -20, amEnd() - 1.2); G.add(t);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe2a0 })); lamp.position.set(amX(b), 0.45, amEnd() - 0.3); G.add(lamp);
+  }
+  AM.rungMesh = {};
+  AM.base.forEach(([r, g]) => { const m = amRungMesh(r, g, null); m.visible = false; AM.rungMesh[r + ',' + g] = m; });   // 霧の中（まだ見えない）
+}
+function amRungMesh(r, g, color) {
+  const steel = new THREE.MeshStandardMaterial({ color: 0x8a4a38, roughness: 0.6, metalness: 0.45 });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(AM.GAP, 0.22, 0.18), steel); m.position.set((amX(g) + amX(g + 1)) / 2, -0.12, amZ(r));
+  if (color) { const s = new THREE.Mesh(new THREE.BoxGeometry(AM.GAP - 0.25, 0.03, 0.1), new THREE.MeshBasicMaterial({ color })); s.position.y = 0.12; m.add(s); }
+  AM.dyn.add(m); return m;
+}
+// 横の鉄骨があるか（足した物がもとの物より優先。足した所と重なるもとの物は無くなる）
+function amRungs() {
+  const set = new Set(AM.added.map(a => a.r + ',' + a.g));
+  AM.base.forEach(([r, g]) => { const k = r + ',' + g; if (!AM.added.some(a => a.r === r && Math.abs(a.g - g) <= 1)) set.add(k); });
+  return set;
+}
+function amPath(b0) {                                             // 通る点の並び（x, z, 横か）
+  const has = amRungs(), pts = [{ x: amX(b0), z: 0 }]; let b = b0;
+  for (let r = 0; r < AM.R; r++) {
+    pts.push({ x: amX(b), z: amZ(r) });
+    if (has.has(r + ',' + (b - 1))) { b--; pts.push({ x: amX(b), z: amZ(r), side: true }); }
+    else if (has.has(r + ',' + b)) { b++; pts.push({ x: amX(b), z: amZ(r), side: true }); }
+  }
+  pts.push({ x: amX(b), z: amEnd() });
+  return { pts, end: b };
+}
+function amidaEnter(who, saved) {
+  if (!AM.built) buildAmidaStatic();
+  const n = who.length;
+  AM.B = n + 1; AM.who = who; AM.saved = saved; AM.added = []; AM.start = who.map(() => null); AM.losers = []; AM.walkers = [];
+  // ゴールは本数の半分くらい。行き止まりも必ず1本はある
+  const nSafe = Math.max(1, Math.min(AM.B - 1, Math.round(AM.B / 2)));
+  const order = [...Array(AM.B).keys()].sort(() => Math.random() - 0.5);
+  AM.safe = [...Array(AM.B)].map((_, b) => order.indexOf(b) < nSafe);
+  AM.base = [];                                                   // もとからある横の鉄骨（同じ段で隣り合わない）
+  for (let r = 0; r < AM.R; r++) for (let g = 0; g < AM.B - 1; g++) {
+    if (AM.base.some(([rr, gg]) => rr === r && gg === g - 1)) continue;
+    if (Math.random() < 0.38) AM.base.push([r, g]);
+  }
+  buildAmidaCourse();
+  AM.active = true;
+  who.forEach((k, j) => {                                         // 屋上に並ぶ（カメラの方を向く）
+    const ch = CHARS[k], r = ch.root, s0 = saved.find(s => s.k === k).s.x;
+    let top = 0; r.scale.setScalar(s0); r.position.set(0, 0, 0); r.updateMatrixWorld(true);
+    r.traverse(o => { if (o.isBone) top = Math.max(top, o.getWorldPosition(new THREE.Vector3()).y); });
+    const k2 = 1.7 / Math.max(0.1, top * 1.25);
+    AM.scene.add(r); r.scale.setScalar(s0 * k2); ch.amK = k2;
+    r.position.set((j - (n - 1) / 2) * 1.1, -ch.footY * k2, 1.6); ch.yaw = 0; r.rotation.set(0, 0, 0);
+    playAnim(ch, 'Duel_Ready', 0.2);
+  });
+  AM.camZ = 0;
+  amCam(1);
+}
+function amCam(u) {                                               // 渡る子たちの後ろ上から、先の方を見る
+  const asp = view.clientWidth / view.clientHeight;
+  AM.cam.aspect = asp; AM.cam.fov = asp < 1 ? 58 : 50; AM.cam.updateProjectionMatrix();
+  const want = new THREE.Vector3(0, 4.6, AM.camZ + 5.6), look = new THREE.Vector3(0, -1.0, AM.camZ - 4.0);   // 子の頭越しに、先の鉄骨まで見える高さ
+  AM.cam.position.lerp(want, u); AM.camLook = (AM.camLook || look.clone()).lerp(look, u); AM.cam.lookAt(AM.camLook);
+}
+function amidaExit() {
+  AM.saved.forEach(s => {
+    const ch = CHARS[s.k], r = ch.root;
+    s.parent.add(r); r.position.copy(s.p); r.quaternion.copy(s.q); r.scale.copy(s.s); ch.yaw = s.yaw;
+    playAnim(ch, 'Idle', 0);
+  });
+  AM.active = false; AM.saved = [];
+}
+// ---- 進め方と画面 ----
+function startAmida(who) {
+  AM.phase = 'pick'; AM.turn = 0; AM.t = 0; AM.cpuWait = 0.8; AM.turnAdds = 0; AM.cpuGoal = 0;
+  const el = document.createElement('div'); el.className = 'balloonGame amidaGame';
+  el.innerHTML = `<div class="box"><h3>対決！ 鉄骨あみだ</h3><div class="vs"></div><div class="map"></div>
+    <div class="turn"></div><div class="count"></div><div class="btns"></div><div class="tmr"></div></div>`;
+  el.querySelector('.vs').innerHTML = who.map(() => '<b></b>').join('・');
+  el.querySelectorAll('.vs b').forEach((x, j) => { x.textContent = childName(who[j]) + 'ちゃん'; x.style.color = CHARS[who[j]].color; });
+  view.appendChild(el); AM.el = el;
+  showSpeech(who[0], who.length > 2 ? 'みんなで勝負だ！' : `${childName(who[1])}ちゃん、勝負！`, CHARS[who[0]].color, 1600);
+  amDraw();
+}
+const amCpu = () => AM.turn !== 0 && $('optBalloonCpu').checked;   // 着いた子以外はおまかせ
+function amValid(r, g) { return !AM.added.some(a => a.r === r && Math.abs(a.g - g) <= 1); }
+function amDraw() {
+  const el = AM.el; if (!el) return;
+  const k = AM.who[AM.turn], turn = el.querySelector('.turn'), btns = el.querySelector('.btns');
+  // 上から見たあみだの図：上がゴール（○）と行き止まり（×）、下がスタート。足した横の鉄骨だけ描く（もとの物は霧の中）
+  const W = 300, H = 150, px = b => 30 + b * (W - 60) / (AM.B - 1), py = r => H - 22 - (r + 1) * (H - 44) / (AM.R + 1);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px">`;
+  for (let b = 0; b < AM.B; b++) {
+    svg += `<line x1="${px(b)}" y1="${H - 22}" x2="${px(b)}" y2="22" stroke="#8a4a38" stroke-width="4"/>`;
+    svg += `<text x="${px(b)}" y="15" text-anchor="middle" font-size="13" font-weight="700" fill="#6b7280">？</text>`;   // 当たり外れは見せない
+    const who_ = AM.start.indexOf(b);
+    if (who_ >= 0) svg += `<circle cx="${px(b)}" cy="${H - 12}" r="7" fill="${CHARS[AM.who[who_]].color}"/>`;
+    else svg += `<text x="${px(b)}" y="${H - 7}" text-anchor="middle" font-size="11" fill="#777">${b + 1}</text>`;
+  }
+  svg += `<rect x="18" y="${py(AM.R - 1) - 6}" width="${W - 36}" height="${py(0) - py(AM.R - 1) + 12}" fill="rgba(160,170,200,.18)" rx="6"/>`;   // 霧の帯
+  AM.added.forEach(a => { svg += `<line x1="${px(a.g)}" y1="${py(a.r)}" x2="${px(a.g + 1)}" y2="${py(a.r)}" stroke="${CHARS[a.k].color}" stroke-width="5"/>`; });
+  if (AM.phase === 'add' && !amCpu()) for (let r = 0; r < AM.R; r++) for (let g = 0; g < AM.B - 1; g++) if (amValid(r, g))
+    svg += `<rect class="slot" data-r="${r}" data-g="${g}" x="${px(g) + 6}" y="${py(r) - 3}" width="${px(g + 1) - px(g) - 12}" height="6" rx="3"/>`;
+  svg += '</svg>';
+  el.querySelector('.map').innerHTML = svg;
+  el.querySelectorAll('.slot').forEach(s => s.onclick = () => amAdd(+s.dataset.r, +s.dataset.g));
+  btns.innerHTML = ''; el.querySelector('.tmr').textContent = '';
+  if (AM.phase === 'pick' || AM.phase === 'add') {
+    turn.textContent = `${childName(k)}ちゃん：` + (AM.phase === 'pick' ? '渡る鉄骨を選んでください' : `横の鉄骨を0〜${AM_ADD_MAX}本足して「決める」（今 ${AM.turnAdds}本）`) + (amCpu() ? '（おまかせ）' : '');
+    turn.style.color = CHARS[k].color;
+    el.querySelector('.count').textContent = AM.phase === 'pick' ? 'どれがゴールかは渡るまで分からない。行き止まりは最後の鉄骨が崩れて、下のネットへ落ちる' : '足した鉄骨はみんなに見える。もとからある横の鉄骨は霧で見えない';
+    if (AM.phase === 'add' && !amCpu()) {
+      const bt = document.createElement('button'); bt.textContent = AM.turnAdds ? `決める（${AM.turnAdds}本）` : '足さずに決める'; bt.onclick = () => amNext(); btns.appendChild(bt);
+    }
+    if (AM.phase === 'pick' && !amCpu()) for (let b = 0; b < AM.B; b++) {
+      const bt = document.createElement('button'); bt.textContent = `${b + 1}番`; bt.disabled = AM.start.includes(b); bt.onclick = () => amPick(b); btns.appendChild(bt);
+    }
+    el.querySelector('.tmr').textContent = `残り ${Math.max(0, Math.ceil(amSecs() - AM.t))}秒`;
+  }
+}
+function amPick(b) {
+  if (AM.phase !== 'pick' || AM.start.includes(b)) return;
+  const j = AM.turn, ch = CHARS[AM.who[j]];
+  AM.start[j] = b;
+  ch.root.position.set(amX(b), ch.root.position.y, 0.35);         // 鉄骨の付け根へ
+  amNext();
+}
+function amAdd(r, g) {
+  if (AM.phase !== 'add' || !amValid(r, g)) return;
+  const k = AM.who[AM.turn];
+  AM.added.push({ r, g, k });
+  const old = AM.base.filter(([rr, gg]) => rr === r && Math.abs(gg - g) <= 1);   // 足した所と重なるもとの鉄骨は外す
+  old.forEach(([rr, gg]) => { const m = AM.rungMesh[rr + ',' + gg]; if (m) m.removeFromParent(); });
+  AM.base = AM.base.filter(x => !old.includes(x));
+  amRungMesh(r, g, CHARS[k].color);
+  if (++AM.turnAdds >= AM_ADD_MAX) return amNext();
+  amDraw();
+}
+function amNext() {
+  AM.turn++; AM.t = 0; AM.cpuWait = 0.8; AM.turnAdds = 0; AM.cpuGoal = Math.floor(Math.random() * (AM_ADD_MAX + 1));   // CPU は0〜3本のどれか
+  if (AM.turn >= AM.who.length) {
+    AM.turn = 0;
+    if (AM.phase === 'pick') AM.phase = 'add';
+    else return amWalk();
+  }
+  amDraw();
+}
+function amWalk() {
+  AM.phase = 'walk';
+  AM.el.querySelector('.turn').textContent = 'そろそろ渡っています…'; AM.el.querySelector('.turn').style.color = '#1c1f26';
+  AM.el.querySelector('.btns').innerHTML = ''; AM.el.querySelector('.tmr').textContent = ''; AM.el.querySelector('.count').textContent = '';
+  AM.walkers = AM.who.map((k, j) => {
+    const p = amPath(AM.start[j]);
+    return { k, pts: p.pts, safe: AM.safe[p.end], seg: 0, u: 0, pause: 0.3 + Math.random() * 0.4, state: 'walk', vy: 0, done: false, t: 0 };
+  });
+  AM.walkers.forEach(w => { const ch = CHARS[w.k]; ch.yaw = Math.PI; ch.root.rotation.set(0, Math.PI, 0); playAnim(ch, 'Beam_Scared', 0.2); });
+}
+function amStep(w, dt) {
+  const ch = CHARS[w.k], r = ch.root;
+  if (w.state === 'fall') {                                      // 落ちてネットで弾む
+    w.vy -= 14 * dt; r.position.y += w.vy * dt; r.position.z += 0.25 * dt;
+    const floor = -6 - ch.footY * ch.amK;
+    if (r.position.y < floor) { r.position.y = floor; w.vy = Math.abs(w.vy) > 2 ? -w.vy * 0.45 : 0; if (!w.landed) { w.landed = true; showSpeech(w.k, 'ネットでセーフ…', CHARS[w.k].color, 2200); } }
+    if (w.landed && w.vy === 0) { w.t += dt; if (w.t > 0.6) w.done = true; }
+    return;
+  }
+  if (w.state === 'goal') { w.t += dt; if (w.t > 1.0) w.done = true; return; }
+  if (w.pause > 0) { w.pause -= dt; if (w.pause <= 0) { playAnim(ch, 'Beam_Walk', 0.2); ch.actions.Beam_Walk.timeScale = 1.5; } return; }   // 足がすくんでいる間（歩きは進む速さに合わせて速く回す）
+  const a = w.pts[w.seg], b = w.pts[w.seg + 1];
+  if (b && !w.safe && w.seg + 2 === w.pts.length && w.u > 0.45) {  // 行き止まり：最後のひと区間が崩れる
+    const tl = AM.tail[AM.beamOf(b.x)]; if (tl && !AM.falling.some(f => f.m === tl)) AM.falling.push({ m: tl, vy: 0, spin: (Math.random() - 0.5) * 2 });
+    w.state = 'fall'; w.vy = 1.2; playAnim(ch, 'Beam_Fall', 0.1); showSpeech(w.k, 'わああ〜！', CHARS[w.k].color, 1500);
+    return;
+  }
+  if (!b) {                                                       // 鉄骨の先
+    if (w.safe) { w.state = 'goal'; r.position.z -= 0.6; playAnim(ch, 'Sand_Find', 0.2); showSpeech(w.k, '渡りきった！', CHARS[w.k].color, 2200); }
+    else { w.state = 'fall'; w.vy = 2.5; playAnim(ch, 'Beam_Fall', 0.1); showSpeech(w.k, 'わああ〜！', CHARS[w.k].color, 1500); }
+    return;
+  }
+  const len = Math.hypot(b.x - a.x, b.z - a.z) || 1e-6, sp = b.side ? 1.15 : 1.7;   // 1回を15秒前後に収める
+  const yaw = b.side ? (b.x > a.x ? Math.PI / 2 : -Math.PI / 2) : Math.PI;
+  ch.yaw = lerpAngle(ch.yaw, yaw, Math.min(1, dt * 8)); r.rotation.set(0, ch.yaw, 0);
+  w.u += sp * dt / len;
+  r.position.x = a.x + (b.x - a.x) * Math.min(1, w.u); r.position.z = a.z + (b.z - a.z) * Math.min(1, w.u);
+  if (w.u >= 1) {
+    w.seg++; w.u = 0;
+    const nx = w.pts[w.seg + 1];
+    if (nx && nx.side) { w.pause = 0.5; playAnim(ch, 'Beam_Scared', 0.15); }                   // 横へ曲がる前は足がすくむ
+    else if (nx && Math.random() < 0.10) { w.pause = 0.35; playAnim(ch, 'Beam_Scared', 0.15); }  // 風でよろける
+  }
+}
+function updateAmida(dt) {
+  if (AM.phase === 'pick' || AM.phase === 'add') {
+    AM.t += dt;
+    if (amCpu()) {
+      AM.cpuWait -= dt;
+      if (AM.cpuWait <= 0) {
+        if (AM.phase === 'pick') { const free = [...Array(AM.B).keys()].filter(b => !AM.start.includes(b)); amPick(free[Math.floor(Math.random() * free.length)]); }
+        else if (AM.turnAdds >= AM.cpuGoal) amNext();            // CPU は決めた本数を足したら次へ
+        else { const ok = []; for (let r = 0; r < AM.R; r++) for (let g = 0; g < AM.B - 1; g++) if (amValid(r, g)) ok.push([r, g]); if (!ok.length) amNext(); else { const c = ok[Math.floor(Math.random() * ok.length)]; amAdd(c[0], c[1]); AM.cpuWait = 0.6; } }
+      }
+    } else if (AM.t >= amSecs()) {                                // 時間切れ：選ぶ番はおまかせ、足す番はそこまでの本数で決める
+      if (AM.phase === 'pick') { const free = [...Array(AM.B).keys()].filter(b => !AM.start.includes(b)); amPick(free[Math.floor(Math.random() * free.length)]); }
+      else amNext();
+    }
+    if (AM.phase !== 'walk' && AM.el) AM.el.querySelector('.tmr').textContent = `残り ${Math.max(0, Math.ceil(amSecs() - AM.t))}秒`;
+  } else if (AM.phase === 'walk') {
+    AM.walkers.forEach(w => { if (!w.done) amStep(w, dt); });
+    AM.falling.forEach(f => { if (f.m.position.y > -6.2) { f.vy -= 14 * dt; f.m.position.y += f.vy * dt; f.m.rotation.x += f.spin * dt; } });   // 崩れた鉄骨
+    // 霧：誰かが近づいた段の横の鉄骨が見えてくる
+    const front = Math.min(...AM.walkers.map(w => CHARS[w.k].root.position.z));
+    AM.base.forEach(([r, g]) => { const m = AM.rungMesh[r + ',' + g]; if (m && !m.visible && front < amZ(r) + 1.8) m.visible = true; });
+    AM.camZ += (Math.max(amEnd() + 3, Math.min(0, AM.walkers.reduce((s, w) => s + Math.max(amEnd(), CHARS[w.k].root.position.z), 0) / AM.walkers.length)) - AM.camZ) * Math.min(1, dt * 2);
+    if (AM.walkers.every(w => w.done)) amFinish();
+  } else if (AM.phase === 'result') {
+    AM.endT -= dt; if (AM.endT <= 0) amEnd_();
+  }
+  if (AM.active) amCam(Math.min(1, dt * 3));
+}
+function amFinish() {
+  AM.phase = 'result'; AM.endT = 2.6;
+  AM.losers = AM.walkers.filter(w => !w.safe).map(w => w.k);
+  const win = AM.walkers.filter(w => w.safe).map(w => childName(w.k) + 'ちゃん');
+  AM.walkers.forEach(w => showSpeech(w.k, (w.safe ? 'やった！' : 'くやしい…') + duelGain(w.k, w.safe ? 'amidaSafe' : 'amidaFall'), CHARS[w.k].color, 2600));   // 渡りきった子は上がり、落ちた子は下がる
+  AM.el.querySelector('.turn').textContent = !win.length ? '全員落ちた…' : !AM.losers.length ? '全員渡りきった！ 引き分け' : `${win.join('・')}の勝ち。${AM.losers.map(k => childName(k) + 'ちゃん').join('・')}がどく`;
+}
+function amEnd_() {
+  const who = AM.who, losers = AM.losers.slice();
+  if (AM.el) AM.el.remove(); AM.el = null;
+  amidaExit();
+  for (let x = 0; x < who.length; x++) for (let y = x + 1; y < who.length; y++) DUEL.done.add(pairKey(who[x], who[y]));
+  losers.forEach(k => stepAside(k, who.filter(o => o !== k)));
+}
+
+// ---- 対決の前の演出（VS 画面）----
+// 画面を人数分に斜めに分け、それぞれの子の色で背景（集中線・水玉）を描く。その上に子を並べて、意気込むポーズをさせる。
+// 押すと飛ばせる。終わったら子を公園へ戻し、風船ふくらましを始める
+const VS_POSE = 'Duel_Ready';                    // 意気込むポーズ（左手を腰に、右手で相手を指す。play_pose.py）
+const VS = { active: false, t: 0, dur: 2.6, who: [], saved: [], el: null, tex: null,
+             scene: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 50) };
+VS.scene.add(new THREE.HemisphereLight(0xffffff, 0xe6ddd4, 2.4));
+{ const d = new THREE.DirectionalLight(0xffffff, 1.3); d.position.set(2, 4, 6); VS.scene.add(d); }
+// 仕切りの形：上ほど右へ寄る斜めの線で、人数分に分ける
+function vsLayout(n, W, H) {
+  const s = H * 0.2, xs = [...Array(n + 1)].map((_, k) => W * k / n);
+  const edge = (k, y) => k <= 0 ? -1e9 : k >= n ? 1e9 : xs[k] + s - 2 * s * y / H;     // k 本目の仕切りの、高さ y での位置
+  const center = (k, y) => (Math.max(0, edge(k, y)) + Math.min(W, edge(k + 1, y))) / 2;
+  const poly = k => [[k ? xs[k] + s : -W, 0], [k < n - 1 ? xs[k + 1] + s : 2 * W, 0], [k < n - 1 ? xs[k + 1] - s : 2 * W, H], [k ? xs[k] - s : -W, H]];
+  return { s, xs, edge, center, poly };
+}
+function vsBackground(who, W, H) {
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), L = vsLayout(who.length, W, H), white = new THREE.Color('#ffffff');
+  who.forEach((k, j) => {
+    const col = new THREE.Color(CHARS[k].color), hi = col.clone().lerp(white, 0.3), lo = col.clone().multiplyScalar(0.72);
+    g.save(); g.beginPath(); L.poly(j).forEach(([x, y], m) => (m ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.clip();
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#' + hi.getHexString()); gr.addColorStop(1, '#' + lo.getHexString());
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const cx = L.center(j, H * 0.55), cy = H * 0.55, R = Math.hypot(W, H);
+    for (let m = 0; m < 48; m++) {                                  // 集中線
+      const a = Math.random() * Math.PI * 2, r0 = H * (0.16 + Math.random() * 0.3), w = 0.01 + Math.random() * 0.03;
+      g.beginPath(); g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+      g.lineTo(cx + Math.cos(a - w) * R, cy + Math.sin(a - w) * R); g.lineTo(cx + Math.cos(a + w) * R, cy + Math.sin(a + w) * R); g.closePath();
+      g.fillStyle = m % 2 ? 'rgba(255,255,255,.17)' : 'rgba(0,0,0,.10)'; g.fill();
+    }
+    const st = Math.max(16, W / 56); g.fillStyle = 'rgba(0,0,0,.09)';   // 水玉
+    for (let y = st / 2; y < H; y += st) for (let x = st / 2; x < W; x += st) { g.beginPath(); g.arc(x, y, st * 0.22, 0, 7); g.fill(); }
+    g.restore();
+  });
+  g.strokeStyle = '#fff'; g.lineWidth = W * 0.016; g.lineJoin = 'miter'; g.miterLimit = 6;   // 仕切り：白い帯と、真ん中の稲妻
+  const z = W * 0.04 / Math.max(1, who.length - 1);
+  for (let k = 1; k < who.length; k++) {
+    const pts = [[0, 0], [0.40, 0], [0.47, -z], [0.51, z * 0.25], [0.57, -z * 0.8], [0.62, 0], [1, 0]];
+    g.beginPath(); pts.forEach(([t, dx], m) => { const y = t * H, x = L.edge(k, y) + dx; m ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+  }
+  return cv;
+}
+function startVs(who) {
+  const pr = renderer.getPixelRatio(), W = Math.round(view.clientWidth * pr), H = Math.round(view.clientHeight * pr);
+  const tex = new THREE.CanvasTexture(vsBackground(who, W, H)); tex.colorSpace = THREE.SRGBColorSpace;
+  Object.assign(VS, { active: true, t: 0, who, tex, game: Math.random() < 0.5 ? 'balloon' : 'amida' });   // 対決のゲームはランダム
+  VS.scene.background = tex;
+  const asp = W / H, hw = 1.45;                                     // 画面の縦の半分（地面より少し下から、跳んだ頭の上と見出しまで）
+  Object.assign(VS.cam, { left: -hw * asp, right: hw * asp, top: hw, bottom: -hw });
+  VS.cam.position.set(0, hw - 0.45, 10); VS.cam.lookAt(0, hw - 0.45, 0); VS.cam.updateProjectionMatrix();   // 足もとを画面の下から少し上に
+  const L = vsLayout(who.length, W, H);
+  VS.saved = who.map(k => { const r = CHARS[k].root; return { k, parent: r.parent, p: r.position.clone(), q: r.quaternion.clone(), s: r.scale.clone(), yaw: CHARS[k].yaw }; });
+  const tall = [0, 0, 2.05, 1.65, 1.35][who.length];                // 画面での背の高さ（画面の縦は2.9）。人数が多いほど小さくして区画に収める
+  who.forEach((k, j) => {                                           // 子を、その子の色の区画の真ん中に立たせる
+    const ch = CHARS[k], r = ch.root;
+    const yMid = (2 * hw - 0.45 - 0.8) / (2 * hw) * H;             // 胴の高さ（0.8）が画面のどこに来るか
+    const x = (L.center(j, yMid) / W - 0.5) * 2 * hw * asp;
+    let top = 0; r.updateMatrixWorld(true);                        // 今の背の高さを骨から測って合わせる（頭の骨の上に頭が乗る分を足す）
+    r.traverse(o => { if (o.isBone) top = Math.max(top, o.getWorldPosition(new THREE.Vector3()).y - r.position.y); });
+    const k2 = tall / Math.max(0.1, top * 1.25);
+    VS.scene.add(r); r.scale.multiplyScalar(k2); r.position.set(x, -ch.footY * k2, 0);
+    r.rotation.set(0, (j < (who.length - 1) / 2 ? 0.3 : j > (who.length - 1) / 2 ? -0.3 : 0), 0);   // 少し真ん中を向く
+    playAnim(ch, VS_POSE, 0);
+  });
+  const el = document.createElement('div'); el.className = 'vsIntro';
+  for (let k = 1; k < who.length; k++) {                            // 仕切りごとに VS
+    const v = document.createElement('b'); v.className = 'vs'; v.textContent = 'VS';
+    v.style.left = (L.edge(k, H * 0.5) / W * 100) + '%'; v.style.top = '50%'; v.style.animationDelay = (0.15 * k) + 's';
+    el.appendChild(v);
+  }
+  who.forEach((k, j) => {                                           // 足もとに名前
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = childName(k) + 'ちゃん';
+    nm.style.left = (L.center(j, H * 0.9) / W * 100) + '%'; el.appendChild(nm);
+  });
+  const ttl = document.createElement('div'); ttl.className = 'ttl'; ttl.textContent = '対決！ ' + (VS.game === 'amida' ? '鉄骨あみだ' : '風船ふくらまし'); el.appendChild(ttl);
+  el.onpointerup = ev => { ev.stopPropagation(); VS.t = VS.dur; };  // 押すと飛ばす
+  view.appendChild(el); VS.el = el;
+}
+function updateVs(dt) {
+  VS.t += dt;
+  if (VS.t < VS.dur) return;
+  if (VS.game === 'amida') amidaEnter(VS.who, VS.saved);            // 夜のビルの間へ移る
+  else roomEnter(VS.who, VS.saved);                                 // 対決ルームへ移る（公園の元の場所は VS.saved に取ってある）
+  VS.el.remove(); VS.el = null;
+  VS.scene.background = null; VS.tex.dispose(); VS.tex = null;
+  VS.active = false;
+  if (VS.game === 'amida') startAmida(VS.who); else startBalloon(VS.who);
+}
+
+// ---- 対決：風船ふくらまし（design.html の6章で採用したもの）----
+// 止まる所に着いた子の上下左右に別の子がいたら、その子たち全員と対決する（最大4人）。
+// マスのイベント（お爺ちゃん・お婆ちゃん、砂場）が先で、それが終わってから対決する。
+// 同じ2人の対決は1ステージに1回だけ（着いた子から見て判定する）。緊急ミッションはステージの最後なので、始まったら以後は対決しない。
+// 2人：1つの風船を渡し合い、割った方の負け。3人以上：1人1つずつ風船を持ち、割れる上限にどこまで近づけたかで順位を決める。
+const DUEL = { done: new Set(), stageOver: false, pending: [] };
+const BALLOON = { active: false, on: false, mode: 'pass', who: [], max: [], n: [], stop: [], turn: 0, turnN: 0, t: 0, turnSecs: 10,
+                  creakAt: [], cpuWait: 0, endT: 0, losers: [], el: null };
+function pairKey(a, b) { return Math.min(a, b) + '-' + Math.max(a, b); }
+function duelOff() { return MISSION.on || DUEL.stageOver || introActive(); }
+// i の子の上下左右にいて、このステージでまだ i と対決していない子（動いている子・遊具に乗っている子は除く）
+function duelNeighbours(i) {
+  const [c, r] = CHARS[i].at;
+  return CHARS.map((o, k) => k).filter(k => {
+    const o = CHARS[k];
+    return k !== i && o.root && !o.segs && !o.ride && !(o.act && !['dig', 'elder'].includes(o.act.kind))
+      && Math.abs(o.at[0] - c) + Math.abs(o.at[1] - r) === 1 && !DUEL.done.has(pairKey(i, k));
+  });
+}
+function queueDuel(i) {
+  if (duelOff() || DUEL.pending.includes(i) || !duelNeighbours(i).length) return;
+  DUEL.pending.push(i);
+}
+// 待っている対決を始められるか見る（マスのイベントが終わるまで待つ）
+function tryStartDuel() {
+  if (BALLOON.active || !DUEL.pending.length) return;
+  if (duelOff()) { DUEL.pending.length = 0; return; }
+  if (document.querySelector('.evscene')) return;                 // 一枚絵のイベントを見ている間は待つ
+  const i = DUEL.pending[0], ch = CHARS[i];
+  if (ch.segs || ch.ride) { DUEL.pending.shift(); return; }        // もう動き出した
+  if (ch.act) return;                                              // 自分のマスのイベントが終わるまで待つ
+  const nb = duelNeighbours(i);
+  if (!nb.length) { DUEL.pending.shift(); return; }
+  if (nb.some(k => CHARS[k].act)) return;                          // 隣の子が砂遊びなどの途中なら、終わるまで待つ
+  DUEL.pending.shift();
+  startVs([i, ...nb]);                                             // VS 画面のあとに風船ふくらまし
+}
+function randMax() { return 5 + Math.floor(Math.random() * 10); }   // 5〜14回目で割れる
+function startBalloon(who) {                     // who[0]: 着いた子（先に入れる）
+  const B = BALLOON, solo = who.length >= 3;
+  Object.assign(B, { active: true, on: true, mode: solo ? 'solo' : 'pass', who, turn: 0, turnN: 0, t: 0, cpuWait: 0.7, endT: 0, losers: [] });
+  const k = solo ? who.length : 1;                                 // 風船の数（2人は1つを渡し合う）
+  B.max = Array.from({ length: k }, randMax);
+  // きしみ始め：割れるまで残り2〜5回のどこかで震え始める（「次でアウト」の合図にしない。読み切れないようにずらす）
+  B.creakAt = B.max.map(m => Math.max(1, m - (2 + Math.floor(Math.random() * 4))));
+  B.n = Array(k).fill(0); B.stop = Array(k).fill(null);            // stop: 'burst' か 'stop'
+  showSpeech(who[0], solo ? 'みんなで勝負だ！' : `${childName(who[1])}ちゃん、勝負！`, CHARS[who[0]].color, 1600);
+  const el = document.createElement('div'); el.className = 'balloonGame';
+  el.innerHTML = `<div class="box"><h3>対決！ 風船ふくらまし</h3><div class="vs"></div>
+    <div class="stage"></div><div class="turn"></div><div class="count"></div>
+    <div class="btns"><button class="pump">空気を入れる</button><button class="pass"></button></div>
+    <div class="tmr"></div><p class="rule"></p></div>`;
+  el.querySelector('.vs').innerHTML = who.map(() => '<b></b>').join('・');
+  el.querySelectorAll('.vs b').forEach((x, j) => { x.textContent = childName(who[j]) + 'ちゃん'; x.style.color = CHARS[who[j]].color; });
+  el.querySelector('.stage').innerHTML = B.n.map(() => '<div class="slot"><div class="bl"></div><div class="pop" hidden>パーン！</div><small></small></div>').join('');
+  el.querySelector('.pass').textContent = solo ? 'やめる' : '渡す';
+  el.querySelector('.rule').textContent = solo ? '1人1つずつ。割れずに、割れる寸前まで入れた人が勝ち。割ったら最下位。'
+                                               : '割った方の負け。1回は入れてから渡す。';
+  el.querySelector('.pump').onclick = () => { if (!balloonCpuTurn()) balloonPump(); };
+  el.querySelector('.pass').onclick = () => { if (!balloonCpuTurn()) balloonPass(); };
+  el.classList.toggle('solo', solo);
+  view.appendChild(el); B.el = el;
+  balloonDraw();
+  duel3dStart();
+}
+const bIdx = () => BALLOON.mode === 'solo' ? BALLOON.turn : 0;     // 今の番が入れる風船
+function balloonCpuTurn() { return BALLOON.on && BALLOON.turn !== 0 && $('optBalloonCpu').checked; }   // 着いた子以外はおまかせ
+function balloonDraw() {
+  const B = BALLOON, el = B.el; if (!el) return;
+  el.querySelectorAll('.slot').forEach((sl, j) => {
+    const bl = sl.querySelector('.bl'), burst = B.stop[j] === 'burst';
+    bl.style.transform = `scale(${(0.8 + B.n[j] * 0.09).toFixed(2)})`;
+    bl.style.visibility = burst ? 'hidden' : '';
+    sl.querySelector('.pop').hidden = !burst;
+    bl.classList.toggle('creak', !B.stop[j] && B.n[j] >= B.creakAt[j]);
+    sl.classList.toggle('now', B.on && j === bIdx());
+    const lab = sl.querySelector('small');
+    if (B.mode === 'solo') {
+      lab.textContent = childName(B.who[j]) + (B.stop[j] === 'stop' ? `（${B.n[j]}回でやめた）` : burst ? '（割れた）' : '');
+      lab.style.color = CHARS[B.who[j]].color;
+    }
+  });
+  if (!B.on) return;
+  const k = B.who[B.turn], turn = el.querySelector('.turn');
+  turn.textContent = `${childName(k)}ちゃんの番` + (balloonCpuTurn() ? '（おまかせ）' : ''); turn.style.color = CHARS[k].color;
+  el.querySelector('.count').textContent = B.mode === 'solo' ? `この番 ${B.turnN}回` : `入れた回数 ${B.n[0]}　／　この番 ${B.turnN}回`;
+  el.querySelector('.pump').disabled = balloonCpuTurn();
+  el.querySelector('.pass').disabled = balloonCpuTurn() || B.turnN === 0;
+  el.querySelector('.tmr').textContent = `残り ${Math.max(0, Math.ceil(B.turnSecs - B.t))}秒`;
+}
+function balloonPump() {
+  const B = BALLOON; if (!B.on) return;
+  const j = bIdx();
+  B.n[j]++; B.turnN++;
+  duel3dPump(j);
+  if (B.n[j] >= B.max[j]) {                       // 割れた
+    B.stop[j] = 'burst'; duel3dBurst(j);
+    if (B.mode === 'pass') return balloonFinish();
+    return balloonNext();
+  }
+  balloonDraw();
+}
+function balloonPass() {                          // 2人：相手へ渡す／3人以上：やめる
+  const B = BALLOON; if (!B.on || B.turnN === 0) return;
+  if (B.mode === 'pass') { B.turn ^= 1; B.turnN = 0; B.t = 0; B.cpuWait = 0.7; duel3dTurn(); return balloonDraw(); }
+  B.stop[bIdx()] = 'stop';
+  balloonNext();
+}
+function balloonNext() {                          // 3人以上：次の子へ。全員終わったら順位
+  const B = BALLOON;
+  if (B.turn + 1 >= B.who.length) return balloonFinish();
+  B.turn++; B.turnN = 0; B.t = 0; B.cpuWait = 0.7;
+  duel3dTurn();
+  balloonDraw();
+}
+function balloonFinish() {
+  const B = BALLOON, el = B.el;
+  B.on = false; B.endT = B.mode === 'solo' ? 3.5 : 2.2;
+  el.querySelector('.btns').hidden = true; el.querySelector('.tmr').textContent = '';
+  const res = el.querySelector('.turn'); res.style.color = '#1c1f26';
+  let winners, second = null;
+  if (B.mode === 'pass') {
+    const loser = B.who[B.turn], w = B.who[B.turn ^ 1];
+    B.losers = [loser]; winners = [w];
+    res.textContent = `${childName(loser)}ちゃんの負け。${childName(loser)}ちゃんがどく`;
+    el.querySelector('.count').textContent = `${B.n[0]}回目で割れた`;
+  } else {
+    // 割れなかった人は「上限の何％まで入れたか」の高い順。同じなら先にやめた人（先の番）が上。割れた人は最下位
+    const rows = B.who.map((k, j) => ({ k, j, burst: B.stop[j] === 'burst', p: B.n[j] / B.max[j] }));
+    rows.sort((x, y) => (x.burst - y.burst) || (y.p - x.p) || (x.j - y.j));
+    const ok = rows.filter(r => !r.burst);
+    if (!ok.length) { B.losers = []; winners = []; res.textContent = '全員割れた。引き分け'; }
+    else {
+      winners = [ok[0].k];
+      B.losers = rows.some(r => r.burst) ? rows.filter(r => r.burst).map(r => r.k) : [rows[rows.length - 1].k];
+      if (ok[1] && !B.losers.includes(ok[1].k)) second = ok[1].k;   // 3人以上の2位も少し上がる
+      res.textContent = `${childName(ok[0].k)}ちゃんの勝ち。${B.losers.map(k => childName(k) + 'ちゃん').join('・')}がどく`;
+    }
+    el.querySelector('.count').textContent = rows.map((r, n) => `${n + 1}位 ${childName(r.k)} ${r.burst ? '割れた' : Math.round(r.p * 100) + '%'}`).join('　');
+  }
+  balloonDraw();
+  // 勝ち負けで能力を動かす（全員割れた引き分けは動かさない）
+  winners.forEach(k => showSpeech(k, 'やった！' + duelGain(k, 'balloonWin'), CHARS[k].color, 2600));
+  if (second !== null) showSpeech(second, 'おしい！' + duelGain(second, 'balloonSecond'), CHARS[second].color, 2600);
+  B.losers.forEach(k => showSpeech(k, (B.mode === 'pass' || B.stop[B.who.indexOf(k)] === 'burst' ? '割れた〜！' : '負けた〜') + duelGain(k, 'balloonLose'), CHARS[k].color, 2600));
+}
+function balloonEnd() {
+  const B = BALLOON;
+  duel3dEnd();
+  roomExit();                                                        // 公園の元の場所へ戻してから、負けた子がどく
+  if (B.el) B.el.remove(); B.el = null;
+  B.active = false;
+  for (let x = 0; x < B.who.length; x++) for (let y = x + 1; y < B.who.length; y++) DUEL.done.add(pairKey(B.who[x], B.who[y]));
+  const others = k => B.who.filter(o => o !== k);
+  B.losers.forEach(k => stepAside(k, others(k)));
+}
+// 負けた子が1マスどく：対決した子たちから離れる向きを先に、ふさがっていれば横へ。どこにも行けなければ動かない
+function stepAside(l, from) {
+  const ch = CHARS[l], [c, r] = ch.at;
+  const far = ([nc, nr]) => Math.min(...from.map(k => Math.hypot(nc - CHARS[k].at[0], nr - CHARS[k].at[1])));
+  const cands = DIRS.map(([dc, dr]) => [c + dc, r + dr])
+    .filter(([nc, nr]) => nc >= 0 && nr >= 0 && nc < N && nr < N)
+    .filter(([nc, nr]) => { const t = tileAt(nc, nr); return t.walk && !playKindOf(t) && swingColOf(t) === null; })
+    .filter(([nc, nr]) => !(nc === GOAL_TILE[0] && nr === GOAL_TILE[1]))          // どいた拍子に目標を取らない
+    .filter(([nc, nr]) => !CHARS.some((o, k) => k !== l && o.at[0] === nc && o.at[1] === nr))
+    .sort((p, q) => far(q) - far(p));
+  for (const g of cands) {
+    const route = findRoute(l, g);
+    if (route && route.length === 1) { ch.noDuel = true; startMove(ch, route); return; }   // どいた先では対決しない
+  }
+  showSpeech(l, 'どけない…', CHARS[l].color, 1800);
+}
+function updateBalloon(dt) {
+  const B = BALLOON;
+  if (VS.active) return updateVs(dt);
+  if (AM.active) return updateAmida(dt);
+  if (!B.active) return tryStartDuel();
+  duel3dUpdate(dt);
+  if (!B.on) { B.endT -= dt; if (B.endT <= 0) balloonEnd(); return; }
+  B.t += dt;
+  if (balloonCpuTurn()) {                        // おまかせ：少しずつ入れ、ふくらむほど早めに止める
+    B.cpuWait -= dt;
+    if (B.cpuWait <= 0) {
+      const n = B.n[bIdx()];
+      const keep = B.mode === 'solo' ? Math.max(0.15, 0.9 - n / 12) : Math.max(0.1, 0.75 - n / 14);
+      const cap = B.mode === 'solo' ? 99 : 3;
+      if (B.turnN === 0 || (B.turnN < cap && Math.random() < keep)) balloonPump(); else balloonPass();
+      B.cpuWait = 0.6;
+    }
+  } else if (B.t >= B.turnSecs) {                // 時間切れ：まだ入れていなければ1回入れてから、渡す／やめる
+    if (B.turnN === 0) balloonPump();
+    if (B.on && B.turnN > 0 && !B.stop[bIdx()]) balloonPass();
+  }
+  if (B.on) balloonDraw();
+}
+
+function updateAct(ch, dt) {
+  const a = ch.act; if (!a || ch.segs) return;
+  a.t += dt;
+  if (a.kind === 'slide') updateSlide(ch, a, dt);
+  else if (a.kind === 'dig') updateDig(ch, a, dt);
+  else if (a.kind === 'gym') updateGym(ch, a, dt);
+  else if (a.kind === 'bar') updateBar(ch, a, dt);
+  else if (a.kind === 'seesaw') updateSeesawRider(ch, a, dt);
+  else if (a.kind === 'elder') updateElder(ch, a, dt);
+}
+// 道のりの終わりから始める予定
+function runPlayNext(ch, n) {
+  const i = CHARS.indexOf(ch);
+  if (n.type === 'slide') return requestSlide(i);
+  if (n.type === 'gym') return requestGym(i);
+  if (n.type === 'bar') return requestBar(i, n.r);
+  if (n.type === 'seesaw') return requestSeesaw(i, n.c);
+  if (n.type === 'ssStart') {                    // 板の横まで歩く
+    const d = SS_SIDE[n.side].dir, [bc, br] = SS_SIDE[n.side].board;
+    ch.act = { kind: 'seesaw', side: n.side, phase: 'walk', t: 0 };
+    return runSegs(ch, [{ kind: 'walk', p0: V2(tileX(bc), tileZ(br)), p1: V2(tileX(8) - d * (SS_SEAT - 0.05), tileZ(4) + 0.55) }], { type: 'ssSit' });
+  }
+  if (n.type === 'ssSit') { ch.act.phase = 'turn'; ch.act.t = 0; return; }
+  if (n.type === 'barStart') {                   // 棒の手前まで歩く
+    const bar = BARS[n.r];
+    ch.act = { kind: 'bar', r: n.r, phase: 'walk', t: 0 };
+    return runSegs(ch, [{ kind: 'walk', p0: V2(tileX(1), tileZ(n.r)), p1: V2(bar.x + 0.55, bar.z) }], { type: 'barGo' });   // 棒の手前（内側）まで
+  }
+  if (n.type === 'barGo') { ch.act.phase = 'duck'; ch.act.t = 0; return; }
+  if (n.type === 'slideStart') {                 // てっぺんの右端まで歩く
+    ch.act = { kind: 'slide', phase: 'walkEdge', t: 0 };
+    return runSegs(ch, [{ kind: 'walk', p0: V2(tileX(2), tileZ(11)), p1: V2(SLIDE.x0 - 0.15, SLIDE.z) }], { type: 'slideSit' });
+  }
+  if (n.type === 'slideSit') {
+    const a = ch.act || (ch.act = { kind: 'slide' });
+    a.phase = 'hop'; a.t = 0; a.from = ch.root.position.clone(); a.q0 = ch.root.quaternion.clone();
+    a.to = slidePose(ch, SLIDE_START, SLIDE.ang);
+    ch.at = [6, 11];
+    playAnim(ch, 'Slide_Ride', 0.3);
+    return;
+  }
+  if (n.type === 'gymStart') {                   // ジャングルジムの前まで歩く
+    ch.act = { kind: 'gym', phase: 'walk', t: 0 };
+    return runSegs(ch, [{ kind: 'walk', p0: V2(tileX(10), tileZ(9)), p1: V2(GYM.x, GYM.face + CLIMB.standoff * ch.root.scale.x) }], { type: 'gymClimb' });
+  }
+  if (n.type === 'gymClimb') { ch.act.phase = 'turn'; ch.act.t = 0; return; }
+}
+
+$('missionBtn').onclick = () => (MISSION.on ? stopMission(true) : startMission());
+$('duelReset').onclick = () => { DUEL.done.clear(); DUEL.stageOver = false; DUEL.pending.length = 0; flash('対決の記録を消しました（新しいステージ）'); };
+
+// ---- 描画 ----
+const clock = new THREE.Clock();
+resize();
+renderer.setAnimationLoop(() => {
+  const rawDt = Math.min(0.05, clock.getDelta());
+  // 開始の演出の間は、テンポを実際の秒数で測るためスローを効かせない
+  const dt = rawDt * ($('optSlow').checked && !introActive() ? 0.4 : 1);
+  updateIntro(rawDt);
+  updateHenshin(dt);
+  CHARS.forEach(ch => updateMove(ch, dt));
+  CHARS.forEach(ch => updateRide(ch, dt));
+  CHARS.forEach(ch => updateAct(ch, dt));
+  updateSeesaw(dt);
+  updateMission(dt);
+  updateBalloon(dt);
+  updateTurn(dt);
+  updateFx(dt);
+  idleFaceCamera(dt);
+  followStep(dt);
+  mixers.forEach(m => m.update(dt));
+  controls.update();
+  if (VS.active) renderer.render(VS.scene, VS.cam); else if (ROOM.active) renderer.render(ROOM.scene, ROOM.cam); else if (AM.active) renderer.render(AM.scene, AM.cam); else renderer.render(scene, cam);
+});
+</script>

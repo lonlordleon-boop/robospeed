@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>親娘の狂詩曲 ルール試作（8×8）</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #1f2430; --sub: #667085; --line: #e3e6ec;
+    --accent: #2f6fdd; --reach: rgba(47,111,221,0.28); --reach-edge: rgba(47,111,221,0.85);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; font-size: 14px; }
+  header { padding: 12px 20px 4px; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  header .round { color: var(--sub); }
+  .signal { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 99px; background: #fff; border: 1px solid var(--line); }
+  .signal i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  main { display: grid; grid-template-columns: minmax(320px, 600px) minmax(300px, 420px); gap: 16px; padding: 8px 20px 20px; align-items: start; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+
+  /* 盤面 */
+  .board { position: relative; width: 100%; aspect-ratio: 1; background: #d9d4c8; border-radius: 10px; padding: 6px;
+           display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); gap: 3px; }
+  .cell { position: relative; border-radius: 5px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+          font-size: clamp(14px, 3.2vw, 26px); user-select: none; }
+  .cell .h { position: absolute; left: 3px; top: 1px; font-size: 10px; color: rgba(0,0,0,0.55); font-weight: 600; }
+  .cell .tag { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; font-size: 9px; color: rgba(0,0,0,0.6); white-space: nowrap; }
+  .t-ground { background: #efe8da; }
+  .t-road { background: #5c6270; }
+  .t-cross { background: repeating-linear-gradient(90deg, #5c6270 0 10%, #eeeeea 10% 22%); }
+  .t-cross.red::after { content: ""; position: absolute; inset: 0; background: rgba(220,40,40,0.35); }
+  .t-build { background: #c9cdd6; box-shadow: inset 0 -6px 0 rgba(0,0,0,0.12); }
+  .t-bush { background: #8fca7a; }
+  .t-stair { background: #9ccbd6; }
+  .t-deck { background: #6fb1c2; }
+  .t-slope { background: #e3d5bd; }
+  .t-plaza { background: #a8d894; }
+  .t-back::before { content: ""; position: absolute; inset: 2px; border: 2px dashed rgba(120,90,40,0.35); border-radius: 4px; }
+  .cell.reach { cursor: pointer; }
+  .cell.reach::after { content: ""; position: absolute; inset: 0; background: var(--reach); box-shadow: inset 0 0 0 2px var(--reach-edge); }
+  .cell.reach:hover::after { background: rgba(47,111,221,0.45); }
+  .cell .cost { position: absolute; right: 3px; top: 1px; font-size: 10px; color: #0b3a8a; font-weight: 700; z-index: 3; }
+  .goal-mark { position: absolute; inset: 3px; border-radius: 6px; box-shadow: 0 0 0 3px #f2b705 inset; animation: pulse 1.2s ease-in-out infinite; z-index: 1; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 5px #f2b705 inset; } }
+  .token { position: relative; z-index: 2; width: 70%; aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+           color: #fff; font-weight: 800; font-size: clamp(11px, 2vw, 16px); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.35); }
+  .token.turn { outline: 3px solid #1f2430; outline-offset: 1px; }
+  .npc { position: relative; z-index: 2; line-height: 1; }
+  .npc.rest { opacity: 0.35; filter: grayscale(1); }
+
+  /* 右の欄 */
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .panel h2 { font-size: 13px; color: var(--sub); margin: 0 0 8px; font-weight: 600; }
+  .turnline { display: flex; align-items: center; gap: 10px; }
+  .dice { font-size: 30px; font-weight: 800; min-width: 44px; text-align: center; }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: #fff; padding: 8px 14px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .hint { color: var(--sub); font-size: 12px; margin-top: 6px; }
+  table.players { width: 100%; border-collapse: collapse; }
+  table.players th, table.players td { padding: 5px 4px; text-align: center; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  table.players th { font-size: 11px; color: var(--sub); font-weight: 600; }
+  table.players td.name { text-align: left; white-space: nowrap; }
+  table.players tr.turn { background: #eef4ff; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+  .goalcard { font-size: 15px; font-weight: 700; }
+  .log { max-height: 220px; overflow: auto; font-size: 12px; line-height: 1.6; }
+  .log div { border-bottom: 1px dashed var(--line); padding: 2px 0; }
+  .legend { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px 10px; font-size: 12px; color: var(--sub); }
+  .legend span b { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+  .settings { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  /* イベントの窓 */
+  .modal-bg { position: fixed; inset: 0; background: rgba(20,24,32,0.45); display: flex; align-items: center; justify-content: center; z-index: 50; }
+  .modal { background: #fff; border-radius: 12px; padding: 18px 20px; width: min(420px, 92vw); box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+  .modal .who { font-size: 30px; }
+  .modal h3 { margin: 6px 0 6px; font-size: 17px; }
+  .modal p { margin: 0 0 12px; line-height: 1.6; }
+  .modal .choices { display: flex; flex-direction: column; gap: 8px; }
+  .modal .result { background: #f6f8fb; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>親娘の狂詩曲 ルール試作（8×8）</h1>
+  <span class="round" id="round"></span>
+  <span class="signal" id="signal"></span>
+</header>
+<main>
+  <div>
+    <div class="board" id="board"></div>
+    <div class="panel" style="margin-top:12px">
+      <h2>地形の見方</h2>
+      <div class="legend">
+        <span><b style="background:#efe8da"></b>歩ける地面（高さ0）</span>
+        <span><b style="background:#c9cdd6"></b>建物（通れない）</span>
+        <span><b style="background:#9ccbd6"></b>階段（矢印の向きだけ上り下り）</span>
+        <span><b style="background:#6fb1c2"></b>歩道橋（高さ3）</span>
+        <span><b style="background:#e3d5bd"></b>坂（矢印の向きだけ）</span>
+        <span><b style="background:#a8d894"></b>高台（高さ2・止まると見晴らし）</span>
+        <span><b style="background:#5c6270"></b>車道（横断歩道だけ渡れる）</span>
+        <span><b style="background:#efe8da;border:2px dashed #b59a6a"></b>裏道（見えない出来事がある）</span>
+      </div>
+      <div class="hint">左上の小さい数字が高さ。高さが違うマスへは、階段と坂の向きに沿ってしか移れません。<br>
+        NPC と他のプレイヤーのマスは通れず、同じマスにも止まれません（道を塞げます）。隣に止まってタッチすると、結果によって相手がどいたり、自分がどいたりします。</div>
+    </div>
+  </div>
+  <div>
+    <div class="panel">
+      <h2>手番</h2>
+      <div class="turnline">
+        <div id="turnName" style="font-weight:700"></div>
+        <div class="dice" id="dice">-</div>
+        <button class="primary" id="rollBtn">サイコロを振る</button>
+      </div>
+      <div class="hint" id="hint"></div>
+    </div>
+    <div class="panel">
+      <h2>いまの目標（先に止まった人がもらえる・3つで勝ち）</h2>
+      <div class="goalcard" id="goalCard"></div>
+    </div>
+    <div class="panel">
+      <h2>プレイヤー</h2>
+      <table class="players" id="players"></table>
+      <div class="hint">体力が0だと、次のサイコロは3までになります。お金は駄菓子屋やくじで使います。</div>
+    </div>
+    <div class="panel">
+      <h2>設定</h2>
+      <div class="settings">
+        <label><input type="radio" name="mode" value="cpu" checked> あなた1人＋CPU 3人</label>
+        <label><input type="radio" name="mode" value="hot"> 4人とも人間（交代で遊ぶ）</label>
+        <button id="restartBtn">最初から</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>できごと</h2>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</main>
+<div id="modalRoot"></div>
+
+<script>
+// ============================================================
+// 地形。gy=7 が上の行。3Dの試作（proto8.py）の配置をもとに、自由に歩けるよう建物と植え込みを減らしたもの
+//   g=地面 B=建物 b=植え込み R=車道 C=横断歩道 D=歩道橋 s1/s2=階段(高さ) l1/l2=坂(高さ) P=高台 T=木
+// ============================================================
+const ROWS_TOP_DOWN = [
+  "P  P  T  B  B  B  B  B ",   // gy=7
+  "P  l2 l1 g  g  g  g  g ",   // gy=6
+  "B  g  b  g  g  g  s1 g ",   // gy=5
+  "B  g  g  g  g  b  s2 g ",   // gy=4
+  "R  R  R  C  R  R  D  R ",   // gy=3
+  "B  B  g  g  g  g  s2 g ",   // gy=2
+  "B  B  g  g  b  g  s1 g ",   // gy=1
+  "B  B  g  g  g  g  g  g ",   // gy=0
+];
+const N = 8;
+// 階段・坂の向き（高さが変わる移動は、この軸に沿ったときだけできる）
+const AXIS = { "6,1": "y", "6,2": "y", "6,4": "y", "6,5": "y", "2,6": "x", "1,6": "x" };
+// 階段・坂の上る向きの矢印（見た目だけ）
+const ARROW = { "6,1": "↑", "6,2": "↑", "6,4": "↓", "6,5": "↓", "2,6": "←", "1,6": "←" };
+const BACKSTREET = new Set(["7,4", "7,5", "7,1", "1,5"]);   // 裏道
+
+const grid = [];   // grid[gx][gy] = {kind, h, pass}
+for (let gy = 0; gy < N; gy++) {
+  const cells = ROWS_TOP_DOWN[N - 1 - gy].trim().split(/\s+/);
+  cells.forEach((c, gx) => {
+    if (!grid[gx]) grid[gx] = [];
+    let kind = "ground", h = 0, pass = true;
+    if (c === "B") { kind = "build"; pass = false; }
+    else if (c === "b") { kind = "bush"; pass = false; }
+    else if (c === "T") { kind = "tree"; pass = false; h = 2; }
+    else if (c === "R") { kind = "road"; pass = false; }
+    else if (c === "C") { kind = "cross"; }
+    else if (c === "D") { kind = "deck"; h = 3; }
+    else if (c[0] === "s") { kind = "stair"; h = +c[1]; }
+    else if (c[0] === "l") { kind = "slope"; h = +c[1]; }
+    else if (c === "P") { kind = "plaza"; h = 2; }
+    grid[gx][gy] = { kind, h, pass };
+  });
+}
+const key = (x, y) => x + "," + y;
+const inside = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+// ============================================================
+// 状態
+// ============================================================
+const PLAYER_DEF = [
+  { name: "1P", color: "#e8618c" }, { name: "2P", color: "#3f9b5a" },
+  { name: "3P", color: "#3a7bd5" }, { name: "4P", color: "#8d5bd6" },
+];
+// プレイヤー同士が通れなくなったので、隣り合わせで始めると最初から囲まれて動けない。間をあけて置く
+const START = [[7, 0], [5, 0], [7, 2], [3, 1]];
+const NPC_DEF = [
+  { id: "teacher", name: "先生", icon: "👩‍🏫", x: 2, y: 2 },
+  { id: "dog", name: "犬", icon: "🐕", x: 4, y: 4 },
+  { id: "friend", name: "友達", icon: "🧒", x: 5, y: 6 },
+  { id: "aunt", name: "お店のおばちゃん", icon: "👵", x: 3, y: 6 },
+  { id: "shady", name: "あやしいおじさん", icon: "🕴️", x: 7, y: 5 },
+  { id: "cat", name: "猫", icon: "🐈", x: 5, y: 1 },
+];
+const GOALS = [
+  { name: "高台の公園で虫とり", x: 0, y: 7 },
+  { name: "歩道橋から電車を見る", x: 6, y: 3 },
+  { name: "駄菓子屋で当たりを引く", x: 4, y: 6 },
+  { name: "図書館で本を借りる", x: 1, y: 4 },
+  { name: "友達の家で宿題", x: 7, y: 4 },
+  { name: "公民館のお祭り", x: 3, y: 0 },
+  { name: "空き地で野球", x: 7, y: 2 },
+];
+const WIN = 3;
+let S;   // ゲームの状態
+
+function newGame() {
+  const mode = document.querySelector('input[name=mode]:checked').value;
+  S = {
+    round: 1, turn: 0, phase: "roll", roll: 0, reach: null, signal: "green", over: false,
+    players: PLAYER_DEF.map((d, i) => ({ ...d, x: START[i][0], y: START[i][1], cpu: mode === "cpu" && i > 0,
+      trophy: 0, hp: 3, study: 3, pop: 3, money: 3, bonus: 0 })),
+    npcs: NPC_DEF.map(n => ({ ...n, rest: 0 })),
+    goal: null, logs: [], touchRest: {},
+  };
+  pickGoal(null);
+  log("ゲーム開始。最初の目標は「" + S.goal.name + "」。");
+  render();
+  startTurn();
+}
+
+// ============================================================
+// 移動のルール
+// ============================================================
+function signalBlocks(x, y) { return grid[x][y].kind === "cross" && S.signal === "red"; }
+function occupiedByNpc(x, y) { return S.npcs.some(n => n.x === x && n.y === y); }
+function occupiedByPlayer(x, y, except) { return S.players.some((p, i) => i !== except && p.x === x && p.y === y); }
+// a→b に1歩で移れるか（地形だけで判断）
+function canStep(ax, ay, bx, by) {
+  if (!inside(bx, by)) return false;
+  const A = grid[ax][ay], B = grid[bx][by];
+  if (!B.pass) return false;
+  const dh = B.h - A.h;
+  if (dh === 0) return true;
+  if (Math.abs(dh) !== 1) return false;
+  const axis = ax === bx ? "y" : "x";
+  const ka = AXIS[key(ax, ay)], kb = AXIS[key(bx, by)];
+  if (!ka && !kb) return false;                  // 階段も坂も無い段差は越えられない
+  if (ka && ka !== axis) return false;
+  if (kb && kb !== axis) return false;
+  return true;
+}
+// 手番の人がいまの位置から、歩数 steps 以内で止まれるマス。NPC も他のプレイヤーも通れない
+// （前はプレイヤーの上を通り抜けられたが、それだと立ちふさがっても道を塞げないので、通れないようにした。同じマスにも止まれない）
+function reachable(pi, steps) {
+  const p = S.players[pi];
+  const dist = new Map(), prev = new Map();
+  dist.set(key(p.x, p.y), 0);
+  const q = [[p.x, p.y]];
+  while (q.length) {
+    const [x, y] = q.shift();
+    const d = dist.get(key(x, y));
+    if (d >= steps) continue;
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx, ny = y + dy, k = key(nx, ny);
+      if (!canStep(x, y, nx, ny) || dist.has(k)) continue;
+      if (occupiedByNpc(nx, ny) || occupiedByPlayer(nx, ny, pi) || signalBlocks(nx, ny)) continue;
+      dist.set(k, d + 1); prev.set(k, key(x, y)); q.push([nx, ny]);
+    }
+  }
+  const stops = new Map();
+  for (const [k, d] of dist) {
+    const [x, y] = k.split(",").map(Number);
+    if (!occupiedByPlayer(x, y, pi)) stops.set(k, d);
+  }
+  return { stops, prev };
+}
+// 地形だけでの最短距離（CPU が目標までの近さを測る用）
+function terrainDist(sx, sy, tx, ty) {
+  const dist = new Map([[key(sx, sy), 0]]); const q = [[sx, sy]];
+  while (q.length) {
+    const [x, y] = q.shift(); const d = dist.get(key(x, y));
+    if (x === tx && y === ty) return d;
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx, ny = y + dy, k = key(nx, ny);
+      if (canStep(x, y, nx, ny) && !dist.has(k)) { dist.set(k, d + 1); q.push([nx, ny]); }
+    }
+  }
+  return 99;
+}
+function pathTo(reach, tx, ty) {
+  const path = []; let k = key(tx, ty);
+  while (k) { path.unshift(k.split(",").map(Number)); k = reach.prev.get(k); }
+  return path;
+}
+
+// ============================================================
+// 手番の流れ
+// ============================================================
+function cur() { return S.players[S.turn]; }
+const pairKey = (i, j) => Math.min(i, j) + "-" + Math.max(i, j);
+function startTurn() {
+  if (S.over) return;
+  S.phase = "roll"; S.roll = 0; S.reach = null;
+  const p = cur();
+  setHint(p.cpu ? "CPU が考えています…" : "サイコロを振ってください。");
+  render();
+  if (p.cpu) setTimeout(doRoll, 650);
+}
+function doRoll() {
+  const p = cur();
+  let r = 1 + Math.floor(Math.random() * 6);
+  let note = "";
+  if (p.hp <= 0) { r = Math.min(r, 3); p.hp = 1; note = "（疲れていて3まで。少し休んで体力1に）"; }
+  if (p.bonus) { r += p.bonus; note += "（おまけ +" + p.bonus + "）"; p.bonus = 0; }
+  S.roll = r; S.phase = "move";
+  S.reach = reachable(S.turn, r);
+  log(p.name + " のサイコロ: " + r + note);
+  setHint(p.cpu ? "" : "光っているマスのどこで止まってもOK（いまの場所も選べます）。");
+  render();
+  if (p.cpu) setTimeout(cpuMove, 700);
+}
+async function moveTo(tx, ty) {
+  if (S.phase !== "move") return;
+  const k = key(tx, ty);
+  if (!S.reach.stops.has(k)) return;
+  S.phase = "moving";
+  const path = pathTo(S.reach, tx, ty);
+  S.reach = null;
+  for (let i = 1; i < path.length; i++) {
+    cur().x = path[i][0]; cur().y = path[i][1];
+    render();
+    await sleep(170);
+  }
+  afterMove();
+}
+function afterMove() {
+  const p = cur();
+  // 目標に着いた
+  if (S.goal && p.x === S.goal.x && p.y === S.goal.y) {
+    p.trophy++; p.pop = clamp(p.pop + 1);
+    log("🏆 " + p.name + " が「" + S.goal.name + "」を達成！（魅力+1）");
+    if (p.trophy >= WIN) { S.over = true; render(); showEnd(p); return; }
+    pickGoal(S.turn);
+    log("次の目標は「" + S.goal.name + "」。");
+  }
+  // 高台・歩道橋の上で止まると見晴らし
+  if (grid[p.x][p.y].h >= 2) { p.bonus += 1; log(p.name + " は見晴らしのいい所で道が見えた（次のサイコロ +1）"); }
+  render();
+  // 隣にいる相手（NPC・プレイヤー）
+  const adj = neighbors(p.x, p.y);
+  const npcs = S.npcs.filter(n => n.rest === 0 && adj.some(([x, y]) => n.x === x && n.y === y));
+  // 同じ相手へのタッチは2周あける（隣り合ったまま毎手番タッチし合っていた）
+  const pls = S.players.filter((o, i) => i !== S.turn && adj.some(([x, y]) => o.x === x && o.y === y)
+    && !((S.touchRest[pairKey(S.turn, i)] || 0) > 0));
+  const back = BACKSTREET.has(key(p.x, p.y));
+  if (!npcs.length && !pls.length) {
+    if (back && Math.random() < 0.45) return hiddenEvent(endTurn);
+    return endTurn();
+  }
+  chooseTarget(npcs, pls, () => {
+    if (back && Math.random() < 0.45) hiddenEvent(endTurn); else endTurn();
+  });
+}
+function neighbors(x, y) {
+  return DIRS.map(([dx, dy]) => [x + dx, y + dy]).filter(([nx, ny]) => inside(nx, ny) && Math.abs(grid[nx][ny].h - grid[x][y].h) <= 1);
+}
+function endTurn() {
+  if (S.over) return;
+  S.turn++;
+  if (S.turn >= S.players.length) { S.turn = 0; endRound(); }
+  startTurn();
+}
+function endRound() {
+  S.round++;
+  for (const k in S.touchRest) if (S.touchRest[k] > 0) S.touchRest[k]--;
+  S.signal = Math.random() < 0.5 ? "green" : "red";
+  // NPC は1歩ずつ歩く（高さ0の地面だけ。人・目標の上には乗らない）
+  for (const n of S.npcs) {
+    if (n.rest > 0) n.rest--;
+    const opts = DIRS.map(([dx, dy]) => [n.x + dx, n.y + dy]).filter(([x, y]) =>
+      inside(x, y) && grid[x][y].kind === "ground" && !occupiedByNpc(x, y) && !occupiedByPlayer(x, y, -1)
+      && !(S.goal && S.goal.x === x && S.goal.y === y));
+    if (opts.length && Math.random() < 0.7) { const [x, y] = opts[Math.floor(Math.random() * opts.length)]; n.x = x; n.y = y; }
+  }
+  log("── " + S.round + " 周目。信号は" + (S.signal === "green" ? "青" : "赤（横断歩道は渡れない）") + " ──");
+}
+function pickGoal(winnerIndex) {
+  const cands = GOALS.filter(g => !(S.goal && g.name === S.goal.name)
+    && !occupiedByNpc(g.x, g.y) && !S.players.some(p => p.x === g.x && p.y === g.y));
+  // 誰かのすぐ近くに出ないよう、全員から地形の距離で4以上離れた所を優先する
+  const far = cands.filter(g => S.players.every(p => terrainDist(p.x, p.y, g.x, g.y) >= 4));
+  const pool = far.length ? far : cands;
+  S.goal = pool[Math.floor(Math.random() * pool.length)];
+}
+
+// ============================================================
+// CPU
+// ============================================================
+function cpuMove() {
+  const p = cur(); const opts = [];
+  for (const [k, d] of S.reach.stops) {
+    const [x, y] = k.split(",").map(Number);
+    let sc = Math.random() * 1.0;
+    const gd = terrainDist(x, y, S.goal.x, S.goal.y);
+    sc -= gd * 2.2;
+    if (gd === 0) sc += 100;
+    const adj = neighbors(x, y);
+    if (S.npcs.some(n => n.rest === 0 && adj.some(([ax, ay]) => n.x === ax && n.y === ay))) sc += 3 + Math.random() * 3;
+    if (S.players.some((o, i) => i !== S.turn && adj.some(([ax, ay]) => o.x === ax && o.y === ay))) sc += 1.5 + Math.random() * 2;
+    if (grid[x][y].h >= 2) sc += 1.5;
+    if (BACKSTREET.has(k)) sc += 0.8;
+    opts.push([sc, x, y]);
+  }
+  opts.sort((a, b) => b[0] - a[0]);
+  moveTo(opts[0][1], opts[0][2]);
+}
+
+// ============================================================
+// イベント
+// ============================================================
+const clamp = v => Math.max(0, Math.min(9, v));
+const chance = p => Math.random() < p;
+function apply(p, d) {
+  const names = { hp: "体力", study: "知性", pop: "魅力", money: "お金", bonus: "次のサイコロ" };
+  const out = [];
+  for (const k in d) {
+    if (!d[k]) continue;
+    if (k === "bonus") p.bonus += d[k]; else p[k] = clamp(p[k] + d[k]);
+    out.push(names[k] + (d[k] > 0 ? "+" : "") + d[k]);
+  }
+  return out.join("・") || "変化なし";
+}
+// 各イベント: text と choices[{label, run(p) → 結果の文}]。run の中で当たり外れを決める
+const NPC_EVENTS = {
+  teacher: [
+    { text: "「宿題、分からない所はない？」", choices: [
+      { label: "教えてもらう", run: p => "ていねいに教えてもらった。" + apply(p, { study: 1 }) },
+      { label: "急いでいると言う", run: p => "「気をつけてね」と見送られた。" + apply(p, {}) } ] },
+    { text: "「こら！廊下を走ったでしょ！」", choices: [
+      { label: "素直に謝る", run: p => "「分かればよろしい」" + apply(p, { pop: 1 }) },
+      { label: "言い訳する（知性が高いと通じる）", run: p => chance(0.15 + p.study * 0.08) ? "理屈が通って許してもらえた。" + apply(p, { study: 1 }) : "かえって怒られた…" + apply(p, { hp: -1, pop: -1 }) } ] },
+    { text: "「テストを返しますよ」", choices: [
+      { label: "ドキドキしながら見る", run: p => chance(0.2 + p.study * 0.09) ? "100点！おうちでご褒美。" + apply(p, { money: 2, study: 1 }) : "今回はいまいち…" + apply(p, { hp: -1 }) } ] },
+  ],
+  dog: [
+    { text: "犬がしっぽを振って走ってきた！", choices: [
+      { label: "なでる", run: p => chance(0.65) ? "すっかりなついた。" + apply(p, { pop: 1 }) : "じゃれつかれて転んだ。" + apply(p, { hp: -1 }) },
+      { label: "逃げる（体力が高いと逃げ切れる）", run: p => chance(0.2 + p.hp * 0.1) ? "逃げ切った！足が速くなった気がする。" + apply(p, { bonus: 1 }) : "追いかけられてへとへと。" + apply(p, { hp: -2 }) } ] },
+    { text: "首輪をつけた迷子の犬がいる。", choices: [
+      { label: "飼い主を探す", run: p => "飼い主さんにとても感謝された。" + apply(p, { pop: 2, hp: -1 }) },
+      { label: "そっとしておく", run: p => "気になりながら通り過ぎた。" + apply(p, {}) } ] },
+  ],
+  friend: [
+    { text: "「ねえ、一緒に遊ぼうよ！」", choices: [
+      { label: "遊ぶ", run: p => "日が暮れるまで遊んだ。" + apply(p, { pop: 1, hp: -1 }) },
+      { label: "今度ね", run: p => "「約束だよ」" + apply(p, {}) } ] },
+    { text: "「ゲーム貸してくれない？」", choices: [
+      { label: "貸す", run: p => chance(0.7) ? "すごく喜ばれた。" + apply(p, { pop: 2 }) : "こわして返ってきた…" + apply(p, { pop: 1, money: -1 }) },
+      { label: "断る", run: p => "ちょっと気まずい。" + apply(p, { pop: -1 }) } ] },
+  ],
+  aunt: [
+    { text: "「ぼく（わたし）、おつかい頼める？」", choices: [
+      { label: "引き受ける", run: p => "お駄賃をもらった。" + apply(p, { money: 2, hp: -1 }) },
+      { label: "断る", run: p => "「またね」" + apply(p, {}) } ] },
+    { text: "「コロッケ揚げたてだよ！1個どう？」", choices: [
+      { label: "買う（お金-1）", run: p => p.money >= 1 ? "サクサクで元気が出た。" + apply(p, { money: -1, hp: 2 }) : "お金が足りなかった…" + apply(p, {}) },
+      { label: "見るだけ", run: p => "いい匂いだけかいだ。" + apply(p, {}) } ] },
+  ],
+  shady: [
+    { text: "「きみ、いい話があるんだけど…」", choices: [
+      { label: "話を聞く", run: p => chance(0.4) ? "本当にいい話だった！" + apply(p, { money: 3 }) : "だまされた！" + apply(p, { money: -2 }) },
+      { label: "走って逃げる", run: p => "近くの大人に知らせた。" + apply(p, { pop: 1, hp: -1 }) } ] },
+    { text: "「くじ引き、1回やってく？（お金-1）」", choices: [
+      { label: "引く", run: p => { if (p.money < 1) return "お金が無いので断られた。" + apply(p, {}); return chance(0.25) ? "大当たり！" + apply(p, { money: 3 }) : "ハズレ…" + apply(p, { money: -1 }); } },
+      { label: "やめておく", run: p => "賢明な判断。" + apply(p, { study: 1 }) } ] },
+  ],
+  cat: [
+    { text: "猫が足もとにすり寄ってきた。", choices: [
+      { label: "一緒に歩く", run: p => "猫の近道を教わった。" + apply(p, { bonus: 2 }) },
+      { label: "なでてから別れる", run: p => "ほっこりした。" + apply(p, { hp: 1 }) } ] },
+    { text: "猫が何かをくわえている。", choices: [
+      { label: "のぞきこむ", run: p => chance(0.5) ? "100円玉だった！" + apply(p, { money: 1 }) : "ひっかかれた。" + apply(p, { hp: -1 }) },
+      { label: "気にしない", run: p => "猫はどこかへ行った。" + apply(p, {}) } ] },
+  ],
+};
+const HIDDEN_EVENTS = [
+  { text: "裏道で、何かが光っている…", choices: [
+    { label: "拾う", run: p => "100円玉だった。" + apply(p, { money: 1 }) } ] },
+  { text: "裏道の水たまりに足をとられた！", choices: [
+    { label: "がまんする", run: p => "びしょびしょ…" + apply(p, { hp: -1 }) } ] },
+  { text: "塀のすき間に、知らない抜け道を見つけた。", choices: [
+    { label: "覚えておく", run: p => "次は早く進めそう。" + apply(p, { bonus: 2 }) } ] },
+  { text: "おばあさんに道を聞かれた。", choices: [
+    { label: "案内する", run: p => "とても感謝された。" + apply(p, { pop: 1, hp: -1 }) },
+    { label: "分からないと言う", run: p => "申し訳ない気持ち。" + apply(p, {}) } ] },
+];
+// どく: mover を、from から離れる向きへ1マス動かす。塞がっていれば横へ。どこへも行けなければ動かない。動いた文を返す
+function stepAside(mover, from) {
+  const ax = Math.sign(mover.x - from.x), ay = Math.sign(mover.y - from.y);
+  const order = [[ax, ay], [ay, ax], [-ay, -ax]].filter(([dx, dy]) => dx || dy);
+  for (const [dx, dy] of DIRS) if (!order.some(o => o[0] === dx && o[1] === dy)) order.push([dx, dy]);
+  const mi = S.players.indexOf(mover);
+  for (const [dx, dy] of order) {
+    const nx = mover.x + dx, ny = mover.y + dy;
+    if (!canStep(mover.x, mover.y, nx, ny) || occupiedByNpc(nx, ny) || occupiedByPlayer(nx, ny, mi) || signalBlocks(nx, ny)) continue;
+    if (nx === from.x && ny === from.y) continue;
+    if (S.goal && nx === S.goal.x && ny === S.goal.y) continue;   // どいた先で目標を取ってしまわないよう、目標のマスへはどかない
+    mover.x = nx; mover.y = ny;
+    return mover.name + " が1マスどいた。";
+  }
+  return mover.name + " はどこにもどけなかった。";
+}
+// プレイヤー同士の特別イベント（タッチした側が選ぶ）。結果によって、相手がどく・自分がどく・どちらもどかない、が決まる
+function playerEvents(me, other) {
+  return { text: other.name + " にタッチした！どうする？", choices: [
+    { label: "じゃんけん勝負（勝つと相手のお金を1もらう・負けた方がどく）", run: p => {
+        if (chance(0.5)) {
+          const got = other.money > 0 ? (other.money--, p.money = clamp(p.money + 1), "お金を1もらった。") : other.name + " はお金を持っていなかった。";
+          return "勝った！" + got + stepAside(other, p);
+        }
+        const gave = p.money > 0 ? (p.money--, other.money = clamp(other.money + 1), "お金を1わたした。") : "お金が無いので許してもらった。";
+        return "負けた…" + gave + stepAside(p, other); } },
+    { label: "一緒に遊ぶ（2人とも魅力+1・体力-1。仲良くなれば道をゆずってくれる）", run: p => {
+        apply(other, { pop: 1, hp: -1 });
+        const r = "楽しかった！" + apply(p, { pop: 1, hp: -1 }) + "（" + other.name + " も同じ）";
+        return chance(0.5) ? r + "すっかり仲良くなって、" + stepAside(other, p) : r + "でも " + other.name + " はそこから動かなかった。"; } },
+    { label: "ハイタッチ（2人とも次のサイコロ+1。どちらもどかない）", run: p => { apply(other, { bonus: 1 }); return "気合いが入った！" + apply(p, { bonus: 1 }) + "（" + other.name + " も同じ）"; } },
+    { label: "おやつを分ける（お金-1で、自分の魅力+2・相手の体力+1。相手がどく）", run: p => {
+        if (p.money < 1) return "お金が無かった…" + apply(p, {});
+        apply(other, { hp: 1 }); return "喜ばれた！" + apply(p, { money: -1, pop: 2 }) + "。" + stepAside(other, p); } },
+    { label: "どいてとお願いする（魅力が高いほど聞いてもらえる）", run: p => {
+        if (chance(0.25 + p.pop * 0.07)) return "「いいよ」" + stepAside(other, p);
+        return "「いやだ！」と断られた。" + apply(p, { pop: -1 }); } },
+  ] };
+}
+
+function chooseTarget(npcs, pls, done) {
+  const p = cur();
+  const targets = [...pls.map(o => ({ type: "player", o })), ...npcs.map(n => ({ type: "npc", n }))];
+  const go = t => {
+    if (!t) { log(p.name + " は誰にも話しかけなかった。"); return done(); }
+    if (t.type === "npc") {
+      const pool = NPC_EVENTS[t.n.id];
+      const ev = pool[Math.floor(Math.random() * pool.length)];
+      t.n.rest = 2;   // 同じ NPC に続けて群がらないよう、2周だけ休む
+      runEvent(t.n.icon, t.n.name, ev, done);
+    } else {
+      S.touchRest[pairKey(S.turn, S.players.indexOf(t.o))] = 2;
+      runEvent("🤝", t.o.name + " と", playerEvents(p, t.o), done);
+    }
+  };
+  if (p.cpu) {
+    // CPU: プレイヤーがいれば4割でタッチ、そうでなければ NPC
+    const pick = pls.length && (chance(0.4) || !npcs.length) ? targets[0] : targets.find(t => t.type === "npc") || targets[0];
+    return setTimeout(() => go(pick), 400);
+  }
+  const choices = targets.map(t => ({ label: t.type === "npc" ? t.n.icon + " " + t.n.name + " に話しかける" : "🤝 " + t.o.name + " にタッチする", t }));
+  choices.push({ label: "何もしない", t: null });
+  modal({ who: "👀", title: "隣に誰かいる", text: "話しかけますか？", choices: choices.map(c => ({ label: c.label, onPick: () => go(c.t) })) });
+}
+function hiddenEvent(done) {
+  const ev = HIDDEN_EVENTS[Math.floor(Math.random() * HIDDEN_EVENTS.length)];
+  runEvent("❓", "裏道のできごと", ev, done);
+}
+function runEvent(icon, who, ev, done) {
+  const p = cur();
+  const finish = (choice) => {
+    const res = choice.run(p);
+    log(p.name + "：" + who + "「" + choice.label + "」→ " + res);
+    render();
+    if (p.cpu) { modal({ who: icon, title: who, text: ev.text, result: "（" + p.name + "）" + choice.label + " → " + res, choices: [{ label: "OK", onPick: done }] }, 1400); }
+    else modal({ who: icon, title: who, text: ev.text, result: res, choices: [{ label: "OK", onPick: done }] });
+  };
+  if (p.cpu) {
+    // CPU は選択肢から均等に選ぶ（前は最初の選択肢ばかり選び、プレイヤー同士はじゃんけんだけになった）
+    const c = ev.choices[Math.floor(Math.random() * ev.choices.length)];
+    return finish(c);
+  }
+  modal({ who: icon, title: who, text: ev.text, choices: ev.choices.map(c => ({ label: c.label, onPick: () => finish(c) })) });
+}
+function showEnd(p) {
+  const rank = [...S.players].sort((a, b) => b.trophy - a.trophy || (b.hp + b.study + b.pop + b.money) - (a.hp + a.study + a.pop + a.money));
+  modal({ who: "🎉", title: p.name + " の勝ち！", text: rank.map((q, i) => (i + 1) + "位 " + q.name + "　🏆" + q.trophy + "　体力" + q.hp + " 知性" + q.study + " 魅力" + q.pop + " お金" + q.money).join("\n"),
+    choices: [{ label: "もう一度遊ぶ", onPick: newGame }] });
+}
+
+// ============================================================
+// 表示
+// ============================================================
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function log(t) { S.logs.unshift(t); if (S.logs.length > 80) S.logs.pop(); }
+function setHint(t) { $("hint").textContent = t; }
+let modalTimer = null;
+function modal(o, autoMs) {
+  const root = $("modalRoot");
+  clearTimeout(modalTimer);
+  root.innerHTML = "";
+  const bg = document.createElement("div"); bg.className = "modal-bg";
+  const m = document.createElement("div"); m.className = "modal";
+  m.innerHTML = '<div class="who">' + o.who + '</div><h3></h3><p style="white-space:pre-line"></p>';
+  m.querySelector("h3").textContent = o.title;
+  m.querySelector("p").textContent = o.text;
+  if (o.result) { const r = document.createElement("div"); r.className = "result"; r.textContent = o.result; m.appendChild(r); }
+  const box = document.createElement("div"); box.className = "choices";
+  const close = cb => { clearTimeout(modalTimer); root.innerHTML = ""; cb && cb(); };
+  o.choices.forEach(c => { const b = document.createElement("button"); b.textContent = c.label; b.onclick = () => close(c.onPick); box.appendChild(b); });
+  m.appendChild(box); bg.appendChild(m); root.appendChild(bg);
+  if (autoMs) modalTimer = setTimeout(() => close(o.choices[0].onPick), autoMs);
+}
+function render() {
+  $("round").textContent = S.round + " 周目";
+  $("signal").innerHTML = '<i style="background:' + (S.signal === "green" ? "#2bb24c" : "#e03a3a") + '"></i>横断歩道の信号：' + (S.signal === "green" ? "青" : "赤");
+  // 盤面
+  const b = $("board"); b.innerHTML = "";
+  for (let gy = N - 1; gy >= 0; gy--) {
+    for (let gx = 0; gx < N; gx++) {
+      const c = grid[gx][gy], k = key(gx, gy);
+      const d = document.createElement("div");
+      d.className = "cell t-" + ({ ground: "ground", build: "build", bush: "bush", tree: "plaza", road: "road", cross: "cross", deck: "deck", stair: "stair", slope: "slope", plaza: "plaza" }[c.kind]);
+      if (c.kind === "cross" && S.signal === "red") d.classList.add("red");
+      if (BACKSTREET.has(k)) d.classList.add("t-back");
+      if (c.pass || c.kind === "tree") { const h = document.createElement("span"); h.className = "h"; h.textContent = c.h; d.appendChild(h); }
+      if (c.kind === "tree") d.insertAdjacentHTML("beforeend", "🌳");
+      if (c.kind === "bush") d.insertAdjacentHTML("beforeend", "<span style='font-size:70%'>🌿</span>");
+      if (c.kind === "build") d.insertAdjacentHTML("beforeend", "<span style='font-size:70%'>🏠</span>");
+      if (ARROW[k]) { const t = document.createElement("span"); t.className = "tag"; t.textContent = ARROW[k] + (c.kind === "stair" ? " 階段" : " 坂"); d.appendChild(t); }
+      if (c.kind === "deck") { const t = document.createElement("span"); t.className = "tag"; t.textContent = "歩道橋"; d.appendChild(t); }
+      if (S.goal && S.goal.x === gx && S.goal.y === gy) { d.insertAdjacentHTML("beforeend", "<div class='goal-mark'></div><span style='position:absolute;z-index:1;font-size:70%;top:2px;right:4px'>⭐</span>"); }
+      const npc = S.npcs.find(n => n.x === gx && n.y === gy);
+      if (npc) { const s = document.createElement("span"); s.className = "npc" + (npc.rest ? " rest" : ""); s.textContent = npc.icon; s.title = npc.name + (npc.rest ? "（休憩中：あと" + npc.rest + "周）" : ""); d.appendChild(s); }
+      const pi = S.players.findIndex(p => p.x === gx && p.y === gy);
+      if (pi >= 0) { const p = S.players[pi]; const t = document.createElement("div"); t.className = "token" + (pi === S.turn ? " turn" : ""); t.style.background = p.color; t.textContent = p.name[0]; d.appendChild(t); }
+      if (S.phase === "move" && S.reach && S.reach.stops.has(k)) {
+        d.classList.add("reach");
+        const s = document.createElement("span"); s.className = "cost"; s.textContent = S.reach.stops.get(k); d.appendChild(s);
+        if (!cur().cpu) d.onclick = () => moveTo(gx, gy);
+      }
+      b.appendChild(d);
+    }
+  }
+  // 手番
+  const p = cur();
+  $("turnName").innerHTML = '<span class="dot" style="background:' + p.color + '"></span>' + p.name + (p.cpu ? "（CPU）" : "");
+  $("dice").textContent = S.roll || "-";
+  $("rollBtn").disabled = !(S.phase === "roll" && !p.cpu && !S.over);
+  // 目標
+  $("goalCard").textContent = S.goal ? "⭐ " + S.goal.name : "-";
+  // プレイヤー表
+  let html = "<tr><th style='text-align:left'>名前</th><th>🏆</th><th>体力</th><th>知性</th><th>魅力</th><th>お金</th><th>次+</th></tr>";
+  S.players.forEach((q, i) => {
+    html += "<tr class='" + (i === S.turn ? "turn" : "") + "'><td class='name'><span class='dot' style='background:" + q.color + "'></span>" + q.name + (q.cpu ? " CPU" : "") +
+      "</td><td><b>" + q.trophy + "</b></td><td>" + q.hp + "</td><td>" + q.study + "</td><td>" + q.pop + "</td><td>" + q.money + "</td><td>" + (q.bonus ? "+" + q.bonus : "") + "</td></tr>";
+  });
+  $("players").innerHTML = html;
+  $("log").innerHTML = S.logs.map(t => "<div></div>").join("");
+  [...$("log").children].forEach((el, i) => el.textContent = S.logs[i]);
+}
+
+$("rollBtn").onclick = () => { if (S.phase === "roll" && !cur().cpu) doRoll(); };
+$("restartBtn").onclick = newGame;
+newGame();
+</script>
+</body>
+</html>

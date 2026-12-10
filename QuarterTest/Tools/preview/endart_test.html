@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>エンディングの試し絵</title>
+<style>
+  /* 色と文字は他のツールにそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.7 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px 22px 50px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;border-bottom:1px solid var(--line);padding-bottom:10px}
+  h1{font-size:20px;margin:0}
+  header .links{margin-left:auto;font-size:13px;display:flex;gap:14px}
+  a{color:var(--accent)}
+  .lead{color:var(--sub);font-size:13px;margin:8px 0}
+  .bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;margin:10px 0 14px;font-size:13px}
+  .bar label{display:flex;align-items:center;gap:6px;cursor:pointer}
+  .bar input[type=text]{font:inherit;font-size:13px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;width:8em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .pic{position:relative;aspect-ratio:16/9;container-type:inline-size;background:#eee}
+  .pic img{width:100%;height:100%;object-fit:cover;display:block}
+  .cap{position:absolute;left:4%;right:4%;bottom:4%;background:rgba(255,255,255,.93);border:2px solid #f0c8d2;border-radius:12px;
+       padding:.5em 1em;font-weight:700;font-size:clamp(11px,3.6cqw,22px);text-align:center;color:#3b2a25}
+  .cap b{color:#c2410c}
+  .info{padding:8px 12px 10px;font-size:13px}
+  .info h2{font-size:14px;margin:0 0 2px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .tag{font-size:11px;font-weight:600;padding:2px 6px;border-radius:4px;line-height:1.3}
+  .t-normal{background:#eef3fc;color:#2f6fd0} .t-dark{background:#f1ecf8;color:#5b3a8c} .t-rare{background:#fdf3e2;color:#a15c07}
+  .t-special{background:#e6f5f3;color:#0f766e} .t-card{background:#eef0f3;color:#4b5563}
+  .t-hq{background:#1f7a4d;color:#fff} .t-lq{background:#eef0f3;color:#4b5563}
+  .ok{color:#1f7a4d} .ng{color:#b42318}
+  .info p{margin:3px 0;color:#3d4350}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>エンディングの試し絵</h1>
+  <span class="links"><a href="endings.html">エンディング候補リスト</a><a href="index.html">ハブへ戻る</a></span>
+</header>
+<p class="lead">Higgsfield の GPT Image 2.5 で作った試し。画風の見本は誕生の絵（birthday.jpg）、元気少女とお嬢様は3Dモデルを正面から描いた絵も参考に渡した。中くらいの画質・1K は1枚1クレジット、高画質・2K は1枚3クレジット。使ったのは合計17クレジット（残り24）。</p>
+<div class="bar">
+  <label><input type="checkbox" id="optCap" checked> 文字を重ねて見る</label>
+  <label>名前 <input type="text" id="inName" value="さくら" maxlength="6"></label>
+  <label><input type="checkbox" id="optHQ"> 高画質で作り直した物だけ</label>
+</div>
+<div class="grid" id="grid"></div>
+</div>
+
+<script>
+// 試し絵の一覧と、見て気づいた事
+const ART = [
+  { f: "11_firefighter_genki_hq.png", job: "消防士", kind: "normal", kindName: "ふつう", hq: true,
+    notes: [["ok", "顔・ポニーテール・黄色いリボンが元気少女と一致"], ["ok", "1回目にあったヘルメットの本物そっくりの紋章は消えた"], ["ok", "下の4分の1が明るくぼけ、文字を置ける"]] },
+  { f: "12_villainess_ojou_hq.png", job: "本物の悪役令嬢", kind: "dark", kindName: "闇ルート", hq: true,
+    notes: [["ok", "黒髪ロング・ぱっつん前髪・紺のリボンがお嬢様と一致"], ["ok", "1回目は胸元が開きすぎていた。襟の詰まった長袖のドレスに直った"], ["ok", "笑える悪役の表情"]] },
+  { f: "13_president_hq.png", job: "大統領（総理大臣）", kind: "rare", kindName: "レア", hq: true,
+    notes: [["ok", "逆光のシルエットで、髪の色も顔も分からない（どのキャラがなっても使える）"], ["ok", "1回目の後ろ姿は茶色いポニーテールが見え、元気少女に見えていた"]] },
+  { f: "01_firefighter_genki.png", job: "消防士", kind: "normal", kindName: "ふつう",
+    notes: [["ok", "顔は元気少女と一致"], ["ng", "ヘルメットに本物の消防の紋章に似た印が描かれた"], ["ng", "下の方に余白が少ない"]] },
+  { f: "02_manga_artist_otaku.png", job: "人気漫画家", kind: "normal", kindName: "ふつう",
+    notes: [["ok", "丸メガネとパーカーでオタク少女らしい"], ["ng", "オタク少女はまだモデルが無いので、参考の絵なし。本番は見た目を決めてから"]] },
+  { f: "03_villainess_ojou.png", job: "本物の悪役令嬢", kind: "dark", kindName: "闇ルート",
+    notes: [["ok", "顔はお嬢様と一致"], ["ng", "肩と胸元が大きく開いたドレス。家族向けには合わない"]] },
+  { f: "04_astronaut.png", job: "宇宙飛行士", kind: "rare", kindName: "レア",
+    notes: [["ok", "ヘルメットで顔が隠れ、どのキャラでも使える"], ["ok", "下が明るく、文字を置ける"]] },
+  { f: "05_evil_executive.png", job: "悪の女幹部", kind: "rare", kindName: "レア",
+    notes: [["ok", "手下がかわいく、笑える雰囲気"], ["ng", "胸元が開きすぎ"], ["ng", "仮面でも茶色い髪が見え、キャラが特定されてしまう"]] },
+  { f: "06_president.png", job: "大統領（総理大臣）", kind: "rare", kindName: "レア",
+    notes: [["ng", "後ろ姿でも茶色いポニーテールが見え、元気少女に見える"]] },
+  { f: "07_traveler.png", job: "世界を放浪する旅人", kind: "special", kindName: "特別",
+    notes: [["ok", "遠くの後ろ姿で、キャラの違いが目立たない"], ["ok", "下が明るく、文字を置ける"]] },
+  { f: "08_silhouette.png", job: "（図鑑の「？」の絵）", kind: "card", kindName: "図鑑用",
+    notes: [["ok", "中身の分からないシルエットになった"], ["ng", "ポニーテールの形が出ている。本番は髪型の分からない形に"]] },
+];
+const grid = document.getElementById('grid');
+function draw() {
+  const name = (document.getElementById('inName').value || 'さくら').trim();
+  const cap = document.getElementById('optCap').checked, hqOnly = document.getElementById('optHQ').checked;
+  grid.innerHTML = '';
+  ART.filter(a => !hqOnly || a.hq).forEach(a => {
+    const card = document.createElement('div'); card.className = 'card';
+    const capHtml = a.kind === 'card' ? '' : `<div class="cap">${name.replace(/[<>&]/g, '')}ちゃんは、<b>${a.job}</b>になりました</div>`;
+    card.innerHTML = `<div class="pic"><img src="endart_test/${a.f}" alt="${a.job}の試し絵" loading="lazy">${cap ? capHtml : ''}</div>
+      <div class="info"><h2>${a.job}<span class="tag t-${a.kind}">${a.kindName}</span><span class="tag ${a.hq ? 't-hq' : 't-lq'}">${a.hq ? '高画質 2K・3クレジット' : '中画質 1K・1クレジット'}</span></h2>
+      ${a.notes.map(([c, t]) => `<p class="${c}">${c === 'ok' ? '○' : '△'} ${t}</p>`).join('')}
+      <p class="note" style="color:#6b7280;font-size:12px">${a.f}</p></div>`;
+    grid.appendChild(card);
+  });
+}
+['optCap', 'optHQ'].forEach(id => document.getElementById(id).onchange = draw);
+document.getElementById('inName').oninput = draw;
+draw();
+</script>

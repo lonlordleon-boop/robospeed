@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>赤ちゃんのハイハイ（試作）</title>
+<style>
+  /* 色と文字は他のツール（opening.html など）にそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  header{max-width:1140px;margin:0 auto;padding:14px 20px 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+  h1{font-size:18px;margin:0}
+  .lead{color:var(--sub);margin:0;font-size:13px}
+  header a{margin-left:auto;font-size:13px;color:var(--accent)}
+  main{max-width:1140px;margin:0 auto;padding:0 20px 30px}
+  #stage{position:relative;width:100%;aspect-ratio:16/9;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  #stage canvas{display:block;width:100%!important;height:100%!important}
+  #msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub)}
+  #msg[hidden]{display:none}
+  .bar{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+  .bar label{display:flex;align-items:center;gap:6px}
+  .bar input[type=range]{width:160px}
+  .bar b{font-variant-numeric:tabular-nums;min-width:3.2em;display:inline-block}
+  .btn{font:inherit;padding:.3em 1em;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer}
+  .btn:hover{border-color:#b6bdca}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-top:14px}
+  .card h2{font-size:14px;margin:0 0 6px}
+  .card p{margin:4px 0;color:var(--sub);font-size:13px}
+</style>
+
+<header>
+  <h1>赤ちゃんのハイハイ（試作）</h1>
+  <p class="lead">乳児期の双六の駒。くまの着ぐるみの赤ちゃんに骨を入れ、ハイハイの動き（1周 1秒）を付けたもの。マスの上を這って進みます。</p>
+  <a href="index.html">← ハブへ戻る</a>
+</header>
+
+<main>
+  <div id="stage"><div id="msg">読み込み中…</div></div>
+  <div class="bar">
+    <label>腕 <select id="armSel"><option value="straight">ひじを伸ばしたまま（採用）</option><option value="bend">ひじを曲げる</option></select></label>
+    <label>色 <select id="colSel"><option value="">1P 茶</option><option value="_2P">2P 緑</option><option value="_3P">3P 青</option><option value="_4P">4P 紫</option></select></label>
+    <label><input type="checkbox" id="walk" checked> 前へ進む</label>
+    <label>動きの速さ <input type="range" id="spd" min="0.25" max="2" step="0.05" value="1"> <b id="spdV">1.00倍</b></label>
+    <button class="btn" id="pause">一時停止</button>
+    <button class="btn" id="step">1コマ進める</button>
+    <span id="info" style="color:var(--sub)"></span>
+  </div>
+  <div class="card">
+    <h2>この試作について</h2>
+    <p>骨は自分で組んだ17本（胴・首・頭・しっぽ、腕と脚は3本ずつ）。右手と左ひざ、左手と右ひざが組になって交互に出ます。</p>
+    <p>進む速さは、床に着いている手が滑らない速さ（1周で手が動く幅から出した値）。「動きの速さ」を変えても、進む速さは一緒に変わるので滑りません。</p>
+    <p>ドラッグで回す・ホイールで寄る。モデルは Tools/map/baby/baby_crawl.glb を軽くした baby_crawl_web.glb（絵 1024・面はそのまま）。</p>
+    <p>採用は「ひじを伸ばしたまま」（baby_crawl_straight_web.glb。本番は Tools/map/baby/baby_crawl_straight.glb）。腕を肩から1本の棒として振り、手を上げる時は肩をすくめ・腕を少し外へ開き・胸を傾けます（2026-09-23 に足した）。</p>
+    <p>色は 1P 茶・2P 緑・3P 青・4P 紫。着ぐるみの茶色だけを塗り替え、お腹・耳の内側・しっぽ・足の裏のクリーム色と、顔・髪は元のまま。</p>
+  </div>
+</main>
+
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = id => document.getElementById(id);
+// babycrawl.py が出した「足が滑らない進む速さ」（モデルの単位/秒）。モデルの大きさを変えたら同じ倍率を掛ける
+const CRAWL_SPEED = 0.359;   // 2026-09-23 に三面図の髪と肌を描き直して作り直した版の値（初版は 0.367）
+// 腕の動かし方ごとのモデルと、足が滑らない進む速さ（babycrawl.py が出した値）
+const MODELS = { bend: { url: 'baby_crawl_web.glb', speed: CRAWL_SPEED },
+                 straight: { url: 'baby_crawl_straight_web.glb', speed: 0.377 } };
+let curSpeed = CRAWL_SPEED;
+const TILE = 1.6;          // マス1つの大きさ（モデルの単位。赤ちゃんの前後の長さ 1.83 より少し小さい）
+const TILES = 8;
+
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#f3f5f8');
+const cam = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 100);
+cam.position.set(4.5, 3.6, 5.5);
+const controls = new OrbitControls(cam, renderer.domElement);
+controls.target.set(0, 0.7, 0); controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c8, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3, 6, 4); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
+scene.add(sun);
+
+// 双六のマス（2色の交互）。赤ちゃんと一緒に流して、進んでいる様子を見せる
+const board = new THREE.Group(); scene.add(board);
+const colA = new THREE.MeshStandardMaterial({ color: '#fde7c8' }), colB = new THREE.MeshStandardMaterial({ color: '#cfe8d8' });
+for (let i = 0; i < TILES; i++) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(TILE * 1.4, 0.06, TILE * 0.96), i % 2 ? colA : colB);
+  m.position.set(0, -0.03, (i - TILES / 2) * TILE); m.receiveShadow = true; board.add(m);
+}
+
+let mixer = null, action = null, baby = null, clipDur = 1, paused = false, speed = 1;
+function loadModel(key) {
+  const md = MODELS[key];
+  // 色は「ひじを伸ばしたまま」だけにある（2P〜4P は 2026-09-23 に babycolor.py で作った）
+  const col = key === 'straight' ? $('colSel').value : '';
+  $('colSel').disabled = key !== 'straight'; $('msg').hidden = false; $('msg').textContent = '読み込み中…';
+  new GLTFLoader().load(md.url.replace('.glb', col + '.glb'), g => {
+  if (baby) scene.remove(baby);
+  curSpeed = md.speed;
+  baby = g.scene;
+  baby.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+  scene.add(baby);
+  mixer = new THREE.AnimationMixer(baby);
+  const clip = g.animations.find(a => a.name === 'Crawl') || g.animations[0];
+  clipDur = clip.duration;
+  action = mixer.clipAction(clip); action.play();
+  $('msg').hidden = true;
+  const skin = (g.parser.json.skins || [])[0];
+  $('info').textContent = `動き「${clip.name}」 ${clipDur.toFixed(3)}秒 / 骨 ${skin ? skin.joints.length : 0}本`;
+}, undefined, e => { $('msg').textContent = '読み込めませんでした: ' + e.message; });
+}
+loadModel('straight');   // 2026-09-23 に「伸ばしたままの方にする」と決まった
+$('armSel').onchange = () => loadModel($('armSel').value);
+$('colSel').onchange = () => loadModel($('armSel').value);
+
+$('spd').oninput = () => { speed = +$('spd').value; $('spdV').textContent = speed.toFixed(2) + '倍'; };
+$('pause').onclick = () => { paused = !paused; $('pause').textContent = paused ? '再生' : '一時停止'; };
+$('step').onclick = () => { paused = true; $('pause').textContent = '再生'; advance(1 / 24); };
+
+let travel = 0;
+function advance(dt) {
+  if (!mixer) return;
+  mixer.update(dt * speed);
+  if ($('walk').checked) {
+    travel += curSpeed * dt * speed;
+    // 赤ちゃんはその場。マスを後ろへ流す（glTF では赤ちゃんの前が +Z）
+    board.position.z = -((travel % (TILE * 2)));
+  }
+}
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (!paused) advance(dt);
+  const r = stage.getBoundingClientRect();
+  if (renderer.domElement.width !== Math.round(r.width * renderer.getPixelRatio())) {
+    renderer.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix();
+  }
+  controls.update();
+  renderer.render(scene, cam);
+});
+
+window.BABY_DEBUG = { get mixer() { return mixer; }, get clipDur() { return clipDur; }, advance, THREE, scene, cam };
+</script>
