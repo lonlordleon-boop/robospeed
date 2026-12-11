@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>街の建物（立体）の確認</title>
+<!-- 街の建物 10 軒（Nano Banana 3 の絵 → Meshy-7 で立体）を並べて見るページ。マップ（board.html）と同じ明かりで映す。
+     ファイルとして直接開いても見られるよう、モデルは machi_data.js に埋め込んだ物を読む。
+     2026-12-11 ふつうの家 10 軒と、塀の部品（5 種類）を足した。塀は「塀を見る」で、広さを変えた囲いの例を並べる。 -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<style>
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --accent:#2f6fd0; }
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  h1{font-size:17px;margin:0}
+  header span{font-size:13px;color:var(--sub)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:auto}
+  .seg button{border:0;background:#fff;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer;color:var(--ink)}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--accent);color:#fff;font-weight:700}
+  #view{flex:1;min-height:0;position:relative}
+  #view canvas{display:block;width:100%;height:100%}
+  #msg{position:absolute;left:16px;top:12px;font-size:14px;color:var(--sub)}
+</style>
+</head>
+<body>
+<header>
+  <h1>街の建物（立体）の確認</h1>
+  <span>ドラッグで回す・ホイールで寄る。子どもは大きさの目安（マップと同じ比）です。</span>
+  <span class="seg" id="area"><button data-a="tatemono" class="on">建物を見る</button><button data-a="hei">塀を見る</button></span>
+  <span class="seg" id="seg" style="margin-left:0"><button data-v="front" class="on">正面から</button><button data-v="back">うしろから</button><button data-v="top">真上から</button></span>
+</header>
+<div id="view"><div id="msg">読み込み中…</div></div>
+<script src="machi_data.js"></script>
+<script src="machi_hei_data.js"></script>
+<script src="machi_tatemono.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const view = document.getElementById('view'), msg = document.getElementById('msg');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; view.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#e4f1fa');
+const cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.5, 300);
+// 明かりはマップ（machi3d.js）と同じ
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe6ddd4, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(13, 26, 17); scene.add(sun, sun.target); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -44, right: 44, top: 44, bottom: -44, near: 1, far: 140 });   // 家 20 軒と塀の列まで影が届くよう広げた（前は ±22・far 90）
+sun.shadow.mapSize.set(4096, 4096); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-12, 6, -9); scene.add(fill);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: '#b2d494', roughness: 1 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+const T = window.MACHI_TATEMONO, SP = T.SP, names = Object.keys(T.KINDS);
+const ctl = new OrbitControls(cam, renderer.domElement); ctl.maxPolarAngle = 1.5;
+// 前の決め（建物 10 軒だけの時）：const VIEWS = { front: [0, 15, 24], back: [0, 15, -30], top: [0, 44, 0.01] }, AT = new THREE.Vector3(0, 0.8, -2.4);
+// 見る場所（建物の列／塀の例）ごとに、見る点と、3 つの向きのカメラの位置（見る点から）を持つ
+const HEI_Z = 13;   // 塀の例を並べる列（建物の列の手前）
+const AREAS = {
+  tatemono: { at: [0, 0.8, -16], front: [0, 32, 40], back: [0, 32, -42], top: [0, 78, 0.01] },   // 28 軒（6 列）が入る広さ。20 軒の時は at -9.6・front [0, 25, 30]
+  hei:      { at: [0, 0.5, HEI_Z], front: [0, 13, 24], back: [0, 13, -24], top: [0, 40, 0.01] },
+};
+const VIEWS = AREAS.tatemono, AT = new THREE.Vector3();
+let area = 'tatemono', dir = 'front';
+function setView(v, a = area) { dir = v; area = a; const A = AREAS[a]; AT.set(...A.at); cam.position.set(...A[v]).add(AT); ctl.target.copy(AT); ctl.update();
+  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); document.querySelectorAll('#area button').forEach(b => b.classList.toggle('on', b.dataset.a === a)); }
+document.querySelectorAll('#seg button').forEach(b => b.onclick = () => setView(b.dataset.v));
+document.querySelectorAll('#area button').forEach(b => b.onclick = () => setView(dir, b.dataset.a));
+
+function label(text, w = 2.3) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#1c1f26'; g.font = '700 46px "Yu Gothic UI","Meiryo",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 50, 490);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 96 / 512), new THREE.MeshBasicMaterial({ map: t })); m.rotation.x = -Math.PI / 2; return m;
+}
+(async () => {
+  const lib = await T.load(THREE, GLTFLoader);
+  // 5 軒ずつ 2 列。敷地（マス目の大きさ）の上に置く
+  names.forEach((n, i) => {
+    const k = T.KINDS[n], col = i % 5, row = Math.floor(i / 5), x = (col - 2) * SP * 2.3, z = -row * SP * 2.6;
+    const lot = new THREE.Mesh(new THREE.BoxGeometry(k.lot[0] * SP - 0.2, 0.04, k.lot[1] * SP - 0.2), new THREE.MeshStandardMaterial({ color: '#e6e1d6', roughness: 1 })); lot.position.set(x, 0.02, z); lot.receiveShadow = true; scene.add(lot);
+    const b = lib.make(n); b.position.set(x, 0.04, z); scene.add(b);
+    const l = label(`${i + 1} ${k.name}（${k.lot[0]}×${k.lot[1]} マス）`, 3.4); l.position.set(x, 0.03, z + k.lot[1] * SP / 2 + 0.5); scene.add(l);
+    const box = new THREE.Box3().setFromObject(b), s = box.getSize(new THREE.Vector3());
+    console.log(n, '幅', s.x.toFixed(2), '奥', s.z.toFixed(2), '高さ', s.y.toFixed(2));
+  });
+  // 大きさの目安：子どもの背の高さの柱（マップの子どもと同じ 1.29）
+  names.forEach((n, i) => { const k = T.KINDS[n], col = i % 5, row = Math.floor(i / 5); const p = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, T.KID_H - 0.4, 4, 10), new THREE.MeshStandardMaterial({ color: '#e8618c', roughness: 1 }));
+    p.position.set((col - 2) * SP * 2.3 + k.lot[0] * SP / 2 + 0.35, T.KID_H / 2, -row * SP * 2.6 + k.lot[1] * SP / 2 - 0.3); p.castShadow = true; scene.add(p); });
+  // 塀の例：5 種類を、囲う広さ・門の位置を変えて並べる（同じ部品で広さを変えられることを確かめる）
+  const DEMO = [
+    ['renga', 3.0, 3.2, 0.5, 'ie_midori'], ['block', 3.8, 3.2, 0.15, 'ie_mizuiro'], ['concrete', 3.0, 4.2, 0.85, 'ie_hako'],
+    ['ki', 5.4, 3.0, 0.5, 'ie_hiraya'], ['kanaami', 4.2, 4.2, 0.3, 'ie_kon'],
+  ];
+  let hx = -(DEMO.reduce((a, d) => a + d[1], 0) + (DEMO.length - 1) * 1.6) / 2;
+  DEMO.forEach(([kind, w, d, gate, house], i) => {
+    if (!lib.hasHei(kind)) return; const x = hx + w / 2, z = HEI_Z; hx += w + 1.6;
+    const lot = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), new THREE.MeshStandardMaterial({ color: '#e6e1d6', roughness: 1 })); lot.position.set(x, 0.02, z); lot.receiveShadow = true; scene.add(lot);
+    const f = lib.hei(kind, w, d, { gate }); f.position.set(x, 0.04, z); scene.add(f);
+    if (lib.has(house)) { const b = lib.make(house), s = lib.size(house); b.position.set(x + (gate < 0.5 ? 0.25 : gate > 0.5 ? -0.25 : 0) * Math.max(0, w - s.w - 0.5), 0.04, z - d / 2 + 0.3 + s.d / 2); scene.add(b); }
+    const l = label(`${'ABCDE'[i]} ${T.HEI[kind].name}（横 ${w} × 奥 ${d}）`, 3.2); l.position.set(x, 0.03, z + d / 2 + 0.55); scene.add(l);
+    const p = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, T.KID_H - 0.4, 4, 10), new THREE.MeshStandardMaterial({ color: '#e8618c', roughness: 1 })); p.position.set(x + w / 2 + 0.4, T.KID_H / 2, z + d / 2 - 0.2); p.castShadow = true; scene.add(p);
+    console.log('塀', kind, JSON.stringify(lib.heiSize(kind)), '部品', f.children.length);
+  });
+  window.TATEMONO_LIB = lib; window.TATEMONO_CAM = { cam, ctl };   // 確かめ用（外から寄って見る）
+  msg.textContent = ''; window.TATEMONO_READY = true;
+})().catch(e => { msg.textContent = '読み込めませんでした：' + e.message; console.error(e); });
+
+const q = new URLSearchParams(location.search); setView(['front', 'back', 'top'].includes(q.get('v')) ? q.get('v') : 'front', AREAS[q.get('a')] ? q.get('a') : 'tatemono');
+function size() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+new ResizeObserver(size).observe(view); size();
+(function loop() { requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); })();
+</script>
+</body>
+</html>

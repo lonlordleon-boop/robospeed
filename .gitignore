@@ -36,6 +36,16 @@ QuarterTest/Tools/map/jh/*
 QuarterTest/Tools/blender/*
 !QuarterTest/Tools/blender/*.py
 !QuarterTest/Tools/blender/*.mjs
+# 双六案（別プロジェクト。2026-12-11。今のゲームのページには触らず、このフォルダの中だけで試す。文字だけ入れる）
+!QuarterTest/Tools/sugoroku/
+QuarterTest/Tools/sugoroku/*
+!QuarterTest/Tools/sugoroku/*.html
+!QuarterTest/Tools/sugoroku/*.md
+!QuarterTest/Tools/sugoroku/*.js
+!QuarterTest/Tools/sugoroku/*.mjs
+!QuarterTest/Tools/sugoroku/*.py
+# 双六案：モデルを文字にして埋め込んだデータ（make_machi_data.mjs が glb から作る。建物だけで 30MB）は入れない。元の glb・絵も入れない
+QuarterTest/Tools/sugoroku/*_data.js
 _upload/
 scratchpad/
 

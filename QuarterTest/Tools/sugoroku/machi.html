@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>街のマップ（見るだけ）</title>
+<!-- 2026-12-11「マップだけを見れるHTMLを作って、拡大縮小回転が出来るようにして欲しい」
+     双六の盤（board.html）と同じ街（machi3d.js）を、子どもを出さずに映す。カメラは手で動かす（#map3d の data-jiyuu が、その合図）。
+     マスの一覧は盤と同じ masu.js、建物・塀も盤と同じデータを読むので、盤の街を直せば、ここも同じに変わる。 -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<style>
+  /* 色と文字は 双六案ハブ・双六の盤とそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --accent:#2f6fd0; }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:9px 16px;background:#fff;border-bottom:1px solid var(--line)}
+  h1{font-size:17px;margin:0}
+  .hint{color:var(--sub);font-size:13px}
+  .tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-left:auto}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:#fff;color:var(--ink);padding:6px 14px;font:inherit;font-size:13.5px;cursor:pointer;border-left:1px solid var(--line)}
+  .seg button:first-child{border-left:0}
+  .seg button:hover{background:#eef3fb}
+  .seg button:active{background:#dfe9f8}
+  a.back{color:var(--accent);font-size:13.5px;text-decoration:none}
+  a.back:hover{text-decoration:underline}
+  #view{flex:1;min-height:0;position:relative}
+  #map3d{position:absolute;inset:0;background:#e4f1fa;cursor:grab;touch-action:none}
+  #map3d:active{cursor:grabbing}
+  #map3d canvas{display:block;width:100%!important;height:100%!important}
+  #msg{position:absolute;left:16px;top:12px;font-size:14px;color:var(--sub);background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:8px;padding:5px 12px;pointer-events:none}
+  #msg:empty{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>街のマップ（見るだけ）</h1>
+  <span class="hint">ドラッグで回す ・ ホイールで拡大縮小 ・ 右ドラッグで見る場所を動かす</span>
+  <div class="tools">
+    <span class="seg"><button id="bNaname" title="はじめの向きに戻す">ななめから</button><button id="bUe">真上から</button></span>
+    <span class="seg"><button id="bOut" title="キーボードの −">− 縮小</button><button id="bIn" title="キーボードの ＋">＋ 拡大</button></span>
+    <span class="seg"><button id="bL" title="キーボードの ←">↺ 左へ回す</button><button id="bR" title="キーボードの →">↻ 右へ回す</button></span>
+    <a class="back" href="index.html">← 双六案ハブへ</a>
+  </div>
+</header>
+<div id="view"><div id="map3d" data-jiyuu="1"></div><div id="msg">読み込み中…</div></div>
+
+<script src="masu.js"></script>
+<script>
+// 街（machi3d.js）は、盤の様子（S）を見て子どもを置く。ここは見るだけなので、子どもは居ない
+const S = { kids: [], turn: 0, phase: 'map', scene: null };
+const $ = id => document.getElementById(id);
+const free = () => window.MAP3D && MAP3D.free;
+const ZOOM = 0.72, TURN = Math.PI / 6;              // ボタン 1 回で寄る割合・回る角度（30 度）
+$('bNaname').onclick = () => free() && free().look('naname');
+$('bUe').onclick = () => free() && free().look('ue');
+$('bIn').onclick = () => free() && free().zoom(ZOOM);
+$('bOut').onclick = () => free() && free().zoom(1 / ZOOM);
+$('bL').onclick = () => free() && free().turn(-TURN);
+$('bR').onclick = () => free() && free().turn(TURN);
+addEventListener('keydown', ev => {
+  if (!free() || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  const k = ev.key;
+  if (k === '+' || k === ';' || k === '=') free().zoom(ZOOM); else if (k === '-' || k === '_') free().zoom(1 / ZOOM);
+  else if (k === 'ArrowLeft') free().turn(-TURN); else if (k === 'ArrowRight') free().turn(TURN); else return;
+  ev.preventDefault();
+});
+$('map3d').addEventListener('contextmenu', ev => ev.preventDefault());   // 右ドラッグで動かすので、右クリックのメニューは出さない
+// 建物まで置き終わったら、「読み込み中」を消す。three.js が読めない時（ネットが無い等）は、その事を伝える
+const t0 = Date.now();
+const tick = setInterval(() => {
+  if ($('map3d').dataset.buildings > 0) { $('msg').textContent = ''; clearInterval(tick); }
+  else if (!window.MAP3D && Date.now() - t0 > 12000) { $('msg').textContent = '街を読み込めませんでした（ネットにつながっているか確かめてください）'; clearInterval(tick); }
+}, 300);
+</script>
+<script src="machi3d.js"></script>
+</body>
+</html>
