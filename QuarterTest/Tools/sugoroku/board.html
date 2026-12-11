@@ -43,6 +43,7 @@
   .chip{font-size:11.5px;font-weight:700;border-radius:4px;padding:0 5px;white-space:nowrap}
   .chip.up{color:var(--up);background:var(--upbg)} .chip.down{color:var(--down);background:var(--downbg)}
   .sq.up{border-left:4px solid var(--up)} .sq.down{border-left:4px solid var(--down)}
+  .sq.kumori{border-left:4px solid #8a93a3} .chip.q{color:#4b5563;background:#eceef2;white-space:normal}   /* 2026-12-11 曇りのマス（上がるか下がるか半々） */
   .sq.check{background:#eaf1fc;border-color:var(--accent)} .sq.check .tx{font-weight:700;color:var(--accent);font-size:13px}
   .sq.duel{background:#fdf1e7;border-color:#d9772b} .sq.duel .tx{font-weight:700;color:#b85c14;font-size:13px}
   .sq.start{background:#f1f2f5}
@@ -103,6 +104,14 @@
   .pk:hover:not(:disabled){border-color:var(--accent);box-shadow:0 0 0 2px rgba(47,111,208,.2)}
   .pk b{font-size:15.5px} .pk span{font-size:12.5px;color:var(--sub)} .pk em{font-style:normal;font-size:13px;font-weight:700;color:var(--up)}
   .pk:disabled{background:#f1f2f5;color:var(--sub);cursor:default} .pk:disabled em{color:var(--sub)}
+  /* 公園マス：4 人ぶんの「指示するか、任せるか」（2026-12-11） */
+  .od{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--line);border-left-width:4px;border-radius:10px;background:#fff}
+  .od b{font-size:15.5px;display:flex;align-items:center;gap:6px} .od small{font-size:12px;font-weight:400;color:var(--sub)}
+  .od .seg2{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .od .seg2 button{font:inherit;font-size:15px;padding:.5em .2em;border:0;background:#fff;color:var(--ink);cursor:pointer} .od .seg2 button+button{border-left:1px solid var(--line)}
+  .od .seg2 button.on{background:var(--accent);color:#fff;font-weight:700}
+  .od span{font-size:14px;color:var(--sub);padding:.4em 0}
+  #pickFoot{display:flex;justify-content:flex-end;margin-top:12px} #pickFoot:empty{display:none}
 </style>
 </head>
 <body>
@@ -131,7 +140,7 @@
         <div id="board"></div>
         <div id="last"></div>
       </div>
-      <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　ゴール：最初の 1 人が着いたら、全員で最終の公園（犬から逃げろ）へ行って、おわりです。マスの出来事・数字・マスの数はどれも仮です。</p>
+      <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　曇りのマス（灰）：止まると、上がるか下がるかが半々で決まります。　ゴール：最初の 1 人が着いたら、全員で最終の公園（犬から逃げろ）へ行って、おわりです。マスの出来事・数字・マスの数はどれも仮です。</p>
     </div>
     <div class="side">
       <div class="panel">
@@ -160,7 +169,7 @@
 </div>
 
 <!-- 対決マス：止まった子が種目を選ぶ窓 -->
-<div id="pick"><div id="pickBox"><h2 id="pickTitle"></h2><p id="pickNote"></p><div id="pickList"></div></div></div>
+<div id="pick"><div id="pickBox"><h2 id="pickTitle"></h2><p id="pickNote"></p><div id="pickList"></div><div id="pickFoot"></div></div></div>
 
 <!-- 観察：公園のページ（kansatsu.html）を重ねて出す。はじめる時に裏で読み込み、公園マス・対決マス・ゴールで表に出す -->
 <div id="watch">
@@ -197,13 +206,16 @@ const GAMES = [
 ];
 const DUEL_PTS = '1 着 +3・2 着 +1・3 着 −1・4 着 −3';   // 対決で動く量（観察のページ kansatsu_add.js の WATCH_DUEL.unit = 1 と合わせる）
 const COLS = 8;                                     // 盤は 8 列。行ごとに左→右、右→左と折り返して並べる
-const WAIT = { cpuRoll: 700, step: 170, step3d: 430, event: 900, fast: 0.35, back: 4 };   // 待ち時間（ミリ秒）と「速く」の倍率。back：公園で全員が遊び終わってから、双六へ自動でもどるまでの秒（結果を読む間）／step3d：3D の街で 1 マス走る時間
+// 2026-12-11「スキップおかしいから、ちゃんと見えるようにして欲しい」：step3d を 430 → 1900 に延ばした（スキップの足が滑らない速さ。machi3d.js の KID_NAT。はじめ 1300 にしたが、測ると足がまだ半分ほど滑っていた）
+const WAIT = { cpuRoll: 700, step: 170, step3d: 1900, event: 900, fast: 0.35, back: 4 };   // 待ち時間（ミリ秒）と「速く」の倍率。back：公園で全員が遊び終わってから、双六へ自動でもどるまでの秒（結果を読む間）／step3d：3D の街で 1 マス走る時間
 
 const $ = id => document.getElementById(id);
 const S = { kids: [], turn: 0, phase: 'setup', dice: null, log: [], last: null, chg: {}, ready: false, frame: null,
             scene: null, lastGame: null, visits: 0 };   // scene：今の公園の回 { kind: 'park'｜'duel'｜'final', host: 止まった子の番号, game }／lastGame：直前の対決の種目（続けては選べない）
 const ms = (v, cpu) => v * (cpu && $('optFast').checked ? WAIT.fast : 1);
 const chips = d => Object.entries(d || {}).map(([s, v]) => `<span class="chip ${v > 0 ? 'up' : 'down'}">${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
+// マスの数の札。曇りのマス（masu.js の kumori）は、止まるまで決まらないので「+3／−2」と書く（2026-12-11。はじめ「+3 か −2」にしたら、一覧のマスから字がはみ出した）
+const sqChips = q => q.kumori ? `<span class="chip q">${q.kumori.stat} +${KUMORI.up}／−${Math.abs(KUMORI.down)}</span>` : chips(q.d);
 
 // ---- はじめる前 ----
 $('setupRows').innerHTML = FIRST.map((k, i) => `<div class="srow">
@@ -216,6 +228,7 @@ $('startBtn').onclick = () => {
   S.kids = FIRST.map((k, i) => {
     const genre = $('sGenre' + i).value, top = GENRES.find(g => g.name === genre).stat;
     return { name: ($('sName' + i).value || '').trim() || k.name, genre, cpu: $('sCpu' + i).value === '1', color: COLORS[i], pos: 0, waiting: false,
+             karma: 0,   // 裏の数（画面には出さない）。公園で指示するたびに貯まる。エンディング用（2026-12-11）
              stats: Object.fromEntries(STATS.map(s => [s, s === top ? STAT_HIGH : STAT_BASE])) };
   });
   $('setup').style.display = 'none'; $('game').style.display = 'grid';
@@ -230,9 +243,9 @@ function buildBoard() {
   $('board').innerHTML = cells.map(i => {
     if (i < 0) return '<div class="sq empty"></div>';
     const q = SQUARES[i], sum = Object.values(q.d || {}).reduce((a, v) => a + v, 0);
-    const cls = q.park || q.goal ? 'check' : q.duel ? 'duel' : q.start ? 'start' : sum < 0 ? 'down' : 'up';
+    const cls = q.park || q.goal ? 'check' : q.duel ? 'duel' : q.start ? 'start' : q.kumori ? 'kumori' : sum < 0 ? 'down' : 'up';
     const r = Math.floor(i / COLS), arrow = i === SQUARES.length - 1 ? '' : (i + 1) % COLS === 0 ? '↓' : r % 2 ? '←' : '→';   // 次のマスの向き（折り返しが分かるように）
-    return `<div class="sq ${cls}" id="sq${i}" title="${q.tx}"><span class="no"><span>${q.start ? '' : i}</span><span>${arrow}</span></span><span class="tx">${q.tx}</span><span class="chips">${chips(q.d)}</span><span class="toks" id="tk${i}"></span></div>`;
+    return `<div class="sq ${cls}" id="sq${i}" title="${q.tx}"><span class="no"><span>${q.start ? '' : i}</span><span>${arrow}</span></span><span class="tx">${q.tx}</span><span class="chips">${sqChips(q)}</span><span class="toks" id="tk${i}"></span></div>`;
   }).join('');
   draw();
 }
@@ -272,7 +285,7 @@ function roll() {
   const step = () => {
     if (k.pos < to) {
       const t = ms(map3dOn() ? WAIT.step3d : WAIT.step, k.cpu);
-      k.pos++; if (window.MAP3D) MAP3D.step(S.turn, k.pos, t);   // 3D の街では、子どもが次のマスへ走る
+      k.pos++; if (window.MAP3D) MAP3D.step(S.turn, k.pos, t, k.pos < to);   // 3D の街では、子どもが次のマスへ走る（→ スキップ。4 つ目は「まだ続きがあるか」：マスの境目で動きを途切れさせないため）
       draw(); return setTimeout(step, t);
     }
     land();
@@ -285,11 +298,14 @@ function land() {
     S.last = `<i class="dot" style="background:${k.color}"></i><span><b>${k.name}ちゃん</b>：${q.goal ? '1 着でゴール！　全員で最終の公園へ' : q.park ? '公園マスに止まった。全員で公園へ' : '対決マスに止まった。種目を決めます'}</span>`;
     log(`${k.name}ちゃん：${k.pos} マス目「${q.tx}」に${q.goal ? '1 着でゴール' : '止まった'}`);
     S.phase = 'event'; draw();
-    return setTimeout(() => q.duel ? pickGame(n) : startScene(q.goal ? 'final' : 'park', n), ms(WAIT.event, k.cpu));
+    return setTimeout(() => q.duel ? pickGame(n) : q.goal ? startScene('final', n) : pickOrders(n), ms(WAIT.event, k.cpu));   // 公園マスは、先に「指示するか、任せるか」を決める（2026-12-11）
   } else {
-    Object.entries(q.d || {}).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[n + s] = k.stats[s] - b; });   // 能力は 0 より下がらない
-    S.last = `<i class="dot" style="background:${k.color}"></i><span><b>${k.name}ちゃん</b>：${q.tx}</span><span class="chips">${chips(q.d)}</span>`;
-    log(`${k.name}ちゃん：${k.pos} マス目「${q.tx}」 ${chips(q.d)}`);
+    // 2026-12-11「曇りは半々で、幅は晴れ・雨と同じにして入れて」：曇りのマス（kumori）は、止まった時に半々で良い方（+3）か悪い方（−2）に決まる
+    let d = q.d, tx = q.tx;
+    if (q.kumori) { const ok = Math.random() < 0.5; d = { [q.kumori.stat]: ok ? KUMORI.up : KUMORI.down }; tx = `${q.tx} → ${ok ? q.kumori.ok : q.kumori.ng}`; }
+    Object.entries(d || {}).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[n + s] = k.stats[s] - b; });   // 能力は 0 より下がらない
+    S.last = `<i class="dot" style="background:${k.color}"></i><span><b>${k.name}ちゃん</b>：${tx}</span><span class="chips">${chips(d)}</span>`;
+    log(`${k.name}ちゃん：${k.pos} マス目「${tx}」 ${chips(d)}`);
   }
   S.phase = 'event'; draw();
   setTimeout(() => { S.turn = (S.turn + 1) % S.kids.length; startTurn(); }, ms(WAIT.event, k.cpu));
@@ -321,12 +337,73 @@ function pickGame(n) {
     return setTimeout(() => startScene('duel', n, g.key), ms(WAIT.event * 1.6, true));
   }
   $('pickTitle').innerHTML = `<i class="dot" style="background:${k.color}"></i> ${k.name}ちゃん：対決の種目を選んでください`;
-  $('pickNote').textContent = `全員で対決します。順位で、種目ごとの能力が動きます（${DUEL_PTS}）。`;
+  $('pickNote').textContent = `全員で対決します。順位で、種目ごとの能力が動きます（${DUEL_PTS}）。`; $('pickFoot').innerHTML = '';
   $('pickList').innerHTML = GAMES.map(g => { const off = g.key === S.lastGame;
     return `<button class="pk" data-g="${g.key}"${off ? ' disabled' : ''}><b>${g.name}</b><em>動く能力：${g.stat}（${k.name}ちゃんは今 ${k.stats[g.stat]}）</em><span>${off ? '直前の対決と同じ種目は選べません' : g.how + (g.hand ? `（${k.name}ちゃん）` : '')}</span></button>`; }).join('');
   $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => { $('pick').classList.remove('on'); startScene('duel', n, b.dataset.g); });
   $('pick').classList.add('on'); draw();
 }
+
+// ---- 公園マス：指示するか、任せるか（2026-12-11）----
+// 「止まったプレイヤーだけが娘に指示するか、娘に任せるか選ばせるようにするのはどうだろ？」「指示すると裏ステータスのカルマが貯まるってどうだろう？そうなると全員、指示するか任せるか選択させた方が良いかな？」→「それで入れて」
+// 「カルマはエンディング用のステータスとして考えてたけど、言うこと聞かなくなるってのも面白いね。」
+//   → 公園マスに誰かが止まったら、4 人ぶんを 1 枚の画面で選ぶ（はじめは全員「任せる」）。指示すると、娘はその遊具へ行き、カルマが貯まる（画面には出さない）。
+//   → カルマが貯まっているほど、指示を聞かずに自分で決める。気配は、公園での娘の反応（すなお・しぶしぶ・聞かない）で伝える。
+//   → お年寄り・シーソーの男の子の出来事は、任せた時（と、聞かなかった時）だけ起きる。止まった子の「結果 2 倍」は今までどおり。最終の公園では選ばない。数はどれも仮
+//   → 2026-12-11「公園の指示する、人間のイベント選べないの？」：「出来事は任せた時だけ」は外した。指示でも、お年寄り・シーソーの男の子を選べる
+// 2026-12-11「いや、指示内容は書かなくていい。指示するか任せるかの二択でいい。実際に公園のマス目をクリックすることで、選んだとしたい。」
+//   → この画面は「任せる／指示する」の二択だけ。指示する子は、公園に入ってから、遊ばせたい所のマスを押す（公園のページ kansatsu_add.js の watchHandTap）。
+//   → はじめに作った「遊具を一覧から選ぶ」形はやめた。下の ORDERS は、CPU の親が指示する先を決めるのにだけ使う
+// key は、公園のページ（kansatsu_add.js）の WATCH_KIND・WATCH_ORDER_OK と同じにする。stat：その遊びで上がる能力／cap：同時に遊べる人数（CPU の親どうしで重ならないように）
+const ORDERS = [
+  { key: 'swing',  name: 'ブランコ',           stat: '感性',   cap: 2 },
+  { key: 'sand',   name: '砂場',               stat: '感性',   cap: 4 },
+  { key: 'slide',  name: 'すべり台',           stat: '精神力', cap: 1 },
+  { key: 'gym',    name: 'ジャングルジム',     stat: '体力',   cap: 1 },
+  { key: 'bar',    name: '鉄棒',               stat: '体力',   cap: 2 },
+  { key: 'pond',   name: '池と花壇',           stat: '知性',   cap: 4 },
+  { key: 'friend', name: '友だちとおしゃべり', stat: '魅力',   cap: 4 },
+];
+const KARMA = { add: 1, no: 0.15, max: 0.9, shibu: 2, cpu: 0.4 };   // add：指示 1 回で貯まる数／no：カルマ 1 につき、聞かない確率／max：その上限／shibu：これ以上貯まっていると、聞く時も「しぶしぶ」／cpu：CPU の親が指示する確率
+const HOST_MUL = 2;                                 // 公園マスに止まった子の、結果の倍率（kansatsu_add.js の WATCH_HOST_MUL と同じ）
+function pickOrders(n) {
+  S.phase = 'pick';
+  const used = k => picks.filter(p => p === k).length, free = (o, i) => picks[i] === o.key || used(o.key) < o.cap;
+  const picks = S.kids.map(() => null);
+  S.kids.forEach((k, i) => {                        // CPU の親：ときどき、いちばん低い能力の遊具を指示する（空いている中で）
+    if (!k.cpu || Math.random() >= KARMA.cpu) return;
+    const o = ORDERS.filter(o => free(o, i)).sort((a, b) => k.stats[a.stat] - k.stats[b.stat])[0]; if (o) picks[i] = o.key;
+  });
+  const host = S.kids[n];
+  if (S.kids.every(k => k.cpu)) {
+    S.last = `<i class="dot" style="background:${host.color}"></i><span>公園：CPU の 4 人が、指示するか任せるかを決めた</span>`; draw();
+    return setTimeout(() => goPark(n, picks), ms(WAIT.event * 1.6, true));
+  }
+  $('pickTitle').textContent = '公園：娘に指示しますか、任せますか';
+  $('pickNote').textContent = '全員が 1 回ずつ遊びます。指示する子は、公園に入ってから、遊ばせたい所のマスを押します。任せると、娘が自分で決めます。';   // 「お年寄りや男の子との出来事は、任せた時だけ」は外した（2026-12-11「公園の指示する、人間のイベント選べないの？」）
+  $('pickList').innerHTML = S.kids.map((k, i) => `<div class="od" style="border-left-color:${k.color}"><b>${k.name}ちゃん<small>${[i === n ? `止まった子：結果 ${HOST_MUL} 倍` : '', k.cpu ? 'CPU' : ''].filter(Boolean).join('・')}</small></b>
+      ${k.cpu ? `<span>${picks[i] ? '指示する' : '任せる'}</span>`
+               : `<div class="seg2" data-i="${i}" role="group" aria-label="${k.name}ちゃん"><button data-v="" class="on">任せる</button><button data-v="hand">指示する</button></div>`}</div>`).join('');
+  $('pickList').querySelectorAll('.seg2').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+    picks[+g.dataset.i] = b.dataset.v || null; g.querySelectorAll('button').forEach(o => o.classList.toggle('on', o === b)); }));
+  $('pickFoot').innerHTML = '<button class="btn" id="pickGo">公園へ行く</button>';
+  $('pickGo').onclick = () => { $('pick').classList.remove('on'); $('pickFoot').innerHTML = ''; goPark(n, picks); };
+  $('pick').classList.add('on'); draw();
+}
+// 指示を聞くかどうかを決めて、カルマを貯め、公園の回を始める。聞かなかった子は、任せた時と同じに自分で決める（カルマは貯まる）
+function goPark(n, picks) {                         // picks：子ごとに null（任せる）／'hand'（人の親が指示する：行き先は、公園でマスを押して決める）／遊具の key（CPU の親の指示）
+  const orders = [], react = [];
+  S.kids.forEach((k, i) => {
+    const hand = picks[i] === 'hand', o = ORDERS.find(x => x.key === picks[i]);
+    if (!hand && !o) { orders[i] = null; react[i] = null; return; }
+    const no = Math.random() < Math.min(KARMA.max, k.karma * KARMA.no);
+    react[i] = no ? 'kikanai' : k.karma >= KARMA.shibu ? 'shibu' : 'sunao';
+    orders[i] = hand ? 'hand' : no ? null : o.key; k.karma += KARMA.add;   // 人の親の時は、聞かない子でも、マスを押すまでは分からない（押した時に、公園で「やだ！」と言う）
+    if (!hand) log(shijiText(k, o.name, react[i]));                        // 人の親の指示は、公園でマスを押した時に記録する（kansatsu-shiji）
+  });
+  startScene('park', n, null, { orders, react });
+}
+const shijiText = (k, name, react) => `公園：${k.name}ちゃんに「${name}」を指示した${react === 'kikanai' ? ' → 聞かずに、自分で決めた' : react === 'shibu' ? ' → しぶしぶ行った' : ''}`;
 
 // ---- 観察（公園）----
 // 公園のページは、はじめる時に裏で読み込んでおく（読み込みに数秒かかるため）。名前・キャラはこの時に渡し、能力はチェックポイントごとに送る
@@ -341,7 +418,12 @@ addEventListener('message', ev => {
   if (!S.frame || ev.source !== S.frame.contentWindow || !ev.data) return;
   if (ev.data.type === 'kansatsu-gain') return watchGain(ev.data);
   if (ev.data.type === 'kansatsu-finished') return watchAutoBack();
+  if (ev.data.type === 'kansatsu-shiji') {             // 公園で、親がマスを押して指示した（2026-12-11）
+    const k = S.kids[ev.data.i]; if (k && S.phase === 'watch') { log(shijiText(k, String(ev.data.name || '').replace(/[<>&]/g, '').slice(0, 20), ev.data.react)); draw(); }
+    return;
+  }
   if (ev.data.type === 'kansatsu-mission') {           // 最終の公園の「犬から逃げろ」：案内の間・逃げている間は、誘導のしかたを上の帯にも出す
+    if (ev.data.state === 'skip') { log(`最終の公園：緊急ミッションを始められませんでした（${String(ev.data.why || '訳は不明').replace(/[<>&]/g, '').slice(0, 40)}）`); return draw(); }   // 始められなかった時は、訳を記録に残す（2026-12-11）
     const hs = Array.isArray(ev.data.humans) ? ev.data.humans.length : 0;
     if (ev.data.state === 'guide' || ev.data.state === 'run') $('watchNote').textContent = hs ? MISSION_NOTE : '緊急ミッション：犬から逃げろ！　4 人とも CPU なので、みんな自分で逃げます。';
     return;
@@ -356,15 +438,15 @@ function watchGain(m) {
   draw();
 }
 // 公園の回を始める。kind：'park'（公園マス）／'duel'（対決マス。game が種目）／'final'（ゴール：最終の公園）。host：そのマスに止まった子
-function startScene(kind, host, game) {
+function startScene(kind, host, game, shiji) {      // shiji：公園マスの指示 { orders, react }（pickOrders → goPark から。無ければ全員が自分で決める）
   const k = S.kids[host], g = GAMES.find(x => x.key === game);
   S.phase = 'watch'; $('rollBtn').disabled = true; S.chg = {}; S.visits++;
-  S.scene = { kind, host, game: g ? g.key : null }; if (g) S.lastGame = g.key;
+  S.scene = { kind, host, game: g ? g.key : null, orders: shiji ? shiji.orders : null, react: shiji ? shiji.react : null }; if (g) S.lastGame = g.key;
   const hand = S.kids.find((o, i) => i === host && !o.cpu) || S.kids.find(o => !o.cpu);   // 同時に動く種目を手で動かす子：止まった子が人ならその子、CPU なら最初の人の子
   S.scene.title = kind === 'duel' ? `対決：${g.name}（${k.name}ちゃんが決めた）` : kind === 'final' ? `最終の公園（${k.name}ちゃんが 1 着でゴール）` : `公園（${k.name}ちゃんが止まった）`;
   S.scene.note = kind === 'duel' ? `全員で対決します。順位で「${g.stat}」が動きます（${DUEL_PTS}）。` + (g.hand ? (hand ? `手で動かすのは${hand.name}ちゃんだけで、ほかの子はおまかせです。` : '4 人ともおまかせです。') : '人の子は、自分の番を自分で押します。')
-    : kind === 'final' ? `全員が 1 回ずつ遊んだあと、緊急ミッション「犬から逃げろ」が起きます。1 着の${k.name}ちゃんは、遊んだ結果が 2 倍です。`
-    : `全員が 1 回ずつ、自分で遊びます。止まった${k.name}ちゃんは、結果が 2 倍です。札を押すと、その子を近くで見られます。`;
+    : kind === 'final' ? `緊急ミッション「犬から逃げろ」が、すぐに始まります。娘たちは、公園の真ん中からスタートします。`   // 2026-12-11「一度、行動があってから起きているのを無くし、すぐに始めて欲しい」：前は「全員が 1 回ずつ遊んだあと…1 着の子は、遊んだ結果が 2 倍」
+    : (shiji && shiji.orders.includes('hand') ? '「指示する」を選んだ子は、左の札で選んでから、遊ばせたい所のマスを押してください。' : '') + `全員が 1 回ずつ遊びます。任された子は、自分で決めて遊びます。止まった${k.name}ちゃんは、結果が 2 倍です。`;
   $('watchTitle').textContent = S.scene.title;
   $('watchNote').textContent = S.ready ? S.scene.note : '公園を読み込んでいます…（ネット接続が要ります）';
   $('watch').classList.toggle('hold', kind === 'duel');   // 対決マスでは公園を映さない（「対決マスに止まると公園が映る。公園を経由しないようにして欲しい」2026-12-12）
@@ -389,7 +471,7 @@ function showWatchNow() {
   const sc = S.scene;                                  // この回の中身を知らせる：1 人 1 回・止まった子（結果 2 倍）・最終の公園なら犬から逃げろ・対決マスなら種目
   $('watchNote').textContent = sc.note;
   tellWatch({ type: 'kansatsu-stats', stats: S.kids.map(k => k.stats), label: sc.kind === 'duel' ? '対決' : sc.kind === 'final' ? '最終の公園' : '全員で 1 回ずつ遊びます',
-              acts: 1, host: sc.host, mission: sc.kind === 'final', duel: sc.kind === 'duel' ? sc.game : null });
+              acts: sc.kind === 'final' ? 0 : 1, host: sc.host, mission: sc.kind === 'final', duel: sc.kind === 'duel' ? sc.game : null, orders: sc.orders, react: sc.react });
   tellWatch({ type: 'kansatsu-show', on: true });
   setTimeout(() => $('watch').classList.remove('hold'), 300);
 }

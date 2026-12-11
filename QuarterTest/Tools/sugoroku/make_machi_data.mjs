@@ -9,6 +9,7 @@
 // 2026-12-11「全体的に三角形が多く感じる」：塀の部品は、三角形を減らした物（hei_karui_glb/。make_hei_karui.py が作る）に同じ名前があれば、そちらを使う（alt）。
 //   元の hei_glb は残してあるので、hei_karui_glb の物をどければ元に戻る。絵は、決めた大きさより小さければ引き伸ばさない。
 // 2026-12-11 駐車場の車（kuruma_glb/*.glb）も、同じやり方で machi_kuruma_data.js（window.MACHI_KURUMA_GLB）にまとめる。家よりずっと小さく映るので絵は 512。
+// 2026-12-11 ゴールの通過ゲート（gate_glb/*.glb）も、同じやり方で machi_gate_data.js（window.MACHI_GATE_GLB）にまとめる。子どもがくぐる時に近くで映るので絵は 1024。
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,9 +18,10 @@ import { spawn } from 'node:child_process';
 const QUALITY = 0.86, PORT = 9341;
 // まとめる組：元のフォルダ → 先のファイル（name：window に置く名前／size：色の絵の大きさ／what：数えかた）
 const JOBS = [
-  { src: 'tatemono_glb', out: 'machi_data.js', name: 'MACHI_GLB', size: 1024, title: '街の建物のモデル', unit: '軒' },
+  { src: 'tatemono_glb', alt: 'tatemono_karui_glb', out: 'machi_data.js', name: 'MACHI_GLB', size: 1024, title: '街の建物のモデル', unit: '軒' },   // 2026-12-11「次は建物を軽くしてみて」：軽くした物（tatemono_karui_glb/。make_tatemono_karui.py が作る）に同じ名前があれば、そちらを使う。どければ元に戻る
   { src: 'hei_glb', alt: 'hei_karui_glb', out: 'machi_hei_data.js', name: 'MACHI_HEI_GLB', size: 512, title: '塀の部品のモデル', unit: '個' },
   { src: 'kuruma_glb', out: 'machi_kuruma_data.js', name: 'MACHI_KURUMA_GLB', size: 512, title: '車のモデル', unit: '台' },   // 2026-12-11 駐車場の車（Meshy-7、1 台 三角 3,000）
+  { src: 'gate_glb', out: 'machi_gate_data.js', name: 'MACHI_GATE_GLB', size: 1024, title: 'ゴールのゲートのモデル', unit: '個' },   // 2026-12-11「ゴールに通過ゲートのようなものがほしい」（Meshy-7、三角 4,000）
 ];
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -44,6 +46,30 @@ function writeGlb({ json, views }) {
   const jh = Buffer.alloc(8); jh.writeUInt32LE(js.length, 0); jh.writeUInt32LE(0x4e4f534a, 4);
   const bh = Buffer.alloc(8); bh.writeUInt32LE(off, 0); bh.writeUInt32LE(0x004e4942, 4);
   return Buffer.concat([head, jh, js, bh, ...parts]);
+}
+// 2026-12-12 軽い版の屋根に、真っ黒な三角形が出た（和風・二階が小さい家）。調べたら、頂点の「絵の向き（接線）」が長さゼロの所で、
+//   three.js が凹凸の絵の向きを計算できず、その三角形を黒く描いていた（Blender は、面の向きと頂点の向きが直角の所で接線をゼロにして書き出す）。
+//   ゼロの頂点だけ、同じ三角形の他の頂点の接線（無ければ頂点の向きに直角な線）で埋める。ほかの頂点は書き換えない。直した数を返す
+function naosuSessen(g) {
+  const J = g.json; let n = 0;
+  const yomu = (ai) => { const a = J.accessors[ai], bv = J.bufferViews[a.bufferView], k = { VEC3: 3, VEC4: 4, SCALAR: 1 }[a.type]; return { a, buf: g.views[a.bufferView], off: a.byteOffset || 0, st: bv.byteStride || k * (a.componentType === 5126 ? 4 : a.componentType === 5125 ? 4 : a.componentType === 5123 ? 2 : 1), k }; };
+  for (const m of J.meshes || []) for (const p of m.primitives) {
+    if (p.attributes.TANGENT === undefined || p.attributes.NORMAL === undefined) continue;
+    const T = yomu(p.attributes.TANGENT), N = yomu(p.attributes.NORMAL); if (T.a.componentType !== 5126 || N.a.componentType !== 5126) continue;
+    const get = (A, i) => { const o = A.off + i * A.st; return [0, 1, 2].map(c => A.buf.readFloatLE(o + c * 4)); }, len = v => Math.hypot(v[0], v[1], v[2]);
+    const zero = []; for (let i = 0; i < T.a.count; i++) if (!(len(get(T, i)) > 0.5)) zero.push(i);
+    if (!zero.length) continue;
+    const tonari = new Map(zero.map(i => [i, []]));
+    if (p.indices !== undefined) { const I = yomu(p.indices), rd = (j) => { const o = I.off + j * I.st; return I.a.componentType === 5125 ? I.buf.readUInt32LE(o) : I.a.componentType === 5123 ? I.buf.readUInt16LE(o) : I.buf.readUInt8(o); };
+      for (let j = 0; j + 2 < I.a.count; j += 3) { const t = [rd(j), rd(j + 1), rd(j + 2)]; for (const v of t) if (tonari.has(v)) tonari.get(v).push(...t.filter(x => x !== v)); } }
+    for (const i of zero) {
+      const nv = get(N, i); let best = null;
+      for (const c of [...tonari.get(i).map(x => get(T, x)), [1, 0, 0], [0, 1, 0], [0, 0, 1]]) { const d = c[0] * nv[0] + c[1] * nv[1] + c[2] * nv[2], t = [c[0] - nv[0] * d, c[1] - nv[1] * d, c[2] - nv[2] * d], l = len(t); if (l > 0.3 && len(c) > 0.5) { best = t.map(x => x / l); break; } }
+      if (!best) continue;
+      const o = T.off + i * T.st; best.forEach((x, c) => T.buf.writeFloatLE(x, o + c * 4)); if (!(Math.abs(T.buf.readFloatLE(o + 12)) > 0.5)) T.buf.writeFloatLE(1, o + 12); n++;
+    }
+  }
+  return n;
 }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'machi_chrome_'));
@@ -72,12 +98,16 @@ try {
   for (const f of fs.readdirSync(SRC).filter(f => f.endsWith('.glb')).sort()) {
     const from = ALT && fs.existsSync(path.join(ALT, f)) ? ALT : SRC;   // 三角形を減らした物があれば、そちら
     const g = readGlb(path.join(from, f)), name = f.replace(/^\d+_/, '').replace(/\.glb$/, '');
-    for (const im of g.json.images || []) {
+    // 2026-12-11 透ける絵（金網の網の目。材質が BLEND・MASK の物）は、PNG のまま入れる。JPEG にすると透けが消え、Chrome で縮めると透けた所の色が黒になって、ふちが黒くにじむ
+    const sukeru = new Set(); (g.json.materials || []).forEach(m => { const t = m.alphaMode && m.alphaMode !== 'OPAQUE' && m.pbrMetallicRoughness && m.pbrMetallicRoughness.baseColorTexture; if (t) sukeru.add(g.json.textures[t.index].source); });
+    for (const [ix, im] of (g.json.images || []).entries()) {
       if (im.bufferView === undefined) continue;
+      if (sukeru.has(ix)) { const b = g.views[im.bufferView]; if ((im.mimeType || '') !== 'image/png' || b.readUInt32BE(16) > SIZE || b.readUInt32BE(20) > SIZE) throw new Error(name + ' の透ける絵は、' + SIZE + ' 以下の PNG で作っておく'); console.log(`  ${name}  透ける絵 ${b.readUInt32BE(16)}x${b.readUInt32BE(20)} ${(b.length / 1024).toFixed(0)}KB（そのまま）`); continue; }
       const before = g.views[im.bufferView], r = await shrink(before, im.mimeType || 'image/jpeg', SIZE);
       g.views[im.bufferView] = r.bytes; im.mimeType = 'image/jpeg';
       console.log(`  ${name}  絵 ${r.from} ${(before.length / 1024).toFixed(0)}KB → ${SIZE} ${(r.bytes.length / 1024).toFixed(0)}KB`);
     }
+    const sessen = naosuSessen(g); if (sessen) console.log(`  ${name}  長さゼロの接線を直した ${sessen} 頂点`);
     const glb = writeGlb(g); out[name] = glb.toString('base64'); total += glb.length;
     console.log(`${name}  ${from === SRC ? '' : '（' + from + '）'}${(fs.statSync(path.join(from, f)).size / 1048576).toFixed(2)}MB → ${(glb.length / 1048576).toFixed(2)}MB`);
   }

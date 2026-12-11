@@ -293,7 +293,7 @@
   #watchGuide{display:flex;flex-direction:column;gap:2px;background:#fff8e1;border:1px solid #f2c300;border-radius:8px;padding:7px 10px;font-size:13px;line-height:1.45}
   #watchGuide b{font-size:14px} #watchGuide small{color:var(--sub);font-size:12px;margin-top:2px}
   /* 対決マス：公園を映さないための札（始まる前は種目の名前、終わったあとは結果の表）。対決の場面の窓（z-index 7）より下、公園の絵と吹き出しより上 */
-  #duelCover{position:absolute;inset:0;z-index:6;background:var(--bg);display:flex;align-items:center;justify-content:center}
+  #duelCover,#missionCover{position:absolute;inset:0;z-index:6;background:var(--bg);display:flex;align-items:center;justify-content:center}
   .dcBox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 28px 22px;width:min(92%,460px);text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.08)}
   .dcTtl{font-size:14px;color:var(--sub);font-weight:700;letter-spacing:.08em}
   .dcGame{font-size:26px;font-weight:800;margin:2px 0 10px;color:var(--ink)}
@@ -304,7 +304,8 @@
   .dcRows td.dl{text-align:right;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
   .dcRows i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}
   .dcUp{color:#1f7a4d!important} .dcDown{color:#b42318!important}
-  #watchGuideBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(92%,470px);background:#fff;border:2px solid #f2c300;border-radius:14px;padding:16px 20px 18px;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14.5px;line-height:1.6;color:var(--ink)}
+  /* 2026-12-11：4 人が公園の真ん中から始まるようになったので、案内の箱は右上へ寄せた（前は left:50%;top:50%;transform:translate(-50%,-50%) で真ん中。真ん中の 4 人が箱に隠れた） */
+  #watchGuideBox{position:absolute;right:12px;top:12px;z-index:8;width:min(92%,470px);background:#fff;border:2px solid #f2c300;border-radius:14px;padding:16px 20px 18px;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14.5px;line-height:1.6;color:var(--ink)}
   #watchGuideBox h3{margin:0 0 6px;font-size:19px} #watchGuideBox p{margin:4px 0} #watchGuideBox .lead{font-weight:700;font-size:16px;margin-top:10px}
   #watchGuideBox ol{margin:4px 0 6px;padding-left:22px} #watchGuideBox li{margin:3px 0}
   #watchGuideBox i{font-style:normal;font-weight:700;border-bottom:3px solid #999;white-space:nowrap}
@@ -1187,14 +1188,14 @@ function showInfo(p) {
   if (rides.length) ev = rides.map(x => x.name + '：' + x.note).join(' ／ ');
   $('iEvent').textContent = ev + (!t.walk && t.event ? '（隣に止まる）' : '');
 }
-renderer.domElement.addEventListener('pointermove', ev => { if (WATCH && WATCH_MISSION.state !== 'run') return; hoverTile = pick(ev); showInfo(hoverTile); showRoute(hoverTile);
+renderer.domElement.addEventListener('pointermove', ev => { if (WATCH && !watchTapOn()) return; hoverTile = pick(ev); showInfo(hoverTile); showRoute(hoverTile);
   renderer.domElement.style.cursor = turnOn() && TURN.phase === 'waitRoll' && hitDie(ev) ? 'pointer' : ''; });   // サイコロの上では指の形
 renderer.domElement.addEventListener('pointerleave', () => { hoverTile = null; showInfo(null); showRoute(null); });
 renderer.domElement.addEventListener('pointerdown', ev => { downAt = [ev.clientX, ev.clientY]; });
 renderer.domElement.addEventListener('pointerup', ev => {
   // ドラッグで回したときは移動しない
   if (!downAt || Math.hypot(ev.clientX - downAt[0], ev.clientY - downAt[1]) > 5 || ev.button !== 0) return;
-  if (WATCH && (WATCH_MISSION.state !== 'run' || cpuOn(selected) || MISSION.caught.has(selected))) return;   // 観察：押しても子どもは動かさない（回す・拡大はできる）。犬から逃げろの間だけ、選んだ人の子をマスへ走らせる
+  if (WATCH && !watchTapOk()) return;   // 観察：押しても子どもは動かさない（回す・拡大はできる）。犬から逃げろの間は、選んだ人の子をマスへ走らせる。公園マスで親の指示を待っている間は、押したマスが指示になる（2026-12-11）
   if (introActive()) return introClick(ev);
   if (DR.active || NW.active) return;               // だるまさんが転んだ・大縄跳びの間は、押すのは「走る」「跳ぶ」
   if (turnOn() && cpuOn(TURN.cur) && !MISSION.on) return flash(`${childName(TURN.cur)}ちゃん（CPU）の番です`);   // CPU の番は、人が押しても動かさない
@@ -1468,7 +1469,7 @@ function showRoute(p) {
   $('routeNote').textContent = `(${t.c},${t.r}) まで ${route.length} マス` + (jumps ? `（ジャンプ ${jumps} 回）` : '') + dice + '。青は歩く道、橙は跳ぶ所。';
 }
 let msgTimer = 0;
-function flash(text) { if (WATCH && WATCH_MISSION.state !== 'run') return; $('msg').textContent = text; $('msg').style.opacity = 1; clearTimeout(msgTimer); msgTimer = setTimeout(() => $('msg').style.opacity = 0, 1600); }
+function flash(text) { if (WATCH && !watchTapOn()) return; $('msg').textContent = text; $('msg').style.opacity = 1; clearTimeout(msgTimer); msgTimer = setTimeout(() => $('msg').style.opacity = 0, 1600); }
 
 // ---- ステージ開始の演出（テスト）----
 // 公園の外に4人が立つ → カメラが全体と見どころを回って紹介 → スタート位置を順に選ぶ → 全員そろって駆け足で入る。
@@ -2062,7 +2063,7 @@ function prepareSwing(root, mixer, actions, onReady) {
   const rest = captureRest(root);
   if (!rest || !rest.Hips) return;
   Promise.all([SWING_SRC.catch(() => null), PLAY_SRC.catch(() => null), OLD_CLIP_SRC ? OLD_CLIP_SRC.catch(() => null) : null]).then(srcs => {
-    srcs.forEach(src => src && src.clips.forEach(c => { if (src.onlyMissing && actions[c.name]) return; actions[c.name] = mixer.clipAction(retargetClip(c, src.rest, rest)); }));
+    srcs.forEach(src => src && src.clips.forEach(c => { if (src.onlyMissing && actions[c.name]) return; actions[c.name] = mixer.clipAction(WATCH && c.name === 'Duel_Ready' ? watchDuelPose(retargetClip(c, src.rest, rest), root) : retargetClip(c, src.rest, rest)); }));
     if (actions.Jump) { actions.Jump.setLoop(THREE.LoopOnce, 1); actions.Jump.clampWhenFinished = true; }   // 借りた跳ぶ動きも1回で止める
     if (actions.Swing_Sit) root.userData.sit = measureSit(root, mixer, actions.Swing_Sit);
     if (actions.Slide_Ride) root.userData.slide = measureSit(root, mixer, actions.Slide_Ride);
@@ -5893,12 +5894,14 @@ const WATCH_KIND = {   // 行き先の種類：名前・選びやすさに効く
 // ---- 最終の公園：緊急ミッション「犬から逃げろ」（2026-12-11）----
 // 「最終の公園で、緊急イベント「犬から逃げろ」を発生させて欲しい。その際、プレイヤーたちに「娘を逃がすために、誘導（マス目を押す）」を案内して欲しい。」
 // 2 回ずつ遊び終わったあとに起こす。犬・逃げ方・30 秒の数え方は公園のページの作り（startMission）をそのまま使う。
+// → 2026-12-11：遊びは挟まない。公園に入ったらすぐ、4 人を真ん中に置いて始める（下の watchMissionGather）
 // 人の子は、左の札で選んでマスを押すと、そこへ走る。選んでいない子と CPU の子は自分で逃げる。始まる前に案内を出し、「はじめる」を押すまで待つ（全員 CPU なら自分で始まる）
 // want：この観察で起こすか（双六の盤が最終の公園の時に知らせる。単独で試す時は kansatsu.html?mission=1）／state：off → guide（案内）→ run（逃げている）→ done
 const WATCH_MISSION = { want: new URLSearchParams(location.search).has('mission'), state: 'off', autoT: 0, autoWait: 4, queue: null };   // queue：走っている途中の子に押したマス（着いたら、そこへ向かう）
 // マスを押した時（犬から逃げろの間だけ呼ばれる）：選んでいる子を、そのマスへ走らせる。走っている途中なら、今の 1 歩が済んでから向かう
 const watchCanGo = ch => !ch.segs && !actBusy(ch) && !(ch.ride && ch.ride.phase !== 'ride');
 function watchTap(t) {
+  if (!watchMissionOn()) return watchHandTap(t);     // 公園マス：親の指示を待っている子の行き先（2026-12-11）
   if (watchCanGo(CHARS[selected])) { WATCH_MISSION.queue = null; actOnTile(t); }
   else WATCH_MISSION.queue = { i: selected, t };
 }
@@ -5913,6 +5916,22 @@ const WATCH_DUEL_NAME = { balloon: '風船ふくらまし', amida: '鉄骨あみ
 // 次に始まる 1 回の中身（双六の盤が kansatsu-stats で知らせる。単独で試す時は ?host=0、?taiketsu=daruma）
 const WATCH_NEXT = (() => { const q = new URLSearchParams(location.search), h = q.get('host'), d = q.get('taiketsu');
   return { acts: WATCH_ACTS, host: h !== null && h !== '' && +h >= 0 && +h < 4 ? +h : null, duel: WATCH_DUEL_NAME[d] ? d : null }; })();
+// 2026-12-11 公園マスの「指示するか、任せるか」（「指示すると裏ステータスのカルマが貯まる」「全員、指示するか任せるか選択させた方が良い」→「それで入れて」）
+//   選ぶのと、カルマ・聞くかどうかを決めるのは双六の盤（board.html の pickOrders）。ここは、盤から届いた行き先（orders）へ、その子の最初の 1 回だけ向かわせる。
+//   orders：1P〜4P の行き先（WATCH_KIND の名前。任せた子・聞かなかった子は null ＝ 今までどおり自分で決める）／react：その時の娘の反応（動き出す時に、頭の上に出す）
+//   指示できるのは WATCH_ORDER_OK だけ。お年寄り・シーソーの男の子の出来事は「任せた時だけ」なので、指示された子は、お年寄りの前のマスにも止まらない
+//   指示された所がずっと空かない時（ほかの子が先に使って、そのまま居る）は、WATCH_ORDER_TRY 回ためしてから、あきらめて自分で決める（公園の回が終わらなくなるのを防ぐ）
+//   単独で試す時は kansatsu.html?shiji=hand,,pond,（1P は公園のマスを押して指示、3P は池と花壇、2P・4P は任せる）
+// 2026-12-11「指示内容は書かなくていい。指示するか任せるかの二択でいい。実際に公園のマス目をクリックすることで、選んだとしたい。」
+//   → 人の親は、盤では「指示する／任せる」だけを選ぶ（orders は 'hand'）。公園に入ってから、遊ばせたい所のマスを押すと、それが指示になる（下の watchHandTap）。
+//   → 遊具の名前が届くのは、CPU の親の指示だけ
+const WATCH_ORDER_OK = ['swing', 'slide', 'gym', 'bar', 'sand', 'pond', 'friend', 'hand'];   // 'hand' のほかは、双六の盤（board.html の ORDERS）と同じ並びにする
+const WATCH_ORDER_TRY = 6;
+const WATCH_REACT = { sunao: 'はーい！', shibu: '……はーい', kikanai: 'やだ！　じぶんで きめる' };
+const watchOrderList = a => [0, 1, 2, 3].map(i => Array.isArray(a) && WATCH_ORDER_OK.includes(a[i]) ? a[i] : null);
+WATCH_NEXT.orders = watchOrderList((new URLSearchParams(location.search).get('shiji') || '').split(','));
+WATCH_NEXT.react = WATCH_NEXT.orders.map(k => k ? 'sunao' : null);
+const watchElderFront = t => ['grandma', 'grandpa'].some(k => ELDER_EV[k] && ELDER_EV[k].front[0] === t.c && ELDER_EV[k].front[1] === t.r);
 // 対決：state は off → gather（遊具から降りて集まる）→ play（公園のページの対決）→ done。unit：順位 1 つぶんで動く量（4 人なら +3・+1・−1・−3）
 const WATCH_DUEL = { want: null, state: 'off', t: 0, unit: 1, rows: [] };   // rows：結果の札に出す、子ごとの順位と動いた能力
 const WATCH_BASE = 3;                                // どの行き先にも最初からある選びやすさ（能力が低くても、たまには行く）
@@ -5955,8 +5974,67 @@ function watchTileFor(i, kind) {
   pool = pool.filter(t => watchFreeTile(i, t));
   return pool.length ? watchPickOne(pool) : null;
 }
+// i の子を、マス t へ向かわせる。何か始まったら true（自分で決めた時も、親がマスを押した時も、ここを通る）
+function watchStart(i, t) {
+  const ch = CHARS[i];
+  const sig = () => [!!ch.segs, !!ch.next, ch.act ? ch.act.kind + ch.act.phase : '', ch.ride ? ch.ride.phase : '', ch.at.join()].join('|');
+  const before = sig(), keepSel = selected, keepClip = moveClip;
+  moveClip = ch.stats.体力 >= WATCH_RUN.run ? 'Run' : ch.stats.体力 >= WATCH_RUN.skip ? 'Skip' : 'Walk_Child';
+  selected = i; actOnTile(t); selected = keepSel; moveClip = keepClip;   // 人がマスを押した時と同じ道を通す（選ぶ子と歩き方だけ、この子のものに差し替える）
+  return sig() !== before;
+}
+// ---- 親がマスを押して指示する（2026-12-11）----
+// hand[i]：i の子が、親の指示（マスを押す）を待っている。待っている子は、自分では動かない。左の札で子を選び、公園のマスを押す
+// 押せるのは、遊具・砂場・池や花壇（そのそばのマスでもよい）・友だち（そのとなりのマスでもよい）。何も無いマスは受けつけない（押しまちがいで 1 回を使わないように）
+// シーソーとお年寄りの前は、任せた時だけの出来事の場所なので、指示では行けない
+// → 2026-12-11「公園の指示する、人間のイベント選べないの？」：この決まりは外した。シーソー（男の子）・お婆ちゃん・お爺ちゃんも、押せば指示できる（ベンチのマスでも、その前のマスでもよい）。
+//   「出来事は任せた時だけ」は、カルマが入る前に私が足した「任せる得」。指示の代償がカルマになったので、要らなくなった。お年寄りの出来事が 4 人で 1 回だけなのは今までどおり（済んでいたら、押しても受けつけない）
+WATCH_ST.hand = [false, false, false, false];
+const watchHandOn = () => !watchMissionOn() && WATCH_ST.hand.some(Boolean);
+function watchTapOn() { return WATCH_MISSION.state === 'run' || watchHandOn(); }                     // マスを押せる間か（知らせ・矢印の下のマスの色も、この間だけ出す）
+function watchTapOk() { return WATCH_MISSION.state === 'run' ? !cpuOn(selected) && !MISSION.caught.has(selected) : watchHandOn() && WATCH_ST.hand[selected]; }
+function watchHandNext(quiet) {                      // 次に指示する子を選び、見出しに案内を出す。quiet：待っている子がいなければ、見出しには触らない
+  const w = [0, 1, 2, 3].filter(i => WATCH_ST.hand[i]);
+  if (w.length && !WATCH_ST.hand[selected]) selected = w[0];
+  if (w.length) $('watchLabel').textContent = `${childName(selected)}ちゃんに指示：遊ばせたい所のマスを押してください`;
+  else if (!quiet) $('watchLabel').textContent = WATCH_ST.baseLabel || '全員で 1 回ずつ遊びます';
+  WATCH_ST.sig = '';
+}
+function watchHandTarget(i, t) {                     // 押したマス → 行き先の種類と、実際に向かうマス。指示できない所は kind が null（why に、その訳）
+  const near = (c, r, pool) => pool.filter(p => watchFreeTile(i, p)).sort((a, b) => Math.hypot(a.c - c, a.r - r) - Math.hypot(b.c - c, b.r - r))[0] || null;
+  const play = playKindOf(t);
+  const eld = ['grandma', 'grandpa'].find(k => { const f = ELDER_EV[k] && ELDER_EV[k].front; return f && ((f[0] === t.c && f[1] === t.r) || (t.label === 'ベンチ' && Math.abs(f[0] - t.c) + Math.abs(f[1] - t.r) === 1)); });
+  if (eld) { const who = eld === 'grandma' ? 'お婆ちゃん' : 'お爺ちゃん', f = tileAt(...ELDER_EV[eld].front);
+    if (watchGone(eld)) return { kind: null, why: `${who}の出来事は、もう済んでいます` };
+    return f && watchFreeTile(i, f) ? { kind: eld, t: f } : { kind: null, why: `${who}の前が、空いていません` }; }
+  if (play === 'seesaw') return { kind: 'seesaw', t };
+  if (swingColOf(t) !== null) return { kind: 'swing', t };
+  if (play) return { kind: play, t };
+  if (t.label === '砂場') return { kind: 'sand', t };
+  if (t.label === '池' || t.label === '花壇') { const p = near(t.c, t.r, WATCH_POND); return p ? { kind: 'pond', t: p } : { kind: null, why: '池と花壇のそばが、空いていません' }; }
+  if (WATCH_POND.includes(t)) return { kind: 'pond', t };
+  const on = CHARS.findIndex((o, k) => k !== i && !o.segs && o.at[0] === t.c && o.at[1] === t.r);   // 友だちのいるマスを押した：そのとなりへ
+  if (on >= 0) { const p = near(CHARS[i].at[0], CHARS[i].at[1], DIRS.map(d => tileAt(t.c + d[0], t.r + d[1])).filter(Boolean)); return p ? { kind: 'friend', t: p } : { kind: null, why: '友だちのとなりが、空いていません' }; }
+  if (t.walk && CHARS.some((o, k) => k !== i && !o.segs && DIRS.some(d => o.at[0] + d[0] === t.c && o.at[1] + d[1] === t.r))) return { kind: 'friend', t };
+  return { kind: null, why: '遊具・砂場・池や花壇・友だち・お年寄りを押してください' };
+}
+function watchHandTap(t) {
+  const i = selected, ch = CHARS[i]; if (!WATCH_ST.hand[i] || !t) return;
+  const g = watchHandTarget(i, t); if (!g.kind) return flash(g.why);
+  const tell = ok => { try { parent.postMessage({ type: 'kansatsu-shiji', i, name: WATCH_KIND[g.kind].name, ok, react: r }, '*'); } catch (e) { /* 単独で開いた時は相手がいない */ } };
+  const r = WATCH_ST.react[i] || 'sunao';
+  if (r === 'kikanai') {                             // 聞かない：このあと、任せた時と同じに自分で決める
+    showSpeech(i, WATCH_REACT.kikanai, ch.color, 2400); WATCH_ST.react[i] = null; WATCH_ST.hand[i] = false; WATCH_ST.wait[i] = 1.6; tell(false);
+    return watchHandNext();
+  }
+  if (!watchStart(i, g.t)) return;                   // 行けなかった（使っている子がいる・道が無い）：訳は公園のページが知らせる。もう一度、押してもらう
+  showSpeech(i, WATCH_REACT[r], ch.color, 2400); WATCH_ST.react[i] = null; WATCH_ST.hand[i] = false;
+  WATCH_ST.goal[i] = g.kind; WATCH_ST.why[i] = '指示'; WATCH_ST.busy[i] = true; WATCH_ST.wait[i] = watchRand(...WATCH_KIND[g.kind].stay); tell(true);
+  watchHandNext();
+}
 function watchDecide(i) {
   const ch = CHARS[i], now = watchNowKind(ch), last = WATCH_ST.goal[i];
+  if (WATCH_ST.react && WATCH_ST.react[i]) { showSpeech(i, WATCH_REACT[WATCH_ST.react[i]], ch.color, 2400); WATCH_ST.react[i] = null; }   // 指示への反応（すなお・しぶしぶ・聞かない）
   const cands = Object.entries(WATCH_KIND).filter(([k, K]) => k !== now && K.pick !== false && !watchGone(k)).map(([k, K]) => {
     const parts = Object.entries(K.w).map(([s, m]) => [s, ch.stats[s] * m]);
     const top = parts.sort((a, b) => b[1] - a[1])[0];
@@ -5965,13 +6043,12 @@ function watchDecide(i) {
   let r = Math.random() * cands.reduce((a, c) => a + c.w, 0), pick = cands[cands.length - 1];
   for (const c of cands) { r -= c.w; if (r <= 0) { pick = c; break; } }
   const forced = WATCH_ST.res[i].length === 0 && cands.find(c => c.k === WATCH_FORCE[i]); if (forced) pick = forced;
-  const t = watchTileFor(i, pick.k);
-  if (!t) { WATCH_ST.wait[i] = 0.5; return; }        // 空いていない：少し待って選び直す
-  const sig = () => [!!ch.segs, !!ch.next, ch.act ? ch.act.kind + ch.act.phase : '', ch.ride ? ch.ride.phase : '', ch.at.join()].join('|');
-  const before = sig(), keepSel = selected, keepClip = moveClip;
-  moveClip = ch.stats.体力 >= WATCH_RUN.run ? 'Run' : ch.stats.体力 >= WATCH_RUN.skip ? 'Skip' : 'Walk_Child';
-  selected = i; actOnTile(t); selected = keepSel; moveClip = keepClip;   // 人がマスを押した時と同じ道を通す（選ぶ子と歩き方だけ、この子のものに差し替える）
-  if (sig() === before) { WATCH_ST.wait[i] = 0.5; return; }               // 何も始まらなかった（道が無いなど）：選び直す
+  const ord = WATCH_ST.res[i].length === 0 && WATCH_ST.order ? WATCH_ST.order[i] : null;   // 親の指示（最初の 1 回だけ）
+  const giveUp = () => { if (ord && ++WATCH_ST.orderTry[i] >= WATCH_ORDER_TRY) { WATCH_ST.order[i] = null; showSpeech(i, 'あいてなかった…', ch.color, 2200); } WATCH_ST.wait[i] = 0.5; };
+  if (ord) pick = { k: ord, w: 0, why: '指示' };
+  const t = watchTileFor(i, pick.k);                 // （はじめは、指示された子をお年寄りの前に止まらせない行がここにあった。「出来事は任せた時だけ」をやめたので外した）
+  if (!t) return giveUp();                           // 空いていない：少し待って選び直す
+  if (!watchStart(i, t)) return giveUp();                                 // 何も始まらなかった（道が無いなど）：選び直す
   WATCH_ST.goal[i] = pick.k; WATCH_ST.why[i] = pick.why; WATCH_ST.busy[i] = true;
   WATCH_ST.wait[i] = watchRand(...WATCH_KIND[pick.k].stay);
 }
@@ -6002,8 +6079,13 @@ function watchBig(i, key) {
 function watchSession() {
   CHARS.forEach((ch, i) => { WATCH_ST.wait[i] = 0.6 + i * 0.7; WATCH_ST.busy[i] = false; WATCH_ST.res[i] = []; WATCH_ST.chg[i] = {}; });   // 少しずつずれて動き出す
   WATCH_ST.fin = false; WATCH_ST.sig = ''; $('watchAgain').style.display = 'none';
-  WATCH_DUEL.want = WATCH_NEXT.duel; WATCH_DUEL.state = 'off'; WATCH_ST.host = WATCH_NEXT.host; WATCH_ST.acts = WATCH_DUEL.want ? 0 : WATCH_NEXT.acts;   // 対決の回は、遊びは無し
+  WATCH_DUEL.want = WATCH_NEXT.duel; WATCH_DUEL.state = 'off'; WATCH_ST.host = WATCH_NEXT.host; WATCH_ST.acts = WATCH_DUEL.want || WATCH_MISSION.want ? 0 : WATCH_NEXT.acts;   // 対決の回は、遊びは無し。最終の公園（犬から逃げろ）も、遊びを挟まずにすぐ始める（2026-12-11）
+  WATCH_ST.order = WATCH_DUEL.want ? [null, null, null, null] : WATCH_NEXT.orders.slice(); WATCH_ST.orderTry = [0, 0, 0, 0];   // 親の指示（2026-12-11）
+  WATCH_ST.react = WATCH_DUEL.want ? [null, null, null, null] : WATCH_NEXT.react.slice();
+  WATCH_ST.hand = WATCH_ST.order.map((o, i) => o === 'hand' && !cpuOn(i)); WATCH_ST.order = WATCH_ST.order.map(o => o === 'hand' ? null : o); watchHandNext(true);   // 親がマスを押して指示する子
+  if (WATCH_ST.order.some(Boolean)) CHARS.forEach((ch, i) => { WATCH_ST.wait[i] = WATCH_ST.order[i] ? 0.4 + i * 0.2 : WATCH_ST.wait[i] + 1.4; });   // 指示された子が先に動き出す（自分で決める子に、遊具を先に取られないように）
   WATCH_MISSION.state = 'off'; $('watchGuide').style.display = 'none'; const gb = $('watchGuideBox'); if (gb) gb.remove();
+  WATCH_MISSION.gatherT = null; watchMissionCover(WATCH_MISSION.want && !WATCH_DUEL.want);   // 最終の公園：4 人を真ん中に置き終わるまで、公園の絵に札をかぶせておく
   WATCH_DUEL.rows = []; $('watchHead').querySelector('b').textContent = WATCH_DUEL.want ? '対決マス' : '公園のようす'; $('watchAll').style.display = WATCH_DUEL.want ? 'none' : '';
   watchDuelCover();
 }
@@ -6080,7 +6162,35 @@ function watchGuideText() {                          // 札の上に出してお
     ? `<b>娘を逃がすために、誘導してください</b><span>① 下の札を押して、自分の娘を選ぶ</span><span>② 逃がしたい先のマス目を押す（娘がそこへ走ります）</span><small>いま誘導する子：${hs.includes(selected) ? childName(selected) + 'ちゃん' : '—'}（押したマスに着くと、次に押すまでそこで待ちます）</small><small>選んでいない子と CPU の子は、自分で逃げます</small>`
     : '<b>犬から逃げろ！</b><span>4 人とも CPU なので、みんな自分で逃げます。</span>';
 }
-function watchMissionGuide() {                       // 2 回ずつ遊び終わった：案内を出して、「はじめる」を待つ
+// 2026-12-11「ゴールでの公園緊急ミッションに関して、一度、行動があってから起きているのを無くし、すぐに始めて欲しい。ただし、娘たちをマップ中央に配置してスタートすること。」
+//   最終の公園は、遊びを挟まない（watchSession で acts を 0 にする）。公園に入ったら、まず 4 人を公園の真ん中のマス（WATCH_CENTER）に置き、それから案内を出す。
+//   前の公園で遊具に乗ったままの子は、対決の回と同じやり方で先に降ろす（置くのは、地面に立った子だけ。15 秒たっても降りられない子は、その場から始める）。
+//   降りるのを待つ間と、置く瞬間は、公園の絵に札をかぶせて見せない（子が急に場所を変わるのが見えないように）
+const WATCH_CENTER = (() => { const q = (new URLSearchParams(location.search).get('chuo') || '').split(',').map(x => x.split('.').map(Number));   // 確かめ用：kansatsu.html?mission=1&chuo=10.9,2.1,2.2,9.8（1P〜4P を置くマスを差し替える）
+  return q.length === 4 && q.every(p => p.length === 2 && tileAt(p[0], p[1]) && tileAt(p[0], p[1]).walk) ? q : [[4, 5], [5, 5], [6, 5], [7, 5]]; })();   // 1P〜4P を置くマス：公園の真ん中を横切る園路に、左から横 1 列。犬の入り口（上の辺）から 5 マス
+function watchMissionCover(on) {
+  let el = $('missionCover');
+  if (!on) { if (el) el.style.display = 'none'; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'missionCover'; el.innerHTML = '<div class="dcBox"><div class="dcTtl">最終の公園</div><div class="dcGame">緊急ミッション</div><div class="dcSub">娘たちが、公園の真ん中に集まります</div></div>'; view.appendChild(el); }
+  el.style.display = '';
+}
+function watchMissionGather(dt) {
+  const M = WATCH_MISSION;
+  if (CHARS.some(ch => !ch.root)) return;            // キャラの読み込み中（単独で開いた直後）
+  if (M.gatherT === null) {                          // まず、遊具から降りる
+    M.gatherT = 0; watchFollow(null);
+    CHARS.forEach(ch => { ch.next = null; stopDig(ch); gymLeave(ch); if (ch.ride) startGetOff(ch, null); else if (ch.act && ch.act.kind === 'seesaw' && ch.act.phase === 'ride') seesawGetOff(ch, null); });
+  }
+  M.gatherT += dt;
+  if (M.gatherT < 0.3 || (!CHARS.every(watchPlain) && M.gatherT < 15)) return;
+  CHARS.forEach((ch, i) => {                         // 地面に立った子を、真ん中のマスへ置く。カメラの方（+z）を向いて立つ
+    if (!watchPlain(ch)) return;
+    ch.at = WATCH_CENTER[i].slice(); placeChar(ch);
+    ch.yaw = 0; ch.yawTarget = 0; ch.root.rotation.set(0, 0, 0); playAnim(ch, 'Idle', 0);
+  });
+  M.gatherT = null; watchMissionCover(false); watchMissionGuide();
+}
+function watchMissionGuide() {                       // 2 回ずつ遊び終わった：案内を出して、「はじめる」を待つ（→ 2026-12-11：遊びは挟まない。4 人を真ん中に置いた直後に呼ばれる）
   WATCH_MISSION.state = 'guide'; WATCH_MISSION.autoT = 0;
   watchFollow(null);                                 // 公園の全体が見える大きさにもどす（どのマスも押せるように）
   CHARS.forEach(ch => { if (ch.ride) startGetOff(ch, null); else if (ch.act && ch.act.kind === 'seesaw' && ch.act.phase === 'ride') seesawGetOff(ch, null); });   // ブランコ・シーソーの子は降りておく（乗ったままだと逃げられない）
@@ -6099,11 +6209,23 @@ function watchMissionGuide() {                       // 2 回ずつ遊び終わ�
   if (hs.length) $('watchGo').onclick = watchMissionStart;
   WATCH_ST.sig = ''; watchCards(); watchGuideText(); watchTellMission();
 }
+// 公園のページの startMission が始めるのを断る訳（同じ順に確かめる。公園のページの知らせ（flash）は、ここでは出さない決まりなので、文を読めない）
+function watchMissionWhyNot() {
+  if (!DOG.obj) return '犬の準備中';
+  if (CHARS.some(ch => !ch.root)) return 'キャラの読み込み中';
+  if (introActive()) return '開始の演出の途中';
+  const on = [[BALLOON, '風船ふくらまし'], [VS, '対決の前の画面'], [AM, '鉄骨あみだ'], [DR, 'だるまさんが転んだ'], [NW, '大縄跳び']].filter(x => x[0].active).map(x => x[1]);
+  return on.length ? '対決が終わっていない：' + on.join('・') : '訳は不明';
+}
 function watchMissionStart() {
   if (WATCH_MISSION.state !== 'guide') return;
   const gb = $('watchGuideBox'); if (gb) gb.remove();
   startMission();                                    // 公園のページの緊急ミッション（犬が入り口から走り込み、30 秒数える）
-  if (!MISSION.on) return watchMissionEnd(true);     // 犬の準備ができていないなどで始められなかった：結果なしで終える
+  if (!MISSION.on) {                                 // 犬の準備ができていないなどで始められなかった：結果なしで終える
+    // 2026-12-11「今、バグって緊急が発生していないので調査をして欲しい」：黙って終わると訳が分からないので、公園のページが出した訳（flash の文）を双六の盤へ知らせて、記録に残す
+    try { parent.postMessage({ type: 'kansatsu-mission', state: 'skip', why: watchMissionWhyNot(), humans: [] }, '*'); } catch (e) { /* 単独で開いた時は相手がいない */ }
+    return watchMissionEnd(true);
+  }
   WATCH_MISSION.state = 'run'; WATCH_ST.sig = ''; watchCards(); watchGuideText(); watchTellMission();
 }
 function watchMissionEnd(skipped = false) {          // 30 秒たった・全員つかまった（公園のページの stopMission から呼ばれる）
@@ -6114,6 +6236,8 @@ function watchMissionEnd(skipped = false) {          // 30 秒たった・全員
   WATCH_ST.sig = ''; watchCards(); watchGuideText(); watchTellMission();
 }
 function watchDoing(ch, i) {
+  if (WATCH_MISSION.want && !WATCH_DUEL.want && WATCH_MISSION.state === 'off') return '公園の真ん中に集まっています';   // 最終の公園：4 人を真ん中に置くまでの間（札をかぶせている間）
+  if (WATCH_ST.hand[i]) return selected === i ? '指示を待っています：公園のマスを押す' : '指示を待っています（札を押して選ぶ）';
   if (ch.ride) return ch.ride.phase === 'ride' ? 'ブランコをこいでいます' : 'ブランコに乗り降りしています';
   if (ch.act) {
     const k = ch.act.kind;
@@ -6148,11 +6272,11 @@ function watchCards() {
   const ms = watchMissionOn(), dm = !!WATCH_DUEL.want && WATCH_DUEL.state !== 'done';
   const rows = CHARS.map((ch, i) => ({ i, name: childName(i), ms, host: WATCH_ST.host === i, dm, one: WATCH_ST.acts <= 1,
     doing: !ch.root ? '読み込み中…' : ms ? watchMissionDoing(i) : dm ? (WATCH_DUEL.state === 'play' ? `対決中：${WATCH_DUEL_NAME[WATCH_DUEL.want]}` : '対決の準備をしています') : watchDoing(ch, i), why: (ch.segs || ch.next || ch.ride || ch.act) ? WATCH_ST.why[i] : null,
-    stats: STATS.map(s => ch.stats[s]), top: topStat(ch), on: ms ? selected === i && !cpuOn(i) : WATCH_ST.follow === i, res: WATCH_ST.res[i], chg: WATCH_ST.chg[i], end: WATCH_ST.res[i].length >= WATCH_ST.acts }));
+    stats: STATS.map(s => ch.stats[s]), top: topStat(ch), on: ms ? selected === i && !cpuOn(i) : watchHandOn() ? selected === i && WATCH_ST.hand[i] : WATCH_ST.follow === i, res: WATCH_ST.res[i], chg: WATCH_ST.chg[i], end: WATCH_ST.res[i].length >= WATCH_ST.acts }));
   const chip = d => Object.entries(d).map(([s, v]) => `<i${v < 0 ? ' class="dn"' : ''}>${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}</i>`).join('');
   const sig = JSON.stringify(rows); if (sig === WATCH_ST.sig) return; WATCH_ST.sig = sig;   // 中身が変わった時だけ書き直す
   box.innerHTML = rows.map(r => `<button class="wcard${r.on ? ' on' : ''}" data-i="${r.i}" style="border-left-color:${CHARS[r.i].color}" title="${r.ms ? '押すと、この子を誘導する（CPU の子は選べません）' : '押すと、この子を近くで見る'}">
-      <span class="wname">${r.name}ちゃん<small>${GENRES[CHARS[r.i].genre].name}</small>${r.host ? `<em class="whost">${WATCH_DUEL.want ? '種目を決めた子' : 'マスに止まった子：結果 ' + WATCH_HOST_MUL + ' 倍'}</em>` : ''}</span>
+      <span class="wname">${r.name}ちゃん<small>${GENRES[CHARS[r.i].genre].name}</small>${r.host && !(WATCH_MISSION.want && !WATCH_DUEL.want) ? `<em class="whost">${WATCH_DUEL.want ? '種目を決めた子' : 'マスに止まった子：結果 ' + WATCH_HOST_MUL + ' 倍'}</em>` : ''}</span>
       <span class="wdo">${r.ms || r.dm ? `<b>${r.doing}</b>` : r.end ? (WATCH_DUEL.want ? '対決がおわりました' : '遊び終わりました') : `${r.doing}${r.why ? `<i>${r.why}</i>` : ''}`}<small${r.ms || r.dm || r.end || r.one ? ' hidden' : ''}>${Math.min(WATCH_ST.acts, r.res.length + (r.end ? 0 : 1))}／${WATCH_ST.acts} 回目</small></span>
       ${r.res.map(x => `<span class="wres">${x.text}${chip(x.delta)}</span>`).join('')}
       <span class="wst">${STATS.map((s, k) => `<span class="${s === r.top ? 'top' : ''}${r.chg[s] > 0 ? ' up' : r.chg[s] < 0 ? ' down' : ''}"><em>${s}</em>${r.stats[k]}</span>`).join('')}</span>
@@ -6160,6 +6284,7 @@ function watchCards() {
   box.querySelectorAll('.wcard').forEach(b => b.onclick = () => {
     const i = +b.dataset.i;
     if (watchMissionOn()) { if (!cpuOn(i) && !MISSION.caught.has(i)) { selected = i; WATCH_ST.sig = ''; watchCards(); watchGuideText(); } return; }   // 犬から逃げろの間：押した札の子を誘導する
+    if (WATCH_ST.hand[i]) { selected = i; return watchHandNext(); }   // 指示を待っている子の札：この子に指示する
     watchFollow(WATCH_ST.follow === i ? null : i);
   });
   $('watchAll').disabled = WATCH_ST.follow === null;
@@ -6201,6 +6326,7 @@ function updateWatch(dt) {
       else if (WATCH_ST.idle[i] > 4 || WATCH_ST.evT[i] > 90) { WATCH_ST.ev[i] = null; WATCH_ST.busy[i] = false; WATCH_ST.wait[i] = 0.5; }   // 何かで止まってしまった時の出口（結果なしで、選び直す）
       return;
     }
+    if (WATCH_ST.hand[i]) return;                    // 親の指示（マスを押す）を待っている
     if (!watchSettled(ch) || (!WATCH_ST.busy[i] && WATCH_ST.res[i].length >= WATCH_ST.acts)) return;   // 決めた回数を遊び終わった子は、その場にいる
     WATCH_ST.wait[i] -= dt;
     if (WATCH_ST.wait[i] > 0) return;
@@ -6210,7 +6336,7 @@ function updateWatch(dt) {
   });
   if (!WATCH_ST.fin && CHARS.every((ch, i) => !WATCH_ST.busy[i] && WATCH_ST.res[i].length >= WATCH_ST.acts) && !document.querySelector('.evscene')) {   // 全員が遊び終わった（一枚絵が出ている間は、閉じるまで待つ）
     if (WATCH_DUEL.want && WATCH_DUEL.state !== 'done') watchDuelStep(dt);          // 対決マス：集まって、対決
-    else if (WATCH_MISSION.want && WATCH_MISSION.state === 'off') watchMissionGuide();   // 最終の公園：このあと、犬から逃げろ
+    else if (WATCH_MISSION.want && WATCH_MISSION.state === 'off') watchMissionGather(dt);   // 最終の公園：4 人を真ん中に置いてから、犬から逃げろの案内へ（前は、ここで watchMissionGuide() をじかに呼んでいた）
     else if (WATCH_MISSION.want && WATCH_MISSION.state === 'guide') { if (!watchHumans().length) { WATCH_MISSION.autoT += dt; if (WATCH_MISSION.autoT >= WATCH_MISSION.autoWait) watchMissionStart(); } }   // 全員 CPU：案内を読む間だけ待って、自分で始める
     else if (WATCH_MISSION.want && WATCH_MISSION.state === 'run') {   // 逃げている間：公園のページの updateMission が進める。ここでは、走っている途中に押されたマスへ向かわせるだけ
       const q = WATCH_MISSION.queue;
@@ -6241,11 +6367,36 @@ addEventListener('message', ev => {                  // 双六の盤（board.htm
   WATCH_NEXT.acts = Number.isInteger(m.acts) && m.acts >= 0 ? m.acts : WATCH_ACTS;   // この回の中身：遊ぶ回数・止まった子・対決の種目
   WATCH_NEXT.host = Number.isInteger(m.host) && CHARS[m.host] ? m.host : null;
   WATCH_NEXT.duel = WATCH_DUEL_NAME[m.duel] ? m.duel : null;
+  WATCH_NEXT.orders = watchOrderList(m.orders);      // 親の指示と、娘の反応（公園マスの時だけ届く。届かなければ、全員が自分で決める）
+  WATCH_NEXT.react = [0, 1, 2, 3].map(i => Array.isArray(m.react) && WATCH_REACT[m.react[i]] ? m.react[i] : null);
   watchSession();                                    // 能力が届いた時が、1 回の観察の始まり
   if (typeof m.label === 'string') $('watchLabel').textContent = m.label;
+  WATCH_ST.baseLabel = typeof m.label === 'string' ? m.label : ''; watchHandNext(true);   // 指示を待っている子がいれば、見出しは案内にする
   watchCards();
 });
 
+// ---- 対決の「意気込むポーズ」の直し（2026-12-11）----
+// 「対決の際でのポージングなんだけど、挙げた手が顔面に重なるのを何とかして欲しい」
+// 意気込むポーズ（Duel_Ready：左手を腰に、右手で相手を指す）は、VS の画面と、各種目の始まりで使う。相手を指す右手が顔の高さにあり、正面から見ると顔に重なっていた。
+// 公園のページの動きのデータ（../preview/play_clips_data.js）は書き換えない。キャラごとに動きを登録する時（make_kansatsu.mjs が差し込む）に、右の上腕の向きだけを直した写しを作る。
+// down：腕を下げる角度／out：腕を外（その子の右）へ開く角度。どちらも体の向きで測る（前が +z、上が +y、その子の右が −x）。ひじから先の曲げ方・左手・体は変えない
+// 確かめ用：kansatsu.html?pose=下げる,開く（度）
+const WATCH_POSE = (() => { const p = (new URLSearchParams(location.search).get('pose') || '').split(',').map(Number); return { down: Number.isFinite(p[0]) && p.length > 1 ? p[0] : 45, out: Number.isFinite(p[1]) ? p[1] : 0 }; })();   // 決めた数：下げる 45 度・開く 0 度（30 度では、手があごに重なった。4 人とも顔が全部見えるのは 45 度から）
+function watchDuelPose(clip, root) {
+  const arm = root.getObjectByName('RightArm'), find = n => clip.tracks.find(t => t.name === n + '.quaternion'), armT = arm && find('RightArm');
+  if (!armT || (!WATCH_POSE.down && !WATCH_POSE.out)) return clip;
+  const chain = []; for (let o = arm.parent; o && o !== root; o = o.parent) chain.unshift(o);   // 体の付け根から肩まで。動きのある骨は動きの値を、無いものは今の向きを使う
+  const ip = chain.map(o => { const t = find(o.name); return t ? t.createInterpolant() : null; });
+  const rad = d => d * Math.PI / 180, fix = new THREE.Quaternion().setFromEuler(new THREE.Euler(rad(WATCH_POSE.down), rad(-WATCH_POSE.out), 0, 'YXZ'));
+  const P = new THREE.Quaternion(), q = new THREE.Quaternion(), v = armT.values.slice();
+  for (let i = 0; i < armT.times.length; i++) {
+    P.identity(); chain.forEach((o, k) => { if (ip[k]) q.fromArray(ip[k].evaluate(armT.times[i])); else q.copy(o.quaternion); P.multiply(q); });   // 肩までの向き（体の中で）
+    q.fromArray(v, i * 4); q.premultiply(P).premultiply(fix).premultiply(P.clone().invert()).normalize(); q.toArray(v, i * 4);                    // 体の向きで回してから、骨の向きへ戻す
+  }
+  return new THREE.AnimationClip(clip.name, clip.duration, clip.tracks.map(t => t === armT ? new THREE.QuaternionKeyframeTrack(t.name, t.times.slice(), v) : t));
+}
+// 確かめ用の出口（公園のページは module なので、外からは中の名前が見えない）。pick(i)：指示する子を選ぶ／tap(t)：マスを押したことにする／target(i, t)：そのマスを押すと、どの遊びになるか
+window.__watch = { ST: WATCH_ST, MS: WATCH_MISSION, CENTER: WATCH_CENTER, DOG, PARK_MISSION: MISSION, DUEL: WATCH_DUEL, flags: () => ({ balloon: BALLOON.active, vs: VS.active, amida: AM.active, daruma: DR.active, nawa: NW.active, mission: MISSION.on, dog: !!DOG.obj }), KIND: WATCH_KIND, POND: WATCH_POND, tap: watchTap, target: watchHandTarget, elderFront: watchElderFront, pick: i => { selected = i; watchHandNext(); }, selected: () => selected };
 // ---- 描画 ----
 const clock = new THREE.Clock();
 resize();

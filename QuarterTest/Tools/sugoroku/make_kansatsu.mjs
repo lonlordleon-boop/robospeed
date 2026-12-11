@@ -49,7 +49,7 @@ rep('</style>\n', `  /* ---- 観察（双六案）---- */
   #watchGuide{display:flex;flex-direction:column;gap:2px;background:#fff8e1;border:1px solid #f2c300;border-radius:8px;padding:7px 10px;font-size:13px;line-height:1.45}
   #watchGuide b{font-size:14px} #watchGuide small{color:var(--sub);font-size:12px;margin-top:2px}
   /* 対決マス：公園を映さないための札（始まる前は種目の名前、終わったあとは結果の表）。対決の場面の窓（z-index 7）より下、公園の絵と吹き出しより上 */
-  #duelCover{position:absolute;inset:0;z-index:6;background:var(--bg);display:flex;align-items:center;justify-content:center}
+  #duelCover,#missionCover{position:absolute;inset:0;z-index:6;background:var(--bg);display:flex;align-items:center;justify-content:center}
   .dcBox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 28px 22px;width:min(92%,460px);text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.08)}
   .dcTtl{font-size:14px;color:var(--sub);font-weight:700;letter-spacing:.08em}
   .dcGame{font-size:26px;font-weight:800;margin:2px 0 10px;color:var(--ink)}
@@ -60,7 +60,8 @@ rep('</style>\n', `  /* ---- 観察（双六案）---- */
   .dcRows td.dl{text-align:right;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
   .dcRows i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px}
   .dcUp{color:#1f7a4d!important} .dcDown{color:#b42318!important}
-  #watchGuideBox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;width:min(92%,470px);background:#fff;border:2px solid #f2c300;border-radius:14px;padding:16px 20px 18px;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14.5px;line-height:1.6;color:var(--ink)}
+  /* 2026-12-11：4 人が公園の真ん中から始まるようになったので、案内の箱は右上へ寄せた（前は left:50%;top:50%;transform:translate(-50%,-50%) で真ん中。真ん中の 4 人が箱に隠れた） */
+  #watchGuideBox{position:absolute;right:12px;top:12px;z-index:8;width:min(92%,470px);background:#fff;border:2px solid #f2c300;border-radius:14px;padding:16px 20px 18px;box-shadow:0 8px 30px rgba(0,0,0,.3);font-size:14.5px;line-height:1.6;color:var(--ink)}
   #watchGuideBox h3{margin:0 0 6px;font-size:19px} #watchGuideBox p{margin:4px 0} #watchGuideBox .lead{font-weight:700;font-size:16px;margin-top:10px}
   #watchGuideBox ol{margin:4px 0 6px;padding-left:22px} #watchGuideBox li{margin:3px 0}
   #watchGuideBox i{font-style:normal;font-weight:700;border-bottom:3px solid #999;white-space:nowrap}
@@ -99,9 +100,11 @@ rep("if ($('optTurn').checked) bigGain(i, 'treasure');", "if (WATCH || $('optTur
 rep("function showEventScene(key, lines, onClose, auto = false, charSrc = null) {", "function showEventScene(key, lines, onClose, auto = false, charSrc = null) {\n  if (WATCH) { auto = true; lines = lines.filter(L => !L.text.includes('ターンはここまで')); }\n", '一枚絵');
 rep("function duelOff() { return MISSION.on ||", "function duelOff() { return WATCH || MISSION.on ||", 'duelOff');
 rep("function updateRace(dt) {\n  RACE.t += dt;", "function updateRace(dt) {\n  if (WATCH) return;\n  RACE.t += dt;", 'updateRace');
-rep("function flash(text) { $('msg')", "function flash(text) { if (WATCH && WATCH_MISSION.state !== 'run') return; $('msg')", 'flash');   // 犬から逃げろの間だけ、押した時の知らせ（「使えません」など）を出す
-rep("renderer.domElement.addEventListener('pointermove', ev => { hoverTile = pick(ev);", "renderer.domElement.addEventListener('pointermove', ev => { if (WATCH && WATCH_MISSION.state !== 'run') return; hoverTile = pick(ev);", 'pointermove');
-rep("  if (introActive()) return introClick(ev);\n", "  if (WATCH && (WATCH_MISSION.state !== 'run' || cpuOn(selected) || MISSION.caught.has(selected))) return;   // 観察：押しても子どもは動かさない（回す・拡大はできる）。犬から逃げろの間だけ、選んだ人の子をマスへ走らせる\n  if (introActive()) return introClick(ev);\n", 'pointerup');
+rep("function flash(text) { $('msg')", "function flash(text) { if (WATCH && !watchTapOn()) return; $('msg')", 'flash');   // 犬から逃げろの間だけ、押した時の知らせ（「使えません」など）を出す → 2026-12-11：公園マスで、親の指示を待っている間も出す（watchTapOn）
+rep("renderer.domElement.addEventListener('pointermove', ev => { hoverTile = pick(ev);", "renderer.domElement.addEventListener('pointermove', ev => { if (WATCH && !watchTapOn()) return; hoverTile = pick(ev);", 'pointermove');
+rep("  if (introActive()) return introClick(ev);\n", "  if (WATCH && !watchTapOk()) return;   // 観察：押しても子どもは動かさない（回す・拡大はできる）。犬から逃げろの間は、選んだ人の子をマスへ走らせる。公園マスで親の指示を待っている間は、押したマスが指示になる（2026-12-11）\n  if (introActive()) return introClick(ev);\n", 'pointerup');
+// 2026-12-11「対決の際でのポージングなんだけど、挙げた手が顔面に重なるのを何とかして欲しい」：意気込むポーズ（Duel_Ready）の右腕の向きを、キャラごとに動きを登録する所で直す（kansatsu_add.js の watchDuelPose）
+rep("actions[c.name] = mixer.clipAction(retargetClip(c, src.rest, rest)); }));", "actions[c.name] = mixer.clipAction(WATCH && c.name === 'Duel_Ready' ? watchDuelPose(retargetClip(c, src.rest, rest), root) : retargetClip(c, src.rest, rest)); }));", '意気込むポーズ');
 // 犬から逃げろ（最終の公園。2026-12-11）：終わったあとは、公園のステージ終わりの流れ（占い・費用・スクラッチ）へは行かず、結果を観察の札と双六の盤へ入れる
 rep("  actOnTile(p.userData.tile);\n});", "  if (WATCH) return watchTap(p.userData.tile);\n  actOnTile(p.userData.tile);\n});", 'マスを押した時');
 rep("  if (!byUser) setTimeout(stageEndFlow, 1800);", "  if (WATCH) return watchMissionEnd();\n  if (!byUser) setTimeout(stageEndFlow, 1800);", 'ミッションの終わり');

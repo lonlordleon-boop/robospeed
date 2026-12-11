@@ -104,8 +104,9 @@
   NODES.forEach(n => { box(town, SP + 0.2, 0.04, SP + 0.2, C.stone, n.pos.x, n.pos.y, n.pos.z, false); box(town, SP - 0.14, 0.04, SP - 0.14, C.road, n.pos.x, n.pos.y + 0.02, n.pos.z, false); });
 
   // マスの札：種類で色を分け、能力の動く数を大きく書く（出来事の文は、マスに矢印を乗せると出る）
-  const KIND = q => q.goal ? 'goal' : q.park ? 'park' : q.duel ? 'duel' : q.start ? 'start' : Object.values(q.d || {}).reduce((a, v) => a + v, 0) < 0 ? 'down' : 'up';
-  const KCOL = { up: ['#ffffff', '#1f7a4d'], down: ['#fdecea', '#b42318'], park: ['#eaf1fc', '#2f6fd0'], duel: ['#fdf1e7', '#d9772b'], start: ['#f1f2f5', '#6b7280'], goal: ['#eaf1fc', '#2f6fd0'] };
+  // 2026-12-11 kumori：曇りのマス（masu.js の kumori。上がるか下がるか半々）
+  const KIND = q => q.goal ? 'goal' : q.park ? 'park' : q.duel ? 'duel' : q.start ? 'start' : q.kumori ? 'kumori' : Object.values(q.d || {}).reduce((a, v) => a + v, 0) < 0 ? 'down' : 'up';
+  const KCOL = { kumori: ['#f1f2f5', '#6b7280'], up: ['#ffffff', '#1f7a4d'], down: ['#fdecea', '#b42318'], park: ['#eaf1fc', '#2f6fd0'], duel: ['#fdf1e7', '#d9772b'], start: ['#f1f2f5', '#6b7280'], goal: ['#eaf1fc', '#2f6fd0'] };
   const plates = [];
   SQUARES.forEach((q, i) => {
     const kind = KIND(q), [bg, fg] = KCOL[kind];
@@ -114,13 +115,41 @@
       g.fillStyle = bg; rrect(g, 6, 6, w - 12, h - 12, 26); g.fill(); g.lineWidth = 12; g.strokeStyle = fg; g.stroke();
       g.fillStyle = '#6b7280'; g.font = `700 40px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'top'; if (!q.start) g.fillText(i, 26, 22);
       g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const lines = kind === 'park' ? ['公園'] : kind === 'duel' ? ['対決'] : kind === 'goal' ? ['ゴール'] : kind === 'start' ? ['スタート'] : Object.entries(q.d).map(([s, v]) => `${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
+      const lines = kind === 'park' ? ['公園'] : kind === 'duel' ? ['対決'] : kind === 'goal' ? ['ゴール'] : kind === 'start' ? ['スタート'] : kind === 'kumori' ? [q.kumori.stat + ' ？'] : Object.entries(q.d).map(([s, v]) => `${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
       const big = lines.length === 1 && lines[0].length <= 2 ? 96 : lines.length === 1 && lines[0].length <= 4 ? 60 : 52;
       lines.forEach((t, k) => { g.font = `700 ${big}px ${FONT}`; g.fillText(t, w / 2, h / 2 + 18 + (k - (lines.length - 1) / 2) * (big + 10), w - 40); });
     });
     const p = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.95), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
-    p.rotation.x = -Math.PI / 2; p.position.copy(NODES[i].pos).add(new THREE.Vector3(0, 0.05, 0)); p.receiveShadow = true; p.userData.sq = i; town.add(p); plates.push(p);
+    p.rotation.x = -Math.PI / 2; p.position.copy(NODES[i].pos).add(new THREE.Vector3(0, 0.05, 0)); p.receiveShadow = true; p.userData.sq = i; p.userData.kind = kind; p.userData.fuda = tex; town.add(p); plates.push(p);
   });
+
+  // 2026-12-11「Bの立体は３Dマップに合っている気もする。一度、置いてみてもらうことできるかな？」：マスの絵の案（masu_e → machi_masu_data.js。make_masu_data.mjs が作る）を、マスの板に貼って見比べる。
+  //   絵は平らな板に貼るだけ（立体にはしていない）。「字は乗せなくていい」ので、番号も能力の数も乗せない（出来事の文は、今までどおりマスに矢印を乗せると出る）。
+  //   晴れ＝能力が上がるマス／雨＝下がるマス／対決／みんなで＝公園マス。曇り（どちらか分からない）のマスは、盤にまだ無いので出ない。スタートとゴールは絵が無いので、字の札のまま。
+  //   どの組を出すか：ページの ?masu=b（立体のおもちゃ）・c（絵本）・ji（今までの字の札）→ 無ければ、前に選んだ物（machi.html の切り替えで選ぶと覚える）→ それも無ければ b
+  // 2026-12-11「Cで進めよう」：C（絵本。クレヨンと水彩）に決まった。いつも C を出す（選んだ物を覚える仕組みと、machi.html の切り替えは外した）。
+  //   見比べたい時だけ、ページの ?masu=b（立体のおもちゃ）・?masu=ji（前の字の札）で替えられる。スタート（芽）とゴール（旗）の絵も C に足した。
+  const MASU_KEY = { up: 'hare', down: 'ame', kumori: 'kumori', duel: 'taiketsu', park: 'minna', start: 'start', goal: 'goal' };   // 2026-12-11 曇りのマスを盤に入れたので、kumori も出る
+  const MASU_SET = { b: { r: 0.085 }, c: { r: 0.06 } };   // r：角の丸み（絵の幅との比。丸みの外は道の色にする）
+  const MASU_PX = 512, PIC = {};
+  function picTex(set, key) {
+    const id = set + '/' + key; if (PIC[id]) return PIC[id];
+    const t = PIC[id] = textTex(MASU_PX, MASU_PX, (g, w, h) => { g.fillStyle = C.road; g.fillRect(0, 0, w, h); });
+    const im = new Image();
+    im.onload = () => { const g = t.image.getContext('2d'), w = MASU_PX; g.save(); rrect(g, 3, 3, w - 6, w - 6, MASU_SET[set].r * w); g.clip(); g.drawImage(im, 0, 0, w, w); g.restore(); t.needsUpdate = true; };
+    im.src = window.MASU_E[set][key];
+    return t;
+  }
+  let masuNow = 'ji';
+  async function setMasu(name) {
+    name = MASU_SET[name] ? name : 'ji';
+    if (name !== 'ji' && !window.MASU_E) await new Promise(done => { const s = document.createElement('script'); s.src = 'machi_masu_data.js'; s.onload = done; s.onerror = done; document.head.appendChild(s); });
+    if (name !== 'ji' && !(window.MASU_E && window.MASU_E[name])) name = 'ji';   // 絵が読めない時は、字の札のまま
+    plates.forEach(p => { const key = MASU_KEY[p.userData.kind], pic = name !== 'ji' && key && window.MASU_E[name][key]; p.material.map = pic ? picTex(name, key) : p.userData.fuda; p.material.needsUpdate = true; });
+    masuNow = name; wrap.dataset.masu = name;
+    return name;
+  }
+  setMasu(new URLSearchParams(location.search).get('masu') || 'c');
 
   // ---- 建物（仮：箱と屋根の積み木。正面は手前＝カメラの方を向く）----
   function gable(w, d, h, color) {                    // 棟が横に走る三角の屋根（手前の面が見える）
@@ -300,8 +329,9 @@
   });
   */
   // ゴールの旗
-  { const g = new THREE.Group(), n = NODES[NODES.length - 1].pos; box(g, 0.08, 2.0, 0.08, C.iron, 0, 1.0, 0); box(g, 0.8, 0.5, 0.04, C.red, 0.44, 1.7, 0);
-    const s = sign('ゴール', 0.9, 0.3); s.position.set(0.44, 1.7, 0.03); g.add(s); g.position.set(n.x + 1.0, 0, n.z - 1.0); town.add(g); }
+  // 2026-12-11「赤い旗の柱は外して」：ゴールの通過ゲート（addGate）を置いたので、外した。遊ぶ時のカメラからは、看板の裏の赤い面だけが見えていた。前の作りは、下に残してある
+  /* { const g = new THREE.Group(), n = NODES[NODES.length - 1].pos; box(g, 0.08, 2.0, 0.08, C.iron, 0, 1.0, 0); box(g, 0.8, 0.5, 0.04, C.red, 0.44, 1.7, 0);
+    const s = sign('ゴール', 0.9, 0.3); s.position.set(0.44, 1.7, 0.03); g.add(s); g.position.set(n.x + 1.0, 0, n.z - 1.0); town.add(g); } */
   // 動かない街（地面・道・建物・生け垣）を、材質ごとに 1 つへまとめる（描く回数を減らす。絵を貼った札と看板はそのまま）
   { town.updateMatrixWorld(true); const solid = []; town.traverse(o => { if (o.isMesh && !o.material.map) solid.push(o); });
     const a = bake(solid.filter(o => o.castShadow), false, true), b = bake(solid.filter(o => !o.castShadow), false, false);
@@ -355,7 +385,10 @@
   // 2026-12-11「レンガ塀の家の中に、公園の動く犬を配置して欲しい」：庭を走り回る犬（公園のページと同じモデル ../preview/dog_data.js を読むだけ）。yard：走れる範囲と、よける木
   const DOG = { yard: null, obj: null, mixer: null, run: null, x: 0, z: 0, yaw: 0, to: null, wait: 1.5, speed: 0.6 };
   // 大きさ：子どもの駒と同じ倍率（PS * KID_BIG = 0.74）だと、頭がレンガ塀より高く、家の玄関より大きかった。景色なので家に合わせて小さくする（背の高さ 0.32。塀の 6 割ほど）
-  const DOG_K = 0.4, DOG_GAIN = 0.82, DOG_MAX = 1.9;   // GAIN・MAX は公園のページの DOG_RUN_GAIN・DOG_RUN_MAX（足が滑らない脚の速さ）
+  // 2026-12-11「レンガ枠の家にいる犬、もう少し大きくして」：0.4 → 0.52（背の高さ 0.32 → 0.42 ほど。塀の 8 割ほどで、頭は塀から出ない）
+  // 2026-12-11「犬もっと大きくして、娘キャラの半分くらいの大きさでいい」：0.52 → 0.81（背の高さ 0.64。頭はレンガ塀より上に出る）
+  // DOG_M：塀・家・木から離す間合い（体の長さの半分 0.385 × 倍率 ＋ 0.1。倍率 0.4 の時の 0.26 と同じ決め方）。はじめは倍率に比例させたが、大きくすると庭が狭くなりすぎるので、体の長さから決める
+  const DOG_K = 0.81, DOG_GAIN = 0.82, DOG_MAX = 1.9, DOG_M = 0.385 * DOG_K + 0.1;   // GAIN・MAX は公園のページの DOG_RUN_GAIN・DOG_RUN_MAX（足が滑らない脚の速さ）
   const BUILDS = [], SEE = { op: 0.22, heights: [0.15, 0.7, 1.2].map(h => h * KID_K) };   // op：透けた時の濃さ／heights：子どもの足もと・体・頭の高さ（どれかが隠れたら透かす）
   // 塀つきの敷地の位置：x・zc 真ん中／W・D 塀の横と奥（塀の芯で測る。柱が敷地からはみ出さないよう、ふちから 0.15 内側）／dir 通りから奥へ向かう向き（世界の z の＋−）／street 通り側のふち
   function heiRect(cx, cz, face, lot) { const [lw, ld] = lot, dir = face === 180 ? 1 : -1, street = -cz * SP - dir * SP / 2, W = lw * SP - 0.3, D = ld * SP - 0.3;
@@ -372,11 +405,12 @@
     } catch (e) { console.warn('[街] 建物のモデルが読めなかったので、積み木の建物にする', e); toyTown(); return; }
     const slabs = new THREE.Group();
     // 1 軒ずつ透かせるよう、材質は建物ごとに分ける（絵は共有のまま）。透かす判定に使う箱も作る
-    const seeThrough = (obj, kind) => { const mats = []; obj.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); mats.push(o.material); } }); obj.updateMatrixWorld(true); BUILDS.push({ kind, box: new THREE.Box3().setFromObject(obj), mats, op: 1, hide: false }); };
+    // sukeru：もともと透ける材質（金網の網の目。2026-12-11）。透かし終わっても、透ける設定のままにする
+    const seeThrough = (obj, kind) => { const mats = []; obj.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); if (o.material.transparent) o.material.userData.sukeru = true; mats.push(o.material); } }); obj.updateMatrixWorld(true); BUILDS.push({ kind, box: new THREE.Box3().setFromObject(obj), mats, op: 1, hide: false }); };
     // 塀は部品が多い（1 つの囲いで 20 個ほど）ので、材質ごとに 1 つへまとめてから置く（描く回数を減らす）
     const mergeHei = f => { f.updateMatrixWorld(true); const by = new Map();
       f.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(g); });
-      const out = new THREE.Group(); by.forEach((gs, m) => { const mesh = new THREE.Mesh(mergeGeometries(gs, false), m); mesh.castShadow = true; mesh.receiveShadow = true; out.add(mesh); }); return out; };
+      const out = new THREE.Group(); by.forEach((gs, m) => { const mesh = new THREE.Mesh(mergeGeometries(gs, false), m); mesh.castShadow = !m.transparent; mesh.receiveShadow = true; out.add(mesh); }); return out; };   // 透ける絵の板（金網の網の目。2026-12-11）は影を落とさない：落とすと、板の形の四角い影になる
     let heiTris = 0;
     LOTS.forEach(([kind, cx, cz, face = 0, o = null]) => {
       if (!lib.has(kind)) return;
@@ -390,7 +424,7 @@
         const b = lib.make(kind); b.scale.setScalar(fs); b.rotation.y = face === 180 ? Math.PI : 0;
         const zHouse = o.yori === 'mae' ? R.zc - R.dir * (R.D / 2 - th / 2 - HEI_YARD - d / 2) : R.zc + R.dir * (R.D / 2 - th / 2 - 0.05 - d / 2);
         b.position.set(R.x + (o.side || 0) * Math.max(0, (R.W - th) / 2 - 0.15 - w / 2), 0.05, zHouse); town.add(b); seeThrough(b, kind);
-        if (o.inu && o.side) { const m = 0.26, in0 = R.x - R.W / 2 + th / 2 + m, in1 = R.x + R.W / 2 - th / 2 - m, hx = b.position.x;   // 犬の庭：家と反対側の空いた所（塀・家から m だけ離す）
+        if (o.inu && o.side) { const m = DOG_M, in0 = R.x - R.W / 2 + th / 2 + m, in1 = R.x + R.W / 2 - th / 2 - m, hx = b.position.x;   // 犬の庭：家と反対側の空いた所（塀・家から m だけ離す）
           DOG.yard = { x0: o.side > 0 ? in0 : hx + w / 2 + m, x1: o.side > 0 ? hx - w / 2 - m : in1, z0: R.zc - R.D / 2 + th / 2 + m, z1: R.zc + R.D / 2 - th / 2 - m,
             trees: (o.trees || []).map(([u, v]) => [R.x + u, R.street + R.dir * (0.15 + v)]) }; }
         return;
@@ -408,11 +442,11 @@
     wrap.dataset.buildings = LOTS.length;            // 置いた数（確かめ用）
   }
   // 犬：庭の中の空いた点を選んで走り、着いたら少し立ち止まる、をくり返す
-  const dogClear = (x, z, r = 0.3) => { const Y = DOG.yard; return x >= Y.x0 && x <= Y.x1 && z >= Y.z0 && z <= Y.z1 && Y.trees.every(([tx, tz]) => Math.hypot(tx - x, tz - z) > r); };
+  const dogClear = (x, z, r = DOG_M + 0.04) => { const Y = DOG.yard; return x >= Y.x0 && x <= Y.x1 && z >= Y.z0 && z <= Y.z1 && Y.trees.every(([tx, tz]) => Math.hypot(tx - x, tz - z) > r); };
   function dogPick() {                                 // 次の行き先：今の所から木をよけてまっすぐ行ける点
     const Y = DOG.yard;
     for (let i = 0; i < 40; i++) { const x = Y.x0 + Math.random() * (Y.x1 - Y.x0), z = Y.z0 + Math.random() * (Y.z1 - Y.z0); if (!dogClear(x, z) || Math.hypot(x - DOG.x, z - DOG.z) < 0.7) continue;
-      let ok = true; for (let k = 1; k < 8 && ok; k++) ok = dogClear(DOG.x + (x - DOG.x) * k / 8, DOG.z + (z - DOG.z) * k / 8, 0.26); if (ok) return [x, z]; }
+      let ok = true; for (let k = 1; k < 8 && ok; k++) ok = dogClear(DOG.x + (x - DOG.x) * k / 8, DOG.z + (z - DOG.z) * k / 8, DOG_M); if (ok) return [x, z]; }
     return null;
   }
   async function addDog() {
@@ -470,8 +504,34 @@
     PLACED.forEach(([kind, x, z, deg]) => { const t = tpl[kind]; if (!t) return; const car = t.clone(); car.position.set(x, 0.05, z); car.rotation.y = deg * Math.PI / 180; town.add(car); n++; });
     wrap.dataset.cars = n;
   }
+  // ---- ゴールの通過ゲート ----
+  // 2026-12-11「ゴールに通過ゲートのようなものがほしい」：案 4 つ（gate_e）から「３にする」＝木と花のアーチ。Meshy-7 で立体にした物（gate_glb → machi_gate_data.js）を、
+  //   ゴールのマスの入り口（29 マス目との境）に、道をまたいで置く。子どもは、その下をくぐってゴールに入る。
+  //   w：ゲートの横幅（柱の外から外。道の石のふち 2.8 より少し広く、柱が子どもの通り道にかからない）。子どもの背（1.7）が旗の下をくぐれる高さになる大きさ
+  //   yaw：モデルの向きの直し（度）。はじめ 0（花と星のある正面を、歩いて来る手前 +z へ）にしたら、遊ぶ時のカメラは子どもの前（奥）から見るので、何も付いていない裏ばかり映った。
+  //        180 にして、正面を奥（ゴールの側）へ向けた。遊ぶ時は、いつも花と星の側が映る（マップだけのページを手前から見ると、裏が見える）
+  //   hashira・hari：子どもを隠した時に透かす判定の箱（柱の太さ＝横幅との比、梁と旗の下のふち＝高さとの比）。くぐる穴の所は当たらないので、柱か梁が子どもに重なった時だけ透ける
+  //   near：ゲートから この距離より遠い子は、透かす判定に入れない（ゴールした時に、ずっと後ろの子のせいでゲートが透けて、見えなくなったので。5 ＝ 手前の 2 マス＝ 28・29 マス目まで）
+  const GATE = { w: 3.3, yaw: 180, hashira: 0.22, hari: 0.5, near: 5 };
+  async function addGate() {
+    if (!window.MACHI_GATE_GLB) await new Promise(done => { const s = document.createElement('script'); s.src = 'machi_gate_data.js'; s.onload = done; s.onerror = done; document.head.appendChild(s); });
+    const G = window.MACHI_GATE_GLB; if (!G || !G.goal_gate) return;   // 読めない時は、ゲートなし
+    const bin = Uint8Array.from(atob(G.goal_gate), ch => ch.charCodeAt(0)), o = (await new GLTFLoader().parseAsync(bin.buffer, '')).scene;
+    o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (m.material) { m.material.metalness = 0; m.material.roughness = 0.9; } } });
+    const turn = new THREE.Group(); turn.add(o); turn.rotation.y = GATE.yaw * Math.PI / 180; turn.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(turn), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = GATE.w / sz.x;
+    turn.position.set(-c.x, -bb.min.y, -c.z); const g = new THREE.Group(); g.add(turn); g.scale.setScalar(k);
+    const a = NODES[NODES.length - 2].pos, b = NODES[NODES.length - 1].pos;   // 29 マス目とゴール
+    g.position.set((a.x + b.x) / 2, 0.04, (a.z + b.z) / 2); town.add(g);
+    // 「配置によってキャラが隠れる場合は、キャラを見え無くしている建物を透過させて欲しい」と同じ扱い：ゲートの柱か梁が子どもを隠したら、うすくする（箱は 3 つ：左の柱・右の柱・梁）
+    { const mats = []; o.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); mats.push(m.material); } });
+      const W = GATE.w, H = sz.y * k, D = sz.z * k / 2 + 0.05, x = g.position.x, z = g.position.z, bx = (x0, x1, y0, y1) => new THREE.Box3(new THREE.Vector3(x0, y0, z - D), new THREE.Vector3(x1, y1, z + D));
+      BUILDS.push({ kind: 'gate', box: bx(x - W / 2, x + W / 2, H * GATE.hari, H), boxes: [bx(x - W / 2, x - W / 2 + W * GATE.hashira, 0, H), bx(x + W / 2 - W * GATE.hashira, x + W / 2, 0, H), bx(x - W / 2, x + W / 2, H * GATE.hari, H)], near: GATE.near, at: g.position.clone(), mats, op: 1, hide: false }); }
+    wrap.dataset.gate = (sz.y * k).toFixed(2);   // 確かめ用：ゲートの高さ
+  }
   placeBuildings().then(addDog).catch(e => console.warn('[街] 建物を置く途中で止まった', e));
   addCars().catch(e => console.warn('[街] 車を置けなかった', e));
+  addGate().catch(e => console.warn('[街] ゴールのゲートを置けなかった', e));
   // 公園のモデル（4MB）は、この時に読む。読めなくても、街と道はそのまま見える
   await new Promise(done => {
     if (window.PARKMAP_GLB) return done();
@@ -488,6 +548,21 @@
     const tex = textTex(256, 72, (g, w, h) => { g.fillStyle = 'rgba(255,255,255,.94)'; rrect(g, 3, 3, w - 6, h - 6, 30); g.fill(); g.lineWidth = 6; g.strokeStyle = k.color; g.stroke();
       g.fillStyle = k.color; g.beginPath(); g.arc(38, h / 2, 17, 0, 7); g.fill(); g.fillStyle = '#1c1f26'; g.font = `700 36px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(`${i + 1}P ${k.name}`, 64, h / 2 + 2, w - 78); });
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); s.scale.set(0.96, 0.27, 1); s.position.y = 1.3 * KID_K;   /* 名札の大きさは変えない（子どもと一緒に大きくすると、同じマスに並んだ時にうしろの子の顔を隠した） */ s.renderOrder = 10; return s;
+  }
+  // 2026-12-11「今、移動は走りになってるけど、スキップに変えてみて欲しい」：マスからマスへ動く時の動きを、走り（Run）からスキップ（Skip）に替えた。スキップの無いモデルは、今までどおり走る
+  const KID_MOVE = 'Skip';
+  const moveClip = K => { const n = K.actions && K.actions[KID_MOVE] ? KID_MOVE : 'Run'; wrap.dataset.kidMove = n; return n; };
+  // 2026-12-11「スキップおかしいから、ちゃんと見えるようにして欲しい」：進む速さに足の動きが合っていなかった（1 マス 0.43 秒は、スキップの足の 3 倍より速い）。
+  //   → 足の動きの速さを、実際に進む速さに合わせる（KID_NAT：動きを等倍で回した時に、足が滑らない速さ。公園のページの MOVE_SPEED に、街の子どもの倍率を掛けたもの）。
+  //   → 1 マスにかける時間のほうは、双六の盤（board.html の WAIT.step3d）で、スキップに合う長さに延ばした。
+  //   → 「CPU の番を速く」の時のように、スキップでは足が追いつかない速さ（KID_SKIP_MAX 倍より上）の時は、走りにする
+  //   → はじめは公園のページの数（スキップ 1.7）をそのまま使ったが、街で測ると、着地している足が体の速さの半分ほどで前へ滑っていた（体 2.0 の時、つま先のいちばん遅い時で 0.9 前後）。
+  //     着地している足が止まる速さを測り直して、スキップは 0.93 にした（動きを等倍で回した時。街の 1 秒あたり）
+  const KID_NAT = { Skip: 0.93, Run: 2.8 * PS * KID_BIG }, KID_SKIP_MAX = 1.5, KID_RUN_MAX = 1.9, KID_HOLD = 0.4;
+  function moveAnim(K, speed) {                        // speed：進む速さ（1 秒あたり）→ [動きの名前, 回す速さ]
+    const n = moveClip(K), k = speed / KID_NAT[n];
+    if (n === 'Skip' && k > KID_SKIP_MAX && K.actions.Run) { wrap.dataset.kidMove = 'Run'; return ['Run', Math.min(KID_RUN_MAX, speed / KID_NAT.Run)]; }
+    return [n, Math.max(0.6, Math.min(n === 'Skip' ? KID_SKIP_MAX : KID_RUN_MAX, k))];
   }
   function play(K, name, scale = 1) {
     if (!K.actions) return;
@@ -516,7 +591,7 @@
         new THREE.TextureLoader().load(CDN + src[1][i] + '.jpg', t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.map = t; x.needsUpdate = true; }); }); });
         K.mixer = new THREE.AnimationMixer(m); K.actions = {}; gltf.animations.forEach(c => { K.actions[c.name] = K.mixer.clipAction(c); });
         if (!K.actions.Walk && K.actions.Walk_Child) K.actions.Walk = K.actions.Walk_Child;
-        root.remove(pawn); root.add(m); K.model = m; play(K, K.queue.length ? 'Run' : 'Idle');
+        root.remove(pawn); root.add(m); K.model = m; play(K, K.queue.length ? moveClip(K) : 'Idle');
       }, undefined, () => {});                         // 読めない時は駒のまま
     });
   }
@@ -527,7 +602,7 @@
   // ---- 盤とのやりとり ----
   const VIEW = { mode: 'near', at: new THREE.Vector3(0, 0, 0), pos: new THREE.Vector3(0, 12, 11.5), yaw: Math.PI, camYaw: Math.PI, mix: 0, c: null, first: true };   // yaw：カメラが見ている向き（π＝北が上）
   const M = window.MAP3D = {
-    ready: true, paused: false, CAM, VIEW, cam, plates, BUILDS, DOG, PARK_SPOTS,   // VIEW・cam・plates は確かめ用（カメラの向きを数字で見る）
+    ready: true, paused: false, CAM, VIEW, cam, plates, BUILDS, DOG, PARK_SPOTS, KIDS, setMasu, masu: () => masuNow,   // setMasu('b'｜'c'｜'ji')：マスの絵の組を替える（2026-12-11）／ VIEW・cam・plates は確かめ用（カメラの向きを数字で見る）
                      // CAM：カメラの決めごと（確かめる時に、寄りの絵を撮るために外から変えられる）
     // 盤を描くたびに呼ばれる：歩いていない子を、盤の位置（k.pos）に合わせる
     sync() {
@@ -535,7 +610,10 @@
       KIDS.forEach((K, i) => { const k = S.kids[i]; if (K.queue.length || K.sq === k.pos) return; K.sq = k.pos; K.root.position.copy(standPos(k.pos, i)); });
     },
     // 1 マス進む（ms：そのマスへ着くまでの時間）
-    step(i, sq, ms) { const K = KIDS[i]; if (!K) return; K.sq = sq; K.queue.push({ p: standPos(sq, i), ms: Math.max(60, ms) }); },
+    // more：このあと続けて次のマスへ進むか（盤が知らせる）。2026-12-11「まだ全キャラスキップがぎこちないのは何故？」：
+    //   盤は 1 マスごとに step を呼ぶ。着いた時に次のマスがまだ届いていないと、いったん「止まる姿」に切り替わり、次のマスでスキップが頭からやり直しになっていた（マスごとに 1 回。体もカメラの方へ回りかけていた）。
+    //   → 続きがある時は、着いても動きを切り替えず、次のマスが届くのを待つ（KID_HOLD 秒まで。届かなければ止まる姿にする）
+    step(i, sq, ms, more) { const K = KIDS[i]; if (!K) return; K.sq = sq; K.queue.push({ p: standPos(sq, i), ms: Math.max(60, ms), more: !!more }); },
     view(mode) { VIEW.mode = mode; },
     pause(on) { M.paused = on; },
   };
@@ -572,7 +650,7 @@
     ray.setFromCamera(mouse, cam); const hit = ray.intersectObjects(plates, false)[0];
     if (!hit || !tip) { if (tip) tip.style.display = 'none'; return; }
     const i = hit.object.userData.sq, q = SQUARES[i];
-    tip.innerHTML = `<b>${q.start ? '' : i + ' マス目：'}${q.tx}</b> ${chips(q.d)}${q.park ? '<br>ぴったり止まると、全員が公園で 1 回ずつ遊ぶ。止まった子は結果が 2 倍' : q.duel ? '<br>ぴったり止まると、止まった子が種目を決めて全員で対決' : q.goal ? '<br>最初の 1 人が着くと、全員で最終の公園へ' : ''}`;
+    tip.innerHTML = `<b>${q.start ? '' : i + ' マス目：'}${q.tx}</b> ${typeof sqChips === 'function' ? sqChips(q) : chips(q.d)}${q.kumori ? '<br>止まると、上がるか下がるかが半々で決まる' : ''}${q.park ? '<br>ぴったり止まると、全員が公園で 1 回ずつ遊ぶ。止まった子は結果が 2 倍' : q.duel ? '<br>ぴったり止まると、止まった子が種目を決めて全員で対決' : q.goal ? '<br>最初の 1 人が着くと、全員で最終の公園へ' : ''}`;
     tip.style.display = 'block'; tip.style.left = Math.min(r.width - 250, Math.max(6, ev.clientX - r.left + 14)) + 'px'; tip.style.top = Math.max(6, ev.clientY - r.top - 54) + 'px';
   });
   renderer.domElement.addEventListener('pointerleave', () => { if (tip) tip.style.display = 'none'; });
@@ -595,12 +673,13 @@
     KIDS.forEach((K, i) => {
       const q = K.queue[0];
       if (q) {                                           // 次のマスへ、決まった時間で着く速さで進む
-        if (!K.move) { K.move = { left: q.ms / 1000 }; play(K, 'Run', q.ms < 250 ? 1.7 : 1.15); }
+        if (!K.move) { K.move = { left: q.ms / 1000 }; play(K, ...moveAnim(K, K.root.position.distanceTo(q.p) / K.move.left)); }   // 足の動きは、進む速さに合わせる（前は、0.25 秒より短ければ 1.7 倍・ほかは 1.15 倍に決め打ちだった）
         tmp.copy(q.p).sub(K.root.position); const d = tmp.length(), go = K.move.left <= raw ? d : d * raw / K.move.left;
         if (d > 1e-4) { K.yaw = K.dir = Math.atan2(tmp.x, tmp.z); K.root.position.addScaledVector(tmp, go / d); }
         K.move.left -= raw;
-        if (K.move.left <= 0) { K.root.position.copy(q.p); K.queue.shift(); K.move = null; if (!K.queue.length) play(K, 'Idle'); }
-      } else K.yaw = VIEW.camYaw + Math.PI;                 // 止まっている間は、カメラの方を向く（カメラが回るので、その向きに合わせる）
+        if (K.move.left <= 0) { K.root.position.copy(q.p); K.queue.shift(); K.move = null; K.hold = 0; if (!K.queue.length) { if (q.more) K.hold = KID_HOLD; else play(K, 'Idle'); } }
+      } else if (K.hold > 0) { K.hold -= raw; if (K.hold <= 0) play(K, 'Idle'); }   // 次のマスが届くのを待っている間：動きも向きも、そのまま
+      else K.yaw = VIEW.camYaw + Math.PI;                 // 止まっている間は、カメラの方を向く（カメラが回るので、その向きに合わせる）
       if (K.model) { let dy = K.yaw - K.model.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); K.model.rotation.y += dy * Math.min(1, dt * 12); }
       if (K.mixer) K.mixer.update(dt);
     });
@@ -634,11 +713,11 @@
       BUILDS.forEach(B => { B.hide = false; });
       KIDS.forEach(K => SEE.heights.forEach(h => {
         seeTo.copy(K.root.position); seeTo.y += h; seeDir.copy(seeTo).sub(cam.position); const len = seeDir.length(); seeRay.set(cam.position, seeDir.divideScalar(len));
-        BUILDS.forEach(B => { if (!B.hide && seeRay.intersectBox(B.box, seeHit) && seeHit.distanceTo(cam.position) < len - 0.05) B.hide = true; });
+        BUILDS.forEach(B => { if (!B.hide && (!B.near || Math.hypot(K.root.position.x - B.at.x, K.root.position.z - B.at.z) < B.near) && (B.boxes || [B.box]).some(bx => seeRay.intersectBox(bx, seeHit) && seeHit.distanceTo(cam.position) < len - 0.05)) B.hide = true; });   // boxes：箱がいくつかある物（ゴールのゲート。2026-12-11）
       }));
       BUILDS.forEach(B => { const want = B.hide ? SEE.op : 1; if (B.op === want) return;
         B.op += (want - B.op) * Math.min(1, dt * 10); if (Math.abs(B.op - want) < 0.01) B.op = want;
-        const thin = B.op < 1; B.mats.forEach(m => { m.opacity = B.op; if (m.transparent !== thin) { m.transparent = thin; m.depthWrite = !thin; m.needsUpdate = true; } }); });
+        const thin = B.op < 1; B.mats.forEach(m => { const t = thin || !!m.userData.sukeru; m.opacity = B.op; if (m.transparent !== t) { m.transparent = t; m.depthWrite = !t; m.needsUpdate = true; } }); });
     }
     renderer.render(scene, cam);
   }
