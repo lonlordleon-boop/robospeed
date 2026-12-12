@@ -115,7 +115,7 @@
       g.fillStyle = bg; rrect(g, 6, 6, w - 12, h - 12, 26); g.fill(); g.lineWidth = 12; g.strokeStyle = fg; g.stroke();
       g.fillStyle = '#6b7280'; g.font = `700 40px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'top'; if (!q.start) g.fillText(i, 26, 22);
       g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-      const lines = kind === 'park' ? ['公園'] : kind === 'duel' ? ['対決'] : kind === 'goal' ? ['ゴール'] : kind === 'start' ? ['スタート'] : kind === 'kumori' ? [q.kumori.stat + ' ？'] : Object.entries(q.d).map(([s, v]) => `${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
+      const lines = kind === 'park' ? ['公園'] : kind === 'duel' ? ['対決'] : kind === 'goal' ? ['ゴール'] : kind === 'start' ? ['スタート'] : typeof sqFuda === 'function' && sqFuda(q) ? sqFuda(q) /* 2026-12-12 イベントを入れた盤では、天気の名前（晴れ・曇り・雨） */ : kind === 'kumori' ? [q.kumori.stat + ' ？'] : Object.entries(q.d).map(([s, v]) => `${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}`);
       const big = lines.length === 1 && lines[0].length <= 2 ? 96 : lines.length === 1 && lines[0].length <= 4 ? 60 : 52;
       lines.forEach((t, k) => { g.font = `700 ${big}px ${FONT}`; g.fillText(t, w / 2, h / 2 + 18 + (k - (lines.length - 1) / 2) * (big + 10), w - 40); });
     });
@@ -564,6 +564,19 @@
     if (n === 'Skip' && k > KID_SKIP_MAX && K.actions.Run) { wrap.dataset.kidMove = 'Run'; return ['Run', Math.min(KID_RUN_MAX, speed / KID_NAT.Run)]; }
     return [n, Math.max(0.6, Math.min(n === 'Skip' ? KID_SKIP_MAX : KID_RUN_MAX, k))];
   }
+  // 2026-12-12「マスを進むスキップなんだけど、もう少し跳ねさせることってできない？」→ 小・中・大の見本から「中で」：
+  //   スキップの動きを測ると、体（腰）の上下は背の 6％ほど、いちばん高い時でも足は地面から背の 2％ほどしか浮いていなかった。
+  //   → 脚や腕の振り方は変えずに、体が上がっている間だけ、モデルごと上へ持ち上げる（腰の高さが lo より上の分に合わせて足す。足が地面にある間は 0 なので、足は浮かない）。
+  //   a：足す高さのもと（背の 10.5％。いちばん高い跳ねで、背の 14％ほど足される）／lo・hi：腰の高さ（動き 1 周の、いちばん低い所を 0・いちばん高い所を 1 とした時）の、足し始める所と、a だけ足す所
+  const KID_HANE = { a: 0.105 * KID_H, lo: 0.355, hi: 0.869 };
+  function haneCurve(m, act) {                         // → いまの腰の高さから、足す高さを返す関数（腰の骨かスキップが無いモデルは null ＝ 足さない）
+    const hips = m.getObjectByName('Hips'), tr = act && act.getClip().tracks.find(t => t.name === 'Hips.position'); if (!hips || !hips.parent || !tr) return null;
+    hips.parent.updateWorldMatrix(true, false);        // 腰の骨の「上」の向き（モデルによって、骨の親が寝ていることがあるので、世界の上を骨の親の向きに直す）
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert()), v = tr.values; let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < v.length; i += 3) { const h = v[i] * up.x + v[i + 1] * up.y + v[i + 2] * up.z; lo = Math.min(lo, h); hi = Math.max(hi, h); }
+    if (!(hi - lo > 1e-6)) return null;
+    return () => { const p = hips.position, n = (p.x * up.x + p.y * up.y + p.z * up.z - lo) / (hi - lo), x = Math.max(0, (n - KID_HANE.lo) / (KID_HANE.hi - KID_HANE.lo)); return KID_HANE.a * x * x / (x + 0.3) * 1.3; };   // 足し始めは、ゆるやかに（急に持ち上がらないように）
+  }
   function play(K, name, scale = 1) {
     if (!K.actions) return;
     const next = K.actions[name] || K.actions.Idle; if (!next) return;
@@ -591,6 +604,7 @@
         new THREE.TextureLoader().load(CDN + src[1][i] + '.jpg', t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.map = t; x.needsUpdate = true; }); }); });
         K.mixer = new THREE.AnimationMixer(m); K.actions = {}; gltf.animations.forEach(c => { K.actions[c.name] = K.mixer.clipAction(c); });
         if (!K.actions.Walk && K.actions.Walk_Child) K.actions.Walk = K.actions.Walk_Child;
+        K.baseY = m.position.y; K.hane = 0; K.haneOf = haneCurve(m, K.actions.Skip);   // スキップの跳ねを足す用意（2026-12-12）
         root.remove(pawn); root.add(m); K.model = m; play(K, K.queue.length ? moveClip(K) : 'Idle');
       }, undefined, () => {});                         // 読めない時は駒のまま
     });
@@ -650,7 +664,7 @@
     ray.setFromCamera(mouse, cam); const hit = ray.intersectObjects(plates, false)[0];
     if (!hit || !tip) { if (tip) tip.style.display = 'none'; return; }
     const i = hit.object.userData.sq, q = SQUARES[i];
-    tip.innerHTML = `<b>${q.start ? '' : i + ' マス目：'}${q.tx}</b> ${typeof sqChips === 'function' ? sqChips(q) : chips(q.d)}${q.kumori ? '<br>止まると、上がるか下がるかが半々で決まる' : ''}${q.park ? '<br>ぴったり止まると、全員が公園で 1 回ずつ遊ぶ。止まった子は結果が 2 倍' : q.duel ? '<br>ぴったり止まると、止まった子が種目を決めて全員で対決' : q.goal ? '<br>最初の 1 人が着くと、全員で最終の公園へ' : ''}`;
+    tip.innerHTML = `<b>${q.start ? '' : i + ' マス目：'}${typeof sqText === 'function' ? sqText(q) : q.tx}</b> ${typeof sqChips === 'function' ? sqChips(q) : chips(q.d)}${typeof sqNote === 'function' && sqNote(q) ? '<br>' + sqNote(q) /* 2026-12-12 イベントを入れた盤（board.html の sqText・sqNote） */ : q.kumori ? '<br>止まると、上がるか下がるかが半々で決まる' : ''}${q.park ? '<br>ぴったり止まると、全員が公園で 1 回ずつ遊ぶ。止まった子は結果が 2 倍' : q.duel ? '<br>ぴったり止まると、止まった子が種目を決めて全員で対決' : q.goal ? '<br>最初の 1 人が着くと、全員で最終の公園へ' : ''}`;
     tip.style.display = 'block'; tip.style.left = Math.min(r.width - 250, Math.max(6, ev.clientX - r.left + 14)) + 'px'; tip.style.top = Math.max(6, ev.clientY - r.top - 54) + 'px';
   });
   renderer.domElement.addEventListener('pointerleave', () => { if (tip) tip.style.display = 'none'; });
@@ -682,6 +696,8 @@
       else K.yaw = VIEW.camYaw + Math.PI;                 // 止まっている間は、カメラの方を向く（カメラが回るので、その向きに合わせる）
       if (K.model) { let dy = K.yaw - K.model.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); K.model.rotation.y += dy * Math.min(1, dt * 12); }
       if (K.mixer) K.mixer.update(dt);
+      // スキップの跳ねを足す（2026-12-12）：スキップの間は、腰の高さに合わせた高さ（動きが切り替わる途中は、その混ざり具合を掛ける）。スキップをやめたら、すっと地面へ下ろす
+      if (K.model && K.haneOf) { const sk = K.actions.Skip; K.hane = K.cur === sk ? K.haneOf() * sk.getEffectiveWeight() : K.hane * Math.max(0, 1 - dt * 12); K.model.position.y = K.baseY + K.hane; }
     });
     // カメラ：近く＝いまの番の子を追いかける／全体＝街ぜんぶ
     const cur = KIDS[S.phase === 'end' && S.scene ? S.scene.host : S.turn];

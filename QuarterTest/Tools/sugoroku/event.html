@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>イベント候補（幼児期）</title>
+<title>イベント候補</title>
 <!-- 2026-12-12「ステータスマス（晴曇雨）到着時にイベント絵を設けたい」「ハブに繋がるイベント候補のHTMLを作成し、晴曇雨で分けて、
      イベント名、コメント、ステータス上昇値、イベント絵が見れるようにして欲しい」「とりあえず、晴と雨の候補を作成し、絵の作成は許可するまで待って欲しい」
      ・候補を見て選ぶためのページ。盤（board.html・masu.js）は、まだ書き換えていない。
@@ -12,10 +12,22 @@
      ・絵は、許可が出るまで作らない。出来たら event_e/<id>.png に置き、下の EVENTS の pic を true にする。
      2026-12-12「七五三の絵は既にあるから、一つ階層を上がり、previewのフォルダー内を探して」：
      ・今のゲームの絵が ../preview/events/event_753_○○.png にあった（キャラ 6 人分。1376×768。両親と、着物の娘）。コピーせず、そこを読むだけ（ハブの約束）。
-     ・絵の枠の縦横は、この絵に合わせて 16:9 にした（はじめは仮に 4:3 だった）。 -->
+     ・絵の枠の縦横は、この絵に合わせて 16:9 にした（はじめは仮に 4:3 だった）。
+     2026-12-12「曇のイベントについてだが、起こったイベントに親としてどう対応するか、導くかの選択肢をプレイヤーに選ばせたい。
+     それによって変化するステータスは、それぞれ違い、ランダムでプラスになるかマイナスになるかにしたい」「とりあえず、候補を曇に入れて」：
+     ・曇りのタブに、選ぶイベントの候補を並べた（EVENTS.kumori）。絵と場面は、まだ決めていない。今の盤の曇りマスは、その下に残してある。
+     2026-12-12「イベント候補（event.html）を乳児・幼児、切り替えられるようにして欲しい。」：
+     ・上に「乳児期／幼児期」の切り替えを足した。乳児期は、乳児期の盤（board_nyuuji.html）と同じ候補（masu_nyuuji.js の NYUUJI_EVENTS）を読むだけ。
+     ・乳児期は、まだ文だけ（お宮参りだけ、前の開発段階の絵 ../preview/event_omiyamairi.png）。背景・服の欄と「絵を作る時に要る物」の表は、幼児期だけ。
+       → 2026-12-12「乳児期のイベント絵を作成して」：16 個ぶんの絵を作った（nyuuji_e/<id>.png）。曇りの札にも絵を出すようにした
+     ・アドレスの # は、幼児期が #hare（前と同じ）、乳児期が #nyuuji-hare のように付く。 -->
 <script src="masu.js"></script>
 <!-- 重ねる絵の「中身のはんい」（make_event_e.mjs が event_e の絵から測って書き出す）。無くてもページは動く（その時は絵のわくで置く） -->
 <script src="event_e_data.js"></script>
+<!-- イベントの候補（盤 board.html と同じ物を読む。2026-12-12） -->
+<script src="event_kouho.js"></script>
+<!-- 乳児期のイベントの候補（乳児期の盤 board_nyuuji.html と同じ物を読む。2026-12-12） -->
+<script src="masu_nyuuji.js"></script>
 <style>
   /* 色と文字は 双六案ハブ・双六の盤とそろえる */
   :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; --up:#1f7a4d; --upbg:#e6f4ec; --down:#b42318; --downbg:#fdecea; }
@@ -40,6 +52,9 @@
   .seg button.on{background:var(--accent);color:#fff;font-weight:700}
   .seg button .n{font-variant-numeric:tabular-nums;opacity:.8;margin-left:5px;font-weight:400}
   .lead{color:var(--sub);font-size:13px}
+  /* 乳児期・幼児期の切り替え（晴れ・曇り・雨の切り替えより大きく、上の段に置く） */
+  .kibar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:16px 0 0}
+  .seg.ki button{padding:8px 22px;font-size:15px}
 
   /* 候補の札 */
   .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
@@ -81,6 +96,14 @@
   .chip.ura small{font-size:11px;font-weight:400;margin-left:5px}
   .deru{font-size:12.5px;color:#30343c;background:#f1f5fb;border-left:3px solid var(--accent);padding:3px 8px;border-radius:0 5px 5px 0}
   .tags{margin-top:auto;padding-top:2px;color:var(--sub);font-size:12.5px}
+  /* 曇り：選ぶイベント。答えの文と、その答えで動く能力を 1 組ずつ並べる */
+  .cards.erabu{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+  .cards .kugiri{grid-column:1/-1;margin:16px 0 0}
+  .dare{font-size:12.5px;font-weight:700;color:#4b5563;margin-top:2px}
+  .kotae{border:1px solid var(--line);border-radius:7px;padding:6px 9px;display:flex;flex-direction:column;gap:4px}
+  .kotae .q{font-size:13.5px;color:#1c1f26}
+  .kotae .chip{font-size:13px;padding:0 7px}
+  .chui{font-size:12.5px;color:#7a5200;background:#fff8e6;border-left:3px solid #e0b040;padding:3px 8px;border-radius:0 5px 5px 0}
 
   table{border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13.5px}
   th,td{padding:5px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
@@ -93,21 +116,34 @@
 <body>
 <div class="wrap">
   <header>
-    <h1>イベント候補（幼児期）</h1>
+    <h1>イベント候補</h1>   <!-- 2026-12-12「うん、見出しもイベント候補だけにして」：前は「イベント候補（幼児期）」のように、見ている期をかっこで出していた（期は下のボタンで分かる） -->
     <span class="meta">ステータスマス（晴れ・曇り・雨）に止まった時に出す、絵つきのイベントの候補</span>
     <a class="back" href="index.html">← 双六案ハブへ</a>
   </header>
 
-  <div class="note">
+  <div class="note" id="noteYouji">
     <b>このページの見かた</b>
     <ul>
-      <li>候補を見て選ぶためのページです。盤（board.html）には、まだ入れていません。</li>
-      <li>絵があるのは、晴れの 20 個（七五三は今のゲームの絵を読んでいます）と、雨の 12 個です。どれもキャラ 6 人分あり、札のボタンで切り替えられます。絵を押すと大きく見られます。曇りは、まだ作っていません。絵の所には、描く予定の場面を書いてあります。</li>
+      <li>候補を見て選ぶためのページです。盤（board.html）も、ここと同じ候補を読んで、止まったマスの天気（晴れ・曇り・雨）からランダムに 1 つ出します（2026-12-12 に入れました）。</li>
+      <li>絵があるのは、晴れの 20 個（七五三は今のゲームの絵を読んでいます）と、雨の 12 個です。どれもキャラ 6 人分あり、札のボタンで切り替えられます。絵を押すと大きく見られます。絵の所には、描く予定の場面を書いてあります。</li>
+      <li>曇りは、親としての答えを選ぶイベントの候補です。絵は、起こった事の場面を、娘のアップで描いています（6 人ぶん）。選んだ答えに書いてある能力が、まとめて +2 か −2 のどちらかに動きます。どのイベントも、6 つの能力が 1 回ずつ出るように分けてあります。</li>
       <li>七五三のほかの絵は、背景とキャラを別々に作って重ねています（背景は 17 枚を使い回し。キャラは背景が透明の絵）。服は私服で、ちがうのは寝坊（パジャマ）・運動会（体操服）・プール（水着）・発表会（劇の衣装）・おでかけ（よそ行きの服）です。</li>
       <li>絵の案：娘は 1P〜4P の色に関係なく、同じ私服で描く。背景は、同じ場所のイベントで使い回す（札の下に、背景と服を書いてあります）。</li>
     </ul>
   </div>
 
+  <div class="note" id="noteNyuuji" hidden>
+    <b>このページの見かた（乳児期）</b>
+    <ul>
+      <li>乳児期の盤（board_nyuuji.html）が読む候補と同じ物です（masu_nyuuji.js）。止まったマスの天気から、ランダムに 1 つ出します。</li>
+      <li>乳児期はチュートリアルなので、能力の動きは幼児期より小さくしてあります（晴れ +2、雨 −1、曇り ±1）。</li>
+      <li>お宮参りは、その子が最初に止まった晴れで必ず出ます（幼児期の七五三と同じ形）。絵は、前の開発段階の絵を読んでいます。</li>
+      <li>ほかの絵は、お宮参りの絵を手本に、同じ絵柄・同じ両親で描きました。乳児期は 6 人とも同じ赤ちゃんの姿なので、絵は 1 枚ずつです。絵を押すと大きく見られます。</li>
+      <li>曇りは、親としての答えを選ぶイベントです。どのイベントも、6 つの能力が 1 回ずつ出るように分けてあります。</li>
+    </ul>
+  </div>
+
+  <div class="kibar"><span class="seg ki" id="kiTabs"></span></div>
   <div class="bar">
     <span class="seg" id="tabs"></span>
     <span class="lead" id="lead"></span>
@@ -125,150 +161,7 @@
 
 <div id="ookiku"><div class="pic has"></div></div>
 <script>
-// ---- 候補 ----
-//   id：絵のファイル名（event_e/<id>.png）／name：イベント名／tx：コメント（止まった時に出す文）／d：能力の上がり下がり
-//   bg：背景（同じ名前なら、同じ背景を使い回す）／fuku：娘の服（書いていなければ私服）／e：絵に描く場面
-//   kettei：確定／ima：今の盤（masu.js）にあるマスを、そのまま絵つきにする案／どちらも無ければ新しい案
-//   pic：絵が出来たら true（event_e/<id>.png を出す）
-//   pics：キャラごとの絵が、もうある時（head＋キー＋.png。list は [キー, キャラ名]）
-//   数の幅は今の盤に合わせた：晴れは合わせて +3（少し特別な物は +4）、雨は −2。七五三とひなまつりは別（6 つとも +2 と、絆 +3）。
-//   ura：裏ステータス（プレイヤーに見せない能力）の上がり下がり／deru：出る条件（書いていなければ、その天気のマスでランダム）
-//   kasane：背景とキャラを分けて作った絵（2026-12-12「背景とキャラをレイヤーで分けて作成して欲しい」「性格毎に絵を切り替えられるように」）
-//     bg：背景（event_e/bg_<bg>.png）
-//     x・y・h：キャラの絵の「中身」（透明でない部分）の置き場所。x＝中身のまん中（左から ％）、y＝中身の下のふち（下から ％）、h＝中身の高さ（％）。
-//       h の代わりに w（中身の幅 ％）でも決められる（ふとんのように横に広い絵）。絵のわくでなく中身で置くのは、キャラごとに、わくの中の位置と大きさが違うから。
-//       はじめの見本（食べすぎ・元気少女）は、わくで x:50, y:4, h:58 だった。中身に直すと、ほぼ同じ場所で x:51, y:6, h:54。
-//     who：絵が出来ているキャラ（書いていなければ 6 人とも）／chosei：キャラごとの手直し { キー: { s: 大きさの倍率, dx: 横 ％, dy: 縦 ％ } }
-//     キャラの絵は event_e/<id>_<キャラ>.png（透明の PNG。Higgsfield の Nano Banana 3 で、背景を透明にして作る）
-const CHARA = [['genki', '元気少女'], ['shusai', '秀才少女'], ['ojou', 'お嬢様'], ['gal', 'ギャル少女'], ['art', '芸術少女'], ['wanpaku', 'わんぱく少女']];
-const EVENTS = {
-  hare: [
-    // 2026-12-12「七五三だけは、最初の六マス以内の晴に停まった場合、必ず、出す。ステータス上昇は全て＋２とし、さらに裏ステータスとして絆を＋３にする。
-    //   一度出たら、同じプレイヤーで二度と出ないようにする」。前は d: { 魅力: 2, 品格: 1 } で、出る条件は無かった。
-    //   今の盤（masu.js）で、最初の 6 マスにある晴れは 1・2・4 マス目（3・5 は曇り、6 は公園）。盤には、まだ入れていない。絆は、今の盤には無い能力。
-    { id: 'shichigosan', name: '七五三', kettei: true, d: { 体力: 2, 知性: 2, 魅力: 2, 品格: 2, 感性: 2, 精神力: 2 }, ura: { 絆: 3 }, bg: '神社', fuku: '着物',
-      deru: '最初の 6 マス以内の晴れに止まったら、必ず出る。同じプレイヤーには 1 回だけ。',
-      pics: { head: '../preview/events/event_753_', list: CHARA },
-      tx: '着物を着て、神社へおまいり。千歳あめを持って、はい、チーズ。', e: '神社の前で、着物の娘が千歳あめを持って立つ。' },
-    // 2026-12-12「七五三を見れない人が居ても良い、双六ってそんなもんだ。また、ひな祭りに関しても、同様の扱いをしたい。
-    //   絆ステータスに関しては、指示を聞く聞かないなどの判定の一部として用いたいが、まだ設定を詰めていない状況」
-    //   ひなまつりを七五三と同じ扱いにした（最初の 6 マス以内の晴れで必ず・6 つとも +2・絆 +3・同じプレイヤーには 1 回だけ）。確定の印も付けた。
-    //   前は { d: { 品格: 2, 感性: 1 } } で、出る条件は無く、並びは 5 番目だった。
-    // 2026-12-12「一回目は必ず、七五三。ゴメン、ひな祭りはランダム出現でいい。ただ、ステータス上昇は同じ全て＋２絆＋３で」
-    //   ひなまつりの出る条件を外した（ほかの晴れと同じく、晴れのマスでランダムに出る）。数字は 6 つとも +2・絆 +3 のまま。
-    //   外した条件：deru: '最初の 6 マス以内の晴れに止まったら、必ず出る。同じプレイヤーには 1 回だけ。'
-    // 2026-12-12「ごめん、ひな祭り、同じプレイヤーに一回だけ」：出かたはランダムのまま、1 回だけの決まりを戻した。
-    //   最初の 6 マス以内の晴れに止まった 1 回目は、必ず七五三。同じ人が 2 回目に止まった時は、七五三はもう出ないので、ほかの晴れからランダム。
-    //   絆の使い道は「指示を聞く・聞かないなどの判定の一部」。細かい決まりは、まだ無い。
-    { id: 'hinamatsuri', name: 'ひなまつり', kettei: true, d: { 体力: 2, 知性: 2, 魅力: 2, 品格: 2, 感性: 2, 精神力: 2 }, ura: { 絆: 3 }, bg: '和室', kasane: { bg: 'washitsu', x: 62, y: 8, h: 52 },
-      deru: '晴れのマスでランダムに出る。同じプレイヤーには 1 回だけ。',
-      tx: 'おひなさまの前で、おすまし。ひなあられは、ピンクから食べる。', e: 'ひな人形の前で、娘が正座してにっこりする。' },
-    // 2026-12-12「いもほりの感性と自転車の精神力の＋１を削って」（能力ごとの合計をそろえるため）。前は いもほり { 体力: 2, 感性: 1 }、自転車 { 体力: 2, 精神力: 1 }。
-    //   七五三・ひなまつり以外の 18 個の合計は、体力 9・知性 9・魅力 9・品格 9・感性 10・精神力 9 になる。
-    { id: 'imohori', name: 'いもほり遠足', d: { 体力: 2 }, bg: '畑', kasane: { bg: 'hatake', x: 50, y: 6, h: 62 },
-      tx: 'うんとこしょ。自分の顔より大きなおいもが、ぬけた。', e: '畑で、どろんこの娘が大きなさつまいもを持ち上げる。' },
-    { id: 'otsukai', name: 'ひとりでおつかい', d: { 精神力: 2, 知性: 1 }, bg: '商店街', kasane: { bg: 'shoutengai', x: 50, y: 5, h: 70 },
-      tx: 'メモをにぎって、八百屋さんへ。おつりも、ちゃんともらえた。', e: '商店街で、買い物ぶくろをさげた娘が、メモを見ながら歩く。' },
-    { id: 'jitensha', name: '補助輪なしで自転車に乗れた', d: { 体力: 2 }, bg: '公園', kasane: { bg: 'kouen', x: 50, y: 6, h: 62 },
-      tx: '何回も転んだけど、今日はまっすぐ走れた。', e: '公園の道で、ひざにばんそうこうの娘が自転車をこぐ。' },
-    { id: 'tanabata', name: '七夕の短冊を書いた', d: { 知性: 2, 感性: 1 }, bg: '教室', kasane: { bg: 'kyoushitsu', x: 50, y: 4, h: 86 },
-      tx: 'ねがいごとを、自分の字で書けた。高い所につけてもらった。', e: '教室の笹に、娘が背のびをして短冊をつける。' },
-    { id: 'kakekko', name: '運動会のかけっこで 1 番', ima: 'かけっこで 1 番になった', d: { 体力: 3 }, bg: '園庭', fuku: '体操服', kasane: { bg: 'undoukai', x: 50, y: 6, h: 60 },
-      tx: 'よーい、どん。ゴールのテープを、いちばんに切った。', e: '園庭で、体操服の娘がゴールテープを切る。' },
-    // 2026-12-12「鉄棒を却下して、魅力か品格のイベントを考えて」（晴れが体力に寄り、魅力と品格が少なかったため）
-    //   却下「鉄棒で前回りができた」（今の盤の 25 マス目には、まだある）：
-    //   { id: 'tetsubou', name: '鉄棒で前回りができた', ima: true, d: { 体力: 3 }, bg: '園庭',
-    //   tx: 'こわかったけど、くるん。もう 1 回、もう 1 回。', e: '園庭の鉄棒で、娘が前回りをする。' },
-    //   はじめに足した案「新しいお友だちができた」（魅力 +3）：
-    //   { id: 'tomodachi', name: '新しいお友だちができた', d: { 魅力: 3 }, bg: '園庭',
-    //   tx: '「いっしょにあそぼう」と声をかけた。帰るころには、もうなかよし。', e: '園庭で、娘が新しいお友だちと手をつないで笑う（お友だちは、キャラの絵の側に一緒に描く）。' },
-    // 2026-12-12「「くつをそろえてぬげた」で、魅力と品格を＋２にしたら、だいたい均等かな？」：差し替えた。
-    //   七五三・ひなまつり以外の 18 個の合計は、体力 9・知性 9・魅力 9・品格 9・感性 11・精神力 10 になる。
-    { id: 'kutsusoroe', name: 'くつをそろえてぬげた', d: { 魅力: 2, 品格: 2 }, bg: '玄関', kasane: { bg: 'genkan', x: 50, y: 4, w: 42 },   // キャラの絵に木の段（式台）ごと描いてある。玄関のタイルの上に置く。はじめの絵（しゃがむだけ）は、くつが足と同じ高さで、廊下にくつを置いたように見えた
-      tx: '「ただいま！」のあと、くるっと向きを変えて、くつをきちんと並べた。', e: '玄関で、娘がしゃがんで、ぬいだくつをそろえる。' },
-    { id: 'pool', name: 'プールで顔をつけられた', ima: true, d: { 体力: 2, 精神力: 2 }, bg: 'プール', fuku: '水着', kasane: { bg: 'pool', x: 50, y: 6, h: 62 },
-      // 2026-12-12「プールこれはイタダケナイ。幼稚園のプールは１５ｍほどあるから、背景やキャラ含めて作り変えて欲しい」
-      //   前は園庭の背景にビニールプール入りのキャラの絵（{ bg: 'entei', x: 50, y: 5, h: 50 }。絵は event_e/mae/pool_*.png）。
-      //   今は長いプールの背景（bg_pool.png）に、水から上の体と波紋だけのキャラの絵を重ねる。ギャル少女の絵は、1 回目が生成側の自動チェックで止まったので、服の書き方（長そで・首までおおうシャツ）をはっきりさせて作り直した
-      tx: 'いち、にの、さん。水の中で、目もあけられた。', e: '小さなプールで、水着の娘が水から顔を上げて笑う。' },
-    { id: 'ehon', name: '絵本を 1 人で読めた', ima: true, d: { 知性: 3 }, bg: 'リビング', kasane: { bg: 'living', x: 50, y: 5, h: 52 },
-      tx: 'さいごのページまで、声に出して読めた。', e: 'リビングのソファで、娘が絵本をひろげて読む。' },
-    { id: 'kazu100', name: '数を 100 まで数えた', ima: true, d: { 知性: 3 }, bg: 'リビング', kasane: { bg: 'living', x: 50, y: 4, h: 52 },
-      tx: 'きゅうじゅうく、ひゃく。とちゅうで 1 回もまちがえなかった。', e: 'リビングで、娘がおはじきを並べて指で数える。' },
-    { id: 'otetsudai', name: '洗たく物をたたむお手伝い', ima: true, d: { 品格: 2, 精神力: 1 }, bg: 'リビング', kasane: { bg: 'living', x: 50, y: 4, h: 52 },
-      tx: 'タオルを、かどをそろえて、ぴしっ。さいごまでやりきった。', e: 'リビングで、娘がタオルをたたんで積む。' },
-    { id: 'oekaki', name: 'お絵かきが貼り出された', ima: true, d: { 感性: 3 }, bg: '教室', kasane: { bg: 'kyoushitsu', x: 50, y: 5, h: 76 },
-      tx: '家族の絵が、教室のいちばん前に貼られた。', e: '教室のかべの絵を、娘がほこらしげに指さす。' },
-    { id: 'uta', name: '歌を 1 曲おぼえた', ima: true, d: { 感性: 3 }, bg: '教室', kasane: { bg: 'kyoushitsu_sensei', x: 50, y: 5, h: 70 },   // 2026-12-12「歌を覚えたもオルガン引いてる先生を入れて欲しい」。ほかの教室の場面は、先生のいない bg_kyoushitsu.png のまま
-      tx: 'さいごまで、まちがえずに歌えた。帰り道も、ずっと歌っていた。', e: '教室のオルガンの横で、娘が大きな口で歌う。' },
-    { id: 'nendo', name: 'ねんどで大作を作った', ima: true, d: { 感性: 3 }, bg: '教室', kasane: { bg: 'kyoushitsu', x: 45, y: 5, h: 58 },
-      tx: 'ゾウとキリンとお城。つくえが、いっぱいになった。', e: '教室のつくえで、娘がねんどの動物を並べる。' },
-    { id: 'happyou', name: '発表会で主役をやった', ima: true, d: { 魅力: 3, 精神力: 1 }, bg: 'ホールの舞台', fuku: '劇の衣装', kasane: { bg: 'butai', x: 50, y: 19, h: 58 },   // 2026-12-12「主役登場なのに、スポットライトが分かれてるのはおかしく見えるから、娘に当たるように変更して」：光を真ん中の 1 つにした背景に替え、娘の足が光の輪の中に来るよう上げた（前は y: 12, h: 62。前の背景は event_e/mae/bg_butai.png）
-      tx: 'セリフをぜんぶ言えた。大きなはく手をもらった。', e: '舞台のまん中で、衣装の娘が手をひろげる。' },
-    { id: 'chuusha', name: '注射で泣かなかった', ima: true, d: { 精神力: 3 }, bg: '病院', kasane: { bg: 'byouin_isha', x: 50, y: 5, h: 70 },   // 2026-12-12「病院もわかりにくいから、医者を背景に入れて欲しい」。前は人のいない bg_byouin.png
-      tx: 'ぎゅっと目をつぶって、がまん。シールをもらった。', e: '診察室で、娘がうでのばんそうこうとシールを見せる。' },
-    { id: 'arigatou', name: '「ありがとう」が言えた', ima: true, d: { 品格: 3 }, bg: '商店街', kasane: { bg: 'shoutengai_yaoya', x: 60, y: 3, h: 58 },   // 2026-12-12「店でおまけを貰ったで、娘を少し右へズラシ、左に八百屋の親父を配置して欲しい」：八百屋のおじさんを左に描いた背景に替え、娘を右へ寄せた（前は bg: 'shoutengai', x: 50, y: 5, h: 66）。同じ日「八百屋の親父、小さすぎる、娘と比率を合わせて」：おじさんを娘と同じ頭の大きい描き方で、絵の高さいっぱい近くに描き直した（小さい版は event_e/mae/bg_shoutengai_yaoya.png）
-      tx: 'お店でおまけをもらって、自分から「ありがとう」。', e: '商店街のお店の前で、娘がぺこりとおじぎをする。' },
-    { id: 'aisatsu', name: 'あいさつが元気にできた', ima: true, d: { 品格: 2, 魅力: 1 }, bg: '商店街', kasane: { bg: 'shoutengai', x: 50, y: 5, h: 70 },
-      tx: '「おはようございます！」近所の人が、にこにこしてくれた。', e: '商店街の道で、娘が手をあげて元気にあいさつする。' },
-    { id: 'odekake', name: '新しい服でおでかけ', ima: true, d: { 魅力: 3 }, bg: '商店街', fuku: 'よそ行きの服', kasane: { bg: 'shoutengai', x: 50, y: 5, h: 70 },
-      tx: 'くるっと回って、スカートがふわり。何回も鏡を見た。', e: '商店街のショーウインドーの前で、娘がくるっと回る。' },
-  ],
-  ame: [
-    // 2026-12-12「雨を２種類ずつ合計１２個にしたい。風邪を引いたを無くして、魅力と知性と感性のイベントを考えて欲しい。あとい、雨の並びをステータス順にして」
-    //   能力ごとに 2 つずつ。並びは盤の能力の順（体力・知性・魅力・品格・感性・精神力）。足したのは、お弁当（知性。あとで却下）・前がみ（魅力）・絵の具（感性。あとで不採用）。
-    // ---- 体力 ----
-    { id: 'tabesugi', name: 'おかしを食べすぎた', d: { 体力: -2 }, bg: 'リビング', kasane: { bg: 'living', x: 51, y: 6, h: 54 },
-      tx: 'かくれて 1 ふくろ、ぜんぶ。おなかが痛くて、晩ごはんが入らない。', e: 'リビングで、空のおかしのふくろの横で娘がおなかをおさえる。' },
-    { id: 'nebou', name: '夜ふかしして寝坊した', ima: true, d: { 体力: -2 }, bg: '寝室', fuku: 'パジャマ', kasane: { bg: 'shinshitsu_ue', x: 50, y: 8, w: 50 },   // 背景は上から見た寝室（ふとんの絵が上から見た形なので。目の高さの寝室 bg_shinshitsu.png では、ふとんが浮いて見えた）
-      tx: 'ふとんの中で、こっそり絵本。朝、起きられなかった。', e: '寝室で、朝日の中、パジャマの娘がふとんでぐっすり寝ている。' },
-    //   無くした「かぜをひいた」（今の盤の 28 マス目には、まだある）：
-    //   { id: 'kaze', name: 'かぜをひいた', ima: true, d: { 体力: -2 }, bg: '寝室', fuku: 'パジャマ',
-    //   tx: 'おでこが熱い。今日は 1 日、ふとんの中。', e: '寝室で、おでこを冷やした娘がふとんで寝ている。' },
-    // ---- 知性 ----
-    { id: 'maigo', name: 'お店で迷子になった', d: { 知性: -2 }, bg: '商店街', kasane: { bg: 'shoutengai', x: 50, y: 5, h: 70 },   // 2026-12-12「知性ー２にして」。前は 精神力 −2
-      // 2026-12-12「迷子のコメントを知性に合わせて書き直して」。前：'おかしを見ていたら、だれもいない。心ぼそくて、泣いた。'（精神力のころの文）
-      tx: 'おかしにむちゅうで、気がつけばひとり。「はぐれたら動かない」のやくそくも、すっかり忘れて歩き回った。', e: '商店街のまん中で、娘がきょろきょろして泣きそうになる。' },
-    // 2026-12-12「幼稚園ってお昼に帰宅するイメージがあり、弁当って遠足ぐらいな気がするから、お弁当を忘れたを却下し、新たに知性の雨を考えて」
-    //   却下「お弁当を家に忘れた」：
-    //   { id: 'wasuremono', name: 'お弁当を家に忘れた', d: { 知性: -2 }, bg: '教室',
-    //   tx: '「持った？」と聞かれて「うん！」。かばんをあけたら、からっぽ。', e: '教室のつくえで、娘がからっぽのかばんをのぞいて、かたまる。' },
-    // 2026-12-12「ボタンをかけちがえたにしよう」。その前の案「くつを左右はんたいにはいた」：
-    //   { id: 'kutsu', name: 'くつを左右はんたいにはいた', d: { 知性: -2 }, bg: '園庭',
-    //   tx: 'なんだか歩きにくい。帰るころになって、やっと気がついた。', e: '園庭で、左右はんたいのくつの娘が、足もとを見て首をかしげる。' },
-    { id: 'botan', name: 'ボタンをかけちがえた', d: { 知性: -2 }, bg: 'リビング', fuku: '私服＋カーディガン', kasane: { bg: 'living', x: 50, y: 4, h: 72 },
-      tx: 'いちばん下で、ボタンが 1 つあまった。そのまま出かけた。', e: 'リビングで、ボタンが 1 段ずれた服の娘が、あまったボタンをつまんで首をかしげる。' },
-    // ---- 魅力 ----
-    { id: 'kenka', name: 'お友だちとけんかした', ima: true, d: { 魅力: -2 }, bg: '園庭', kasane: { bg: 'entei', x: 50, y: 6, h: 66 },
-      tx: 'ブランコのじゅんばんで、言いあい。「もう遊ばない！」', e: '園庭で、娘がほっぺをふくらませて、そっぽを向く。' },
-    { id: 'maegami', name: '自分で前がみを切ってしまった', d: { 魅力: -2 }, bg: 'リビング', kasane: { bg: 'living', x: 50, y: 4, h: 72 },
-      tx: 'はさみで、じょきん。前がみが、ななめのぎざぎざになった。', e: 'リビングで、はさみを持った娘が、ぎざぎざの前がみで鏡を見てかたまる。' },
-    // ---- 品格 ----
-    { id: 'katazuke', name: 'おもちゃを片づけなかった', ima: true, d: { 品格: -2 }, bg: 'リビング', kasane: { bg: 'living', x: 50, y: 3, h: 56 },
-      tx: '「あとで」と言ったまま。へやは、足のふみ場もない。', e: 'リビングいっぱいのおもちゃの中に、娘がすわりこむ。' },
-    // 2026-12-12「車が来てないから赤信号を渡ったを追加し、品格に」
-    { id: 'akashingou', name: '車が来てないから赤信号を渡った', d: { 品格: -2 }, bg: '横断歩道', kasane: { bg: 'oudanhodou', x: 42, y: 10, h: 62 },   // x:60 では、娘の頭で歩行者信号の赤が隠れた
-      tx: '右見て、左見て、車はいない。「えいっ」。見ていた人に、しかられた。', e: '横断歩道で、赤信号なのに娘が走ってわたる（車は描かない）。' },
-    // ---- 感性 ----
-    { id: 'kowashita', name: 'ねんどの作品を落としてこわした', d: { 感性: -2 }, bg: '教室', kasane: { bg: 'kyoushitsu', x: 45, y: 5, h: 52 },
-      tx: 'がんばって作ったのに、ぐしゃり。作り直す元気が出ない。', e: '教室のゆかで、つぶれたねんどを娘が見つめる。' },
-    // 2026-12-12「かべにらくがきを感性にして、絵具をまぜてを不採用に」
-    //   らくがきの前：d: { 品格: -2 }、tx: 'クレヨンで、かべいっぱいにお花畑。ごめんなさい。'（品格のころの文。感性に合わせて書き直した）
-    { id: 'rakugaki', name: 'かべにらくがきして怒られた', d: { 感性: -2 }, bg: 'リビング', kasane: { bg: 'living_rakugaki', x: 45, y: 4, h: 70 },
-      tx: 'クレヨンで、かべいっぱいにお花畑。しかられて、ぜんぶ消されて、かく気がしぼんだ。', e: 'リビングのかべのらくがきの前で、クレヨンを持った娘がしょんぼりする。' },
-    //   不採用「絵の具をぜんぶまぜて、まっ黒にした」：
-    //   { id: 'enogu', name: '絵の具をぜんぶまぜて、まっ黒にした', d: { 感性: -2 }, bg: '教室',
-    //   tx: 'きれいな色になると思ったのに。画用紙も手も、どろの色。', e: '教室で、まっ黒な画用紙の前に、絵の具だらけの手の娘がすわる。' },
-    // ---- 精神力 ----
-    { id: 'koronda', name: '運動会で転んで泣いた', d: { 精神力: -2 }, bg: '園庭', fuku: '体操服', kasane: { bg: 'undoukai', x: 50, y: 5, h: 52 },
-      tx: 'あと少しの所で、すてん。なみだが止まらなかった。', e: '園庭のトラックで、転んだ娘がひざをかかえて泣く。' },
-    // 2026-12-12「「テレビを見過ぎた」を「ヒーローごっこをしてたら、花瓶を壊した」に変更して精神力ー２に」
-    //   前：{ id: 'terebi', name: 'テレビを見すぎた', ima: true, d: { 知性: -2 }, bg: 'リビング', tx: 'もう 1 本、もう 1 本。気がついたら、外はまっ暗。', e: 'リビングで、娘がテレビの前にねころがる（画面は見せない）。' }
-    //   今の盤（masu.js）の 23 マス目は、まだ「テレビを見すぎた」のまま。
-    { id: 'kabin', name: 'ヒーローごっこをしてたら、花瓶を壊した', d: { 精神力: -2 }, bg: 'リビング', kasane: { bg: 'living', x: 50, y: 4, h: 66 },
-      tx: 'とうっ！と飛んだら、がしゃん。しかられて、しょんぼり。', e: 'リビングで、ふろしきのマントの娘が、われた花びんの前でかたまる。' },
-  ],
-};
+// 候補（EVENTS・CHARA・KUMORI_HABA）は、event_kouho.js に出した（盤 board.html と同じ物を読むため。2026-12-12）
 
 // ---- 表示 ----
 const $ = id => document.getElementById(id);
@@ -285,22 +178,25 @@ const chips = (d, ura) => {
 const fuku = e => e.fuku || '私服';
 const TABS = [
   { key: 'hare', name: '晴れ', lead: '止まると能力が上がる。今の盤は 14 マス。' },
-  { key: 'kumori', name: '曇り', lead: '選ぶイベントにする予定。候補は、まだ作っていません。' },
+  { key: 'kumori', name: '曇り', lead: '止まると、親としての答えを選ぶ。選んだ答えの能力が、まとめて +2 か −2（ランダム）。' },   // 前：'選ぶイベントにする予定。候補は、まだ作っていません。'
   { key: 'ame', name: '雨', lead: '止まると能力が下がる。今の盤は 5 マス。' },
 ];
-let now = TABS.some(t => '#' + t.key === location.hash) ? location.hash.slice(1) : 'hare';
+// 乳児期・幼児期（2026-12-12）。# は 幼児期 #hare、乳児期 #nyuuji-hare
+// 2026-12-12「乳児期と幼児期のボタン配置逆にして、いずれ小学期、中学期などが追加されるから」：ボタンは年の順に並べる（前は 幼児期・乳児期 の順）。小学期などは、この後ろに足す
+const KI = [{ key: 'nyuuji', name: '乳児期' }, { key: 'youji', name: '幼児期' }];
+const NYUUJI_ON = typeof NYUUJI_EVENTS !== 'undefined';   // masu_nyuuji.js が読めない時は、幼児期だけ
+const NYUUJI_LEAD = {
+  hare: '止まると能力が上がる（+2）。乳児期の盤は 5 マス。',
+  kumori: `止まると、親としての答えを選ぶ。選んだ答えの能力が、まとめて +${typeof NYUUJI_KUMORI_HABA !== 'undefined' ? NYUUJI_KUMORI_HABA : 1} か −${typeof NYUUJI_KUMORI_HABA !== 'undefined' ? NYUUJI_KUMORI_HABA : 1}（ランダム）。乳児期の盤は 2 マス。`,
+  ame: '止まると能力が下がる（−1）。乳児期の盤は 1 マス。',
+};
+let ki = NYUUJI_ON && location.hash.startsWith('#nyuuji-') ? 'nyuuji' : 'youji';
+let now = location.hash.replace(/^#(nyuuji-)?/, '');
+if (!TABS.some(t => t.key === now)) now = 'hare';
+const EV = () => ki === 'nyuuji' ? NYUUJI_EVENTS : EVENTS;   // 今の期の候補
+const hashNow = () => '#' + (ki === 'nyuuji' ? 'nyuuji-' : '') + now;
 
-// 重ねる絵の置き場所（left・bottom・height の ％）を、絵の中身のはんい（event_e_data.js）から出す。
-//   中身のまん中が x、中身の下のふちが y、中身の高さが h（または幅が w）になるように、絵のわくの位置と大きさを逆算する。枠は 16:9
-function okiba(e, key) {
-  const k = e.kasane, c = (k.chosei && k.chosei[key]) || {};
-  const m = (typeof EVENT_E !== 'undefined' && EVENT_E[e.id + '_' + key]) || [1152, 864, 0, 0, 1151, 863];   // 測った数字が無い時は、わくを中身とみなす
-  const [W, H, x0, y0, x1, y1] = m, cw = (x1 - x0 + 1) / W, ch = (y1 - y0 + 1) / H, s = c.s || 1;
-  const hi = k.h != null ? k.h * s / ch : (k.w * s / cw) * (16 / 9) * (H / W);   // 絵のわくの高さ（枠の高さに対する ％）
-  const wi = hi * (9 / 16) * (W / H);                                             // 絵のわくの幅（枠の幅に対する ％）
-  const left = k.x + (c.dx || 0) - (x0 + x1 + 1) / 2 / W * wi, bottom = k.y + (c.dy || 0) - (H - 1 - y1) / H * hi;
-  return `left:${left.toFixed(2)}%;bottom:${bottom.toFixed(2)}%;height:${hi.toFixed(2)}%`;
-}
+// 重ねる絵の置き場所を出す okiba() も、event_kouho.js に出した（盤でも同じ置き方をするため。2026-12-12）
 function card(e) {
   const badge = e.kettei ? '<span class="badge kettei">確定</span>' : e.ima ? '<span class="badge ima">今の盤にある</span>' : '<span class="badge shin">新しい案</span>';
   // 絵は 3 通り：pics（キャラごとの 1 枚絵。七五三）／kasane（背景の上に、キャラごとの透明の絵を重ねる。雨のイベント）／pic（1 枚だけ）
@@ -317,24 +213,72 @@ function card(e) {
     <div class="chips">${chips(e.d, e.ura)}</div>${e.deru ? `<div class="deru">出る条件：${esc(e.deru)}</div>` : ''}${who}
     <div class="tags">背景：${esc(e.bg)} ・ 服：${esc(fuku(e))}</div></div></div>`;
 }
-// 曇り：今の盤の曇りマス（masu.js）を、下じきとして並べる。選ぶイベントの文は、まだ無い
+// 曇り：選ぶイベントの札。答えごとに、文と、動く能力（±2）と、絆（裏。どの答えにも付く）を出す
+function erabuCard(e) {
+  const kotae = c => `<div class="kotae"><div class="q">${esc(c.q)}</div><div class="chips">${c.d.map(k => `<span class="chip q">${k} ±${KUMORI_HABA}</span>`).join('')}<span class="chip ura">絆 ±${KUMORI_HABA}<small>裏</small></span></div></div>`;
+  const badge = (e.moto ? '<span class="badge ima">いただいた案</span>' : '<span class="badge shin">新しい案</span>');
+  // 絵：晴れ・雨と同じ重ね方（card() と同じ作り）。ちがうのは、背景を寄せる zoom があること
+  const k = e.kasane, list = k ? CHARA.filter(c => !k.who || k.who.includes(c[0])) : [];
+  const src = key => 'event_e/' + e.id + '_' + key + '.png';
+  const yose = k && k.zoom ? ` style="transform:scale(${k.zoom[0]});transform-origin:${k.zoom[1]}% ${k.zoom[2]}%"` : '';
+  const pic = k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.png" alt=""${yose}><img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${okiba(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
+                : `<div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.e || '')}</span></div>`;
+  const who = k ? `<div class="who">${list.map(([key, n], i) => `<button data-img="pic_${e.id}" data-src="${src(key)}" data-st="${okiba(e, key)}" class="${i ? '' : 'on'}">${n}</button>`).join('')}${list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>` : '';
+  const tags = e.bg ? `<div class="tags">背景：${esc(e.bg)} ・ 服：${esc(fuku(e))}</div>` : '';
+  return `<div class="ev">${pic}<div class="body">
+    <div class="name">${esc(e.name)}${badge}</div>${e.haha ? '<div class="dare">父親の場合</div>' : ''}
+    ${e.sentaku.map(kotae).join('')}${e.haha ? '<div class="dare">母親の場合</div>' + e.haha.map(kotae).join('') : ''}${e.memo ? `<div class="chui">${esc(e.memo)}</div>` : ''}${who}${tags}</div></div>`;
+}
+// 曇り：今の盤の曇りマス（masu.js）を、下じきとして並べる（選ぶイベントの候補の下に出す）
+//   前は、札の上に絵のわく「選ぶイベントの案は、まだありません」を出していた。候補を入れたので、わくは外した
 function kumoriCard(q) {
   const k = q.kumori;
-  return `<div class="ev"><div class="pic"><span>選ぶイベントの案は、まだありません</span></div><div class="body">
+  return `<div class="ev"><div class="body">
     <div class="name">${esc(q.tx)}<span class="badge ima">今の盤にある</span></div>
     <div class="tx">今は半々で決まる：<br>良い方「${esc(k.ok)}」<br>悪い方「${esc(k.ng)}」</div>
     <div class="chips"><span class="chip q">${k.stat} +${KUMORI.up}／−${Math.abs(KUMORI.down)}</span></div></div></div>`;
 }
+// 乳児期の札（晴れ・雨）：絵はまだ文だけ（お宮参りだけ絵）。背景・服の欄は無い
+function nCard(e) {
+  const badge = e.hajime ? '<span class="badge kettei">必ず出る</span>' : '<span class="badge shin">新しい案</span>';
+  const pic = e.pic ? `<div class="pic has"><img src="${esc(e.pic)}" alt="${esc(e.name)}の絵"></div>` : `<div class="pic"><span>絵はまだありません（今は文だけ）</span></div>`;
+  return `<div class="ev${e.hajime ? ' kettei' : ''}">${pic}<div class="body">
+    <div class="name">${esc(e.name)}${badge}</div>
+    <div class="tx">${esc(e.tx)}</div>
+    <div class="chips">${chips(e.d, e.ura)}</div>${e.hajime ? '<div class="deru">出る条件：その子が最初に止まった晴れのマスで、必ず出る（1 回だけ）</div>' : ''}</div></div>`;
+}
+// 乳児期の札（曇り）：答えごとに、文と、動く能力（±1）と、絆（裏）
+function nErabuCard(e) {
+  const h = typeof NYUUJI_KUMORI_HABA !== 'undefined' ? NYUUJI_KUMORI_HABA : 1;
+  const kotae = c => `<div class="kotae"><div class="q">${esc(c.q)}</div><div class="chips">${c.d.map(k => `<span class="chip q">${k} ±${h}</span>`).join('')}<span class="chip ura">絆 ±${h}<small>裏</small></span></div></div>`;
+  const pic = e.pic ? `<div class="pic has"><img src="${esc(e.pic)}" alt="${esc(e.name)}の絵"></div>` : `<div class="pic"><span>絵はまだありません（今は文だけ）</span></div>`;
+  return `<div class="ev">${pic}<div class="body">
+    <div class="name">${esc(e.name)}<span class="badge shin">新しい案</span></div>
+    ${e.sentaku.map(kotae).join('')}</div></div>`;
+}
 function draw() {
+  $('kiTabs').innerHTML = KI.filter(k => k.key === 'youji' || NYUUJI_ON).map(k => `<button data-ki="${k.key}" class="${k.key === ki ? 'on' : ''}">${k.name}</button>`).join('');
+  // 見出しとタブの名前は「イベント候補」だけ（2026-12-12。前は、見ている期をかっこで足していた）
+  $('noteYouji').hidden = ki === 'nyuuji'; $('noteNyuuji').hidden = ki !== 'nyuuji'; $('matome').hidden = ki === 'nyuuji';
+  if (ki === 'nyuuji') {
+    const N = NYUUJI_EVENTS;
+    $('tabs').innerHTML = TABS.map(t => `<button data-k="${t.key}" class="${t.key === now ? 'on' : ''}">${t.name}<span class="n">${N[t.key].length}</span></button>`).join('');
+    $('lead').textContent = NYUUJI_LEAD[now] + `　候補 ${N[now].length}`;
+    $('cards').classList.toggle('erabu', now === 'kumori');
+    $('cards').innerHTML = now === 'kumori' ? N.kumori.map(nErabuCard).join('') : N[now].map(nCard).join('');
+    return;
+  }
   const kumo = (typeof SQUARES !== 'undefined' ? SQUARES : []).filter(q => q.kumori);   // masu.js は const で書いてあるので、window.SQUARES では読めない
-  const count = k => k === 'kumori' ? kumo.length : EVENTS[k].length;
+  const count = k => EVENTS[k].length;   // 前は、曇りだけ今の盤のマスの数（kumo.length）を出していた
   $('tabs').innerHTML = TABS.map(t => `<button data-k="${t.key}" class="${t.key === now ? 'on' : ''}">${t.name}<span class="n">${count(t.key)}</span></button>`).join('');
   const t = TABS.find(t => t.key === now);
-  const shin = now === 'kumori' ? '' : `　候補 ${EVENTS[now].length}（新しい案 ${EVENTS[now].filter(e => !e.ima && !e.kettei).length}・確定 ${EVENTS[now].filter(e => e.kettei).length}・今の盤にある ${EVENTS[now].filter(e => e.ima).length}）`;
+  const shin = now === 'kumori' ? `　候補 ${EVENTS.kumori.length}（いただいた案 ${EVENTS.kumori.filter(e => e.moto).length}・新しい案 ${EVENTS.kumori.filter(e => !e.moto).length}）` : `　候補 ${EVENTS[now].length}（新しい案 ${EVENTS[now].filter(e => !e.ima && !e.kettei).length}・確定 ${EVENTS[now].filter(e => e.kettei).length}・今の盤にある ${EVENTS[now].filter(e => e.ima).length}）`;
   $('lead').textContent = t.lead + shin;
-  $('cards').innerHTML = now === 'kumori' ? kumo.map(kumoriCard).join('') : EVENTS[now].map(card).join('');
+  $('cards').classList.toggle('erabu', now === 'kumori');
+  $('cards').innerHTML = now === 'kumori' ? EVENTS.kumori.map(erabuCard).join('') + `<h2 class="kugiri">今の盤の曇りマス（${kumo.length} マス。半々で、良い方か悪い方に決まる）</h2>` + kumo.map(kumoriCard).join('') : EVENTS[now].map(card).join('');
 }
-$('tabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; now = b.dataset.k; history.replaceState(null, '', '#' + now); draw(); });
+$('tabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; now = b.dataset.k; history.replaceState(null, '', hashNow()); draw(); });
+$('kiTabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; ki = b.dataset.ki; history.replaceState(null, '', hashNow()); draw(); });   // 天気のタブは、そのまま
 
 // 背景と服ごとに、使うイベントを数える（使い回しの見こみ）
 function matome() {

@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<!-- このファイルは make_hajime.mjs が ../preview/opening.html から作る。直接直さない（直す所は make_hajime.mjs） -->
+<base href="../preview/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>はじまり：名前・誕生・願い（双六案）</title>
+<style>
+  /* 色と文字は他のツール（park12.html など）にそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  header{max-width:1140px;margin:0 auto;padding:14px 20px 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+  h1{font-size:18px;margin:0}
+  .lead{color:var(--sub);margin:0;font-size:13px}
+  header a{margin-left:auto;font-size:13px;color:var(--accent)}
+  main{max-width:1140px;margin:0 auto;padding:0 20px 30px}
+
+  /* ゲーム画面（横持ちの 16:9） */
+  #stage{position:relative;width:100%;aspect-ratio:16/9;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;
+         container-type:inline-size;user-select:none}
+  .scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2cqw;padding:3cqw}
+  .scr[hidden]{display:none!important}
+  .soft{background:linear-gradient(#fff7f9,#fdf2e9)}
+  .ttl{font-size:clamp(16px,2.8cqw,34px);font-weight:700;margin:0;text-align:center}
+  .sub{font-size:clamp(12px,1.6cqw,19px);color:var(--sub);margin:0;text-align:center}
+  .btn{font:inherit;font-size:clamp(13px,1.7cqw,20px);padding:.55em 1.3em;border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--ink)}
+  .btn:hover{border-color:#b6bdca}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .row{display:flex;flex-wrap:wrap;gap:1.2cqw;justify-content:center}
+  .chip{display:inline-flex;align-items:center;gap:.5em;font-size:clamp(12px,1.5cqw,18px);font-weight:700;padding:.2em .9em;border-radius:99px;background:#fff;border:2px solid var(--pc,#e8618c);color:var(--pc,#e8618c)}
+
+  /* タイトル（ロゴは水彩で淡いので、背景は白に近い暖かい色にとどめる） */
+  #sTitle{background:radial-gradient(ellipse at 50% 42%,#fffefb 0,#fdf6ee 60%,#f8ece2 100%);gap:2.6cqw;cursor:pointer}
+  .logoWrap{margin:0;line-height:0}
+  .logoWrap img{width:min(82cqw,1100px);height:auto;display:block}
+
+  /* 名前 */
+  .nameBox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:2.2cqw 3cqw;display:grid;grid-template-columns:auto 1fr;gap:1.4cqw 2cqw;align-items:center;width:min(78cqw,760px)}
+  .nameBox label{font-size:clamp(13px,1.7cqw,20px);font-weight:600}
+  .nameBox input{font:inherit;font-size:clamp(15px,2.3cqw,28px);padding:.3em .6em;border:1px solid var(--line);border-radius:8px;width:100%}
+  .cands{grid-column:2;display:flex;flex-wrap:wrap;gap:.6cqw;margin-top:-.6cqw}
+  .cands button{font:inherit;font-size:clamp(11px,1.3cqw,15px);padding:.15em .7em;border:1px solid var(--line);background:#f6f7f9;border-radius:99px;cursor:pointer}
+  .cands button:hover{border-color:var(--accent)}
+  /* 男性・女性の行を足したら縦にあふれ、上の札が枠で切れたので、名前の画面だけ余白を詰める */
+  #sName{gap:1.2cqw;padding:2cqw 3cqw}
+  #sName .nameBox{padding:1.5cqw 3cqw;gap:1cqw 2cqw}
+  /* プレイヤーが男性か女性か（キャラによって呼び方が変わる） */
+  .parentSel{display:flex;gap:1cqw}
+  .parentSel button{font:inherit;font-size:clamp(14px,2cqw,24px);font-weight:600;padding:.25em 1.4em;border:2px solid var(--line);background:#fff;border-radius:99px;cursor:pointer;color:var(--ink)}
+  .parentSel button:hover{border-color:#b6bdca}
+  .parentSel button.on{border-color:var(--pc,#e8618c);background:var(--pc,#e8618c);color:#fff}
+  .turnCall{font-size:clamp(13px,1.7cqw,20px);font-weight:700;margin:0;text-align:center}
+  .turnCall span{display:inline-block;margin:.1em .4em;padding:.15em .8em;border-radius:99px;background:#fff;border:2px solid var(--pc)}
+  .err{margin:0;font-size:clamp(12px,1.6cqw,18px);font-weight:600;color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:8px;padding:.3em 1em}
+  .err[hidden]{display:none}
+
+  /* 誕生の絵 */
+  #birth{padding:0;justify-content:flex-end;cursor:pointer}
+  #birthCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .money{position:absolute;right:2cqw;top:2cqw;background:rgba(255,255,255,.95);border:2px solid #e0b100;border-radius:12px;padding:.3em .9em;
+         font-size:clamp(14px,2.2cqw,26px);font-weight:700;color:#7a5b00;opacity:0;transition:opacity .3s}
+  .money small{font-size:.6em;color:#9a7a1a;display:block;font-weight:600;line-height:1.2}
+  .msgWin{position:relative;margin:0 2.5cqw 2.5cqw;width:calc(100% - 5cqw);min-height:10cqw;background:rgba(255,255,255,.96);border:2px solid #f0c8d2;border-radius:14px;
+          padding:1.4cqw 2.2cqw;font-size:clamp(14px,2.2cqw,26px);font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+  .msgWin .next{position:absolute;right:1.6cqw;bottom:1cqw;color:#e8618c;font-size:.8em;animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.2}}
+  .msgWin b{color:#c2410c}
+
+  /* 願い */
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:1.4cqw;width:min(90cqw,980px)}   /* 6択にした時、Eの「夢中になれるものを見つけて欲しい」が2行に割れたので、欄を広げ文字を少し小さくした */
+  .choice{font:inherit;text-align:left;font-size:clamp(13px,1.8cqw,22px);font-weight:600;padding:1.3cqw 1.8cqw;background:#fff;border:2px solid var(--line);border-radius:14px;cursor:pointer;display:flex;gap:1cqw;align-items:center;color:var(--ink)}
+  .choice:hover{border-color:#e8618c;background:#fff7f9}
+  .choice i{font-style:normal;flex:0 0 auto;width:2.2em;height:2.2em;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fde8ee;color:#be185d;font-size:.8em}
+
+  /* 結果 */
+  #result{flex-direction:row;gap:3cqw}
+  #viewer{position:relative;width:34cqw;height:44cqw;max-height:90%;background:radial-gradient(circle at 50% 45%,#fff,#fdeef3);border-radius:16px}
+  #viewer canvas{display:block;width:100%!important;height:100%!important;border-radius:16px}
+  #viewerMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:clamp(12px,1.4cqw,16px)}
+  #viewerMsg[hidden]{display:none}   /* display:flex が hidden より強く、読み込み後も文字が顔に重なって残ったため */
+  .resBox{width:40cqw;display:flex;flex-direction:column;gap:.9cqw}   /* 能力を6つにしたら縦に伸びて上の札が切れたので、間を詰めた */
+  .resBox .ttl{text-align:left}
+  .stats{display:grid;grid-template-columns:4.2em 1fr 2.4em;gap:.35cqw 1cqw;align-items:center;font-size:clamp(11px,1.4cqw,17px)}
+  .bar{height:1.1em;background:#eef0f3;border-radius:99px;overflow:hidden}
+  .bar div{height:100%;border-radius:99px;transition:width .6s}
+  .stats b{text-align:right}
+  .resMoney{font-size:clamp(13px,1.8cqw,21px);font-weight:700;color:#7a5b00}
+
+  /* まとめ */
+  table.sum{border-collapse:collapse;background:#fff;font-size:clamp(12px,1.5cqw,17px);border:1px solid var(--line);border-radius:10px;overflow:hidden;width:min(86cqw,960px)}
+  table.sum th,table.sum td{padding:.5em .8em;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  table.sum th{background:#f0f2f5}
+  table.sum tr:last-child td{border-bottom:none}
+  .dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:.4em;vertical-align:-.05em}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-top:14px}
+  .card h2{font-size:14px;margin:0 0 6px}
+  .card p{margin:4px 0;color:var(--sub);font-size:13px}
+  #times{font-size:13px}
+</style>
+
+<header>
+  <h1>ゲーム開始の流れ（試作）</h1>
+  <p class="lead">タイトル → 1. 娘の氏名を決める → 2. 誕生の絵と国の補助金1千万円 → 3.「この子に何を願いますか？」でキャラが決まる。横持ちの画面（16:9）で表示します。</p>
+  <a href="../sugoroku/tooshi.html">← 通しの入口へ戻る（双六案）</a>
+</header>
+
+<main>
+  <div id="stage">
+    <!-- タイトル（2026-09-23 に足した。ロゴは title_logo の案2を透過・余白を切ったもの） -->
+    <section class="scr" id="sTitle">
+      <h2 class="logoWrap"><img src="title_logo/logo_2_透過_切り抜き.png" alt="親娘の狂詩曲（おやこのラプソディ）"></h2>
+      <button class="btn primary" id="titleStart">はじめる</button>
+      <p class="sub">クリック・Enter でも始まります</p>
+    </section>
+
+    <!-- 人数 -->
+    <section class="scr soft" id="sCount" hidden>
+      <p class="ttl">何人で遊びますか？</p>
+      <p class="sub">人数ぶん、1人ずつ「名前 → 誕生 → 願い」を進めます</p>
+      <div class="row" id="countBtns"></div>
+    </section>
+
+    <!-- 1. 名前 -->
+    <section class="scr soft" id="sName" hidden>
+      <span class="chip" id="nameChip"></span>
+      <p class="ttl">生まれてくる女の子の名前を決めてください</p>
+      <div class="nameBox">
+        <label>あなたは</label>
+        <!-- プレイヤー本人の性別ではなく、ゲームの中の役を選ぶ（「男性・女性」から変えた） -->
+        <div class="parentSel" id="parentSel" role="group" aria-label="お父さん役かお母さん役か">
+          <button type="button" data-v="男">お父さん役</button><button type="button" data-v="女">お母さん役</button>
+        </div>
+        <label for="inSei">名字</label><input id="inSei" maxlength="5" autocomplete="off">
+        <div class="cands" id="candSei"></div>
+        <label for="inMei">名前</label><input id="inMei" maxlength="6" autocomplete="off">
+        <div class="cands" id="candMei"></div>
+      </div>
+      <p class="sub" id="nameHint">名字は5文字、名前は6文字まで。候補を押しても入ります</p>
+      <p class="err" id="nameErr" hidden></p>
+      <button class="btn primary" id="nameOk">決定</button>
+    </section>
+
+    <!-- 2. 誕生 -->
+    <section class="scr" id="birth" hidden>
+      <canvas id="birthCanvas" width="1376" height="768"></canvas>
+      <div class="money" id="money"><small>所持金</small><span id="moneyNum">0円</span></div>
+      <div class="msgWin"><span id="msgText"></span><span class="next" id="msgNext">▼</span></div>
+    </section>
+
+    <!-- 3. 願い -->
+    <section class="scr soft" id="sWish" hidden>
+      <span class="chip" id="wishChip"></span>
+      <p class="ttl" id="wishTtl">この子に何を願いますか？</p>
+      <div class="choices" id="choices"></div>
+    </section>
+
+    <!-- 結果 -->
+    <section class="scr soft" id="result" hidden>
+      <div id="viewer"><div id="viewerMsg">読み込み中…</div></div>
+      <div class="resBox">
+        <span class="chip" id="resChip" style="align-self:flex-start"></span>
+        <p class="ttl" id="resTtl"></p>
+        <p class="sub" id="resWish" style="text-align:left"></p>
+        <div class="stats" id="resStats"></div>
+        <div class="resMoney" id="resMoney"></div>
+        <div><button class="btn primary" id="resNext"></button></div>
+      </div>
+    </section>
+
+    <!-- まとめ -->
+    <section class="scr soft" id="sSum" hidden>
+      <p class="ttl">みんなの子供が生まれました</p>
+      <table class="sum" id="sumTable"></table>
+      <p class="turnCall" id="turnCall"></p>
+      <p class="sub" id="sumTime"></p>
+      <button class="btn primary" id="again">もう一度</button>
+    </section>
+  </div>
+
+  <label style="display:inline-flex;gap:6px;align-items:center;margin-top:8px;font-size:13px"><input type="checkbox" id="voiceOn" checked> ナレーションの声（誕生の場面）</label>
+  <div class="card">
+    <h2>この試作について</h2>
+    <p>誕生の絵は仮の birthday.jpg です。看板に描き込まれた名前と日付を、看板の色で塗ってから、決めた名前と今日の日付を重ねています（本番の絵は看板の中を空白にする想定）。</p>
+    <p>誕生の場面には、ナレーションの声が付きます（乳児期の双六と同じ Luna の声。「女の子が誕生しました」「国から出産の補助金として、一千万円もらえました！」。名字は前もって声にできないので、1文目の声には入れていない。2026-09-27）。誕生の場面は、画面のクリック・Enter・スペースで次へ進みます。願いは A〜F のキーでも選べます。結果の画面の見た目は、そのプレイヤーの色（1P〜4P）の<b>赤ちゃん</b>です（育ちはじめたばかりなので。願いのキャラの見た目は、乳児期の1歳の誕生日で変身してから）。</p>
+    <p>最初の能力（体力・知性・魅力・品格・感性・精神力）の数値は仮です。まだ決まっていません。</p>
+    <div id="times"></div>
+  </div>
+</main>
+
+<!-- 結果の画面の赤ちゃん（乳児期の双六と同じ、ひじを伸ばしたままハイハイする駒。2P〜4P の色の絵も入っている） -->
+<script src="baby_data.js"></script>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = id => document.getElementById(id);
+const PLAYER_COLORS = ["#e8618c", "#3f9b5a", "#3a7bd5", "#8d5bd6"];
+const SEI_POOL = ["山田", "佐藤", "鈴木", "高橋", "田中", "伊藤", "渡辺", "小林"];
+const MEI_POOL = ["さくら", "ひなた", "みお", "りん", "ゆい", "あおい", "ことね", "つむぎ", "めい", "はな"];
+const MONEY = 10000000;            // 国の補助金 1千万円
+const CDN = "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/";
+
+// 願い → キャラ。最初の能力の種類と数値は仮（まだ決まっていない）
+const WISHES = [
+  { key: "A", text: "元気でさえあればいい", genre: "元気少女", color: "#f08c2e", stat: "体力", scaleAdj: 1,
+    urls: ["7779a453-41f3-418a-b23b-a17086c22db8", "b7c59fbb-7828-4411-add5-bb7bf236ceb8", "04fd0ed5-3506-4ccf-8565-cb2d0883bc2b", "d921dc89-321e-49fa-a11c-8c289293b483"] },
+  { key: "B", text: "優秀な子供に育って欲しい", genre: "秀才少女", color: "#3b8fd9", stat: "知性", scaleAdj: 1,
+    urls: ["f8a13ae9-608e-49d0-a553-5399dd9768aa", "1a8f919f-d1e6-4930-a09e-5acad640a9bf", "46c55908-6fa8-4550-93f7-bfc208fed221", "e6654472-1585-47ad-9d65-01397952277b"] },
+  { key: "C", text: "礼儀正しい子に育って欲しい", genre: "お嬢様", color: "#c29100", stat: "品格", scaleAdj: 1,
+    urls: ["9545f720-a1c5-4834-882f-2d5fa786a3a9", "09bd6002-e4f5-4472-b0ad-9de061bd5d27", "aacfb532-b192-4561-872b-fcd5814865e1", "db287f3b-74d6-4b4d-bc4a-fa62454a83b5"] },
+  { key: "D", text: "個性ある子になって欲しい", genre: "ギャル少女", color: "#e0529c", stat: "魅力", scaleAdj: 1.04,
+    urls: ["f628c809-6045-477e-9b19-6a417a6b5795", "16af3ebb-68fb-4083-b41c-d6b67e7991d8", "a875269a-fc55-4557-b170-bfcae00095f4", "6319e2f9-209c-4a70-bcc9-21013406817c"] },
+  // E・F は 2026年9月23日に足した（願いを6択に）。モデルと大きさの合わせ方は preview.html・park12.html と同じ
+  { key: "E", text: "夢中になれるものを見つけて欲しい", genre: "芸術少女", color: "#8b5cf6", stat: "感性", scaleAdj: 0.880,
+    urls: ["4aa7a7d9-b8db-4a54-bfae-0fc33b7ef556", "05ab06b8-6ed0-4ab0-a7f3-840478ef6b29", "ef9c5dc9-14ba-433e-bab1-018216cb8b53", "f787364f-8293-40be-ab20-8aaf73ce578a"] },
+  { key: "F", text: "たくましい子に育って欲しい", genre: "わんぱく少女", color: "#5f8f1f", stat: "精神力", scaleAdj: 1.02,
+    urls: ["976b051e-8997-4b6a-aab8-8750ab2230fa", "6fb18e8b-e55a-4614-a763-2259d101e3e7", "2d1bd292-435f-4809-be92-d34cefeaf083", "0b3b9ec0-03a8-464f-a3c1-62e77644ca26"] },
+];
+const STAT_NAMES = ["体力", "知性", "魅力", "品格", "感性", "精神力"];   // 感性・精神力は、願いを6択にした時に足した（公園の試作と同じ6つ）
+const firstStats = w => Object.fromEntries(STAT_NAMES.map(s => [s, s === w.stat ? 35 : 10]));
+
+let players = [], cur = 0, stepStart = 0;
+
+function show(id) {
+  document.querySelectorAll('.scr').forEach(s => { s.hidden = s.id !== id; });
+  stepStart = performance.now();
+}
+const elapsed = () => (performance.now() - stepStart) / 1000;
+const today = () => { const d = new Date(); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
+const cut = (s, n) => [...(s || '').trim()].slice(0, n).join('');
+
+// ---- タイトル ----
+$('sTitle').onclick = () => show('sCount');   // 「はじめる」も画面のどこを押しても同じ
+
+// ---- 人数 ----
+[1, 2, 3, 4].forEach(n => {
+  const b = document.createElement('button'); b.className = 'btn' + (n === 1 ? ' primary' : ''); b.textContent = n + '人';
+  b.onclick = () => startGame(n);
+  $('countBtns').appendChild(b);
+});
+function startGame(n) {
+  players = Array.from({ length: n }, (_, i) => ({ i, times: {} }));
+  cur = 0; $('times').textContent = '';
+  askName();
+}
+
+// ---- 1. 名前 ----
+function fillCands(boxId, pool, inputId) {
+  const box = $(boxId); box.innerHTML = '';
+  pool.slice().sort(() => Math.random() - 0.5).slice(0, 6).forEach(v => {
+    const b = document.createElement('button'); b.textContent = v; b.type = 'button';
+    b.onclick = () => { $(inputId).value = v; };
+    box.appendChild(b);
+  });
+}
+// 最初はパパ・ママを選ぶ形だったが、「男か女かにして、キャラによって呼び方を変えたい」と言われて変えた。
+// キャラ（ジャンル）ごとの、親の呼び方（仮）。変身してジャンルが変わると、呼び方も変わる
+const CALLS = {
+  "元気少女": { 男: "父ちゃん", 女: "母ちゃん" },
+  "お嬢様": { 男: "お父様", 女: "お母様" },
+  "秀才少女": { 男: "お父さん", 女: "お母さん" },
+  "ギャル少女": { 男: "パパ", 女: "ママ" },
+  "芸術少女": { 男: "ダディ", 女: "マミー" },          // 設計書 2章の表（発案 2026-09-18）
+  "わんぱく少女": { 男: "オヤジ", 女: "オフクロ" },
+};
+// → 乳児期はまだ性格が変わらないので、呼び方は「〇〇ちゃんのお父さん／お母さん」で固定する（ユーザーの指示 2026-09-26。乳児期の双六と同じ）。
+//   キャラごとの呼び方（CALLS）は、乳児期の1歳の誕生日で変身してから使う（charCallOf）
+const BABY_CALL = { 男: "お父さん", 女: "お母さん" };
+const charCallOf = p => (p.wish && CALLS[p.wish.genre]) ? CALLS[p.wish.genre][p.sex] : null;
+const callOf = p => p.wish ? BABY_CALL[p.sex] : null;
+// 札の文字。キャラが決まる前は「1P ・ さくらちゃん」、決まったあとは「1P ・ さくらちゃんのお父様」
+function setChip(el, i) {
+  const p = players[i];
+  el.style.setProperty('--pc', PLAYER_COLORS[i]);
+  const call = p && callOf(p);
+  el.textContent = !(p && p.mei) ? `${i + 1}P の番` : call ? `${i + 1}P ・ ${p.mei}ちゃんの${call}` : `${i + 1}P ・ ${p.mei}ちゃん`;
+}
+// イベントや手番で呼ぶときの言い方（「さくらちゃんのお父様」）
+const parentCall = p => `${p.mei}ちゃんの${callOf(p)}`;
+document.querySelectorAll('#parentSel button').forEach(b => b.onclick = () => {
+  players[cur].sexPick = b.dataset.v;
+  document.querySelectorAll('#parentSel button').forEach(x => x.classList.toggle('on', x === b));
+  if (!$('nameErr').hidden && $('nameErr').dataset.kind === 'sex') { $('nameErr').hidden = true; $('nameHint').hidden = false; }
+});
+function askName() {
+  const p = players[cur];
+  setChip($('nameChip'), cur);
+  $('parentSel').style.setProperty('--pc', PLAYER_COLORS[cur]);
+  document.querySelectorAll('#parentSel button').forEach(x => x.classList.remove('on'));
+  p.sexPick = null;
+  // 2人目も空欄から入れる（1人目の名字を残していたら、消してほしいと言われた）
+  $('inSei').value = '';
+  $('inMei').value = '';
+  $('nameErr').hidden = true; $('nameHint').hidden = false;
+  fillCands('candSei', SEI_POOL, 'inSei'); fillCands('candMei', MEI_POOL, 'inMei');
+  show('sName');
+  setTimeout(() => $('inSei').focus(), 50);
+}
+// 同姓同名のチェック。名字と名前の両方が、先に決めた子と同じならやり直してもらう（名前だけ同じ・名字だけ同じはよい）
+const sameName = (sei, mei) => players.slice(0, cur).find(q => q.sei === sei && q.mei === mei);
+const pick = pool => pool[Math.floor(Math.random() * pool.length)];
+function nameOk() {
+  const p = players[cur];
+  let sei = cut($('inSei').value, 5), mei = cut($('inMei').value, 6);
+  const typed = !!(sei && mei);
+  // 空欄は候補からおまかせで埋める。おまかせで同姓同名になったら、埋めた方を選び直す
+  for (let tries = 0; tries < 50; tries++) {
+    const s = sei || pick(SEI_POOL), m = mei || pick(MEI_POOL);
+    if (!sameName(s, m) || typed) { sei = s; mei = m; break; }
+    if (tries === 49) { sei = s; mei = m; }
+  }
+  // 男性か女性かは、おまかせにせず必ず選んでもらう（イベントや手番の呼び方に使うため）
+  if (!p.sexPick) {
+    $('nameErr').textContent = 'お父さん役かお母さん役かを選んでください';
+    $('nameErr').dataset.kind = 'sex';
+    $('nameErr').hidden = false; $('nameHint').hidden = true;
+    return;
+  }
+  const dup = sameName(sei, mei);
+  if (dup) {
+    $('nameErr').textContent = `${dup.i + 1}P の子と同じ「${sei} ${mei}」です。名字か名前を変えてください`;
+    $('nameErr').dataset.kind = 'dup';
+    $('nameErr').hidden = false; $('nameHint').hidden = true;
+    $('inMei').focus(); $('inMei').select();
+    return;
+  }
+  $('nameErr').hidden = true; $('nameHint').hidden = false;
+  p.sei = sei; p.mei = mei; p.sex = p.sexPick;
+  p.times.name = elapsed();
+  startBirth();
+}
+$('nameOk').onclick = nameOk;
+['inSei', 'inMei'].forEach(id => $(id).addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  if (id === 'inSei') $('inMei').focus(); else nameOk();
+}));
+
+// ---- 2. 誕生の絵 ----
+const birthImg = new Image();
+birthImg.src = 'birthday.jpg';
+const imgReady = new Promise(res => { birthImg.onload = res; birthImg.onerror = res; });
+// 看板の「日時」「名称」の行（元の絵 1376×768 での位置）
+const SIGN = { x: 196, y: 194, w: 210, h: 72 };
+async function drawBirth(p) {
+  await imgReady;
+  const c = $('birthCanvas'), g = c.getContext('2d');
+  g.clearRect(0, 0, c.width, c.height);
+  g.drawImage(birthImg, 0, 0, c.width, c.height);
+  // 看板の地の色を、行のまわりから取る。ファイルを直接開くと読めないので、そのときは近い色にする
+  let fill = '#fdf6ec';
+  try {
+    const pts = [];
+    for (let k = 0; k <= 10; k++) {
+      for (const [px, py] of [[SIGN.x + SIGN.w * k / 10, SIGN.y - 4], [SIGN.x + SIGN.w * k / 10, SIGN.y + SIGN.h + 4]]) {
+        const d = g.getImageData(px, py, 1, 1).data; pts.push([d[0], d[1], d[2]]);
+      }
+    }
+    pts.sort((a, b) => (a[0] + a[1] + a[2]) - (b[0] + b[1] + b[2]));
+    const m = pts[Math.floor(pts.length * 0.7)];          // 明るい側（星やハートの色を避ける）
+    fill = `rgb(${m[0]},${m[1]},${m[2]})`;
+  } catch (e) { /* 読めないときは近い色のまま */ }
+  g.fillStyle = fill;
+  g.beginPath(); g.roundRect(SIGN.x, SIGN.y, SIGN.w, SIGN.h, 8); g.fill();
+  g.fillStyle = '#4a3428';
+  g.font = '600 22px "Yu Gothic UI","Hiragino Maru Gothic ProN","Meiryo",sans-serif';
+  g.textBaseline = 'middle';
+  g.fillText('日時：' + today(), SIGN.x + 10, SIGN.y + 18);
+  // 名前は長さに合わせて文字を小さくし、看板からはみ出さないようにする
+  let size = 26;
+  do { g.font = `700 ${size}px "Yu Gothic UI","Hiragino Maru Gothic ProN","Meiryo",sans-serif`; size--; }
+  while (g.measureText('名前：' + p.mei).width > SIGN.w - 20 && size > 14);
+  g.fillText('名前：' + p.mei, SIGN.x + 10, SIGN.y + 52);
+}
+let msgs = [], msgI = 0, typing = null, moneyAnim = null;
+// ナレーションの声（voice/op_○○.mp3）。文を出し始めた時に流し、次の文へ進む時は次の声に切り替える
+let narrAudio = null;
+function stopVoice() { if (narrAudio) { narrAudio.pause(); narrAudio = null; } }
+function playVoice(k) {
+  stopVoice(); if (!$('voiceOn').checked) return;
+  try { narrAudio = new Audio('voice/' + k + '.mp3'); narrAudio.play().catch(() => { /* 音が出せない時は、文字だけで進める */ }); } catch (e) { narrAudio = null; }
+}
+async function startBirth() {
+  const p = players[cur];
+  await drawBirth(p);
+  $('money').style.opacity = 0; $('moneyNum').textContent = '0万円';
+  // 声（Higgsfield・Luna の声・ElevenLabs。乳児期の双六のナレーターと同じ。ユーザーの指示 2026-09-27）。
+  // 名字は前もって声にできないので、1文目の声は「女の子が誕生しました」だけ（文字は名字入りのまま）
+  msgs = [
+    { html: `<b>${esc(p.sei)}家</b>に、女の子が誕生しました。`, voice: 'op_birth' },
+    { html: `国から出産の補助金として <b>1,000万円</b> もらえました！`, money: true, voice: 'op_money' },
+  ];
+  msgI = 0; show('birth'); typeMsg();
+}
+function esc(s) { return s.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch])); }
+function typeMsg() {
+  const m = msgs[msgI];
+  // 1文字ずつ出す（タグは崩さないよう、文字だけを数える）
+  const tmp = document.createElement('div'); tmp.innerHTML = m.html;
+  const total = tmp.textContent.length; let n = 0;
+  $('msgNext').style.visibility = 'hidden';
+  if (m.voice) playVoice(m.voice);
+  clearInterval(typing);
+  typing = setInterval(() => {
+    n++;
+    $('msgText').innerHTML = cutHtml(m.html, n);
+    if (n >= total) { clearInterval(typing); typing = null; $('msgNext').style.visibility = 'visible'; }
+  }, 45);
+  if (m.money) countMoney();
+}
+function cutHtml(html, n) {
+  let out = '', cnt = 0, i = 0;
+  while (i < html.length && cnt < n) {
+    if (html[i] === '<') { const j = html.indexOf('>', i); out += html.slice(i, j + 1); i = j + 1; continue; }
+    if (html[i] === '&') { const j = html.indexOf(';', i); out += html.slice(i, j + 1); i = j + 1; cnt++; continue; }
+    out += html[i++]; cnt++;
+  }
+  // 開いたままのタグを閉じる
+  const opens = (out.match(/<b>/g) || []).length - (out.match(/<\/b>/g) || []).length;
+  return out + '</b>'.repeat(Math.max(0, opens));
+}
+function countMoney() {
+  $('money').style.opacity = 1;
+  const t0 = performance.now(), dur = 1200;
+  cancelAnimationFrame(moneyAnim);
+  const step = () => {
+    const u = Math.min(1, (performance.now() - t0) / dur), v = Math.round(MONEY * (1 - Math.pow(1 - u, 3)));
+    // 桁が多いと読みにくいので「万円」で出す
+    $('moneyNum').textContent = Math.floor(v / 10000).toLocaleString('ja-JP') + '万円';
+    if (u < 1) moneyAnim = requestAnimationFrame(step);
+  };
+  step();
+}
+function advanceBirth() {
+  if ($('birth').hidden) return;
+  const m = msgs[msgI];
+  if (typing) { clearInterval(typing); typing = null; $('msgText').innerHTML = m.html; $('msgNext').style.visibility = 'visible'; return; }   // 途中なら全部出す
+  msgI++;
+  if (msgI < msgs.length) return typeMsg();
+  stopVoice();                                     // 誕生の場面を閉じたら、声も止める
+  players[cur].times.birth = elapsed();
+  askWish();
+}
+$('birth').onclick = advanceBirth;
+
+// ---- 3. 願い ----
+function askWish() {
+  const p = players[cur];
+  setChip($('wishChip'), cur);
+  // キャラが決まる前なので、呼び方はまだ使わない
+  $('wishTtl').textContent = `${p.mei}ちゃんに、何を願いますか？`;
+  const box = $('choices'); box.innerHTML = '';
+  WISHES.forEach((w, k) => {
+    const b = document.createElement('button'); b.className = 'choice';
+    b.innerHTML = `<i>${w.key}</i><span>${w.text}</span>`;
+    b.onclick = () => chooseWish(k);
+    box.appendChild(b);
+  });
+  show('sWish');
+}
+function chooseWish(k) {
+  const p = players[cur];
+  p.wish = WISHES[k]; p.stats = firstStats(p.wish); p.times.wish = elapsed();
+  showResult();
+}
+
+// ---- 結果（キャラの見た目と最初の能力）----
+function showResult() {
+  const p = players[cur], w = p.wish;
+  setChip($('resChip'), cur);
+  $('resTtl').innerHTML = `${esc(p.mei)}ちゃんは、<span style="color:${w.color}">${w.genre}</span>として育ちはじめました`;
+  $('resWish').textContent = `願い：${w.key}. ${w.text}　／　乳児期の呼ばれ方：「${parentCall(p)}」`;
+  $('resStats').innerHTML = STAT_NAMES.map(s => `<span>${s}</span><div class="bar"><div style="width:0;background:${s === w.stat ? w.color : '#b6bdca'}"></div></div><b>${p.stats[s]}</b>`).join('');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $('resStats').querySelectorAll('.bar div').forEach((d, j) => { d.style.width = p.stats[STAT_NAMES[j]] + '%'; });
+  }));
+  $('resMoney').textContent = `所持金 1,000万円`;
+  $('resNext').textContent = cur + 1 < players.length ? `次は ${cur + 2}P の番です` : 'みんなの子を見る';
+  show('result');
+  loadBaby(p.i);   // 育ちはじめたばかりなので、見せるのは乳児（ユーザーの指示 2026-09-26）。願いのキャラの見た目（loadModel）は、乳児期の1歳の誕生日で変身してから
+}
+$('resNext').onclick = () => {
+  cur++;
+  if (cur < players.length) askName(); else showSummary();
+};
+
+// ---- 3D の見た目（そのプレイヤーの色のモデルが、手を振る）----
+const viewer = $('viewer');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+viewer.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe6ddd4, 2.2));
+const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(3, 6, 4); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-4, 2, -3); scene.add(fill);
+const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
+cam.position.set(0.9, 1.05, 3.6); cam.lookAt(0, 0.5, 0);
+const cache = new Map(); let shown = null, mixer = null, loadToken = 0;
+function loadModel(w, color) {
+  const token = ++loadToken, keyName = w.genre + color;
+  $('viewerMsg').textContent = '読み込み中…'; $('viewerMsg').hidden = false;
+  if (shown) { scene.remove(shown.root); shown = null; mixer = null; }
+  const use = m => {
+    if (token !== loadToken) return;
+    shown = m; mixer = m.mixer; scene.add(m.root); $('viewerMsg').hidden = true;
+    const wave = m.actions.Wave || m.actions.Idle; if (wave) { mixer.stopAllAction(); wave.reset().play(); }
+  };
+  if (cache.has(keyName)) return use(cache.get(keyName));
+  new GLTFLoader().load(CDN + w.urls[color] + '.zip', gltf => {
+    const root = gltf.scene;
+    // 大きさの合わせ方は preview.html と同じ（首の関節の高さで身長 1.0 にそろえる）
+    const box = new THREE.Box3();
+    root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); } });
+    root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; if (/^Icosphere/.test(o.name)) o.visible = false; } });
+    let neckY = null;
+    root.traverse(o => {
+      if (!o.isSkinnedMesh || neckY !== null || /^Icosphere/.test(o.name)) return;
+      const i = o.skeleton.bones.findIndex(b => b.name === 'neck');
+      if (i >= 0) neckY = o.skeleton.boneInverses[i].clone().invert().elements[13];
+    });
+    const k = ((neckY !== null && neckY - box.min.y > 0.1) ? 0.438 / (neckY - box.min.y) : 1 / (box.max.y - box.min.y)) * w.scaleAdj;
+    root.scale.setScalar(k); root.position.y = -box.min.y * k; root.rotation.y = 0.35;
+    const mx = new THREE.AnimationMixer(root), actions = {};
+    gltf.animations.forEach(c => { actions[c.name] = mx.clipAction(c); });
+    const m = { root, mixer: mx, actions };
+    cache.set(keyName, m); use(m);
+  }, undefined, () => { if (token === loadToken) $('viewerMsg').textContent = '読み込みに失敗しました（ネット接続が要ります）'; });
+}
+// 乳児（baby_data.js）：そのプレイヤーの色の赤ちゃんが、その場でハイハイする。2P〜4P は絵だけを差し替える（babysugoroku.html と同じ）
+const BABY_BYTES = window.BABY_GLB ? Uint8Array.from(atob(window.BABY_GLB), ch => ch.charCodeAt(0)).buffer : null;
+const BABY_K = 0.5;
+const BABY_CAM = { pos: new THREE.Vector3(1.6, 1.3, 3.4), at: new THREE.Vector3(0, 0.25, 0) };   // 四つんばいで背が低く横に長いので、キャラの時より近く・低く見る
+const texLoader = new THREE.TextureLoader();
+function loadBaby(color) {
+  const token = ++loadToken, keyName = 'baby' + color;
+  $('viewerMsg').textContent = '読み込み中…'; $('viewerMsg').hidden = false;
+  if (shown) { scene.remove(shown.root); shown = null; mixer = null; }
+  cam.position.copy(BABY_CAM.pos); cam.lookAt(BABY_CAM.at);
+  const use = m => {
+    if (token !== loadToken) return;
+    shown = m; mixer = m.mixer; scene.add(m.root); $('viewerMsg').hidden = true;
+    m.crawl.reset().play();
+  };
+  if (cache.has(keyName)) return use(cache.get(keyName));
+  if (!BABY_BYTES) { $('viewerMsg').textContent = '赤ちゃんのデータ（baby_data.js）が読めません'; return; }
+  new GLTFLoader().parse(BABY_BYTES.slice(0), '', gltf => {
+    const root = gltf.scene;
+    const tex = window.BABY_TEX && window.BABY_TEX[color] ? texLoader.load(window.BABY_TEX[color]) : null;
+    if (tex) { tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; }
+    root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; if (tex) { o.material = o.material.clone(); o.material.map = tex; o.material.needsUpdate = true; } } });
+    // 大きさは決め打ち（はじめは形の箱で合わせたが、休みの姿勢の箱なのでハイハイの姿とずれ、アップになりすぎた）。ハイハイの動きは手とひざが高さ0に着く
+    root.scale.setScalar(BABY_K);
+    const pivot = new THREE.Group(); pivot.add(root); pivot.rotation.y = 0.85;   // 顔がこちらを向き、ハイハイの手足も見えるように斜めから
+    const mx = new THREE.AnimationMixer(root);
+    const crawl = mx.clipAction(gltf.animations.find(a => a.name === 'Crawl') || gltf.animations[0]);
+    const m = { root: pivot, mixer: mx, crawl };
+    cache.set(keyName, m); use(m);
+  }, () => { if (token === loadToken) $('viewerMsg').textContent = '赤ちゃんを読み込めませんでした'; });
+}
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(0.05, clock.getDelta());
+  if ($('result').hidden) return;
+  const r = viewer.getBoundingClientRect();
+  if (renderer.domElement.width !== Math.round(r.width * renderer.getPixelRatio())) {
+    renderer.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix();
+  }
+  if (mixer) mixer.update(dt);
+  renderer.render(scene, cam);
+});
+
+// ---- まとめ ----
+function showSummary() {
+  const f = x => x.toFixed(1) + '秒';
+  $('sumTable').innerHTML = '<tr><th>プレイヤー</th><th>親（呼び方）</th><th>氏名</th><th>願い</th><th>キャラ</th><th>最初の能力（仮）</th><th>所持金</th></tr>' +
+    players.map(p => `<tr><td><span class="dot" style="background:${PLAYER_COLORS[p.i]}"></span>${p.i + 1}P</td><td>${p.sex === '男' ? 'お父さん役' : 'お母さん役'}・${callOf(p)}</td><td>${esc(p.sei)} ${esc(p.mei)}</td><td>${p.wish.key}</td>
+      <td style="color:${p.wish.color};font-weight:700">${p.wish.genre}</td><td>${STAT_NAMES.map(s => s + ' ' + p.stats[s]).join('・')}</td><td>1,000万円</td></tr>`).join('');
+  // 手番の呼び方の見本
+  $('turnCall').innerHTML = '手番の呼び方（例）：' + players.map(p => `<span style="--pc:${PLAYER_COLORS[p.i]}">「${esc(parentCall(p))}の番です」</span>`).join('');
+  const total = players.reduce((a, p) => a + p.times.name + p.times.birth + p.times.wish, 0);
+  $('sumTime').textContent = `名前・誕生・願いにかかった時間の合計：${f(total)}（結果の画面を見ている時間は含めない）`;
+  $('times').innerHTML = '<b>かかった時間</b>　' + players.map(p => `${p.i + 1}P：名前 ${f(p.times.name)}／誕生 ${f(p.times.birth)}／願い ${f(p.times.wish)}`).join('　');
+  show('sSum');
+}
+// → 一つ一つの試作は単独で試せるよう、ふだんは元の「もう一度」に戻した。通しで遊ぶ時（tooshi.html から ?flow=1 で開いた時）だけ、乳児期の双六へつなぐ（ユーザーの指示 2026-09-26）
+const FLOW = true;   // 双六案：いつも乳児期の双六へつなぐ（前：new URLSearchParams(location.search).has('flow')）
+if (FLOW) $('again').textContent = '乳児期の双六へ';
+$('again').onclick = () => {
+  if (!FLOW) return show('sCount');
+  // 名前・役（お父さん／お母さん）・願い・最初の能力を、乳児期の双六へ引き継ぐ（ユーザーの指示 2026-09-26）。このタブの間だけ覚える
+  try {
+    sessionStorage.setItem('oyako_handoff', JSON.stringify(players.map(p => ({ name: p.mei, sei: p.sei, sex: p.sex, genre: p.wish.genre, stat: p.wish.stat, stats: p.stats }))));
+  } catch (e) { /* 覚えられない時（プライベートな窓など）は、乳児期の双六が仮の名前で始まる */ }
+  location.href = '../sugoroku/nyuuji.html?flow=1';   // 双六案：このフォルダの乳児期の双六へ（前：babysugoroku.html?flow=1）
+};   // みんなの子を見たあとは、乳児期の双六へ（ユーザーの指示 2026-09-26。前は「もう一度」で人数の選択へ戻っていた）
+
+// ---- キー操作 ----
+addEventListener('keydown', e => {
+  if (!$('sTitle').hidden && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); show('sCount'); return; }
+  if (!$('birth').hidden && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); advanceBirth(); }
+  if (!$('sWish').hidden) { const k = 'ABCDEF'.indexOf(e.key.toUpperCase()); if (k >= 0) chooseWish(k); }
+});
+
+// 確認用
+window.OPENING_DEBUG = { get players() { return players; }, startGame, nameOk, advanceBirth, chooseWish,
+  setSex: v => document.querySelector(`#parentSel button[data-v="${v}"]`).click() };
+</script>

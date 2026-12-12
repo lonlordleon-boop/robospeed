@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双六の盤（乳児期）</title>
+<!-- 双六の盤（乳児期）。2026-12-12
+     「乳児期の双六部分を完全に作り変えたい。現在の「双六の盤（試作）」を「双六の盤（幼児期）」にし、新たに「双六の盤（乳児期）」の入り口を作って欲しい。
+       マップは豪華な託児コーナーをイメージしている。乳児期はチュートリアルなのでマス目は少なくていい。」
+     聞いて決めてもらった事：
+       ・マップ：まず完成イメージの絵（takuji_e/_an_1.png）で方向を決めてから、遊具を立体にする。
+         → 2026-12-12「託児コーナーの絵はOK。だけど、シャンデリアは複雑でポリゴン数食いそうなので外して。」
+           「回転しなければ、絵でも行けるような気がするんだけど、どう？」「問題は絵の場合だと、周りの柵はポリゴンで作るべきだと考える。キャラと被った時、透けて欲しいからね」
+           試しを見てもらって「すすめて」→ 遊具は立体にせず、背景を 1 枚絵（takuji_e/haikei_2.jpg）にした。柵・アーチ・ケーキ・マス・赤ちゃんだけがポリゴン（くわしくは takuji3d.js）。
+       ・マス：幼児期の決まりを小さく教える（晴れ・曇り・雨のマスとゴールだけ。公園マス・対決マスは幼児期で初めて出す）。イベントは赤ちゃんの節目で、まず文だけ。絵は後から足す。→ 2026-12-12「乳児期のイベント絵を作成して」で絵を足した（nyuuji_e/。masu_nyuuji.js の pic）。
+       ・ゴールの後：今回は、そのまま幼児期の盤（board.html）へ。選び取りのカード・変身・ハイハイレースを入れるかは、盤が出来てから決める。
+       ・駒：前と同じハイハイの赤ちゃん（../preview/baby_data.js を読むだけ。1P〜4P の色）。
+     作り：マスとイベントは masu_nyuuji.js、託児コーナーの 3D は takuji3d.js。幼児期の盤（board.html）は書き換えていない（イベントの窓の見た目と決まりは、幼児期と同じにそろえた）。
+     前の乳児期の双六（nyuuji.html。前の開発段階の写し）は、そのまま残してある。通し（tooshi.html）は、まだ前の乳児期を通る。 -->
+<!-- 3D（takuji3d.js）が three.js を読むための名前の対応。幼児期の盤と同じ版 -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<style>
+  /* 色と文字は 双六案ハブ・双六の盤（幼児期）とそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; --up:#1f7a4d; --upbg:#e6f4ec; --down:#b42318; --downbg:#fdecea; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  .wrap{max-width:1240px;margin:0 auto;padding:14px 18px 40px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}
+  h1{font-size:19px;margin:0}
+  header .meta{color:var(--sub);font-size:13px;flex:1}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .panel h2{font-size:14.5px;margin:0 0 8px}
+  button{font:inherit}
+  .btn{font-size:16px;font-weight:700;padding:.55em 1.6em;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
+  .btn:disabled{background:#c5cad3;cursor:default}
+  .note{color:var(--sub);font-size:12.5px;margin:6px 0 0}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
+  .chip{font-size:11.5px;font-weight:700;border-radius:4px;padding:0 5px;white-space:nowrap}
+  .chip.up{color:var(--up);background:var(--upbg)} .chip.down{color:var(--down);background:var(--downbg)} .chip.q{color:#4b5563;background:#eceef2}
+
+  /* はじめる前 */
+  #setup{max-width:720px}
+  .srow{display:grid;grid-template-columns:34px 1fr 150px 110px 78px;gap:8px;align-items:center;margin:6px 0}
+  .srow b{display:flex;align-items:center;gap:5px;font-size:13.5px}
+  .srow input,.srow select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;min-width:0}
+
+  /* 遊ぶ画面 */
+  #game{display:none;grid-template-columns:minmax(0,1fr) 380px;gap:12px;align-items:start}
+  @media (max-width:980px){ #game{grid-template-columns:1fr} }
+  #mapBar{display:none;align-items:center;gap:10px;margin-bottom:8px} #mapBar.on{display:flex}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:#fff;color:var(--ink);padding:5px 14px;font-size:13.5px;cursor:pointer;border-left:1px solid var(--line)}
+  .seg button:first-child{border-left:0}
+  .seg button.on{background:var(--accent);color:#fff;font-weight:700}
+  #mapWrap{display:none} #mapWrap.on{display:block}
+  #map3d{width:100%;aspect-ratio:16/10;max-height:calc(100vh - 210px);border-radius:8px;overflow:hidden;background:#f8f1e4}
+  #map3d canvas{display:block;width:100%!important;height:100%!important}
+  /* マスの一覧（3D が読めるまで・読めない時は、これで遊ぶ） */
+  #board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px} #board.off{display:none}
+  .sq{position:relative;min-height:84px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 7px 24px;font-size:12.5px;line-height:1.4;display:flex;flex-direction:column;gap:3px}
+  .sq .no{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
+  .sq .tx{flex:1;font-weight:700}
+  .sq.hare{border-left:4px solid var(--up)} .sq.ame{border-left:4px solid var(--down)} .sq.kumori{border-left:4px solid #8a93a3}
+  .sq.goal{background:#eaf1fc;border-color:var(--accent)} .sq.goal .tx{color:var(--accent)} .sq.start{background:#f1f2f5}
+  .sq.now{box-shadow:0 0 0 2px var(--accent)}
+  .toks{position:absolute;left:6px;right:6px;bottom:4px;display:flex;gap:3px}
+  .tok{width:24px;height:18px;border-radius:9px;color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+  #last{margin-top:10px;font-size:15px;min-height:52px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  #last .chip{font-size:13.5px;padding:1px 7px}
+
+  .side{display:flex;flex-direction:column;gap:10px}
+  #turnBox{display:flex;align-items:center;gap:12px}
+  #die{width:64px;height:64px;border:2px solid var(--ink);border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+  #turnName{font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px}
+  #turnSub{color:var(--sub);font-size:13px;min-height:1.6em}
+  /* チュートリアルの案内：はじめて起きた事の説明を、1 つずつ出す */
+  #guide{border-left:4px solid var(--accent)}
+  #guideTx{margin:0;font-size:14.5px;line-height:1.65}
+  #guide.pika{animation:pika .9s ease-out} @keyframes pika{ from{background:#eaf1fc} to{background:#fff} }
+  table.st{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  table.st th{font-weight:400;color:var(--sub);font-size:11.5px;padding:2px 0;text-align:center;white-space:nowrap}
+  table.st td{text-align:center;font-size:17px;font-weight:700;padding:4px 2px;border-top:1px solid var(--line);width:38px}
+  table.st td.nm{text-align:left;font-size:13.5px;width:auto;line-height:1.35}
+  table.st td.nm small{display:block;font-weight:400;color:var(--sub);font-size:11.5px}
+  table.st td.top{background:#fff3d6}
+  table.st td.chg-up{color:var(--up)} table.st td.chg-down{color:var(--down)}
+  table.st tr.cur td.nm{color:var(--accent)}
+  #log{font-size:12.5px;max-height:170px;overflow:auto;margin:0;padding:0;list-style:none}
+  #log li{padding:3px 0;border-top:1px solid #eef0f3} #log li:first-child{border-top:0}
+
+  /* イベントの窓・おわりの窓（見た目は、幼児期の盤のイベントの窓と同じ） */
+  .win{position:fixed;inset:0;z-index:45;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px} .win.on{display:flex}
+  .winBox{background:#fff;border-radius:14px;width:min(100%,680px);max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 10px 36px rgba(0,0,0,.3)}
+  #evPic{aspect-ratio:16/9;background:#eef0f4;border-radius:14px 14px 0 0;overflow:hidden} #evPic.none{display:none}
+  #evPic img{display:block;width:100%;height:100%;object-fit:cover}
+  .winBody{padding:14px 18px 16px;display:flex;flex-direction:column;gap:8px}
+  #evWho{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+  .tenki{font-size:12.5px;font-weight:700;border-radius:4px;padding:0 7px;white-space:nowrap}
+  .tenki.hare{color:#9a5b00;background:#fff3d6} .tenki.kumori{color:#4b5563;background:#eceef2} .tenki.ame{color:#2b5ea7;background:#e6effb}
+  #evTip{margin:0;font-size:13px;color:#1d4f9c;background:#eaf1fc;border-radius:8px;padding:6px 10px} #evTip:empty{display:none}
+  .winBody h2{font-size:19px;font-weight:700;margin:0;line-height:1.4}
+  #evTx{font-size:15px;margin:0} #evTx:empty{display:none}
+  #evChips{display:flex;flex-wrap:wrap;gap:5px} #evChips:empty{display:none} #evChips .chip{font-size:15px;padding:1px 9px}
+  #evKotae{display:flex;flex-direction:column;gap:8px} #evKotae:empty{display:none}
+  .kt{font:inherit;font-size:15px;text-align:left;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;line-height:1.5}
+  .kt:disabled{opacity:.5;cursor:default} .kt.eranda:disabled{opacity:1}
+  .kt:hover:not(:disabled){border-color:var(--accent);box-shadow:0 0 0 2px rgba(47,111,208,.2)}
+  .kt.eranda{border-color:var(--accent);background:#eaf1fc}
+  .winFoot{display:flex;justify-content:flex-end}
+  #owTx{margin:0;font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>双六の盤（乳児期）</h1>
+    <span class="meta">チュートリアルの双六です。託児コーナーを、赤ちゃんがハイハイで進みます。だれかがゴール（1 歳の誕生日）に着くと、幼児期の双六へ進みます。</span>
+    <a href="index.html">← 双六案ハブへ</a>
+  </header>
+
+  <!-- はじめる前：4 人の名前・願いのキャラ・人か CPU か・パパかママか（幼児期の盤と同じ形。そのまま「はじめる」でよい） -->
+  <div class="panel" id="setup">
+    <h2>4 人の赤ちゃん</h2>
+    <div id="setupRows"></div>
+    <div style="margin-top:12px;display:flex;align-items:center;gap:14px">
+      <button class="btn" id="startBtn">はじめる</button>
+      <p class="note" style="margin:0">そのまま「はじめる」で、1P だけ自分で振り、あとの 3 人は CPU が振ります。</p>
+    </div>
+    <p class="note">キャラは「願い」で決まった育ち方です（乳児期の間は、みんな同じ赤ちゃんの姿）。右はしの「パパ／ママ」は、幼児期の双六へ引き継ぎます。</p>
+  </div>
+
+  <div id="game">
+    <div>
+      <div class="panel">
+        <div id="mapBar"><span class="seg" id="mapSeg"><button data-v="room" class="on">託児コーナー</button><button data-v="list">マスの一覧</button></span>
+          <!-- 2026-12-12「回転しなければ、絵でも行けるような気がするんだけど、どう？」→「すすめて」：背景は絵が正式。ポリゴンの部屋（?e=0。くらべる用）との切り替え。開き直すので、遊んでいる途中の時は、はじめからになる -->
+          <a id="eLink" href="#" style="font-size:13px;margin-left:auto"></a></div>
+        <div id="mapWrap"><div id="map3d"></div></div>
+        <div id="board"></div>
+        <div id="last"></div>
+      </div>
+      <p class="note">晴れのマス：能力が上がる出来事。　曇りのマス：親としての答えを選ぶ（上がるか下がるかは、選んでから決まる）。　雨のマス：能力が下がる出来事。　CPU の番は、能力の変化だけを出します。　赤ちゃんのサイコロは 1〜3 です。マスの数・出来事・数字は、どれも仮です。託児コーナーの背景は 1 枚の絵で、柵・マス・赤ちゃんだけが立体です。柵は、赤ちゃんと重なった所だけ透けます。</p>
+    </div>
+    <div class="side">
+      <div class="panel">
+        <div id="turnBox">
+          <div id="die">–</div>
+          <div style="flex:1;min-width:0">
+            <div id="turnName"></div>
+            <div id="turnSub"></div>
+          </div>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+          <button class="btn" id="rollBtn" disabled>サイコロを振る</button>
+          <label style="font-size:13px;color:var(--sub)"><input type="checkbox" id="optFast"> CPU の番を速く</label>
+        </div>
+      </div>
+      <div class="panel" id="guide"><h2>あそびかた</h2><p id="guideTx"></p></div>
+      <div class="panel"><h2>能力</h2><table class="st" id="statTable"></table></div>
+      <div class="panel"><h2>出来事の記録</h2><ul id="log"></ul></div>
+    </div>
+  </div>
+</div>
+
+<!-- イベントの窓：晴れ・曇り・雨のマスに、人の子が止まった時に出す（CPU の子の時は出さない） -->
+<div class="win" id="evWin" role="dialog" aria-modal="true" aria-labelledby="evName"><div class="winBox"><div id="evPic" class="none"></div><div class="winBody">
+  <div id="evWho"></div><p id="evTip"></p><h2 id="evName"></h2><p id="evTx"></p><div id="evKotae"></div><div id="evChips"></div>
+  <div class="winFoot"><button class="btn" id="evNext">つぎへ</button></div>
+</div></div></div>
+<!-- おわりの窓：だれかがゴールした時 -->
+<div class="win" id="owWin" role="dialog" aria-modal="true" aria-labelledby="owName"><div class="winBox"><div class="winBody">
+  <h2 id="owName"></h2><p id="owTx"></p><table class="st" id="owTable"></table>
+  <div class="winFoot"><button class="btn" id="owNext">幼児期の双六へ</button></div>
+</div></div></div>
+
+<script src="masu_nyuuji.js"></script>
+<!-- 赤ちゃんの駒（前の開発段階の物を読むだけ）と、マスの天気の絵（幼児期の盤と同じ絵）。読めない時は、マスの一覧で遊ぶ -->
+<script src="../preview/baby_data.js"></script>
+<script src="machi_masu_data.js"></script>
+<script>
+// ---- 決めごと（数はどれも仮。幼児期の盤 board.html と同じ名前・同じ色）----
+const STATS = ['体力', '知性', '魅力', '品格', '感性', '精神力'];
+const GENRES = [
+  { name: '元気少女', stat: '体力' }, { name: 'お嬢様', stat: '品格' }, { name: '秀才少女', stat: '知性' },
+  { name: 'ギャル少女', stat: '魅力' }, { name: '芸術少女', stat: '感性' }, { name: 'わんぱく少女', stat: '精神力' },
+];
+const COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'];
+const FIRST = [
+  { name: 'さくら', genre: '元気少女', cpu: false }, { name: 'ひなた', genre: '秀才少女', cpu: true },
+  { name: 'みお', genre: 'お嬢様', cpu: true }, { name: 'りん', genre: 'ギャル少女', cpu: true },
+];
+const STAT_HIGH = 12, STAT_BASE = 6;                // 最初の能力（幼児期の盤を単独で開いた時と同じ：キャラの能力だけ 12、ほかは 6）
+const SQUARES = NYUUJI_SQUARES, GOAL = SQUARES.length - 1;
+const WAIT = { cpuRoll: 700, step: 260, step3d: 1100, event: 900, fast: 0.35 };   // 待ち時間（ミリ秒）と「速く」の倍率。step3d：託児コーナーで 1 マス這う時間
+const TENKI = {
+  hare:   { name: '晴れ', tx: '晴れのイベント', chip: '<span class="chip up">能力が上がる</span>' },
+  kumori: { name: '曇り', tx: '曇りのイベント', chip: '<span class="chip q">答えを選ぶ</span>' },
+  ame:    { name: '雨',   tx: '雨のイベント',   chip: '<span class="chip down">能力が下がる</span>' },
+};
+// チュートリアルの案内：はじめて起きた時に 1 回だけ出す（文は仮）
+const TIPS = {
+  start:  'サイコロを振ると、出た目の数だけ、赤ちゃんがハイハイで進みます。赤ちゃんのサイコロは 1〜3 です。止まったマスの天気で、出来事が起きます。',
+  hare:   '晴れのマス：うれしい出来事が起きて、能力が上がります。',
+  kumori: '曇りのマス：親としての答えを選びます。答えによって動く能力がちがい、上がるか下がるかは、選んでみるまで分かりません。',
+  ame:    '雨のマス：こまった出来事が起きて、能力が下がります。',
+  cpu:    'CPU の子の番は、出来事を見せずに、能力の変化だけを出します。',
+  goal:   'だれかがゴールに着くと、乳児期はおわりです。みんな 1 歳になって、幼児期の双六へ進みます。',
+};
+
+const $ = id => document.getElementById(id);
+const S = { kids: [], turn: 0, phase: 'setup', dice: null, log: [], last: null, chg: {}, tips: {} };
+const ms = (v, cpu) => v * (cpu && $('optFast').checked ? WAIT.fast : 1);
+const chips = d => Object.entries(d || {}).map(([s, v]) => `<span class="chip ${v > 0 ? 'up' : 'down'}">${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
+// 6 つの能力が全部同じ数の時は、1 枚にまとめて「全ステータス +1」と出す（幼児期の盤と同じ）
+const evChips = d => { const v = Object.values(d); return v.length === STATS.length && v.every(x => x === v[0]) ? `<span class="chip ${v[0] > 0 ? 'up' : 'down'}">全ステータス ${v[0] > 0 ? '+' : '−'}${Math.abs(v[0])}</span>` : chips(d); };
+const kindOf = q => q.goal ? 'goal' : q.start ? 'start' : q.tenki;
+const sqText = q => q.tenki ? TENKI[q.tenki].tx : q.tx;
+const dot = k => `<i class="dot" style="background:${k.color}"></i>`;
+function tip(key) {                                  // 案内を出す。出したら文を返す（もう出した物は null）
+  if (S.tips[key]) return null; S.tips[key] = true;
+  $('guideTx').textContent = TIPS[key]; $('guide').classList.remove('pika'); void $('guide').offsetWidth; $('guide').classList.add('pika');
+  return TIPS[key];
+}
+
+// ---- はじめる前 ----
+$('setupRows').innerHTML = FIRST.map((k, i) => `<div class="srow">
+  <b><i class="dot" style="background:${COLORS[i]}"></i>${i + 1}P</b>
+  <input id="sName${i}" maxlength="6" value="${k.name}" aria-label="${i + 1}P の名前">
+  <select id="sGenre${i}" aria-label="${i + 1}P のキャラ（願い）">${GENRES.map(g => `<option${g.name === k.genre ? ' selected' : ''}>${g.name}</option>`).join('')}</select>
+  <select id="sCpu${i}" aria-label="${i + 1}P を動かすのは"><option value="0"${k.cpu ? '' : ' selected'}>自分で振る</option><option value="1"${k.cpu ? ' selected' : ''}>CPU</option></select>
+  <select id="sOya${i}" aria-label="${i + 1}P の親"><option value="papa" selected>パパ</option><option value="mama">ママ</option></select>
+</div>`).join('');
+$('startBtn').onclick = () => {
+  S.kids = FIRST.map((k, i) => {
+    const genre = $('sGenre' + i).value, top = GENRES.find(g => g.name === genre).stat;
+    const h = HANDOFF && HANDOFF[i], hs = h && h.stats && STATS.every(s => Number.isFinite(h.stats[s])) ? h.stats : null;   // 通しで来た時：願いで決まった最初の能力から
+    return { name: ($('sName' + i).value || '').trim() || k.name, genre, cpu: $('sCpu' + i).value === '1', color: COLORS[i], pos: 0,
+             oya: $('sOya' + i).value === 'mama' ? 'mama' : 'papa',
+             kizuna: 0,  // 裏の数（画面には出さない）：絆
+             rireki: [], // 出たイベントの記録（幼児期の盤と同じ形。あとで作るアルバム用）
+             stats: Object.fromEntries(STATS.map(s => [s, hs ? Math.max(0, Math.round(hs[s])) : s === top ? STAT_HIGH : STAT_BASE])) };
+  });
+  $('setup').style.display = 'none'; $('game').style.display = 'grid';
+  buildBoard(); log('スタート！　だれかがゴール（1 歳の誕生日）に着いたら、幼児期の双六へ進みます。');
+  tip('start'); S.turn = 0; startTurn();
+};
+
+// ---- 盤（マスの一覧）----
+function buildBoard() {
+  $('board').innerHTML = SQUARES.map((q, i) => `<div class="sq ${kindOf(q)}" id="sq${i}"><span class="no">${q.start ? '' : i}</span><span class="tx">${sqText(q)}</span><span>${q.tenki ? TENKI[q.tenki].chip : ''}</span><span class="toks" id="tk${i}"></span></div>`).join('');
+  draw();
+}
+function draw() {
+  SQUARES.forEach((q, i) => { const el = $('tk' + i); if (el) el.innerHTML = S.kids.map((k, n) => k.pos === i ? `<span class="tok" style="background:${k.color}" title="${k.name}ちゃん">${n + 1}P</span>` : '').join(''); });
+  document.querySelectorAll('.sq.now').forEach(e => e.classList.remove('now'));
+  const cur = S.kids[S.turn]; if (cur && S.phase !== 'end' && $('sq' + cur.pos)) $('sq' + cur.pos).classList.add('now');
+  $('statTable').innerHTML = statRows(true);
+  $('last').innerHTML = S.last || '';
+  if (window.MAP3D) MAP3D.sync();                    // 託児コーナーの赤ちゃんを、盤の位置に合わせる
+  $('log').innerHTML = S.log.slice(0, 30).map(t => `<li>${t}</li>`).join('');
+}
+// 能力の表（数字を大きく。いちばん高い能力に色。直前に変わった数字は緑・赤）
+function statRows(live) {
+  return `<tr><th></th>${STATS.map(s => `<th>${s}</th>`).join('')}</tr>` + S.kids.map((k, n) => {
+    const top = Math.max(...STATS.map(s => k.stats[s]));
+    return `<tr class="${live && n === S.turn && S.phase !== 'end' ? 'cur' : ''}"><td class="nm">${dot(k)} ${k.name}ちゃん<small>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}${live ? `・${k.pos} マス目` : ''}</small></td>` +
+      STATS.map(s => { const c = live ? S.chg[n + s] : 0; return `<td class="${k.stats[s] === top ? 'top' : ''} ${c > 0 ? 'chg-up' : c < 0 ? 'chg-down' : ''}">${k.stats[s]}</td>`; }).join('') + '</tr>';
+  }).join('');
+}
+function log(t) { S.log.unshift(t); }
+function turnText(name, sub) { const k = S.kids[S.turn]; $('turnName').innerHTML = name !== undefined ? name : `${dot(k)}${k.name}ちゃんの番`; $('turnSub').textContent = sub || ''; }
+
+// ---- 手番 ----
+function startTurn() {
+  const k = S.kids[S.turn];
+  S.phase = 'roll'; S.dice = null; $('die').textContent = '–';
+  if (S.kids.some(o => o.pos >= Math.ceil(GOAL / 2))) tip('goal');   // だれかが半分まで来たら、ゴールの決まりを知らせる
+  turnText(undefined, k.cpu ? 'CPU が振ります…' : 'サイコロを振ってください');
+  $('rollBtn').disabled = k.cpu; draw();
+  if (k.cpu) setTimeout(roll, ms(WAIT.cpuRoll, true));
+}
+function roll() {
+  if (S.phase !== 'roll') return;
+  const k = S.kids[S.turn];
+  S.phase = 'move'; $('rollBtn').disabled = true;
+  S.dice = 1 + Math.floor(Math.random() * NYUUJI_DICE); $('die').textContent = S.dice;
+  const to = Math.min(GOAL, k.pos + S.dice);         // ゴールは、出目が余っても着く
+  turnText(undefined, `${S.dice} が出た（${to - k.pos} マス進む）`);
+  S.chg = {};
+  const step = () => {
+    if (k.pos < to) {
+      const t = ms(map3dOn() ? WAIT.step3d : WAIT.step, k.cpu);
+      k.pos++; if (window.MAP3D) MAP3D.step(S.turn, k.pos, t);   // 託児コーナーでは、赤ちゃんが次のマスへハイハイする
+      draw(); return setTimeout(step, t);
+    }
+    land();
+  };
+  setTimeout(step, ms(WAIT.step, k.cpu));
+}
+function land() {
+  const k = S.kids[S.turn], n = S.turn, q = SQUARES[k.pos];
+  S.phase = 'event';
+  if (q.goal) return finish(n);
+  if (q.tenki) return landEvent(n, q.tenki);
+  nextTurn(k.cpu);
+}
+const nextTurn = cpu => setTimeout(() => { S.turn = (S.turn + 1) % S.kids.length; startTurn(); }, ms(WAIT.event, cpu));
+$('rollBtn').onclick = roll;
+
+// ---- イベント（決まりは幼児期の盤と同じ）----
+//   晴れ・曇り・雨のマスに止まると、その天気の候補（masu_nyuuji.js）からランダムに 1 つ。同じ子には、ひととおり出るまで同じ物を出さない。
+//   お宮参り（hajime: true）：その子が最初に止まった晴れで、必ず出る。同じ子には 1 回だけ。
+//   人の子：窓で見せる（曇りは答えを選んでから能力が動く。ボタンに能力は書かない）。CPU の子：窓は出さず、能力の変化だけ（イベントの名前も出さない）。
+//   絆（裏の数）：画面には出さない。曇りでは、選んだ答えの能力と同じ向きに動く。
+function pickEvent(k, tenki) {
+  const kai = id => k.rireki.filter(r => r.id === id).length, list = NYUUJI_EVENTS[tenki];
+  const hajime = list.find(e => e.hajime && !kai(e.id)); if (hajime) return hajime;
+  const pool = list.filter(e => !e.hajime), min = Math.min(...pool.map(e => kai(e.id))), from = pool.filter(e => kai(e.id) === min);
+  return from[Math.floor(Math.random() * from.length)];
+}
+function evApply(n, e, tenki, ci) {
+  const k = S.kids[n], c = tenki === 'kumori' ? e.sentaku[ci] : null, muki = c ? (Math.random() < 0.5 ? 1 : -1) : 0;
+  const d = c ? Object.fromEntries(c.d.map(s => [s, muki * NYUUJI_KUMORI_HABA])) : e.d, ura = c ? { 絆: muki * NYUUJI_KUMORI_HABA } : e.ura || {};
+  Object.entries(d).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[n + s] = k.stats[s] - b; });   // 能力は 0 より下がらない
+  k.kizuna += ura.絆 || 0;
+  k.rireki.push({ id: e.id, tenki, key: 'baby', masu: k.pos, kotae: c ? ci : null, muki, mita: !k.cpu, ki: 'nyuuji' });
+  return { d, c, muki };
+}
+function landEvent(n, tenki) {
+  const k = S.kids[n], e = pickEvent(k, tenki);
+  if (k.cpu) {                                       // CPU の子：出来事は見せず、能力の変化だけ
+    const { d } = evApply(n, e, tenki, tenki === 'kumori' ? Math.floor(Math.random() * e.sentaku.length) : null);
+    S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>（CPU）：${TENKI[tenki].name}のマス</span><span class="chips">${evChips(d)}</span>`;
+    log(`${k.name}ちゃん（CPU）：${k.pos} マス目・${TENKI[tenki].name}のマス ${evChips(d)}`);
+    tip('cpu'); draw(); return nextTurn(true);
+  }
+  S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${TENKI[tenki].name}のマスに止まった</span>`; draw();
+  if (!e.pic) return showEvent(n, e, tenki, false);
+  const im = new Image(); let done = false; const go = ok => { if (!done) { done = true; showEvent(n, e, tenki, ok); } };   // 絵を先に読んでから、窓を出す（読めない時は、字だけ）
+  im.onload = () => go(true); im.onerror = () => go(false); setTimeout(() => go(true), 2500); im.src = e.pic;
+}
+function showEvent(n, e, tenki, pic) {
+  const k = S.kids[n];
+  $('evPic').classList.toggle('none', !pic); $('evPic').innerHTML = pic ? `<img src="${e.pic}" alt="">` : '';
+  $('evWho').innerHTML = `${dot(k)}<span>${k.name}ちゃん・${k.pos} マス目</span><span class="tenki ${tenki}">${TENKI[tenki].name}</span>`;
+  $('evTip').textContent = tip(tenki) || '';         // はじめての天気の時だけ、マスの説明を窓の中にも出す
+  $('evName').textContent = e.name;
+  const owari = (d, c) => {
+    $('evChips').innerHTML = evChips(d); $('evNext').style.display = ''; $('evNext').focus(); draw();
+    $('evNext').onclick = () => {
+      $('evWin').classList.remove('on'); $('evNext').onclick = null;
+      S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${e.name}</span><span class="chips">${evChips(d)}</span>`;
+      log(`${k.name}ちゃん：${k.pos} マス目・${TENKI[tenki].name}「${e.name}」${c ? ' → ' + c.q : ''} ${evChips(d)}`);
+      draw(); nextTurn(false);
+    };
+  };
+  if (tenki === 'kumori') {
+    $('evTx').textContent = '親として、どうしますか？'; $('evChips').innerHTML = ''; $('evNext').style.display = 'none';
+    $('evKotae').innerHTML = e.sentaku.map(() => '<button class="kt"></button>').join('');
+    $('evKotae').querySelectorAll('.kt').forEach((b, i) => { b.textContent = e.sentaku[i].q; b.onclick = () => {
+      const r = evApply(n, e, tenki, i);
+      $('evKotae').querySelectorAll('.kt').forEach(o => { o.disabled = true; o.classList.toggle('eranda', o === b); });
+      $('evTx').textContent = r.muki > 0 ? 'この答えで、能力が上がりました。' : 'この答えで、能力が下がりました。';
+      owari(r.d, r.c);
+    }; });
+  } else {
+    $('evTx').textContent = e.tx; $('evKotae').innerHTML = '';
+    owari(evApply(n, e, tenki, null).d, null);
+  }
+  $('evWin').classList.add('on'); if (tenki !== 'kumori') $('evNext').focus();
+}
+
+// ---- おわり：だれかがゴール（1 歳の誕生日）に着いた ----
+// 「ゴールしたら、そのまま幼児期の盤へ」（選び取りのカード・変身・ハイハイレースを入れるかは、まだ決めていない）
+function finish(n) {
+  const k = S.kids[n];
+  S.phase = 'end'; S.chg = {};
+  S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>がゴール。みんな、1 歳になりました。</span>`;
+  log(`${k.name}ちゃんがゴール。みんな、1 歳になりました`);
+  turnText('おわり', `${k.name}ちゃんがゴールしました`); $('die').textContent = '–'; draw();
+  $('owName').textContent = 'みんな、1 歳になりました';
+  $('owTx').textContent = `${k.name}ちゃんが、いちばんにゴールしました。乳児期はおわりです。この能力のまま、幼児期の双六へ進みます。`;
+  $('owTable').innerHTML = statRows(false);
+  setTimeout(() => { $('owWin').classList.add('on'); $('owNext').focus(); }, ms(WAIT.event, k.cpu));
+}
+// 幼児期の盤へ：名前・キャラ・能力・パパかママか・CPU かどうかを渡す（盤の受け取りは、前の乳児期の双六から来た時と同じ形：sugoroku_handoff）
+$('owNext').onclick = () => {
+  const kids = S.kids.map(k => ({ name: k.name, sex: k.oya === 'mama' ? '女' : '男', genre: k.genre, stats: k.stats, cpu: k.cpu }));
+  try { sessionStorage.setItem('sugoroku_handoff', JSON.stringify(kids)); } catch (e) { /* 覚えられない時は、盤が 4 人の設定の画面から始まる */ }
+  location.href = 'board.html?flow=1';
+};
+
+// ---- 託児コーナーの 3D（takuji3d.js）----
+let mapView = 'list';
+const map3dOn = () => !!window.MAP3D && mapView !== 'list';
+function setMapView(v) {
+  mapView = v;
+  $('mapSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('mapWrap').classList.toggle('on', v !== 'list'); $('board').classList.toggle('off', v !== 'list');
+}
+function takujiReady() { $('mapBar').classList.add('on'); setMapView('room'); }   // takuji3d.js が、部屋を作り終えた時に呼ぶ
+$('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView(b.dataset.v));
+
+// 背景の切り替え（絵 ⇔ ポリゴンの部屋 ?e=0）：ページを開き直す（ほかの ?flow=1 などは、そのまま残す）
+{ const q = new URLSearchParams(location.search), on = q.get('e') !== '0'; if (on) q.set('e', '0'); else q.delete('e');
+  $('eLink').textContent = on ? '背景をポリゴンにする（くらべる用）' : '背景を絵にもどす'; $('eLink').href = location.pathname.split('/').pop() + (q.toString() ? '?' + q : ''); }
+
+// ---- 通し ----
+// board_nyuuji.html?flow=1 で開いた時だけ、はじまりのページ（hajime.html）が覚えた人（oyako_handoff：名前・お父さん役かお母さん役か・願いのキャラ・最初の能力）を受け取り、
+// 設定の画面を飛ばして、すぐに始める（足りない人数は CPU）。直接開いた時は、前に覚えた物が残っていても使わない。今は、通しの入口（tooshi.html）からは、まだ来ない（前の乳児期の双六を通る）。
+let HANDOFF = null;
+if (new URLSearchParams(location.search).has('flow')) {
+  try { const h = JSON.parse(sessionStorage.getItem('oyako_handoff') || 'null'); if (Array.isArray(h) && h.length) HANDOFF = h.slice(0, FIRST.length); } catch (e) { HANDOFF = null; }
+  if (HANDOFF) {
+    const used = new Set(HANDOFF.map(h => h && h.name));
+    FIRST.forEach((k, i) => {
+      const h = HANDOFF[i];
+      if (!h) { $('sCpu' + i).value = '1'; if (used.has($('sName' + i).value)) $('sName' + i).value = ['ゆい', 'あおい', 'ことね', 'つむぎ'].find(x => !used.has(x)) || k.name; used.add($('sName' + i).value); return; }
+      if (h.name) $('sName' + i).value = String(h.name).replace(/[<>&"]/g, '').slice(0, 6);
+      if (GENRES.some(g => g.name === h.genre)) $('sGenre' + i).value = h.genre;
+      $('sCpu' + i).value = '0'; $('sOya' + i).value = h.sex === '女' ? 'mama' : 'papa';
+    });
+    $('startBtn').click();
+  }
+}
+// 確かめ用：board_nyuuji.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める
+if (new URLSearchParams(location.search).has('auto')) { FIRST.forEach((k, i) => { $('sCpu' + i).value = '1'; }); $('optFast').checked = true; $('startBtn').click(); }
+</script>
+<script src="takuji3d.js"></script>
+</body>
+</html>

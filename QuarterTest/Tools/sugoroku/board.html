@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>双六の盤（双六案の試作）</title>
+<title>双六の盤（幼児期）</title>
 <!-- 3D の街（machi3d.js）が three.js を読むための名前の対応。公園のページと同じ版 -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
@@ -27,8 +27,8 @@
   .dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
 
   /* はじめる前 */
-  #setup{max-width:640px}
-  .srow{display:grid;grid-template-columns:34px 1fr 150px 110px;gap:8px;align-items:center;margin:6px 0}
+  #setup{max-width:720px}
+  .srow{display:grid;grid-template-columns:34px 1fr 150px 110px 78px;gap:8px;align-items:center;margin:6px 0}   /* 2026-12-12：右はしに「パパ／ママ」を足した（前は 34px 1fr 150px 110px） */
   .srow b{display:flex;align-items:center;gap:5px;font-size:13.5px}
   .srow input,.srow select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;min-width:0}
 
@@ -112,12 +112,35 @@
   .od .seg2 button.on{background:var(--accent);color:#fff;font-weight:700}
   .od span{font-size:14px;color:var(--sub);padding:.4em 0}
   #pickFoot{display:flex;justify-content:flex-end;margin-top:12px} #pickFoot:empty{display:none}
+  /* イベントの窓（2026-12-12）：晴れ・曇り・雨のマスに、人の子が止まった時に出す。上に絵（16:9）、下にイベント名・コメント・動いた能力 */
+  #evWin{position:fixed;inset:0;z-index:45;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
+  #evWin.on{display:flex}
+  #evBox{background:#fff;border-radius:14px;width:min(100%,680px);max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 10px 36px rgba(0,0,0,.3)}
+  #evPic{aspect-ratio:16/9;background:#eef0f4;border-radius:14px 14px 0 0;overflow:hidden}
+  #evPic.none{display:none}                            /* 絵が読めない時は、絵の所を出さない */
+  #evPic img{display:block}
+  #evPic>img,#evPic .stage .bg{width:100%;height:100%;object-fit:cover}
+  #evPic .stage{position:relative;width:100%;height:100%;overflow:hidden}
+  #evPic .stage .ch{position:absolute;width:auto;max-width:none;object-fit:contain}
+  #evBody{padding:12px 18px 16px;display:flex;flex-direction:column;gap:8px}
+  #evWho{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+  .tenki{font-size:12.5px;font-weight:700;border-radius:4px;padding:0 7px;white-space:nowrap}
+  .tenki.hare{color:#9a5b00;background:#fff3d6} .tenki.kumori{color:#4b5563;background:#eceef2} .tenki.ame{color:#2b5ea7;background:#e6effb}
+  #evName{font-size:19px;font-weight:700;margin:0;line-height:1.4}
+  #evTx{font-size:15px;margin:0} #evTx:empty{display:none}
+  #evChips{display:flex;flex-wrap:wrap;gap:5px} #evChips:empty{display:none} #evChips .chip{font-size:15px;padding:1px 9px}
+  #evKotae{display:flex;flex-direction:column;gap:8px} #evKotae:empty{display:none}
+  .kt{font:inherit;font-size:15px;text-align:left;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;line-height:1.5}
+  .kt:disabled{opacity:.5;cursor:default} .kt.eranda:disabled{opacity:1}
+  .kt:hover:not(:disabled){border-color:var(--accent);box-shadow:0 0 0 2px rgba(47,111,208,.2)}
+  .kt.eranda{border-color:var(--accent);background:#eaf1fc;cursor:default;box-shadow:none}
+  #evFoot{display:flex;justify-content:flex-end}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>双六の盤（双六案の試作）</h1>
+    <h1>双六の盤（幼児期）</h1>   <!-- 2026-12-12「現在の「双六の盤（試作）」を「双六の盤（幼児期）」にし」：前は「双六の盤（双六案の試作）」 -->
     <span class="meta">ふつうの双六で進みます。公園マス・対決マスにぴったり止まると、全員で公園へ行きます。誰か 1 人がゴールすると、最終の公園です。</span>
     <a href="index.html">← 双六案ハブへ</a>
   </header>
@@ -130,6 +153,7 @@
       <button class="btn" id="startBtn">はじめる</button>
       <p class="note" style="margin:0">そのまま「はじめる」で、1P だけ自分で振り、あとの 3 人は CPU が振ります。</p>
     </div>
+    <p class="note">右はしの「パパ／ママ」は、曇りのマスのイベントで、親としての答えの文に使います。</p>
   </div>
 
   <div id="game">
@@ -140,7 +164,8 @@
         <div id="board"></div>
         <div id="last"></div>
       </div>
-      <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　曇りのマス（灰）：止まると、上がるか下がるかが半々で決まります。　ゴール：最初の 1 人が着いたら、全員で最終の公園（犬から逃げろ）へ行って、おわりです。マスの出来事・数字・マスの数はどれも仮です。</p>
+      <!-- 2026-12-12：イベントを入れたので、曇りの説明を書き替えた。前：「曇りのマス（灰）：止まると、上がるか下がるかが半々で決まります。」 -->
+      <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　ゴール：最初の 1 人が着いたら、全員で最終の公園（犬から逃げろ）へ行って、おわりです。マスの出来事・数字・マスの数はどれも仮です。</p>
     </div>
     <div class="side">
       <div class="panel">
@@ -171,12 +196,21 @@
 <!-- 対決マス：止まった子が種目を選ぶ窓 -->
 <div id="pick"><div id="pickBox"><h2 id="pickTitle"></h2><p id="pickNote"></p><div id="pickList"></div><div id="pickFoot"></div></div></div>
 
+<!-- イベントの窓（2026-12-12）：晴れ・曇り・雨のマスに、人の子が止まった時に出す（CPU の子の時は出さない） -->
+<div id="evWin" role="dialog" aria-modal="true" aria-labelledby="evName"><div id="evBox"><div id="evPic"></div><div id="evBody">
+  <div id="evWho"></div><h2 id="evName"></h2><p id="evTx"></p><div id="evKotae"></div><div id="evChips"></div>
+  <div id="evFoot"><button class="btn" id="evNext">つぎへ</button></div>
+</div></div></div>
+
 <!-- 観察：公園のページ（kansatsu.html）を重ねて出す。はじめる時に裏で読み込み、公園マス・対決マス・ゴールで表に出す -->
 <div id="watch">
   <div id="watchBar"><b id="watchTitle">観察</b><span id="watchNote"></span><button class="btn" id="watchBack">双六にもどる</button></div>
 </div>
 
 <script src="masu.js"></script>
+<!-- イベントの候補（候補を見るページ event.html と同じ物）と、絵の中身のはんい。読めない時は、今までどおりマスの文と数字で進む（2026-12-12） -->
+<script src="event_e_data.js"></script>
+<script src="event_kouho.js"></script>
 <script>
 // ---- 決めごと（数はどれも仮。2026-12-11）----
 const STATS = ['体力', '知性', '魅力', '品格', '感性', '精神力'];
@@ -215,7 +249,20 @@ const S = { kids: [], turn: 0, phase: 'setup', dice: null, log: [], last: null, 
 const ms = (v, cpu) => v * (cpu && $('optFast').checked ? WAIT.fast : 1);
 const chips = d => Object.entries(d || {}).map(([s, v]) => `<span class="chip ${v > 0 ? 'up' : 'down'}">${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
 // マスの数の札。曇りのマス（masu.js の kumori）は、止まるまで決まらないので「+3／−2」と書く（2026-12-11。はじめ「+3 か −2」にしたら、一覧のマスから字がはみ出した）
-const sqChips = q => q.kumori ? `<span class="chip q">${q.kumori.stat} +${KUMORI.up}／−${Math.abs(KUMORI.down)}</span>` : chips(q.d);
+// 2026-12-12「イベントをゲーム内に実装して」：晴れ・曇り・雨のマスは、止まった時にその天気のイベントを 1 つ出す。マスに決まった出来事は無くなるので、札と文は天気だけを書く
+//   （候補のデータ event_kouho.js が読めない時は EV_ON が false になり、今までどおりマスの文と数字で進む）
+const EV_ON = typeof EVENTS !== 'undefined' && typeof CHARA !== 'undefined' && typeof okiba === 'function';
+const TENKI = {
+  hare:   { name: '晴れ', tx: '晴れのイベント', chip: '<span class="chip up">能力が上がる</span>',   note: '止まると、晴れのイベントが 1 つ出て、能力が上がる' },
+  kumori: { name: '曇り', tx: '曇りのイベント', chip: '<span class="chip q">答えを選ぶ</span>',      note: '止まると、曇りのイベントが 1 つ出る。親としての答えを選ぶと、能力が上がるか下がるかが決まる' },
+  ame:    { name: '雨',   tx: '雨のイベント',   chip: '<span class="chip down">能力が下がる</span>', note: '止まると、雨のイベントが 1 つ出て、能力が下がる' },
+};
+const tenkiOf = q => q.kumori ? 'kumori' : !q.d ? null : Object.values(q.d).reduce((a, v) => a + v, 0) < 0 ? 'ame' : 'hare';   // マスの天気（公園・対決・スタート・ゴールは null）
+const evMasu = q => EV_ON ? tenkiOf(q) : null;
+const sqText = q => evMasu(q) ? TENKI[evMasu(q)].tx : q.tx;          // マスの文（3D の街 machi3d.js の、矢印を乗せた時の札も、これを読む）
+const sqNote = q => evMasu(q) ? TENKI[evMasu(q)].note : '';          // マスの説明（同上）
+const sqFuda = q => evMasu(q) ? [TENKI[evMasu(q)].name] : null;      // 字の札（?masu=ji の時）に書く字
+const sqChips = q => evMasu(q) ? TENKI[evMasu(q)].chip : q.kumori ? `<span class="chip q">${q.kumori.stat} +${KUMORI.up}／−${Math.abs(KUMORI.down)}</span>` : chips(q.d);
 
 // ---- はじめる前 ----
 $('setupRows').innerHTML = FIRST.map((k, i) => `<div class="srow">
@@ -223,13 +270,18 @@ $('setupRows').innerHTML = FIRST.map((k, i) => `<div class="srow">
   <input id="sName${i}" maxlength="6" value="${k.name}" aria-label="${i + 1}P の名前">
   <select id="sGenre${i}" aria-label="${i + 1}P のキャラ">${GENRES.map(g => `<option${g.name === k.genre ? ' selected' : ''}>${g.name}</option>`).join('')}</select>
   <select id="sCpu${i}" aria-label="${i + 1}P を動かすのは"><option value="0"${k.cpu ? '' : ' selected'}>自分で振る</option><option value="1"${k.cpu ? ' selected' : ''}>CPU</option></select>
-</div>`).join('');
+  <select id="sOya${i}" aria-label="${i + 1}P の親"><option value="papa" selected>パパ</option><option value="mama">ママ</option></select>
+</div>`).join('');   // 2026-12-12：右はしの「パパ／ママ」を足した（曇りのイベントの、親としての答えの文に使う。はじめはパパ）
 $('startBtn').onclick = () => {
   S.kids = FIRST.map((k, i) => {
     const genre = $('sGenre' + i).value, top = GENRES.find(g => g.name === genre).stat;
+    const h = HANDOFF && HANDOFF[i], hs = h && h.stats && STATS.every(s => Number.isFinite(h.stats[s])) ? h.stats : null;   // 通しで来た時：乳児期を終えた時の能力から始める（前の開発段階の、公園への引き継ぎと同じ）
     return { name: ($('sName' + i).value || '').trim() || k.name, genre, cpu: $('sCpu' + i).value === '1', color: COLORS[i], pos: 0, waiting: false,
+             oya: $('sOya' + i).value === 'mama' ? 'mama' : 'papa',   // 親（パパ／ママ）。曇りのイベントの答えの文に使う（2026-12-12）
+             kizuna: 0,  // 裏の数（画面には出さない）：絆。イベントで動く。使い道（指示を聞く・聞かないなどの判定の一部）は、まだ決まっていない（2026-12-12）
+             rireki: [], // 出たイベントの記録 { id, tenki, key: 絵のキャラ, masu, kotae: 選んだ答えの番号, muki: 曇りの向き, mita: 絵を見たか（CPU の番は false） }。あとで作るアルバム用（2026-12-12）
              karma: 0,   // 裏の数（画面には出さない）。公園で指示するたびに貯まる。エンディング用（2026-12-11）
-             stats: Object.fromEntries(STATS.map(s => [s, s === top ? STAT_HIGH : STAT_BASE])) };
+             stats: Object.fromEntries(STATS.map(s => [s, hs ? Math.max(0, Math.round(hs[s])) : s === top ? STAT_HIGH : STAT_BASE])) };   // 前：s === top ? STAT_HIGH : STAT_BASE だけ
   });
   $('setup').style.display = 'none'; $('game').style.display = 'grid';
   buildBoard(); loadWatch(); log('スタート！　最初にゴールした子が出たら、全員で最終の公園へ行きます。');
@@ -245,7 +297,7 @@ function buildBoard() {
     const q = SQUARES[i], sum = Object.values(q.d || {}).reduce((a, v) => a + v, 0);
     const cls = q.park || q.goal ? 'check' : q.duel ? 'duel' : q.start ? 'start' : q.kumori ? 'kumori' : sum < 0 ? 'down' : 'up';
     const r = Math.floor(i / COLS), arrow = i === SQUARES.length - 1 ? '' : (i + 1) % COLS === 0 ? '↓' : r % 2 ? '←' : '→';   // 次のマスの向き（折り返しが分かるように）
-    return `<div class="sq ${cls}" id="sq${i}" title="${q.tx}"><span class="no"><span>${q.start ? '' : i}</span><span>${arrow}</span></span><span class="tx">${q.tx}</span><span class="chips">${sqChips(q)}</span><span class="toks" id="tk${i}"></span></div>`;
+    return `<div class="sq ${cls}" id="sq${i}" title="${sqText(q)}"><span class="no"><span>${q.start ? '' : i}</span><span>${arrow}</span></span><span class="tx">${sqText(q)}</span><span class="chips">${sqChips(q)}</span><span class="toks" id="tk${i}"></span></div>`;
   }).join('');
   draw();
 }
@@ -299,7 +351,10 @@ function land() {
     log(`${k.name}ちゃん：${k.pos} マス目「${q.tx}」に${q.goal ? '1 着でゴール' : '止まった'}`);
     S.phase = 'event'; draw();
     return setTimeout(() => q.duel ? pickGame(n) : q.goal ? startScene('final', n) : pickOrders(n), ms(WAIT.event, k.cpu));   // 公園マスは、先に「指示するか、任せるか」を決める（2026-12-11）
+  } else if (evMasu(q)) {
+    return landEvent(n, evMasu(q));                  // 晴れ・曇り・雨のマス：その天気のイベントを 1 つ出す（2026-12-12。下の「イベント」）
   } else {
+    // ここから下は、イベントの候補（event_kouho.js）が読めない時だけ通る（2026-12-12 より前の、マスの文と数字で進む形）
     // 2026-12-11「曇りは半々で、幅は晴れ・雨と同じにして入れて」：曇りのマス（kumori）は、止まった時に半々で良い方（+3）か悪い方（−2）に決まる
     let d = q.d, tx = q.tx;
     if (q.kumori) { const ok = Math.random() < 0.5; d = { [q.kumori.stat]: ok ? KUMORI.up : KUMORI.down }; tx = `${q.tx} → ${ok ? q.kumori.ok : q.kumori.ng}`; }
@@ -311,6 +366,85 @@ function land() {
   setTimeout(() => { S.turn = (S.turn + 1) % S.kids.length; startTurn(); }, ms(WAIT.event, k.cpu));
 }
 $('rollBtn').onclick = roll;
+
+// ---- イベント（2026-12-12）----
+// 「イベントをゲーム内に実装して、その際、CPUのイベントは見せなくて、ステータスの変動だけに留めて。」
+//   → 晴れ・曇り・雨のマスに止まると、その天気の候補（event_kouho.js。候補を見るページ event.html と同じ物）からランダムに 1 つ出す。
+//      人の子：絵（その子のキャラの絵）・イベント名・コメント・動いた能力を、窓で見せる。曇りは、親としての答えを選んでから、能力が動く。
+//      CPU の子：窓は出さない。能力の変化だけを、盤の下の 1 行と記録に出す（イベントの名前も出さない。曇りの答えは、ランダムに決まる）。
+//   決めてもらった事：出し方は「天気ごとにランダム」（同じ子には、ひととおり出るまで同じ物を出さない）／曇りの答えのボタンには、動く能力を書かない／パパかママかは、はじめる前に選ぶ。
+//   七五三：最初の 6 マス以内の晴れに止まった 1 回目に、必ず出る。そこで止まらなかった子には出ない。同じ子には 1 回だけ（ひなまつりも 1 回だけ。出かたはランダム）。
+//   絆（裏の数）：画面には出さない。曇りでは、選んだ答えの能力と同じ向きに ±2 動く、と読んで作った。
+const EV_SHICHI = { id: 'shichigosan', masu: 6 };   // 七五三：このマス目までの晴れで、必ず出る
+const EV_IKKAI = ['shichigosan', 'hinamatsuri'];    // 同じ子には 1 回だけのイベント
+const evKey = k => (CHARA.find(c => c[1] === k.genre) || CHARA[0])[0];   // 絵のキャラ（event_e/<イベント>_<キャラ>.png）
+function pickEvent(k, tenki) {
+  const kai = id => k.rireki.filter(r => r.id === id).length;
+  if (tenki === 'hare' && k.pos <= EV_SHICHI.masu && !kai(EV_SHICHI.id)) return EVENTS.hare.find(e => e.id === EV_SHICHI.id);
+  const pool = EVENTS[tenki].filter(e => e.id !== EV_SHICHI.id && !(EV_IKKAI.includes(e.id) && kai(e.id)));
+  const min = Math.min(...pool.map(e => kai(e.id))), from = pool.filter(e => kai(e.id) === min);   // 出た回数がいちばん少ない物の中から（ひととおり出るまで、同じ物は出ない）
+  return from[Math.floor(Math.random() * from.length)];
+}
+// 曇りの答え：ママの時は、母親用の答え（haha）があればそれ。文の「○○」は娘の名前に、「パパ（ママ）」は選んだ親にする
+const evKotae = (e, k) => ((k.oya === 'mama' && e.haha) || e.sentaku).map(c => ({ d: c.d, q: c.q.replace(/○○/g, k.name).replace(/パパ（ママ）/g, k.oya === 'mama' ? 'ママ' : 'パパ') }));
+// 6 つの能力が全部同じ数の時は、1 枚にまとめて「全ステータス +2」と出す（候補のページと同じ）
+const evChips = d => { const v = Object.values(d); return v.length === STATS.length && v.every(x => x === v[0]) ? `<span class="chip ${v[0] > 0 ? 'up' : 'down'}">全ステータス ${v[0] > 0 ? '+' : '−'}${Math.abs(v[0])}</span>` : chips(d); };
+// イベントの結果を、能力と裏の数に入れて、記録する。ci：曇りで選んだ答えの番号。返すのは、動いた能力 d と、選んだ答え c
+function evApply(n, e, tenki, ci) {
+  const k = S.kids[n], c = tenki === 'kumori' ? evKotae(e, k)[ci] : null, muki = c ? (Math.random() < 0.5 ? 1 : -1) : 0;
+  const d = c ? Object.fromEntries(c.d.map(s => [s, muki * KUMORI_HABA])) : e.d, ura = c ? { 絆: muki * KUMORI_HABA } : e.ura || {};
+  Object.entries(d).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[n + s] = k.stats[s] - b; });   // 能力は 0 より下がらない
+  k.kizuna += ura.絆 || 0;
+  k.rireki.push({ id: e.id, tenki, key: evKey(k), masu: k.pos, kotae: c ? ci : null, muki, mita: !k.cpu });
+  return { d, c, muki };
+}
+const evTsugi = cpu => setTimeout(() => { S.turn = (S.turn + 1) % S.kids.length; startTurn(); }, ms(WAIT.event, cpu));   // 次の子の番へ
+function landEvent(n, tenki) {
+  const k = S.kids[n], e = pickEvent(k, tenki), dot = `<i class="dot" style="background:${k.color}"></i>`;
+  S.phase = 'event';
+  if (k.cpu) {                                       // CPU の子：イベントは見せず、能力の変化だけ
+    const { d } = evApply(n, e, tenki, tenki === 'kumori' ? Math.floor(Math.random() * evKotae(e, k).length) : null);
+    S.last = `${dot}<span><b>${k.name}ちゃん</b>（CPU）：${TENKI[tenki].name}のマス</span><span class="chips">${evChips(d)}</span>`;
+    log(`${k.name}ちゃん（CPU）：${k.pos} マス目・${TENKI[tenki].name}のマス ${evChips(d)}`);
+    draw(); return evTsugi(true);
+  }
+  S.last = `${dot}<span><b>${k.name}ちゃん</b>：${TENKI[tenki].name}のマスに止まった</span>`; draw();
+  // 絵を先に読んでから、窓を出す（読めない時は、絵の所を出さずに字だけで進む）
+  const key = evKey(k), kas = e.kasane, srcs = e.pics ? [e.pics.head + key + '.png'] : kas ? ['event_e/bg_' + kas.bg + '.png', 'event_e/' + e.id + '_' + key + '.png'] : [];
+  const yomu = src => new Promise(done => { const im = new Image(); im.onload = () => done(true); im.onerror = () => done(false); im.src = src; });
+  Promise.race([Promise.all(srcs.map(yomu)), new Promise(done => setTimeout(() => done(null), 2500))]).then(ok => showEvent(n, e, tenki, srcs.length && (!ok || ok.every(Boolean)) ? srcs : null));
+}
+function showEvent(n, e, tenki, srcs) {
+  const k = S.kids[n], kas = e.kasane, dot = `<i class="dot" style="background:${k.color}"></i>`;
+  const yose = kas && kas.zoom ? ` style="transform:scale(${kas.zoom[0]});transform-origin:${kas.zoom[1]}% ${kas.zoom[2]}%"` : '';   // 曇りの絵は、背景を寄せる（候補のページと同じ）
+  $('evPic').classList.toggle('none', !srcs);
+  $('evPic').innerHTML = !srcs ? '' : srcs.length === 1 ? `<img src="${srcs[0]}" alt="">` : `<div class="stage"><img class="bg" src="${srcs[0]}" alt=""${yose}><img class="ch" src="${srcs[1]}" style="${okiba(e, evKey(k))}" alt=""></div>`;
+  $('evWho').innerHTML = `${dot}<span>${k.name}ちゃん・${k.pos} マス目</span><span class="tenki ${tenki}">${TENKI[tenki].name}</span>`;
+  $('evName').textContent = e.name;
+  const owari = (d, c) => {                          // 能力が動いた後：動いた数を見せて、「つぎへ」で次の子の番へ
+    $('evChips').innerHTML = evChips(d); $('evNext').style.display = ''; $('evNext').focus(); draw();
+    $('evNext').onclick = () => {
+      $('evWin').classList.remove('on'); $('evNext').onclick = null;
+      S.last = `${dot}<span><b>${k.name}ちゃん</b>：${e.name}</span><span class="chips">${evChips(d)}</span>`;
+      log(`${k.name}ちゃん：${k.pos} マス目・${TENKI[tenki].name}「${e.name}」${c ? ' → ' + c.q : ''} ${evChips(d)}`);
+      draw(); evTsugi(false);
+    };
+  };
+  if (tenki === 'kumori') {                          // 曇り：親としての答えを選ぶ（ボタンには、動く能力を書かない）
+    $('evTx').textContent = '親として、どう答えますか？'; $('evChips').innerHTML = ''; $('evNext').style.display = 'none';
+    $('evKotae').innerHTML = evKotae(e, k).map((c, i) => `<button class="kt" data-i="${i}"></button>`).join('');
+    $('evKotae').querySelectorAll('.kt').forEach((b, i) => { b.textContent = evKotae(e, k)[i].q; b.onclick = () => {
+      const r = evApply(n, e, tenki, i);
+      $('evKotae').querySelectorAll('.kt').forEach(o => { o.disabled = true; o.classList.toggle('eranda', o === b); });
+      $('evTx').textContent = r.muki > 0 ? 'この答えで、能力が上がりました。' : 'この答えで、能力が下がりました。';
+      owari(r.d, r.c);
+    }; });
+  } else {                                           // 晴れ・雨：コメントと、動いた能力
+    $('evTx').textContent = e.tx; $('evKotae').innerHTML = '';
+    owari(evApply(n, e, tenki, null).d, null);
+  }
+  $('evWin').classList.add('on'); if (tenki !== 'kumori') $('evNext').focus();
+}
 
 // ---- 3D の街（machi3d.js）----
 // 「双六マップは、街並みを歩くような３Dマップにしたい」（2026-12-12）。3D が読めたら街に切り替える。上のボタンで、近く・街の全体・マスの一覧（今までの盤）を選べる
@@ -488,6 +622,28 @@ $('watchBack').onclick = () => {
   S.last = `<span>${sc.kind === 'duel' ? '対決' : '公園'}の結果を能力に入れました（緑・赤の数字）。双六の続きです。</span>`;
   S.turn = (S.turn + 1) % S.kids.length; startTurn();                   // 止まった子の次の子の番から続ける
 };
+// ---- 通し（2026-12-12）----
+// 「スタートから乳児期、小学期を繋げて欲しい」（小学期＝この盤のこと、と決めてもらった）：通しの入口（tooshi.html）→ はじまり（hajime.html）→ 乳児期の双六（nyuuji.html）→ この盤。
+//   board.html?flow=1 で開いた時だけ、乳児期の双六が覚えた 4 人（sugoroku_handoff：名前・お父さん役かお母さん役か・キャラ・能力・CPU かどうか）を受け取り、
+//   4 人の設定の画面を飛ばして、すぐに始める。直接開いた時は、前に覚えた物が残っていても使わない（今までどおり、設定の画面から）。
+//   受け取った物は、設定の画面の欄に入れてから「はじめる」を押す（単独の時と同じ道を通す）。能力だけは、欄が無いので startBtn の中で入れる。
+//   4 人に足りない時・キャラの名前が合わない時は、最初から入っている子（FIRST）で埋める。お金は、盤に仕組みが無いので受け取らない。
+let HANDOFF = null;
+if (new URLSearchParams(location.search).has('flow')) {
+  try { const h = JSON.parse(sessionStorage.getItem('sugoroku_handoff') || 'null'); if (Array.isArray(h) && h.length) HANDOFF = h.slice(0, FIRST.length); } catch (e) { HANDOFF = null; }
+  if (HANDOFF) {
+    const used = new Set(HANDOFF.map(h => h && h.name));
+    FIRST.forEach((k, i) => {
+      const h = HANDOFF[i];
+      if (!h) { $('sCpu' + i).value = '1'; if (used.has($('sName' + i).value)) $('sName' + i).value = ['ゆい', 'あおい', 'ことね', 'つむぎ'].find(n => !used.has(n)) || k.name; used.add($('sName' + i).value); return; }   // 足りない人数は CPU（名前が重ならないように）
+      if (h.name) $('sName' + i).value = String(h.name).replace(/[<>&"]/g, '').slice(0, 6);
+      if (GENRES.some(g => g.name === h.genre)) $('sGenre' + i).value = h.genre;
+      $('sCpu' + i).value = h.cpu ? '1' : '0';
+      $('sOya' + i).value = h.sex === '女' ? 'mama' : 'papa';   // 乳児期の双六の sex：'男'＝お父さん役／'女'＝お母さん役
+    });
+    $('startBtn').click();
+  }
+}
 // 確かめ用：board.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める（ゴールまで手を触れずに進む）
 if (new URLSearchParams(location.search).has('auto')) { FIRST.forEach((k, i) => { $('sCpu' + i).value = '1'; }); $('optFast').checked = true; $('startBtn').click(); }
 </script>

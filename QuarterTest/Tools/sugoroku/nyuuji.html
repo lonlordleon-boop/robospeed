@@ -1,0 +1,1754 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<!-- このファイルは make_hajime.mjs が ../preview/babysugoroku.html から作る。直接直さない（直す所は make_hajime.mjs） -->
+<base href="../preview/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>乳児期の双六（双六案の通し）</title>
+<style>
+  /* 色と文字は他のツール（opening.html・baby_crawl.html）にそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; --stop:#d9480f; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  header{max-width:1140px;margin:0 auto;padding:14px 20px 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px}
+  h1{font-size:18px;margin:0}
+  .lead{color:var(--sub);margin:0;font-size:13px}
+  header a{margin-left:auto;font-size:13px;color:var(--accent)}
+  main{max-width:1140px;margin:0 auto;padding:0 20px 30px}
+
+  #stage{position:relative;width:100%;aspect-ratio:16/9;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;container-type:inline-size;user-select:none}
+  #stage canvas{display:block;width:100%!important;height:100%!important}
+  .ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6cqw;background:rgba(255,255,255,.92)}
+  .ov[hidden]{display:none}
+  .ttl{font-size:clamp(16px,2.6cqw,32px);font-weight:700;margin:0;text-align:center}
+  .sub{font-size:clamp(12px,1.5cqw,18px);color:var(--sub);margin:0;text-align:center}
+  .btn{font:inherit;font-size:clamp(13px,1.6cqw,19px);padding:.5em 1.2em;border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--ink)}
+  .btn:hover{border-color:#b6bdca}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn:disabled{opacity:.45;cursor:default}
+  .row{display:flex;flex-wrap:wrap;gap:1cqw;justify-content:center}
+
+  /* 手番の札・ヒント・サイコロ */
+  #banner{position:absolute;left:50%;top:1.6cqw;transform:translateX(-50%);background:#fff;border:2px solid var(--pc,#e8618c);color:var(--ink);
+          border-radius:99px;padding:.25em 1.2em;font-weight:700;font-size:clamp(13px,1.8cqw,22px);white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  #banner[hidden]{display:none}
+  #tip{position:absolute;left:1.6cqw;top:6.2cqw;max-width:46cqw;background:#fffbea;border:1px solid #f0d77a;border-radius:10px;padding:.5em .9em;
+       font-size:clamp(12px,1.45cqw,17px);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  #tip b.tag{display:inline-block;background:#f59f00;color:#fff;border-radius:6px;padding:0 .45em;margin-right:.45em;font-size:.85em}
+  #tip[hidden]{display:none}
+  /* サイコロは公園（park12.html）と同じ、空に浮かんで回る立体のサイコロ。数字の箱は使わない */
+  #dieLeft{position:absolute;right:2cqw;top:1.6cqw;background:#fff;border:1px solid var(--line);border-radius:99px;padding:.2em .9em;font-size:clamp(12px,1.4cqw,16px);color:var(--sub)}
+  #dieLeft[hidden]{display:none}
+
+  /* 出来事の札 */
+  .card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:1.6cqw 2.2cqw;width:min(64cqw,640px);box-shadow:0 6px 24px rgba(0,0,0,.14);text-align:center}
+  .card .mon{color:var(--sub);font-size:clamp(11px,1.3cqw,15px);margin:0}
+  .card h2{margin:.1em 0 .3em;font-size:clamp(17px,2.6cqw,30px)}
+  .card p{margin:.2em 0 .6em;font-size:clamp(13px,1.6cqw,19px)}
+  .card.stop{border-color:var(--stop)}
+  /* 一枚絵のある出来事は、まず絵だけを画面いっぱいに見せ、「次へ」で出来事の札へ進む。
+     札の中に絵を入れると札が画面の下にはみ出し、絵の上に札を重ねるとヒントで絵がほとんど隠れた */
+  #ovPic{position:absolute;inset:0;background:#000 center/cover no-repeat;display:flex;align-items:flex-end;justify-content:center;padding-bottom:1.6cqw;cursor:pointer}
+  #ovPic[hidden]{display:none}
+  #ovPic .cap{display:flex;align-items:center;gap:1.6cqw;background:rgba(255,255,255,.92);border-radius:99px;padding:.4em .6em .4em 1.4em;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+  #ovPic .cap b{font-size:clamp(14px,2cqw,24px)}
+  .chips{display:flex;flex-wrap:wrap;gap:.4em;justify-content:center;margin:.4em 0 .8em}
+  .chip{display:inline-block;border-radius:99px;padding:.1em .8em;font-weight:700;font-size:clamp(12px,1.5cqw,18px);background:#eef6ee;color:#2b7a3d}
+  .chip.minus{background:#fdeeee;color:#b42318}
+  .chip.money{background:#fff6e0;color:#8a5a00}
+  .chip.money.minus{background:#fdeeee;color:#b42318}
+  .hints{text-align:left;background:#fffbea;border:1px solid #f0d77a;border-radius:10px;padding:.4em .8em;margin:0 0 .8em;font-size:clamp(12px,1.4cqw,16px)}
+  .hints:empty{display:none}
+  .hints div{margin:.15em 0}
+  .hints b.tag{display:inline-block;background:#f59f00;color:#fff;border-radius:6px;padding:0 .45em;margin-right:.45em;font-size:.85em}
+
+  /* チュートリアルの語り（下のコメント欄と、点滅するクリックマーク） */
+  #talk{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0 2.5cqw 2.5cqw;cursor:pointer}
+  #talk[hidden]{display:none}
+  #talk .win{position:relative;width:100%;max-width:900px;background:rgba(255,255,255,.96);border:2px solid #f0c8d2;border-radius:14px;
+             padding:1.4cqw 2.2cqw 1.8cqw;font-size:clamp(14px,2cqw,24px);font-weight:600;line-height:1.7;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+  #talk .next{position:absolute;right:1.6cqw;bottom:.8cqw;color:#e8618c;font-size:.8em;animation:blink 1s infinite}
+  /* 読むだけの語り（サイコロが浮かんでいる間。クリックはサイコロへ通す） */
+  #talk.passive{pointer-events:none;cursor:default}
+  #talk.needTap .win::after{content:"クリックすると声が流れます";display:block;margin-top:.3em;font-size:.72em;color:#e8618c}   /* 自動で鳴らせなかった時（2026-10-17） */
+  /* 1歳のステータス画面（opening.html の結果の画面と同じ形） */
+  #ovStatus{flex-direction:row;gap:3cqw;background:linear-gradient(#fff7f9,#fdf2e9)}
+  #stView{position:relative;width:34cqw;height:44cqw;max-height:90%;background:radial-gradient(circle at 50% 45%,#fff,#fdeef3);border-radius:16px;overflow:hidden}
+  #stView canvas{display:block;width:100%!important;height:100%!important;border-radius:16px}
+  #stMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:clamp(12px,1.4cqw,16px)}
+  #stMsg[hidden]{display:none}
+  #stFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s;border-radius:16px}
+  .stBox{width:40cqw;display:flex;flex-direction:column;gap:.6cqw}
+  .stBox .ttl,.stBox .sub{text-align:left}
+  .pchip{display:inline-flex;align-self:flex-start;font-weight:700;font-size:clamp(12px,1.5cqw,18px);padding:.2em .9em;border-radius:99px;background:#fff;border:2px solid var(--pc);color:var(--pc);transition:transform .25s}   /* 出来事の札の .chip（緑の小札）と分けた */
+  .pchip.pop{transform:scale(1.15)}
+  .stStats{display:grid;grid-template-columns:4.2em 1fr 2.4em;gap:.35cqw 1cqw;align-items:center;font-size:clamp(11px,1.4cqw,17px)}
+  /* 棒は sbar（下の操作欄の .bar と名前がぶつかり、太く崩れたため） */
+  .stStats .sbar{height:1.1em;background:#eef0f3;border-radius:99px;overflow:hidden}
+  .stStats .sbar div{height:100%;border-radius:99px;transition:width .6s}
+  .stStats b{text-align:right}
+  .stMoney{font-size:clamp(13px,1.8cqw,21px);font-weight:700;color:#7a5b00}
+  #stBtns{display:flex;flex-wrap:wrap;gap:.6cqw;margin-top:.3cqw}
+  #stBtns .btn{padding:.35em .9em;font-size:clamp(12px,1.5cqw,18px)}   /* 選び取りの4つが1段に並ぶように */
+  /* 選び取り：伏せたカードを1枚引く占い（ステータス画面の上の別の窓。12枚のタロット風カードから4枚） */
+  .tcWin{padding:1.2cqw 2.2cqw}
+  .tcWin h2{margin:0}
+  #tcRow{display:flex;justify-content:center;align-items:center;height:27cqw;perspective:1000px}
+  .tcard{width:11cqw;aspect-ratio:480/808;margin:0 .7cqw;padding:0;border:0;background:none;cursor:pointer;transform:rotate(var(--r));
+    transition:transform .45s,opacity .35s,width .45s .15s,margin .45s .15s}
+  .tcard:hover{transform:rotate(var(--r)) translateY(-.8cqw)}
+  .tcard .in{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s}
+  .tcard .back,.tcard .front{position:absolute;inset:0;width:100%;height:100%;border-radius:.7cqw;backface-visibility:hidden;box-shadow:0 4px 12px rgba(0,0,0,.22);overflow:hidden}
+  .tcard .back{object-fit:cover}
+  .tcard .front{transform:rotateY(180deg);display:block}
+  .tcard .front img{width:100%;height:100%;object-fit:cover;display:block}
+  /* 絵の下のリボンに、上がる能力を書く（リボンの位置は12枚ともほぼ同じ） */
+  .tcard .rib{position:absolute;left:9%;width:47%;top:81.5%;height:6.5%;display:flex;align-items:center;justify-content:center;font-size:1.05cqw;color:#5b2f36;white-space:nowrap}
+  .tcard.chosen{transform:rotate(0) scale(1.45);cursor:default}
+  .tcard.rest{opacity:0;width:0;margin:0;pointer-events:none}
+  .tcard.flip .in{transform:rotateY(180deg)}
+  #tcMsg{margin:0 0 .3em;min-height:2.8em;font-size:clamp(12px,1.5cqw,18px);line-height:1.5}
+  #tcMsg .tcUp{color:#c2410c;font-weight:700}
+  @container (max-width:700px){                    /* 狭い画面（スマホなど）では、窓が舞台からはみ出さないよう詰める */
+    .tcWin .mon{display:none}
+    .tcWin h2{font-size:14px}
+    #tcRow{height:20cqw}
+    .tcard{width:8.5cqw}
+    #tcMsg{line-height:1.3}
+  }
+  .stStats b.stUp{color:#c2410c;animation:stUp .6s}
+  @keyframes stUp{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
+  /* 乳児期にかかったお金（ステータス画面の中の表） */
+  #stLedger{width:100%;border-collapse:collapse;font-size:clamp(11px,1.35cqw,16px)}
+  #stLedger[hidden]{display:none}
+  #stStats[hidden]{display:none}
+  #stLedger td{padding:.1em .3em;border-bottom:1px solid #eef0f3}
+  #stLedger td.num{text-align:right;font-weight:700;white-space:nowrap}
+  #stLedger td.minus{color:#b42318}
+  #stLedger td.free{color:#1f7a4d}
+  #stLedger td.plus{color:#1f7a4d}   /* お父さんの給料など、足す行（2026-09-27） */
+  #stLedger tr.in{animation:rowIn .35s}
+  #stLedger tr.sum td{border-top:2px solid var(--ink);border-bottom:0}
+  @keyframes rowIn{from{opacity:0;transform:translateX(-.6em)}to{opacity:1;transform:none}}
+  /* スクラッチ */
+  #scGrid{display:grid;grid-template-columns:repeat(3,7cqw);gap:.7cqw;justify-content:center;margin:.4em 0}
+  #ovScratch .card h2{margin:0 0 .1em}
+  #ovScratch .chips{margin:.3em 0 .5em}
+  .sc{position:relative;width:7cqw;height:7cqw;border-radius:10px;background:#fffdf4;border:2px solid #e7d9a8;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .sc canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:none;transition:opacity .35s}
+  .sc .mk.crown{font-size:3.6cqw}
+  .sc .mk.miss{font-size:clamp(11px,1.3cqw,15px);color:var(--sub)}
+  .sc.opened{border-color:#f2b544;box-shadow:0 0 0 2px #f2b544 inset}
+  .sc.rest{opacity:.55}
+  #scMsg{margin:0;color:var(--sub);font-size:clamp(12px,1.5cqw,17px)}
+  /* 2026-10-01「スクラッチの台紙とか綺麗に仕上げとこうか」：公園マップと同じ台紙（赤と金）に 3×3 のマスを載せる。題は台紙のリボンの上。
+     マスの絵は王冠とハズレの小石、削る膜は星と王冠の型押しの銀（scratchart_data.js）。絵が無い時は上の今までの形のまま */
+  #ovScratch .ticket{position:relative;height:30cqw;aspect-ratio:680/1024;margin:.2em auto;background:center/100% 100% no-repeat;filter:drop-shadow(0 .4cqw 1cqw rgba(0,0,0,.25))}
+  #ovScratch .ticket .ttl{position:absolute;left:14%;right:14%;top:11.5%;height:7.5%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#8a1c12;font-size:clamp(11px,1.45cqw,18px);letter-spacing:.04em}
+  #ovScratch .ticket #scGrid{position:absolute;left:17.5%;right:17.5%;top:31%;bottom:25.5%;margin:0;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:5%}
+  #ovScratch .ticket .sc{width:auto;height:auto;border-radius:8px;background:#fffaf0;border:2px solid #d9b45a}
+  #ovScratch .ticket .sc img{width:80%;height:80%;object-fit:contain;pointer-events:none}
+  #ovScratch .ticket .sc .missw{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%}
+  #ovScratch .ticket .sc .missw img{width:62%;height:auto} #ovScratch .ticket .sc .missw b{font-size:clamp(8px,.85cqw,11px);color:var(--sub);font-weight:600;line-height:1.2}
+  #ovScratch .ticket .sc.opened{border-color:#f2b544;box-shadow:0 0 0 3px #f2b544 inset,0 0 12px #ffd76a}
+  /* 緊急ミッション：ハイハイレース */
+  #flashOv{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .45s}
+  #warn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(180,35,24,.14);pointer-events:none}
+  #warn[hidden]{display:none}
+  #warn b{font-size:clamp(22px,4.4cqw,52px);color:#b42318;background:#fff;border:3px solid #b42318;border-radius:14px;padding:.15em .8em}
+  #warn span{margin-top:1cqw;font-size:clamp(13px,1.8cqw,22px);background:#fff;border-radius:99px;padding:.2em 1em;color:var(--ink)}
+  #raceBig{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-size:clamp(34px,8cqw,110px);font-weight:800;color:#e8618c;-webkit-text-stroke:3px #fff;paint-order:stroke;pointer-events:none}
+  #raceBig[hidden]{display:none}
+  #raceUI{position:absolute;left:0;right:0;bottom:0;display:flex;gap:1cqw;padding:1.2cqw}
+  #raceUI[hidden]{display:none}
+  #raceUI button{flex:1;min-height:9cqw;border:3px solid var(--pc);background:rgba(255,255,255,.94);border-radius:14px;font:inherit;font-weight:700;font-size:clamp(12px,1.7cqw,20px);color:var(--ink);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  #raceUI button small{display:block;font-weight:400;color:var(--sub);font-size:.78em}
+  #raceUI button.hit{background:var(--pc);color:#fff}
+  #raceUI button.hit small{color:#fff}
+  #talk.passive .next{display:none}
+  @keyframes blink{50%{opacity:.2}}
+  #floats{position:absolute;inset:0;pointer-events:none}
+  .fl{position:absolute;transform:translate(-50%,-100%);font-weight:800;font-size:clamp(12px,1.6cqw,19px);color:#2b7a3d;text-shadow:0 0 3px #fff,0 0 3px #fff;
+      animation:up 1.1s ease-out forwards;white-space:nowrap}
+  @keyframes up{from{opacity:1;margin-top:0}to{opacity:0;margin-top:-4cqw}}
+
+  /* 操作とプレイヤーの札 */
+  .bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+  .bar label{display:flex;align-items:center;gap:6px}
+  #players{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px}
+  .pc{background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--pc);border-radius:8px;padding:8px 12px}
+  .pc.turn{box-shadow:0 0 0 2px var(--pc) inset}
+  .pc h3{margin:0;font-size:14px}
+  .pc .where{color:var(--sub);font-size:12px;margin:0 0 4px}
+  .pc .money{font-weight:700;color:#7a5b00}
+  .st{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 10px;font-size:12.5px}
+  .st span{display:flex;justify-content:space-between}
+  .st b{font-variant-numeric:tabular-nums}
+  .st b.up{color:#2b7a3d}
+  table.sum{border-collapse:collapse;background:#fff;font-size:clamp(12px,1.4cqw,16px);border:1px solid var(--line)}
+  table.sum th,table.sum td{padding:.35em .7em;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+  table.sum th{background:#f0f2f5}
+  .dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:.4em;vertical-align:-.05em}
+  .note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 16px;margin-top:14px}
+  .note h2{font-size:14px;margin:0 0 6px}
+  .note p{margin:4px 0;color:var(--sub);font-size:13px}
+  .narr ol{margin:8px 0 2px;padding-left:1.6em}
+  .narr li{margin:0 0 10px}
+  .narr .txt{font-size:15px;color:var(--ink);line-height:1.6}
+  .narr .when{font-size:12px;color:var(--sub);margin-top:2px}
+  .narr .vbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .narr .vbtn{font:inherit;font-size:12px;padding:2px 10px;border:1px solid var(--line);background:#fff;border-radius:99px;cursor:pointer;color:var(--accent)}
+  .narr .vbtn:hover{border-color:var(--accent)}
+  .narr h3{font-size:14px;margin:12px 0 2px;color:var(--sub);font-weight:700}
+  .narr .sub2{font-size:12px;color:var(--sub);margin-top:2px}
+  .narr .kind{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:99px;padding:0 .6em;margin-right:.5em;color:var(--sub);vertical-align:1px}
+  /* 双六案：おわりの表の、お金の列（いちばん右）は出さない */
+  #sumTable th:last-child,#sumTable td:last-child{display:none}
+</style>
+
+<header>
+  <h1>乳児期の双六（試作）</h1>
+  <p class="lead">願いのあと・公園の前に遊ぶ、チュートリアルの双六。始めはふつうのスゴロクに見えるが、マスの文字が消え、マスが増え、ゴールも無くなる。4回振ると1歳の誕生日。数値はすべて仮。</p>
+  <a href="../sugoroku/tooshi.html">← 通しの入口へ戻る（双六案）</a>
+</header>
+
+<main>
+  <div id="stage">
+    <div id="floats"></div>
+    <div id="banner" hidden></div>
+    <div id="dieLeft" hidden></div>
+    <div id="tip" hidden></div>
+    <!-- 緊急ミッション：ハイハイレース（警報・3,2,1・手を叩く枠） -->
+    <div id="warn" hidden><b>緊急ミッション発生！</b><span>託児所でハイハイレース</span></div>
+    <div id="raceBig" hidden></div>
+    <div id="raceUI" hidden></div>
+
+    <!-- チュートリアルの語り -->
+    <section id="talk" hidden><div class="win"><span id="talkText"></span><span class="next">▼</span></div></section>
+
+    <!-- 始め -->
+    <section class="ov" id="ovStart">
+      <p class="ttl">乳児期の双六</p>
+      <p class="sub">何人で遊びますか？（1台を順番に回して遊ぶ）</p>
+      <div class="row" id="countBtns"></div>
+      <p class="sub">足りない人数は CPU で埋めて、いつも4人で遊ぶ。CPU は乳児期に出ず、公園から加わる（乳児期の説明は人間だけで受ける）</p>
+      <p class="sub" id="loadMsg"></p>
+    </section>
+
+    <!-- 出来事 -->
+    <section class="ov" id="ovEvent" hidden style="background:rgba(255,255,255,.55)">
+      <div class="card" id="evCard">
+        <p class="mon" id="evMon"></p>
+        <h2 id="evTitle"></h2>
+        <p id="evText"></p>
+        <div class="chips" id="evChips"></div>
+        <div class="hints" id="evHints"></div>
+        <div class="row" id="evBtns"></div>
+      </div>
+    </section>
+
+    <!-- 一枚絵 -->
+    <section id="ovPic" hidden><div class="cap"><b id="picTitle"></b><button class="btn primary" id="picNext">次へ</button></div></section>
+
+    <!-- おわり -->
+    <section class="ov" id="ovEnd" hidden>
+      <p class="ttl">みんな1歳になりました</p>
+      <table class="sum" id="sumTable"></table>
+      <p class="sub">このあと、幼児期の双六へ進みます。</p>
+      <button class="btn primary" id="again">もう一度</button>
+    </section>
+    <!-- 1歳のステータス画面：選び取り → 変身 → 呼び方が変わる -->
+    <section class="ov" id="ovStatus" hidden>
+      <div id="stView"><div id="stMsg">読み込み中…</div><div id="stFlash"></div></div>
+      <div class="stBox">
+        <span class="pchip" id="stChip"></span>
+        <p class="ttl" id="stTtl"></p>
+        <p class="sub" id="stSub"></p>
+        <div class="stStats" id="stStats"></div>
+        <table id="stLedger" hidden></table>
+        <div class="stMoney" id="stMoney"></div>
+        <div id="stBtns"></div>
+      </div>
+    </section>
+    <!-- 選び取りのカード占い（ステータス画面の上に出す別の窓。スクラッチと同じ出し方。2026-09-26） -->
+    <section class="ov" id="ovCard" hidden style="background:rgba(255,255,255,.7)">
+      <div class="card tcWin">
+        <p class="mon" id="tcWho"></p>
+        <h2>選び取りのカード</h2>
+        <div id="tcRow"></div>
+        <p id="tcMsg"></p>
+        <div class="row" id="tcBtns"></div>
+      </div>
+    </section>
+    <!-- スクラッチ（100万円） -->
+    <section class="ov" id="ovScratch" hidden style="background:rgba(255,255,255,.7)">
+      <div class="card">
+        <p class="mon" id="scWho"></p>
+        <h2>スクラッチ宝くじ（100万円）</h2>
+        <p id="scMsg"></p>
+        <div id="scGrid"></div>
+        <p id="scRule" style="margin:0;color:var(--sub);font-size:clamp(11px,1.3cqw,15px)">王冠 3つ ×10 ／ 2つ ×5 ／ 1つ ×1（掛け金が返る）／ 0 ×0</p>
+        <div class="chips" id="scChips"></div>
+        <div class="row" id="scBtns"></div>
+      </div>
+    </section>
+    <div id="flashOv"></div>
+  </div>
+
+  <div class="bar">
+    <button class="btn primary" id="rollBtn" disabled>サイコロを振る</button>
+    <label>進む速さ <select id="spdSel">
+      <option value="slow">足が滑らない（ゆっくり）</option>
+      <option value="normal" selected>ふつう</option>
+      <option value="fast">はやい</option>
+    </select></label>
+    <label><input type="checkbox" id="auto"> おまかせで進める（確かめ用）</label>
+    <label><input type="checkbox" id="voiceOn" checked> ナレーションの声</label>
+    <label><input type="checkbox" id="calcSnd" checked> 計算の音</label>
+    <span id="status" style="color:var(--sub)"></span>
+  </div>
+  <div id="players"></div>
+
+  <!-- ナレーターの語りを出る順に並べる（文章の確かめ用。ユーザーの指示 2026-09-26） -->
+  <div class="note narr">
+    <h2>ナレーターの語り（出る順）</h2>
+    <p>試作で出す語りと同じ所（NARR）から並べている。ここの文を直せば、試作の語りも同じに変わる。</p>
+    <ol id="narrList"></ol>
+  </div>
+
+  <!-- ここで起こるイベントの一覧（ユーザーの指示 2026-09-26）。試作で使っている同じ所（TILES・OMIYA・TAROT・COSTS）から並べる -->
+  <div class="note narr" id="evNote">
+    <h2>ここで起こるイベント</h2>
+    <p>試作で使っている同じ所（TILES・OMIYA・TAROT・COSTS）から並べている。ここの元を直せば、試作も同じに変わる。</p>
+    <h3>決まって起こるもの（出る順）</h3>
+    <ol id="evFixed"></ol>
+    <h3>止まったマスの出来事（能力もお金も動かない。どのマスに出るかは、文字が消えたあとは見えない）</h3>
+    <ol id="evTiles"></ol>
+  </div>
+
+  <div class="note">
+    <h2>この試作について</h2>
+    <p>流れ（ユーザーの発案 2026-09-24）：始めは design.html「乳児期のマスの並び」の12マス（「手当」のマスを無くした。2026-09-26）に、出来事の名前が見えるふつうのスゴロク → 「スゴロクでは、このようにイベントが見えていたりするものですが、現実世界では何処で何が起こるかわかりません」→ クリックでマスの文字が消える → マスが増え（25マス）、ゴール（G）も消える → 公園と同じサイコロが浮かび「人生に同じスタート、同じゴールなどありません。さぁ、サイコロを振ってみましょう。サイコロをクリックして止めるか、放置して止めるかは自由です」（②と③をつなげた。2026-09-26）。</p>
+    <p>サイコロは park12.html と同じ作り（空に浮かんで回り、押すと落ちて転がり、止まって上を向いた面が出目）。押さなければ自分で落ちる（最初の1回は 10 秒、あとは 5 秒）。「サイコロを振る」ボタン・スペースキーでも落とせる。</p>
+    <p>マス目は縦も横も等間隔。文字が消えたあとは番号も消え（S だけ残る）、5×5 の盤を縦にも横にも進める（→ 横10×縦6の横長の盤にした。正方形だと手前の列が語りの枠に隠れるため。ユーザーの指示 2026-09-27）。スタートは盤の角4か所にばらす（1P 手前の左・2P 手前の右・3P 奥の左・4P 奥の右。はじめは全員 S にいて、マスが増えたところで自分の角へ移る）。→ 外周の8か所（4つの角と4辺の真ん中）に丸い印を出し、1P から順に押して選ぶ形にした。語り「まずは、スタートの場所を選びましょう。丸い印のマスなら、どこからでも始められます。好きな印をクリックしてください」（声つき）。公園の始めの選び方を、ここで先に覚えてもらうため（ユーザーの指示 2026-09-27）。サイコロのあと、出た目までの歩数で行けるマスが青く光り（歩数も出る。途中のマスも選べる。公園と同じ）、押して行き先を選ぶ。進んだ歩数だけ能力が+1（1回の移動で同じマスは二度通らない。おまかせの時はランダムに選ぶ）（ユーザーの指示 2026-09-26）。</p>
+    <p><b>お宮参り</b>は、最初の人の1回目の手番で、どこに止まっても出す（一枚絵 event_omiyamairi.png → 出来事の札）。全員で1つのチュートリアルを見ているので、見せるのは1人だけ（費用は全員が清算で払う）。ほかの人の1回目と、2回目からは止まったマスの出来事（無いマスもある）。全員が4回振り終えたら、緊急ミッションのハイハイレースのあと、1人ずつステータス画面（opening.html の結果の画面と同じ形）で1歳の誕生日：選び取り（12枚のタロット風カードから4枚を伏せて並べ、1枚を引く占い。引いたカードの能力が +1 か +2。ステータス画面の上の別の窓で出す。2026-09-26）→ 願いのキャラに変身 → プレイヤーの呼び方がキャラごとの呼び方に変わる（ユーザーの発案 2026-09-26。キャラのモデルはネットから読む）。必ず止まるマス（赤い枠）はやめた（お宮参りは必ず出るので要らなくなった）。1つのマスに止まれるのは1人だけ（他のステージに合わせた。スタートのマスだけは何人でも止まれる）。ほかの子がいるマスは光らず、公園と同じく通り抜けもできない（スタートは通れる）。行けるマスが全部ふさがっていたら、その手番は動かない。</p>
+    <p><b>緊急ミッション：ハイハイレース</b>（ユーザーの発案 2026-09-26）：全員が4回振り終えると警報が鳴り、白く光って託児所の部屋へ移る。語りと 3・2・1 のあと、画面の下の自分の色の枠を押す（手を叩く音が鳴る）と、自分の赤ちゃんがハイハイで進む。速く叩くほど速い（1回で速さ +0.32、毎秒ゆるむ。1秒に7回で端から端まで8秒ほど。数値は仮）。キーボードは 1P A・2P F・3P J・4P L。30秒で打ち切り、着かなかった子は進んだ距離で順位。出た子は全部の能力+1、優勝した子はさらに全部の能力+1（お金は動かない）。1人の時はタイムを競い、このブラウザの自己ベストと比べる（+1 だけ）。</p>
+    <p>チュートリアルは全員で一度に説明を受ける（語りは全員に向けて一度だけ）。1人プレイは1人で説明を受ける。語りに呼びかけは入れない（②とハイハイレースの呼びかけは 2026-09-26 に無くした）。人間が何人でも、足りない分は CPU で埋めて、いつも4人にそろえる（2026-09-26）。CPU は乳児期に出ず、公園から加わる（能力とお金は、乳児期を終えたのと同じくらいをおまかせで決める。仮）。</p>
+    <p>1マス進むごとに、6つの能力のどれか1つが+1。1回目の手番で進み終わると、全部の能力が+1（全員）。語りは 1P の手番にだけ出す（全員で1つのチュートリアル）：①はゲーム開始時の挨拶、②は1Pが1回目のサイコロを振る前、③「移動は子供たちの経験になります…」は振った後（行き先を選ぶ前）、④「子供の進路を決めるのはアナタですが…」は2回目を振る前、⑤「子供たちは同じマスに止まれない仕組みで…」は2回目を振った後、⑥「おっと、言い忘れていました…」は3回目を振る前（ユーザーの指示 2026-09-26）、⑦「もうお気づきかもしれませんが、サイコロの出た目より小さい数字を選ぶこともできます」は3回目を振った後（2026-09-27）。</p>
+    <p>乳児期の特別イベント（マスの出来事・お宮参り・選び取り）では、能力もお金も動かない。乳児期の間は、お金が減る表示も、お金が減るイベントも出さない。お宮参りやお食い初めにお金がかかっていたことは、全員の1歳の誕生日のあとに1枚の札で明かし、全員から同じ額を引く（仮に8万円。ユーザーの指示 2026-09-26）。初めての時だけヒントが出る。</p>
+    <p>opening.html の「乳児期の双六へ」から来た時は、そこで決めた名前・お父さん役かお母さん役か・願い・最初の能力を引き継ぎ、その人数ですぐに始まる（ユーザーの指示 2026-09-26）。ここを直接開いた時は、人数を選ぶ画面から始まり、下の仮の顔ぶれになる。</p>
+    <p>名前・願い・お父さん役かお母さん役かは、仮に決めてある（1P さくら・元気少女・お父さん役／2P ひなた・秀才少女・お母さん役／3P みお・お嬢様・お父さん役／4P りん・ギャル少女・お母さん役）。最初の能力は opening.html と同じ（願いの能力 35、ほかは 10）。</p>
+    <p>駒は baby_data.js（ひじを伸ばしたままのハイハイ。baby_crawl_straight_web.glb と 2P〜4P の絵を埋め込んだもの。ファイルを直接開いても動く）。「足が滑らない」は進む速さを手足の動きに合わせた速さ（1マス 2.6 秒ほど）。「ふつう」「はやい」は少し滑るが待ち時間が短い。ゴールの変身の演出はまだ無い。</p>
+    <p>キーボード：スペース／Enter で語りを進める・サイコロを落とす・出来事の札を閉じる。</p>
+  </div>
+</main>
+
+<!-- 駒は baby_data.js に埋め込んである（ファイルを直接開くと .glb を読めず「Failed to fetch」になったため。park12.html と同じやり方） -->
+<script src="baby_data.js"></script>
+<script src="scratchart_data.js"></script>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------------------------------------------------------------- 決まりごと（数値はすべて仮）
+const PLAYER_COLORS = ["#8b5a2b", "#3f9b5a", "#3a7bd5", "#8d5bd6"];   // 着ぐるみの色（1P 茶・2P 緑・3P 青・4P 紫）
+const STAT_NAMES = ["体力", "知性", "魅力", "品格", "感性", "精神力"];
+// 乳児期の呼び方は全員「お父さん」「お母さん」。乳児で性格（キャラ）が決まるのはおかしいので、キャラごとの呼び方は変身してから（ユーザーの発案 2026-09-24）
+const CALL_BABY = { 男: "お父さん", 女: "お母さん" };
+// 仮の顔ぶれ（本番は opening.html で決めた名前・願い・役が入る）
+const CAST = [
+  { name: "さくら", genre: "元気少女", stat: "体力", sex: "男" },
+  { name: "ひなた", genre: "秀才少女", stat: "知性", sex: "女" },
+  { name: "みお", genre: "お嬢様", stat: "品格", sex: "男" },
+  { name: "りん", genre: "ギャル少女", stat: "魅力", sex: "女" },
+];
+// opening.html の「乳児期の双六へ」から来た時は、そこで決めた名前・役・願い・最初の能力を使い、その人数ですぐに始める（ユーザーの指示 2026-09-26）。
+// 無い時（ハブから直接開いた時など）は、上の仮の顔ぶれで人数を選ぶ
+// → 引き継ぐのは、通しで遊ぶ時（tooshi.html から ?flow=1 で来た時）だけ。直接開いた時は、前に覚えたものが残っていても使わない（2026-09-26）
+const FLOW = new URLSearchParams(location.search).has('flow');
+let HANDOFF = null;
+if (FLOW) { try { const h = JSON.parse(sessionStorage.getItem('oyako_handoff') || 'null'); if (Array.isArray(h) && h.length) HANDOFF = h.slice(0, 4); } catch (e) { HANDOFF = null; } }
+const START_MONEY = 1000;   // 万円（国の補助金 1千万円）
+// お父さんの給料を所持金に足す（ユーザーの指示 2026-09-27）：生まれたばかりの時は無し、乳児期の双六のあと（1歳の清算）は +100万円、幼稚園のおわり（公園のあと）は +150万円
+const SALARY_INFANT = 100;
+const TURNS = 4;            // 4回振ると1歳の誕生日（ゴールのマスは無い）
+
+// はじめに見せる「ふつうのスゴロク」のマス（design.html「乳児期のマスの並び」）。stop = 必ず止まる（赤い枠）
+// 文字が消えたあとは、マスを増やし（ALL_TILES）、ゴールと赤い枠も無くす
+const TILES = [
+  { name: "スタート", mon: "0か月", title: "おうちに帰ってきた" },
+  { name: "ミルク", mon: "0か月", title: "はじめてのミルク", text: "ごくごく飲んで、ぐっすり。", fx: { 体力: 2 } },
+  { name: "夜泣き", mon: "0か月", title: "夜泣き", text: "夜中に何度も起きて大泣き。{call}は寝不足…", fx: { 体力: 1, 精神力: 1 } },
+  { name: "お宮参り", mon: "1か月", title: "お宮参り", stop: true, omiya: true },
+  { name: "ニッコリ", mon: "2か月", title: "はじめてニッコリ", text: "{call}の顔を見て、はじめてニッコリ笑った。", fx: { 魅力: 2 } },
+  { name: "お食い初め", mon: "3か月", title: "お食い初め", text: "一生食べ物に困らないようにと、お祝いの料理を用意する。", fx: { 体力: 2 } },   // 費用（3万円）は乳児期の最後に明かす（2026-09-26）
+  { name: "首すわり", mon: "3か月", title: "首がすわる", text: "頭をしっかり支えられるようになった。", fx: { 体力: 2 } },
+  { name: "予防接種", mon: "4か月", title: "予防接種で大泣き", text: "チクッとして大泣き。でも、ちゃんとがんばった。", fx: { 精神力: 3 } },
+  { name: "寝返り", mon: "5か月", title: "寝返り", text: "ころんと寝返りができた！", fx: { 体力: 1, 精神力: 1 } },
+  // 「手当」のマス（6か月・子育ての手当 +10万円）は無くした。手当はステージクリアごとに考える（ユーザーの指示 2026-09-26）
+  { name: "離乳食", mon: "6か月", title: "離乳食スタート", text: "はじめての離乳食。", fx: { 体力: 2 }, picky: true },
+  { name: "つかまり立ち", mon: "9か月", title: "つかまり立ち", text: "ソファにつかまって、はじめて立った！", fx: { 体力: 3 } },
+  { name: "はじめての言葉", mon: "10か月", title: "はじめての言葉", text: "はじめての言葉は「{call}」！", fx: { 知性: 2, 魅力: 2 } },
+  { name: "1歳", mon: "1歳", title: "1歳の誕生日", stop: true, goal: true },
+];
+const ALL_TILES = 25;       // 文字が消えたあとのマスの数（0〜24。4回 × 最大6 = 24 で、はみ出さない）
+// → 盤を横10×縦6の横長にした（ユーザーの指示 2026-09-27。正方形の盤だと、手前の列が語りの枠に隠れるため）。ALL_TILES は下の GRID_W × GRID_H で決め直す
+// お宮参りは、1回目の手番で全員に必ず出す（どこに止まっても）。マス3に止まっても2度は出さない
+const OMIYA = { mon: "1か月", title: "お宮参り", pic: "event_omiyamairi.png",
+                text: "神社で、すこやかに育つようにお祈りする。", fx: { 品格: 3 } };   // お金を使ったこと（初穂料と記念写真 5万円）は、乳児期の最後に知る（ユーザーの指示 2026-09-26）
+// 乳児期の特別イベント（マスの出来事・お宮参り・選び取り）は、能力もお金も動かさない（ユーザーの発案 2026-09-24）。
+// → 選び取りだけは例外になった。カードの占いで、引いたカードの能力が +1 か +2 上がる（ユーザーの指示 2026-09-26）
+// かかった費用は、1歳の誕生日（ゴール）で全員がまとめて払う（清算）。止まらなかったマスの行事も、どの家でもすることなので全員が払う
+// → 乳児期の間は、お金が減る表示も、お金が減るイベントも出さない。全員が1歳の誕生日を終えたあとに「じつはお金がかかっていた」と明かし、
+//   全員から同じ額を引く（ユーザーの指示 2026-09-26）。額は、共通で引く額が決まるまで下の合計（8万円）を仮に使う
+// → 乳児期にかかったお金の項目と額を決めた（ユーザーの発案 2026-09-26）。合計 49万円。ステータス画面（変身）のあと、計算の演出を見せて1,000万円から引く
+const COSTS = [
+  { item: "お宮参り・記念撮影", money: 10 },
+  { item: "お食い初め・百日祝い", money: 5 },
+  { item: "初節句", money: 10 },
+  { item: "ハーフバースデー（生後6ヶ月）", money: 3 },
+  { item: "予防接種", money: 0, note: "公費により無料" },
+  { item: "おむつ代", money: 15 },
+  { item: "離乳食", money: 6 },
+];
+// ナレーターの語り（出る順）。試作の語りも、ページ下の一覧も、ここから出す。{呼びかけ} は人数で変わる
+const NARR = {
+  // 出す所は 2026-09-26 のユーザーの指示どおり：①ゲーム開始時の挨拶 ②1Pがサイコロを振る前 ③1Pが振った後 ④1Pが2回目を振る前 ⑤2回目を振った後 ⑥1Pが3回目を振る前 ⑦3回目を振った後（2026-09-27 に足した）⑧ハイハイレース
+  // → ①のあとに「スタート位置を決める」語りが②として入った（ユーザーの指示 2026-09-27）。①挨拶 ②スタート位置 ③サイコロの説明 ④1回目を振った後 ⑤2回目を振る前 ⑥2回目を振った後 ⑦3回目を振る前 ⑧3回目を振った後 ⑨ハイハイレース
+  hidden: { kind: 'クリックで進む', when: '①ゲーム開始時の挨拶。マスに出来事の名前が見えている「ふつうのスゴロク」の時。クリックすると、マスの文字が消える',
+            text: 'スゴロクでは、このようにイベントが見えていたりするものですが、現実世界では何処で何が起こるかわかりません' },
+  // スタートの場所を選ぶ語り（ユーザーの指示 2026-09-27）。公園の始めの「光っているマスをクリック」が分かりにくいので、乳児期でも同じ選び方をして説明しておく。
+  // 印は光って見えないので「丸い印のマスなら、どこからでも」と言う
+  // → 文はユーザーが決めた（2026-09-27。「始めれられますよ」は「始められますよ」にした）。「人生に同じスタート、同じゴールなどありません」は、サイコロの説明からここへ移した
+  // → 読むだけにすると、語りの枠が手前の列の印に重なって見えなかったので、クリックで閉じる形にした（印は語りの間も出しておく）
+  start:  { kind: 'クリックで進む', when: '②①のあと、マスが増えてゴールが消えたところ。丸い印（外周の8か所）を出して語る。閉じたら、1P から順に印を押してスタートの場所を選ぶ',
+            text: '人生に同じスタート、同じゴールなどありません。まずはスタート位置を決めましょう。丸い印のマスなら、どこからでも始められますよ' },
+  // → ②と③（サイコロの説明）をつなげて1つにした（ユーザーの指示 2026-09-26）。最初のサイコロが浮いている間に出す「読むだけ」の語り
+  // → 「人生に同じスタート…」を②（スタート位置）へ移したので、ここはサイコロの説明だけにした（2026-09-27）
+  goal:   { kind: '読むだけ', when: '③1Pがサイコロを振る前。スタート位置を選んだあと、最初のサイコロが浮かんでいる間（15秒）。サイコロを落とすと消える',
+            text: 'さぁ、サイコロを振ってみましょう。サイコロをクリックして止めるか、放置して止めるかは自由です' },   // 2026-09-26 にもう一度変えた（呼びかけは無くした。前は「人生に同じスタート、同じゴールなどもありません。さぁ、{呼びかけ}、サイコロを振ってみましょう」）
+  exp:    { kind: 'クリックで進む', when: '④1Pが1回目のサイコロを振った後（目が出てから、行き先を選ぶ前）。進み終わると全部の能力が+1（全員）',
+            text: '移動は子供たちの経験になります。プラスにもなれば、マイナスになることも' },   // 2026-09-26 に変えた（前は「マスの移動は子供の経験になりますので、プラスにもなれば、マイナスになることも」）
+  // ④は新しく足した（ユーザーの指示 2026-09-26）
+  whim:   { kind: 'クリックで進む', when: '⑤1Pが2回目のサイコロを振る前',
+            text: '子供の進路を決めるのはアナタですが、子供たちは気まぐれで、思い通りに育てられるとは限りません。突然、性格が変わることだってあるかもしれませんよ' },   // 2026-09-26 に2度変えた（前は「子供たちは気まぐれで、親が思い通りに育てられるとは限りません」→ 末尾に「突然、性格が…」を足した）
+  // ⑤⑥は新しく足した（ユーザーの指示 2026-09-26）
+  block:  { kind: 'クリックで進む', when: '⑥1Pが2回目のサイコロを振った後（目が出てから、行き先を選ぶ前）',
+            text: '子供たちは同じマスに止まれない仕組みで、時には回り道しないと行けなかったり、進路を妨害することもできます' },   // 2026-09-26 に「娘たち」→「子供たち」に変えた
+  duel:   { kind: 'クリックで進む', when: '⑦1Pが3回目のサイコロを振る前',
+            text: 'おっと、言い忘れていました。此処では起こりませんが、他のお子さんに近づくと対決することもあるんですよ' },   // 2026-09-26 に「他の娘さん」→「他のお子さん」に変えた
+  // ⑦は新しく足した（ユーザーの指示 2026-09-27）
+  less:   { kind: 'クリックで進む', when: '⑧1Pが3回目のサイコロを振った後（目が出てから、行き先を選ぶ前）',
+            text: 'もうお気づきかもしれませんが、サイコロの出た目より小さい数字を選ぶこともできます' },   // 2026-09-27 に変えた（前は「…出た目以下を選ぶ…」）
+  race:   { kind: 'クリックで進む', when: '⑨全員が4回振り終えたあと、緊急ミッションで託児所へ移った所（1歳の誕生日の前）。文は Claude の仮',
+            text: 'ここは託児所。ハイハイレースの始まりです。手を叩いて赤ちゃんを呼んであげましょう。速く叩くほど、速く進みます' },   // 2026-09-26 に呼びかけを無くした（ユーザーの指示。前は「…始まりです。{呼びかけ}、手を叩いて…」）
+};
+const narr = (k, call) => NARR[k].text.replace('{呼びかけ}', call || '');
+// ナレーターの声（Higgsfield の Seed Audio・Luna の声。ユーザーが選んだ 2026-09-26）。読み間違いを防ぐため、平仮名にして単語の間を空けて読ませた。
+// → 日本人っぽく聞こえるよう、6本とも Text to Speech V2 の ElevenLabs（声は Luna のまま・漢字の文のまま。「何処」だけ「どこ」）で作り直した（ユーザーが聞き比べて B を選んだ 2026-09-26）
+// {呼びかけ} のある語りは、人の名前を前もって声にできないので、2人以上＝「みなさん」入り、1人＝呼びかけを抜いた声の2本を用意した（文字は名前入りのまま）
+// → ②は呼びかけを無くしたので、声は1本（narr_goal）。前の2本（narr_goal_all・narr_goal_one）は使わない（ユーザーの了承を得て 2026-09-26 にファイルを消した）
+// → ②と③をつなげたので、narr_goal を1本で作り直し、narr_die は使わない（ユーザーの了承を得てファイルを消した）。③の文を変えて narr_exp を作り直し、④の narr_whim を足した（2026-09-26）
+// → レースの語りも呼びかけを無くしたので、声は1本（前の1人用 narr_race_one を narr_race に名前を変えて使う。narr_race_all は使わない。ユーザーの了承を得てファイルを消した）（2026-09-26）
+// → ④の文を変えて narr_whim を作り直し、⑤ narr_block・⑥ narr_duel を足した（2026-09-26。声の文は「此処」を「ここ」にして渡した）
+// → ⑦ narr_less を足した（2026-09-27）
+// → スタート位置の語り narr_start を足し、サイコロの説明は「人生に…」を抜いた narr_dice に作り直した（2026-09-27。前の narr_goal は使わない。消していない）
+const NARR_VOICE = { hidden: 'narr_hidden', start: 'narr_start', goal: 'narr_dice', exp: 'narr_exp', whim: 'narr_whim', block: 'narr_block', duel: 'narr_duel', less: 'narr_less', race: 'narr_race' };
+const voiceFile = (k, many) => { const v = NARR_VOICE[k]; return v ? 'voice/' + (Array.isArray(v) ? v[many ? 0 : 1] : v) + '.mp3' : null; };
+let narrAudio = null;
+// 2026-10-17「テストで『スゴロクでは・・・』の音声が出てない」：通しでこのページに移ってすぐの語りは、まだページを一度も押していないので、
+// ブラウザが自動で鳴らすのを止める（サーバーに上げると止められる）。止められた声は覚えておき、語りの枠を最初に押した時に流す（次に押すと進む）
+let voiceBlocked = null;
+function stopVoice() { if (narrAudio) { narrAudio.pause(); narrAudio = null; } voiceBlocked = null; $('talk').classList.remove('needTap'); }
+function playVoiceFile(f) {
+  stopVoice(); if (!f) return;
+  try {
+    const a = narrAudio = new Audio(f);
+    a.play().catch(e => {                          // 音が出せない時は、文字だけで進める。自動で鳴らせなかった時だけ、押したら流す
+      if (narrAudio === a && e && e.name === 'NotAllowedError') { voiceBlocked = a; $('talk').classList.add('needTap'); }
+    });
+  } catch (e) { narrAudio = null; }
+}
+function playVoice(k) { if ($('voiceOn').checked) playVoiceFile(voiceFile(k, players.length > 1)); }
+$('narrList').innerHTML = Object.entries(NARR).map(([k, n]) =>
+  `<li><div class="txt"><span class="kind">${n.kind}</span>「${n.text}」</div><div class="when">${n.when}</div>` +
+  (Array.isArray(NARR_VOICE[k]) ? `<div class="vbtns"><button class="vbtn" data-f="${voiceFile(k, true)}">▶ 声（2人以上：みなさん）</button><button class="vbtn" data-f="${voiceFile(k, false)}">▶ 声（1人：呼びかけ無し）</button></div>`
+    : NARR_VOICE[k] ? `<div class="vbtns"><button class="vbtn" data-f="${voiceFile(k)}">▶ 声</button></div>` : '') + '</li>').join('');
+$('narrList').querySelectorAll('.vbtn').forEach(b => b.onclick = () => playVoiceFile(b.dataset.f));   // 声の確かめ用
+
+const PICKS = [   // 1歳の誕生日の選び取り
+  { item: "そろばん", fx: { 知性: 2 } }, { item: "筆", fx: { 感性: 2 } },
+  { item: "ボール", fx: { 体力: 2 } }, { item: "ものさし", fx: { 品格: 2 } },
+];   // → カードの占い（TAROT）に変えたので、今は使わない（2026-09-26）
+// 選び取りは、伏せたカードを1枚引く占いにした（ユーザーの指示 2026-09-26）。
+// → カードはタロット風のオリジナル12枚（Higgsfield で作った。cards/）。6つの能力それぞれに +1 と +2 が1枚ずつ。絵は何の能力かをほのめかすだけ。
+//   毎回12枚からランダムに4枚を伏せて並べ、押した1枚がめくれて、その能力が上がる。スクラッチと同じく、ステータス画面の上に別の窓で出す（2026-09-26）
+//   上の PICKS（そろばん・筆・ボール・ものさし）は今は使わない
+const TAROT = [
+  { img: 'int1', name: '書庫の猫',   stat: '知性',   v: 1, luck: '本が大好きな子に育つかも' },
+  { img: 'int2', name: '星読み',     stat: '知性',   v: 2, luck: 'なんでも知りたがる、かしこい子に育つかも' },
+  { img: 'sen1', name: '花冠',       stat: '感性',   v: 1, luck: '小さな美しさに気づく子に育つかも' },
+  { img: 'sen2', name: '月の竪琴',   stat: '感性',   v: 2, luck: '心で感じたものを表せる子に育つかも' },
+  { img: 'str1', name: '若駒',       stat: '体力',   v: 1, luck: '元気に駆け回る子に育つかも' },
+  { img: 'str2', name: '太陽の獅子', stat: '体力',   v: 2, luck: 'たくましく、力持ちの子に育つかも' },
+  { img: 'dig1', name: '白鳥',       stat: '品格',   v: 1, luck: 'しとやかで、ていねいな子に育つかも' },
+  { img: 'dig2', name: '小さな王',   stat: '品格',   v: 2, luck: '堂々として、みんなに慕われる子に育つかも' },
+  { img: 'cha1', name: '鏡',         stat: '魅力',   v: 1, luck: 'おしゃれが大好きな子に育つかも' },
+  { img: 'cha2', name: '虹の踊り子', stat: '魅力',   v: 2, luck: 'まわりを明るくする人気者に育つかも' },
+  { img: 'wil1', name: '嵐の灯',     stat: '精神力', v: 1, luck: 'くじけずに頑張れる子に育つかも' },
+  { img: 'wil2', name: '大樹',       stat: '精神力', v: 2, luck: 'どっしり構えた、心の強い子に育つかも' },
+];
+TAROT.forEach(c => { const im = new Image(); im.src = `cards/${c.img}.jpg`; });   // 先に読み込んでおく（めくった時に絵が遅れて出ないように）
+// ここで起こるイベントの一覧（ページ下。ユーザーの指示 2026-09-26）
+{
+  const fxText = fx => fx ? Object.entries(fx).map(([k, v]) => `${k}${v >= 0 ? '+' : ''}${v}`).join(' ') : '';
+  const fixed = [
+    { kind: '1回目', title: 'お宮参り', text: `1P の1回目の手番で、どこに止まっても出す（一枚絵 → 札「${OMIYA.text}」）。全員で1つのチュートリアルなので、見せるのは 1P だけ。能力もお金も動かない（初穂料・記念撮影の費用は最後に知る）` },
+    { kind: '1回目', title: '全部の能力 +1', text: '1回目の手番で進み終わった時。全員' },
+    { kind: '毎回', title: '1マス進むごとに、6つの能力のどれか1つが +1', text: 'サイコロの目までの歩数で行けるマスを選ぶ。1つのマスに止まれるのは1人だけ（スタートは何人でも）。行けるマスが全部ふさがっていたら、その手番は動かない' },
+    { kind: '4回振ったあと', title: '緊急ミッション：ハイハイレース', text: '託児所へ移り、手を叩いて（自分の色の枠を押して）赤ちゃんを進める。30秒で打ち切り。出た子は全部の能力 +1、優勝した子はさらに +1。1人の時はタイムを競う' },
+    { kind: '1歳の誕生日', title: '選び取りのカード占い', text: `12枚から4枚を伏せて並べ、1枚を引く。引いたカードの能力が上がる：${TAROT.map(c => `${c.name}（${c.stat}+${c.v}）`).join('・')}` },
+    { kind: '1歳の誕生日', title: '願いのキャラに変身 → 呼ばれ方が変わる', text: '赤ちゃんが光って、願いのキャラに。プレイヤーの呼び方が「○○ちゃんのお父さん／お母さん」からキャラごとの呼び方に変わる' },
+    { kind: '1歳の誕生日', title: '乳児期にかかったお金の清算', text: `1,000万円から引く：${COSTS.map(c => `${c.item} ${c.money ? c.money + '万円' : (c.note || '無料')}`).join('・')}（合計 ${COSTS.reduce((a, c) => a + c.money, 0)}万円。全員同じ）。そのあとお父さんの給料 +${SALARY_INFANT}万円` },
+    { kind: '1歳の誕生日', title: 'スクラッチ宝くじ（100万円）', text: '買うか買わないかを選ぶ。9枚のうち3枚を削り、王冠の数で ×0・×1・×5・×10' },
+    { kind: 'このあと', title: '育児ポートフォリオ → 公園', text: '通しで遊ぶ時は、全員のステータス画面が終わったあと portfolio.html（幼稚園・学資保険・プレゼント）へ移り、そのあと公園へ' },
+  ];
+  $('evFixed').innerHTML = fixed.map(e => `<li><div class="txt"><span class="kind">${e.kind}</span><b>${e.title}</b></div><div class="sub2">${e.text}</div></li>`).join('');
+  const call = '○○ちゃんのお父さん（お母さん）';
+  $('evTiles').innerHTML = TILES.filter(t => t.text).map(t => {
+    let tx = t.text.replaceAll('{call}', call);
+    if (t.picky) tx += '「好き嫌いがはっきりしている。」か「なんでもパクパク食べる。」（半々）';
+    const was = [t.fx ? `もとの案の効き目：${fxText(t.fx)}` : '', t.money ? `もとの案：お金 +${t.money}万円` : ''].filter(Boolean).join('　');
+    return `<li><div class="txt"><span class="kind">${t.name}</span><b>${t.title}</b>「${tx}」</div>${was ? `<div class="sub2">${was}（今は動かさない）</div>` : ''}</li>`;
+  }).join('');
+}
+// 伏せた4枚を並べ、押した1枚がめくれる。ほかの3枚は消え、引いた1枚が真ん中で大きくなる。引いたカードを返す（おまかせの時は自分で引く）
+function tarotDraw(p) {
+  return new Promise(res => {
+    const deck = TAROT.slice().sort(() => Math.random() - 0.5).slice(0, 4), row = $('tcRow');
+    $('tcWho').textContent = `${p.name}ちゃん・1歳の誕生日`;
+    $('tcMsg').textContent = '伏せたカードを1枚えらんでね';
+    row.innerHTML = deck.map((c, j) => `<button class="tcard" data-j="${j}" style="--r:${(j - 1.5) * 3}deg"><span class="in">` +
+      `<img class="back" src="cards/back.jpg" alt=""><span class="front"><img src="cards/${c.img}.jpg" alt=""><b class="rib">${c.stat} +${c.v}</b></span></span></button>`).join('');
+    $('tcBtns').innerHTML = '';
+    $('ovCard').hidden = false;
+    const cards = [...row.querySelectorAll('.tcard')]; let done = false;
+    cards.forEach(el => el.onclick = async () => {
+      if (done) return; done = true;
+      const c = deck[+el.dataset.j];
+      cards.forEach(o => o.classList.add(o === el ? 'chosen' : 'rest'));
+      $('tcMsg').textContent = '…';
+      await sleep(450); el.classList.add('flip'); await sleep(800);
+      $('tcMsg').innerHTML = `<b>「${esc(c.name)}」</b>のカード　<span class="tcUp">${esc(c.stat)} +${c.v}</span><br>${esc(c.luck)}`;
+      const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = '次へ';
+      b.onclick = () => { $('ovCard').hidden = true; res(c); }; $('tcBtns').appendChild(b);
+      if ($('auto').checked) setTimeout(() => b.click(), 1500);
+    });
+    if ($('auto').checked) setTimeout(() => cards[Math.floor(Math.random() * cards.length)].click(), 1300);
+  });
+}
+
+// 駒の大きさと進む速さ。CRAWL_V は babycrawl.py が出した「足が滑らない進む速さ」（straight 版、モデルの単位/秒）
+const TILE = 2.2, BABY = 0.62, CRAWL_V = 0.377;
+const SPEEDS = { slow: { anim: 4, tileSec: null }, normal: { anim: 4, tileSec: 0.9 }, fast: { anim: 6, tileSec: 0.45 } };
+const speedNow = () => {
+  const s = SPEEDS[$('spdSel').value];
+  return { anim: s.anim, v: s.tileSec ? TILE / s.tileSec : CRAWL_V * BABY * s.anim };
+};
+
+// ---------------------------------------------------------------- 画面
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#eef3ea');
+const cam = new THREE.PerspectiveCamera(32, 16 / 9, 0.1, 200);
+// 盤の真ん中を正面寄りから（はじめは遠くて右にずれ、駒が小さかった）。マスが増えたら、引いて全体を見せる
+const VIEW_SMALL = { pos: new THREE.Vector3(0.8, 10.6, 12.4), at: new THREE.Vector3(0, 0, 1.5) };   // マスの間を詰めた時（2026-09-26）、手前の列が語りの欄に隠れたので合わせ直した（前は pos (0.8, 10.2, 10.6)・at (0, 0, 0.35)）
+const VIEW_BIG = { pos: new THREE.Vector3(0.6, 21.6, 12.6), at: new THREE.Vector3(0, 0, -1.4) };   // 手前の列がコメント欄に隠れないよう、盤を画面の上寄りに
+// → 角のスタートにした時、奥の角の子が上の端で切れたので、少し引いて奥も入り、手前の列もコメント欄の上に出るようにした（2026-09-26。前は pos (0.6, 18.6, 13.6)・at (0, 0, -0.5)）
+// → 盤を横10×縦6にしたので、どちらも合わせ直した（2026-09-27）。盤の四隅が、上の札（番の表示）の下から語りの枠の上まで（画面の高さの 14%〜74%）、横は 93% に収まる所を探した。
+//   前は VIEW_SMALL pos (0.8, 10.6, 12.4)・at (0, 0, 1.5)、VIEW_BIG pos (0.6, 21.6, 12.6)・at (0, 0, -1.4)
+VIEW_SMALL.pos.set(0, 17.1, 22.2); VIEW_SMALL.at.set(0, 0, 6.8);
+VIEW_BIG.pos.set(0, 19.5, 19.75); VIEW_BIG.at.set(0, 0, 2.25);
+const camAt = VIEW_SMALL.at.clone();
+function setView(v) { cam.position.copy(v.pos); camAt.copy(v.at); cam.lookAt(camAt); }
+setView(VIEW_SMALL);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c8, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.7); sun.position.set(5, 12, 7); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13 });
+scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: '#e7efe1' }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.07; ground.receiveShadow = true; scene.add(ground);
+
+// 一本道のへび形：1列5マス。偶数の列は右へ、奇数の列は左へ。列は奥へ増えていく
+// 縦も横も同じ間隔（TILE）にした。文字が消えたあとの 5×5 の盤では、縦にも横にも進める（ユーザーの指示 2026-09-26）
+// → 盤を横長の GRID_W × GRID_H にした（ユーザーの指示 2026-09-27。前は 5×5）。はじめの「ふつうのスゴロク」も、この幅で折り返す
+const GRID_W = 10, GRID_H = 6, ALL_N = GRID_W * GRID_H;
+const cellOf = i => { const r = Math.floor(i / GRID_W), c = i % GRID_W; return [r % 2 ? GRID_W - 1 - c : c, r]; };   // マスの番号 → [横, 縦]
+const tileOfCell = (c, r) => r * GRID_W + (r % 2 ? GRID_W - 1 - c : c);
+function tilePos(i) {                              // 盤の真ん中が原点（前は 5×5 用に -4.4・2.2 から並べていた）
+  const [c, r] = cellOf(i);
+  return new THREE.Vector3(TILE * (c - (GRID_W - 1) / 2), 0, TILE * ((GRID_H - 1) / 2 - r));
+}
+const BOARD_CENTER = new THREE.Vector3(0, 0, 0);   // 子が向く盤の真ん中
+// 同じマスに止まってよいので、1マスを4つに分けて、人ごとに決まった場所に置く
+const SLOT = [[-0.5, 0.5], [0.5, 0.5], [-0.5, -0.5], [0.5, -0.5]];
+const slotPos = (tile, i) => tilePos(tile).add(new THREE.Vector3(SLOT[i][0], 0.06, SLOT[i][1]));
+// → 他のステージに合わせ、1つのマスに止まれるのは1人だけにした。スタートのマスだけは特別で、何人でも止まれる（ユーザーの指示 2026-09-26）。
+//   スタートのマスでは今までどおり4つに分けた場所、ほかのマスは真ん中に止まる。ほかの子のマスは、公園と同じく通り抜けもできない（スタートは通れる）
+// → スタートは盤の角4か所にばらした（ユーザーの指示 2026-09-26）。はじめの「ふつうのスゴロク」では全員が S にいて、マスが増えたところで自分の角へ移る。
+//   角のスタートのマスも特別で、何人でも止まれる。STARTS は今使っているスタートのマス
+const START_TILES = [0, 4, 20, 24];                // 1P 手前の左・2P 手前の右・3P 奥の左・4P 奥の右
+// → スタートは、外周の8か所（4つの角と4辺の真ん中）の丸い印から、1P から順に選ぶことにした（ユーザーの指示 2026-09-27）。
+//   公園の始めの選び方（光る輪をクリック）を、乳児期で先に覚えてもらうため。START_TILES は使わない（残してある）
+const START_CAND = [[0, 0], [3, 0], [6, 0], [9, 0], [0, 5], [3, 5], [6, 5], [9, 5]].map(([c, r]) => tileOfCell(c, r));   // 10×6 の盤：4つの角と、手前・奥の辺に2つずつ
+let STARTS = new Set([0]);
+const occupied = (k, p) => !STARTS.has(k) && players.some(o => o !== p && o.pos === k);
+const standPos = (k, p) => STARTS.has(k) ? slotPos(k, p.i) : tilePos(k).add(new THREE.Vector3(0, 0.06, 0));
+
+// マスの絵は2枚重ね。土台（色・枠・番号。S と G も）と、文字（出来事の名前・月齢）。
+// チュートリアルの始めに「現実では何処で何が起こるかわからない」と語って、文字の方だけを消す。
+// plain = 文字が消えたあとの土台（ゴールの G も、必ず止まるマスの赤い枠も無い。番号と S だけ）
+// → 縦にも横にも進めるようにしたので、番号も消した（S だけ。ユーザーの指示 2026-09-26）
+function labelTexture(i, layer, plain) {
+  const t = plain ? {} : TILES[i], c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.textAlign = 'center';
+  if (layer === 'base') {
+    g.fillStyle = t.stop ? '#fff1e8' : (i % 2 ? '#fff8ea' : '#f1f8f2'); g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = t.stop ? '#d9480f' : '#c9d3c4'; g.lineWidth = t.stop ? 14 : 6; g.strokeRect(6, 6, 244, 244);
+    g.fillStyle = '#1c1f26'; g.font = 'bold 72px "Yu Gothic UI", "Meiryo", sans-serif';
+    const mark = plain ? (STARTS.has(i) ? 'S' : '') : (i === 0 ? 'S' : (t.goal ? 'G' : String(i)));   // 文字が消えたあとは、角のスタートに S
+    if (mark) g.fillText(mark, 128, plain ? 150 : 100);
+  } else {
+    g.fillStyle = '#1c1f26'; g.font = 'bold 34px "Yu Gothic UI", "Meiryo", sans-serif';
+    g.fillText(t.name, 128, 160, 230);
+    g.font = '26px "Yu Gothic UI", "Meiryo", sans-serif'; g.fillStyle = '#6b7280';
+    g.fillText(t.stop ? '必ず止まる' : t.mon, 128, 210);
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  return tex;
+}
+const board = new THREE.Group(); scene.add(board);
+let TEXT_MATS = [], BASE = [], pops = [];   // マスの文字（消す方）・土台・増えたマスの出てくる動き
+function addTile(i, plain) {
+  const g = new THREE.Group(); g.position.copy(tilePos(i)); board.add(g);
+  const boxMat = new THREE.MeshStandardMaterial({ color: !plain && TILES[i].stop ? '#f7c9ae' : '#e2dccf' });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.12, 2.05), boxMat); m.position.y = -0.06; m.receiveShadow = true; g.add(m);
+  const topMat = new THREE.MeshStandardMaterial({ map: labelTexture(i, 'base', plain) });
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.95), topMat);
+  top.rotation.x = -Math.PI / 2; top.position.y = 0.005; top.receiveShadow = true; g.add(top);
+  BASE[i] = { boxMat, topMat, g };
+  if (!plain) {
+    const tm = new THREE.MeshStandardMaterial({ map: labelTexture(i, 'text'), transparent: true, depthWrite: false });
+    const txt = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.95), tm);
+    txt.rotation.x = -Math.PI / 2; txt.position.y = 0.008; txt.receiveShadow = true; g.add(txt);
+    TEXT_MATS.push(tm);
+  }
+  return g;
+}
+function buildBoard() {   // はじめの「ふつうのスゴロク」
+  STARTS = new Set([0]);
+  board.clear(); TEXT_MATS = []; BASE = []; pops = [];
+  for (let i = 0; i < TILES.length; i++) addTile(i, false);
+  setView(VIEW_SMALL);
+}
+buildBoard();
+
+// ---------------------------------------------------------------- 遊びの状態
+let players = [], cur = 0, busy = false, mover = null, camMove = null, expanded = false;
+const seen = new Set();   // 一度出したヒント
+const P = () => players[cur];
+const callOf = p => p.grown ? charCallOf(p) : CALL_BABY[p.sex];   // 1歳で変身したら、キャラごとの呼び方（statusScreen）
+const who = p => `${p.name}ちゃんの${callOf(p)}`;
+const fmtMoney = m => m.toLocaleString('ja-JP') + '万円';
+const lastTile = () => (expanded ? ALL_N : TILES.length) - 1;
+
+// 出来事の札を出す時のヒントは、札の中にまとめて並べる（左上に続けて出すと、1手番に3つ重なって最後の1つしか読めなかった）
+function cardHint(key, html) {
+  if (seen.has(key)) return null;
+  seen.add(key); return html;
+}
+function tip(key, html) {
+  if (seen.has(key)) return false;
+  seen.add(key); $('tip').innerHTML = '<b class="tag">ヒント</b>' + html; $('tip').hidden = false;
+  return true;
+}
+const hideTip = () => { $('tip').hidden = true; };
+
+function floatText(p, txt, color) {
+  const v = p.obj.position.clone().add(new THREE.Vector3(0, 1.25, 0)).project(cam);
+  const r = stage.getBoundingClientRect();
+  const d = document.createElement('div'); d.className = 'fl'; d.textContent = txt;
+  if (color) d.style.color = color;
+  d.style.left = ((v.x + 1) / 2 * r.width) + 'px'; d.style.top = ((1 - v.y) / 2 * r.height) + 'px';
+  $('floats').appendChild(d); setTimeout(() => d.remove(), 1200);
+}
+
+function renderPlayers() {
+  // マスの出来事の名前は出さない（文字が消えたあとに名前を見せると、何処で何が起こるか分かってしまう）
+  $('players').innerHTML = players.map(p => `
+    <div class="pc ${p.i === cur && !p.done ? 'turn' : ''}" style="--pc:${PLAYER_COLORS[p.i]}">
+      <h3>${p.i + 1}P ・ ${who(p)}</h3>
+      <p class="where">${p.genre}（願い）・${p.done ? '1歳' : `振った回数 ${p.turn}/${TURNS}`}　<span class="money">${fmtMoney(p.money)}</span></p>
+      <div class="st">${STAT_NAMES.map(s => `<span>${s}<b class="${p.flash && p.flash[s] ? 'up' : ''}">${p.stats[s]}</b></span>`).join('')}</div>
+    </div>`).join('');
+}
+
+function applyFx(p, fx) {
+  p.flash = {};
+  for (const [s, n] of Object.entries(fx || {})) { p.stats[s] += n; p.flash[s] = true; }
+}
+
+// ---------------------------------------------------------------- 駒
+const loader = new GLTFLoader();
+const GLB_BYTES = window.BABY_GLB ? Uint8Array.from(atob(window.BABY_GLB), ch => ch.charCodeAt(0)).buffer : null;
+const texLoader = new THREE.TextureLoader();
+function loadBaby(i) {
+  if (!GLB_BYTES) return Promise.reject(new Error('baby_data.js が読み込めていない'));
+  return new Promise((res, rej) => loader.parse(GLB_BYTES.slice(0), '', g => {
+    const obj = g.scene; obj.scale.setScalar(BABY);
+    // 2P〜4P は絵だけを差し替える（立体は 1P と同じ）
+    const tex = window.BABY_TEX && window.BABY_TEX[i] ? texLoader.load(window.BABY_TEX[i]) : null;
+    if (tex) { tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; }
+    obj.traverse(o => { if (o.isMesh) { o.castShadow = true; if (tex) { o.material = o.material.clone(); o.material.map = tex; o.material.needsUpdate = true; } } });
+    const mixer = new THREE.AnimationMixer(obj);
+    const action = mixer.clipAction(g.animations.find(a => a.name === 'Crawl') || g.animations[0]);
+    action.play(); action.paused = true;
+    res({ obj, mixer, action });
+  }, undefined, rej));
+}
+function face(p, to) {
+  const d = to.clone().sub(p.obj.position);
+  if (d.lengthSq() > 1e-6) p.obj.rotation.y = Math.atan2(d.x, d.z);   // glTF の赤ちゃんは +Z が前
+}
+function crawlTo(p, to) {
+  return new Promise(res => {
+    const sp = speedNow(); face(p, to);
+    p.action.paused = false; p.action.timeScale = sp.anim;
+    const from = p.obj.position.clone();
+    mover = { p, from, to: to.clone(), t: 0, dur: Math.max(0.05, from.distanceTo(to) / sp.v), res };
+  });
+}
+
+// ---------------------------------------------------------------- サイコロ（park12.html と同じ作り）
+// 空に1マスぶんほどのサイコロが、目で面を追えない速さで浮いて回っている。押すと落ち、地面で跳ねて転がり、
+// 止まった時に上を向いている面が出た目。出目は先に決めない（落ちてからの動きを毎コマ計算し、止まってから上の面を読む）。
+// 押さなければ DIE_WAIT 秒で自分で落ちる。面の向きと目：+x=1 −x=6 +y=2 −y=5 +z=3 −z=4（向かい合う面の和が7）
+const DIE = { mesh: null, S: null, mode: 'off', t: 0, size: 1.3, floatY: 4.2, acc: 0, face: 0, fix: null, wait: 5, center: new THREE.Vector3(),
+              cfg: { bounce: 0.42, release: 0.55, kick: 1.8, twist: 5, damp: 1.6, slide: 0.9, mu: 0.55, wall: 4.6 } };   // 転がり方の調整（park12.html と同じ値。壁だけ盤に合わせた）
+const DIE_NORMAL = { 1: [1, 0, 0], 6: [-1, 0, 0], 2: [0, 1, 0], 5: [0, -1, 0], 3: [0, 0, 1], 4: [0, 0, -1] };
+const DIE_CORNERS = [-1, 1].flatMap(x => [-1, 1].flatMap(y => [-1, 1].map(z => new THREE.Vector3(x, y, z))));
+const DIE_UP = new THREE.Vector3(0, 1, 0), DIE_FLOAT_W = new THREE.Vector3(11, 15, 7);   // 浮いている間の回り方（rad/秒）
+const _dr = new THREE.Vector3(), _dv = new THREE.Vector3(), _d1 = new THREE.Vector3(), _d2 = new THREE.Vector3(), _d3 = new THREE.Vector3(), _dq = new THREE.Quaternion();
+function dieFace(n) {                              // 白い面に黒い目（1だけ赤）
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#fbfbf7'; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = '#d9d9d0'; g.lineWidth = 10; g.strokeRect(5, 5, 246, 246);
+  const Pt = { 1: [[128, 128]], 2: [[72, 72], [184, 184]], 3: [[72, 72], [128, 128], [184, 184]], 4: [[72, 72], [184, 72], [72, 184], [184, 184]],
+              5: [[72, 72], [184, 72], [128, 128], [72, 184], [184, 184]], 6: [[72, 64], [184, 64], [72, 128], [184, 128], [72, 192], [184, 192]] };
+  g.fillStyle = n === 1 ? '#d33' : '#222';
+  Pt[n].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, n === 1 ? 36 : 22, 0, Math.PI * 2); g.fill(); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function makeDie() {
+  const mats = [1, 6, 2, 5, 3, 4].map(n => new THREE.MeshLambertMaterial({ map: dieFace(n) }));   // BoxGeometry の面の順：+x −x +y −y +z −z
+  const m = new THREE.Mesh(new THREE.BoxGeometry(DIE.size, DIE.size, DIE.size), mats);
+  m.castShadow = true; m.visible = false; scene.add(m); DIE.mesh = m;
+}
+function dieTop(q) {                               // 上を向いている面と、その向きの確かさ（1 で真上）
+  let best = { n: 0, dot: -2 };
+  Object.entries(DIE_NORMAL).forEach(([n, v]) => { const d = _d1.set(...v).applyQuaternion(q).y; if (d > best.dot) best = { n: +n, dot: d }; });
+  return best;
+}
+function dieSpin(q, w, h) {                        // 向きを角速度 w で h 秒ぶん回す
+  _dq.set(w.x * h / 2, w.y * h / 2, w.z * h / 2, 0).multiply(q);
+  q.set(q.x + _dq.x, q.y + _dq.y, q.z + _dq.z, q.w + _dq.w).normalize();
+}
+function dieSimNew(q) {                            // 放す：今の向きのまま、回りに少しのひねりと横の勢いを足す
+  const rnd = k => (Math.random() * 2 - 1) * k, C = DIE.cfg;
+  return { p: new THREE.Vector3(0, DIE.floatY, 0), v: new THREE.Vector3(rnd(C.kick), -1, rnd(C.kick)), q: q.clone(),
+           w: DIE_FLOAT_W.clone().multiplyScalar(C.release).add(new THREE.Vector3(rnd(C.twist), rnd(C.twist), rnd(C.twist))), still: 0, time: 0, nudged: false, done: false };
+}
+function dieSimStep(S, h) {                        // 1コマぶんの動き（質量1、立方体なので回りにくさはどの向きも同じ）。座標は盤の真ん中から
+  const a = DIE.size / 2, I = DIE.size * DIE.size / 6, g = 18, C = DIE.cfg;
+  S.time += h;
+  S.v.y -= g * h; S.p.addScaledVector(S.v, h); dieSpin(S.q, S.w, h);
+  let deep = 0;
+  for (const c of DIE_CORNERS) {                   // 地面（高さ0）にめり込んだ角を押し返す
+    const r = _dr.copy(c).multiplyScalar(a).applyQuaternion(S.q);
+    const y = S.p.y + r.y; if (y >= 0) continue;
+    deep = Math.max(deep, -y);
+    const vp = _dv.copy(S.w).cross(r).add(S.v);    // その角の速さ
+    if (vp.y >= 0) continue;
+    const rn = _d1.copy(r).cross(DIE_UP), kn = 1 + rn.lengthSq() / I;
+    const j = -(1 + (vp.y < -1.2 ? C.bounce : 0)) * vp.y / kn;             // 強く当たった時だけ跳ねる
+    S.v.y += j; S.w.addScaledVector(rn, j / I);
+    const vt = _d2.copy(vp); vt.y = 0; const sp = vt.length();             // 摩擦（すべる向きの逆へ）
+    if (sp > 1e-4) {
+      vt.multiplyScalar(-1 / sp);
+      const rt = _d3.copy(r).cross(vt), jt = Math.min(C.mu * j, sp / (1 + rt.lengthSq() / I));
+      S.v.addScaledVector(vt, jt); S.w.addScaledVector(rt, jt / I);
+    }
+  }
+  if (deep > 0) { S.p.y += deep * 0.6; S.w.multiplyScalar(1 - C.damp * h); S.v.x *= 1 - C.slide * h; S.v.z *= 1 - C.slide * h; }
+  else S.w.multiplyScalar(1 - 0.3 * h);
+  if (deep > 0 && S.w.length() < 1.2) S.w.multiplyScalar(1 - 3 * h);        // 止まりかけは早く落ち着かせる
+  if (Math.abs(S.p.x) > C.wall && S.p.x * S.v.x > 0) S.v.x *= -0.5;         // 盤の外へ出ないよう、見えない壁
+  if (Math.abs(S.p.z) > C.wall && S.p.z * S.v.z > 0) S.v.z *= -0.5;
+  const top = dieTop(S.q);
+  if (deep > 0 && S.v.length() < 0.14 && S.w.length() < 0.16) S.still += h; else S.still = 0;
+  if (S.still > 0.25 && top.dot > 0.995) S.done = true;
+  if (S.time > 5 && !S.nudged && top.dot < 0.98) { S.nudged = true; S.w.set(Math.random() * 3 - 1.5, 0, Math.random() * 3 - 1.5); }   // 角で止まりかけたら、ひと押し
+  if (S.time > 8) S.done = true;
+  return S.done;
+}
+// 手番の始め：サイコロを浮かべて、押される（または時間が切れる）のを待ち、出た目を返す
+function rollDie(wait) {
+  if (!DIE.mesh) makeDie();
+  DIE.center.copy(camAt).setY(0);
+  Object.assign(DIE, { mode: 'float', t: 0, S: null, face: 0, wait, forced: 0 });
+  DIE.mesh.visible = true; DIE.mesh.scale.setScalar(1); DIE.mesh.position.set(DIE.center.x, DIE.floatY, DIE.center.z);
+  $('rollBtn').disabled = false;
+  return new Promise(res => { DIE.res = res; });
+}
+function throwDie(forced) {                        // 押した：今の向きのまま落とす（forced は確かめ用。落とさずにその目にする）
+  if (DIE.mode !== 'float') return;
+  $('rollBtn').disabled = true; $('dieLeft').hidden = true;
+  if ($('talk').classList.contains('passive')) hideTalk();
+  if (forced) { DIE.mode = 'off'; DIE.mesh.visible = false; DIE.res(forced); return; }
+  DIE.S = dieSimNew(DIE.mesh.quaternion); DIE.S.p.y = DIE.mesh.position.y - 0; DIE.mode = 'fall'; DIE.acc = 0;
+}
+function dieUpdate(dt) {
+  if (DIE.mode === 'float') {                      // 浮いて回る（少し上下にゆれる）
+    DIE.t += dt; dieSpin(DIE.mesh.quaternion, DIE_FLOAT_W, dt);
+    DIE.mesh.position.y = DIE.floatY + 0.15 * Math.sin(DIE.t * 1.8);
+    const left = Math.ceil(DIE.wait - DIE.t);
+    $('dieLeft').hidden = false; $('dieLeft').textContent = `あと ${left} 秒で自然に止まります`;
+    if ($('auto').checked && DIE.t > 0.8) throwDie();
+    if (DIE.t >= DIE.wait) throwDie();             // 時間切れ：自分で落ちる
+  } else if (DIE.mode === 'fall') {                // 落ちて転がる
+    DIE.acc += Math.min(dt, 0.1);
+    while (DIE.acc >= 1 / 240 && !DIE.S.done) { dieSimStep(DIE.S, 1 / 240); DIE.acc -= 1 / 240; }
+    DIE.mesh.position.copy(DIE.S.p).add(DIE.center); DIE.mesh.quaternion.copy(DIE.S.q);
+    if (DIE.S.done) {
+      const top = dieTop(DIE.S.q); DIE.face = top.n; DIE.mode = 'show'; DIE.t = 0;
+      DIE.fix = new THREE.Quaternion().setFromUnitVectors(_d1.set(...DIE_NORMAL[top.n]).applyQuaternion(DIE.S.q).clone(), DIE_UP).multiply(DIE.S.q);   // 残ったわずかな傾きだけ直す
+    }
+  } else if (DIE.mode === 'show') {                // 出た目を見せてから、小さくなって消える
+    DIE.t += dt; const t = DIE.t;
+    if (t < 0.15) { DIE.mesh.quaternion.copy(DIE.S.q).slerp(DIE.fix, t / 0.15); DIE.mesh.position.y = DIE.S.p.y + (DIE.size / 2 - DIE.S.p.y) * (t / 0.15); }
+    else DIE.mesh.quaternion.copy(DIE.fix);
+    if (t > 1.0) DIE.mesh.scale.setScalar(Math.max(0.001, 1 - (t - 1.0) / 0.25));
+    if (t > 1.25) { DIE.mode = 'off'; DIE.mesh.visible = false; DIE.res(DIE.face); }
+  }
+}
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+
+// ---------------------------------------------------------------- 行き先を選ぶ（縦にも横にも進める）
+// 出た目ちょうどの歩数で行けるマスを青く光らせ、押して選ぶ。1回の移動で同じマスは二度通らない（戻って来て同じ所に止まる、はできない）。
+// 同じ行き先へ行く道がいくつもある時は、曲がる回数が一番少ない道を這う。乳児期は同じマスに止まってよいので、ほかの子はよけない
+// → 止まれるのは1マスに1人になった（スタートのマスは別）。ほかの子がいるマスは、公園と同じく行き先にも通り道にもしない
+// → 出た目の途中のマスも選べるようにした（公園と同じ。ユーザーの指示 2026-09-26）。行き先ごとに一番少ない歩数の道で行き、進んだ歩数だけ能力が+1
+function pathsFrom(start, n, p) {                  // 行き先の番号 → そこまでの道（通るマスの番号の並び）
+  const out = new Map(), score = new Map(), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const walk = (c, r, path, used, lastD, nt) => {
+    if (path.length) {                             // 歩数が少ない道を先に、同じ歩数なら曲がる回数が少ない道
+      const k = tileOfCell(c, r), sc = path.length * 100 + nt;
+      if (!out.has(k) || sc < score.get(k)) { out.set(k, path.slice()); score.set(k, sc); }
+    }
+    if (path.length === n) return;
+    D4.forEach((d, di) => {
+      const nc = c + d[0], nr = r + d[1];
+      if (nc < 0 || nr < 0 || nc >= GRID_W || nr >= GRID_H) return;
+      const k = tileOfCell(nc, nr); if (used.has(k) || (p && occupied(k, p))) return;
+      used.add(k); path.push(k); walk(nc, nr, path, used, di, nt + (lastD >= 0 && lastD !== di ? 1 : 0)); path.pop(); used.delete(k);
+    });
+  };
+  const [c0, r0] = cellOf(start);
+  walk(c0, r0, [], new Set([start]), -1, 0);
+  return out;
+}
+const HL = new THREE.Group(); scene.add(HL);
+const HL_GEO = new THREE.PlaneGeometry(1.95, 1.95).rotateX(-Math.PI / 2);
+const HL_MAT = new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.35, depthWrite: false });
+let choosing = null;
+const stepTex = {};
+function stepTexture(n) {                          // 光ったマスに出す歩数（白いふちの青い数字）
+  if (!stepTex[n]) {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'); g.font = 'bold 46px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,0.95)'; g.strokeText(n, 32, 34); g.fillStyle = '#1d4ed8'; g.fillText(n, 32, 34);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; stepTex[n] = t;
+  }
+  return stepTex[n];
+}
+function chooseTile(p, n) {
+  const paths = pathsFrom(p.pos, n, p);
+  HL.clear();
+  if (!paths.size) return Promise.resolve(null);  // 行けるマスが全部ふさがっている
+  for (const [k, path] of paths) {
+    const m = new THREE.Mesh(HL_GEO, HL_MAT); m.position.copy(tilePos(k)); m.position.y = 0.012; m.userData.k = k; HL.add(m);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: stepTexture(path.length), depthTest: false, depthWrite: false }));   // 歩数（公園と同じ）
+    sp.renderOrder = 12; sp.scale.setScalar(0.62); sp.position.copy(tilePos(k)).setY(0.45); HL.add(sp);
+  }
+  return new Promise(res => {
+    choosing = { pick: k => { choosing = null; HL.clear(); res(paths.get(k)); } };
+    if ($('auto').checked) setTimeout(() => { if (choosing) { const ks = [...paths.keys()]; choosing.pick(ks[Math.floor(Math.random() * ks.length)]); } }, 900);
+  });
+}
+renderer.domElement.addEventListener('pointerdown', ev => {   // 光っているマスを押したら、そこへ進む
+  if (!choosing) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, cam);
+  const hit = ray.intersectObjects(HL.children.filter(o => o.isMesh), false)[0];
+  if (hit) choosing.pick(hit.object.userData.k);
+});
+renderer.domElement.addEventListener('pointerdown', ev => {   // サイコロの近くを押したら落とす（スマホの指でも当てやすいよう、広めに取る）
+  if (DIE.mode !== 'float') return;
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(mouse, cam);
+  if (ray.ray.distanceToPoint(DIE.mesh.position) < DIE.size * 1.3) throwDie();
+});
+
+// ---------------------------------------------------------------- チュートリアルの語り
+function talk(text, voice) {                       // クリックで進む語り（▼）。voice：NARR のキー（声を流す）
+  if (voice) playVoice(voice);
+  $('talkText').textContent = text; $('talk').classList.remove('passive'); $('talk').hidden = false;
+  return new Promise(res => {
+    const done = () => {
+      if (voiceBlocked && voiceBlocked === narrAudio) {   // 自動で鳴らせなかった声は、最初に押した時に流す（まだ進まない）
+        const a = voiceBlocked; voiceBlocked = null; $('talk').classList.remove('needTap'); a.play().catch(() => {}); return;
+      }
+      hideTalk(); res();
+    };
+    $('talk').onclick = done;
+    if ($('auto').checked) setTimeout(() => { if (!$('talk').hidden && !$('talk').classList.contains('passive')) done(); }, 1500);
+  });
+}
+function say(text, voice) {                        // 読むだけの語り（サイコロが浮いている間。サイコロを落とすと消える）
+  if (voice) playVoice(voice);
+  $('talkText').textContent = text; $('talk').classList.add('passive'); $('talk').onclick = null; $('talk').hidden = false;
+}
+function hideTalk() { $('talk').hidden = true; $('talk').onclick = null; $('talk').classList.remove('passive'); stopVoice(); }   // 語りを閉じたら、声も止める
+let fadeT = null;   // マスの文字を消している途中（0→1）
+function showTileText(on) { fadeT = null; TEXT_MATS.forEach(m => { m.opacity = on ? 1 : 0; m.visible = on; }); }
+function fadeTileText() { return new Promise(res => { fadeT = { t: 0, res }; }); }
+// マスを増やし、ゴール（G）と必ず止まるマスの赤い枠を無くす。カメラを引いて、増えたマスを奥から順にぽんぽん出す
+function expandBoard() {
+  expanded = true;
+  STARTS = new Set([0]);                            // 選び終わるまでは、全員 S の上（選んだ所が、その子のスタートになる）
+  for (let i = 0; i < TILES.length; i++) {
+    BASE[i].topMat.map = labelTexture(i, 'base', true); BASE[i].topMat.needsUpdate = true; BASE[i].boxMat.color.set('#e2dccf');
+  }
+  for (let i = TILES.length; i < ALL_N; i++) {
+    const g = addTile(i, true); g.scale.setScalar(0.001); pops.push({ g, delay: 0.35 + (i - TILES.length) * 0.07, t: 0 });
+  }
+  return new Promise(res => { camMove = { t: 0, dur: 1.4, fromPos: cam.position.clone(), fromAt: camAt.clone(), to: VIEW_BIG, res }; });
+}
+
+// スタートの場所を選ぶ（ユーザーの指示 2026-09-27）。外周の8か所に丸い印を出し、1P から順に押して選ぶ。選んだ子はそのマスへぽんと移る。
+// 1つの印に1人だけ（公園と同じ）。「おまかせ」の時はランダムに選ぶ
+const START_RING_GEO = new THREE.RingGeometry(0.46, 0.74, 40).rotateX(-Math.PI / 2);
+const START_HIT_MAT = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });   // 押せる所はマス全体（輪の上だけだと押しにくい）
+async function pickStarts() {
+  const taken = new Set();
+  for (const p of players) {
+    $('banner').hidden = false; $('banner').style.setProperty('--pc', PLAYER_COLORS[p.i]);
+    $('banner').textContent = `${who(p)}の番です　丸い印のマスを押して、スタートの場所を選ぼう`;
+    const pr = chooseStart(taken);                  // 印を出してから語る（語りを閉じると、印が全部見える）
+    if (p === players[0]) await talk(narr('start'), 'start');
+    const k = await pr;
+    taken.add(k); STARTS.add(k);
+    p.pos = k; p.obj.position.copy(standPos(k, p)); p.pop = 0; p.obj.scale.setScalar(0.001);
+    face(p, BOARD_CENTER);
+    renderPlayers(); await sleep(350);
+  }
+  hideTalk(); $('banner').hidden = true;
+  STARTS = new Set(taken);                          // S の印は、選ばれたマスだけに出す（S のマスは何人でも止まれる・通り抜けられる）
+  for (let i = 0; i < ALL_N; i++) { BASE[i].topMat.map = labelTexture(i, 'base', true); BASE[i].topMat.needsUpdate = true; }
+  players.forEach(p => p.obj.position.copy(standPos(p.pos, p)));
+  renderPlayers();
+  return sleep(400);
+}
+function chooseStart(taken) {
+  HL.clear();
+  const free = START_CAND.filter(k => !taken.has(k));
+  free.forEach(k => {
+    const ring = new THREE.Mesh(START_RING_GEO, new THREE.MeshBasicMaterial({ color: 0x14b8a6, transparent: true, opacity: 0.9, depthWrite: false }));
+    ring.position.copy(tilePos(k)); ring.position.y = 0.02; ring.userData.k = k; ring.userData.ring = true; HL.add(ring);
+    const hit = new THREE.Mesh(HL_GEO, START_HIT_MAT); hit.position.copy(tilePos(k)); hit.position.y = 0.015; hit.userData.k = k; HL.add(hit);
+  });
+  const beat = setInterval(() => HL.children.forEach(m => { if (m.userData.ring) m.scale.setScalar(1 + 0.1 * Math.sin(performance.now() / 180)); }), 33);   // 公園と同じく、輪を少しふくらませて見せる
+  return new Promise(res => {
+    choosing = { pick: k => { choosing = null; clearInterval(beat); HL.clear(); res(k); } };
+    if ($('auto').checked) setTimeout(() => { if (choosing) choosing.pick(free[Math.floor(Math.random() * free.length)]); }, 900);
+  });
+}
+// スタートを盤の角4か所にばらす（ユーザーの指示 2026-09-26）。1P は S のまま、ほかの子は自分の角へぽんと移り、みんな盤の真ん中を向く
+// → 選ぶ形（pickStarts）にしたので使わない（2026-09-27）
+function spreadStarts() {
+  players.forEach(p => {
+    const k = START_TILES[p.i];
+    if (p.pos !== k) { p.pos = k; p.obj.position.copy(standPos(k, p)); p.pop = 0; p.obj.scale.setScalar(0.001); }
+    face(p, BOARD_CENTER);
+  });
+  renderPlayers();
+  return sleep(600);
+}
+
+// ---------------------------------------------------------------- 手番
+let cpuN = 0;   // 1人プレイで混ぜる CPU の数（乳児期には出ない。おわりの表にだけ出す）
+// → 人間が何人でも、足りない分は CPU で埋めて、いつも4人にそろえる（ユーザーの指示 2026-09-26。テストプレイで様子を見る）。CPU は公園から加わる
+async function startGame(n, cpu = 4 - n) {
+  cpuN = cpu;
+  $('loadMsg').textContent = '赤ちゃんを読み込み中…';
+  document.querySelectorAll('#countBtns button').forEach(b => b.disabled = true);
+  players.forEach(p => scene.remove(p.obj));
+  let babies;
+  try { babies = await Promise.all(Array.from({ length: n }, (_, i) => loadBaby(i))); }
+  catch (e) { $('loadMsg').textContent = '読み込めませんでした: ' + e.message; return; }
+  expanded = false; buildBoard();
+  players = babies.map((b, i) => {
+    const c = (HANDOFF && HANDOFF[i]) || CAST[i];
+    const p = { i, ...c, ...b, pos: 0, turn: 0, done: false, money: START_MONEY,
+                stats: c.stats ? { ...c.stats } : Object.fromEntries(STAT_NAMES.map(s => [s, s === c.stat ? 35 : 10])) };
+    p.obj.position.copy(slotPos(0, i)); face(p, slotPos(1, i));
+    scene.add(p.obj); return p;
+  });
+  seen.clear(); cur = 0; showTileText(true); hideTip(); $('banner').hidden = true;
+  $('ovStart').hidden = true; $('ovEnd').hidden = true; $('loadMsg').textContent = '';
+  renderPlayers();
+  // 始めにマスの出来事を見せておいてから、語りのあとで文字を消し、マスを増やしてゴールも無くす（ユーザーの発案 2026-09-24）
+  await talk(narr('hidden'), 'hidden');
+  await fadeTileText();
+  await expandBoard();
+  await pickStarts();                              // スタートの場所を選ぶ（2026-09-27。前は spreadStarts で角4か所へ自動で移していた）
+  // チュートリアルは全員で一度に説明を受ける（語りは全員に向けて一度だけ）。1人プレイは、その人に向けて（ユーザーの発案 2026-09-24）
+  // ②はサイコロの説明とつなげたので、最初の手番のサイコロが浮いている間に出す（turn の dieTalk。2026-09-26）
+  turn();
+}
+
+async function turn() {
+  const p = P();
+  busy = true; renderPlayers();
+  $('banner').hidden = false; $('banner').style.setProperty('--pc', PLAYER_COLORS[p.i]);
+  $('banner').textContent = `${who(p)}の番です`;
+  $('status').textContent = '';
+  // 語りは 1P（players[0]）の手番にだけ出す（全員で1つのチュートリアル）。p.turn は振り終えた回数（0＝1回目、1＝2回目、2＝3回目）
+  const tutor = p.i === 0;
+  hideTip();
+  if (tutor && p.turn === 1) await talk(narr('whim'), 'whim');   // ④ 2回目を振る前
+  if (tutor && p.turn === 2) await talk(narr('duel'), 'duel');   // ⑥ 3回目を振る前
+  const first = tutor && p.turn === 0;
+  if (first) say(narr('goal'), 'goal');            // ② 1回目を振る前（サイコロが浮いている間の読むだけの語り）
+  const n = await rollDie(first ? 15 : 5);         // 最初の1回は説明を読む時間を取る（②と③をつなげて声が約13秒になったので、10秒→15秒）
+  $('status').textContent = `サイコロは ${n}`;
+  if (tutor && p.turn === 0) await talk(narr('exp'), 'exp');     // ③ 1回目を振った後（行き先を選ぶ前）
+  if (tutor && p.turn === 1) await talk(narr('block'), 'block'); // ⑤ 2回目を振った後（行き先を選ぶ前）
+  if (tutor && p.turn === 2) await talk(narr('less'), 'less');   // ⑦ 3回目を振った後（行き先を選ぶ前。2026-09-27）
+  // 行き先を選ぶ：出た目ちょうどの歩数で行けるマスが光り、押して選ぶ（ユーザーの指示 2026-09-26）→ 出た目までの歩数で行けるマス（途中も選べる）
+  $('banner').textContent = `${who(p)}の番です　光っているマスを押して、行き先を選ぼう`;
+  const path = await chooseTile(p, n);
+  $('banner').textContent = `${who(p)}の番です`;
+  if (!path) { $('banner').textContent = `${who(p)}の番です　行けるマスが、ほかの子でふさがっている…`; await sleep(1800); }
+  // 1マスずつ進み、そのたびに能力が1つ +1
+  for (const k of path || []) {
+    await crawlTo(p, standPos(k, p));
+    p.pos = k;
+    const s = STAT_NAMES[Math.floor(Math.random() * STAT_NAMES.length)];
+    p.stats[s]++; p.flash = { [s]: true };
+    floatText(p, `${s}+1`); renderPlayers();
+  }
+  p.action.paused = true;
+  p.turn++; renderPlayers();   // 振った回数をすぐ出す（最後の手番のあと、レースの間も 3/4 のまま残っていた）
+  await sleep(250);
+  if (p.turn === 1) {
+    // 1回目に進み終わったら、全部の能力を +1（全員。ユーザーの発案 2026-09-24）。③の語りは、サイコロを振った直後に移した（2026-09-26）
+    applyFx(p, Object.fromEntries(STAT_NAMES.map(s => [s, 1]))); floatText(p, '全部の能力 +1'); renderPlayers();
+    await sleep(700);
+  }
+  // 1回目は、どこに止まっても全員お宮参り（ユーザーの発案 2026-09-24）
+  // → お宮参りを見せるのは最初の1人だけ。全員で1つのチュートリアルを見ているため（ユーザーの指示 2026-09-26）。ほかの子は、止まったマスの出来事
+  if (p.turn === 1 && !seen.has('omiya')) { seen.add('omiya'); await eventCard(p, OMIYA); }
+  else { const t = TILES[p.pos]; if (t && t.text && !t.omiya) await eventCard(p, t); }
+  // 4回振り終えても、ここでは1歳にしない。全員が振り終えたら、ハイハイレースのあとで1人ずつ1歳の誕生日（nextTurn）
+  nextTurn();
+}
+
+function showPic(pic, title) {
+  $('ovPic').style.backgroundImage = `url(${pic})`; $('picTitle').textContent = title; $('ovPic').hidden = false;
+  return new Promise(res => {
+    const done = () => { $('ovPic').hidden = true; $('ovPic').onclick = null; res(); };
+    $('ovPic').onclick = done;
+    if ($('auto').checked) setTimeout(() => { if (!$('ovPic').hidden) done(); }, 1500);
+  });
+}
+function showCard({ mon, title, text, chips, buttons, hints }) {
+  $('evHints').innerHTML = (hints || []).filter(Boolean).map(h => `<div><b class="tag">ヒント</b>${h}</div>`).join('');
+  $('evMon').textContent = mon || ''; $('evTitle').textContent = title; $('evText').textContent = text || '';
+  $('evChips').innerHTML = (chips || []).map(c => `<span class="chip ${c.cls || ''}">${c.t}</span>`).join('');
+  $('ovEvent').hidden = false;
+  return new Promise(res => {
+    $('evBtns').innerHTML = '';
+    (buttons || [{ label: '次へ', value: true }]).forEach(b => {
+      const el = document.createElement('button'); el.className = 'btn' + (b.primary === false ? '' : ' primary'); el.textContent = b.label;
+      el.onclick = () => { $('ovEvent').hidden = true; res(b.value); };
+      $('evBtns').appendChild(el);
+    });
+    if ($('auto').checked) setTimeout(() => { if (!$('ovEvent').hidden) $('evBtns').children[Math.floor(Math.random() * $('evBtns').children.length)].click(); }, 1200);
+  });
+}
+
+async function eventCard(p, t) {
+  // 乳児期の特別イベントは、能力もお金も動かさない。費用は札に書くだけで、1歳の誕生日にまとめて払う
+  // → 札にもお金のことは出さない。かかったお金は乳児期の最後に明かす（2026-09-26）
+  let text = (t.text || '').replaceAll('{call}', callOf(p));
+  if (t.picky) text += Math.random() < 0.5 ? ' 好き嫌いがはっきりしている。' : ' なんでもパクパク食べる。';   // 好き嫌い（仮に半々。能力は動かさない）
+  const chips = [];
+  hideTip();
+  const hints = [cardHint('event', '止まったマスでは<b>出来事</b>が起きます。')];
+  if (t.pic) await showPic(t.pic, `${t.mon}　${t.title}`);
+  // マスの月齢は出さない（何回目に止まるかで時期が変わるため）。お宮参りだけ「1か月」
+  await showCard({ mon: t === OMIYA ? t.mon : '', title: t.title, text, chips, hints });
+  renderPlayers();
+}
+
+
+function nextTurn() {
+  if (players.every(p => p.done)) return finish();
+  if (players.every(p => p.turn >= TURNS)) return lastPart();   // 全員が4回振り終えた
+  do { cur = (cur + 1) % players.length; } while (P().done || P().turn >= TURNS);
+  turn();
+}
+async function lastPart() {                        // 緊急ミッション（ハイハイレース）→ 1人ずつステータス画面で1歳（選び取り・変身・呼び方）→ おわり
+  await babyRace();
+  for (const p of players) {
+    cur = p.i; renderPlayers();
+    await statusScreen(p);                         // 前は札で「1歳の誕生日 → 選び取り」だった（birthday）。ステータス画面の中へ移した（2026-09-26）
+  }
+  finish();
+}
+
+// CPU は乳児期に出ないので、乳児期を終えたのと同じくらいの能力とお金をおまかせで決める（仮）：
+// 最初の能力 ＋ 全部+1 ＋ 平均の歩数（4回 × 3.5 = 14）ぶんのランダムな+1、お金は清算の分を引く
+// お金は、この先ほかの費用が増えてもずれないよう、プレイヤーが実際に清算で払った額（人ごとに違えば平均）と同じだけ引く
+const CPU_NAME_POOL = ["さくら", "ひなた", "みお", "りん", "ゆい", "あおい", "ことね", "つむぎ", "めい", "はな"];   // opening.html・park12.html の名前の候補と同じ並び
+let cpuNames = [];
+function cpuAfterBaby(k) {
+  const c = CAST[k], st = Object.fromEntries(STAT_NAMES.map(s => [s, (s === c.stat ? 35 : 10) + 2]));   // 全部+1（1回目の手番）と、ハイハイレースに出た分の全部+1（2026-09-26）
+  for (let j = 0; j < 14; j++) st[STAT_NAMES[Math.floor(Math.random() * STAT_NAMES.length)]]++;
+  { const t = TAROT[Math.floor(Math.random() * TAROT.length)]; st[t.stat] += t.v; }   // 選び取りのカードも1枚ぶん（人の子と同じく +1 か +2。2026-09-26）
+  const paid = players.filter(p => p.paid != null);
+  const cost = paid.length ? Math.round(paid.reduce((a, p) => a + p.paid, 0) / paid.length) : COSTS.reduce((a, x) => a + x.money, 0);
+  // 名前は、人の子や先に決めた CPU と重ならないものにする（オープニングで決めた名前と、仮の顔ぶれの名前が同じになることがあった。2026-09-26）
+  const used = new Set(players.map(p => p.name).concat(cpuNames));
+  const name = [c.name].concat(CPU_NAME_POOL).find(n => !used.has(n)) || c.name;
+  cpuNames.push(name);
+  return { i: k, ...c, name, stats: st, money: START_MONEY - cost + SALARY_INFANT };   // 給料も人の子と同じく足す（2026-09-27）
+}
+let lastCpus = [];                                 // 通しで公園へ渡す CPU の子（おわりの表と同じもの）
+function finish() {
+  busy = false; $('banner').hidden = true; $('dieLeft').hidden = true; hideTip();
+  cpuNames = [];
+  const cpus = Array.from({ length: cpuN }, (_, j) => cpuAfterBaby(players.length + j));
+  lastCpus = cpus;
+  $('sumTable').innerHTML = '<tr><th>プレイヤー</th><th>キャラ</th>' + STAT_NAMES.map(s => `<th>${s}</th>`).join('') + '<th>お金</th></tr>' +
+    players.map(p => `<tr><td><span class="dot" style="background:${PLAYER_COLORS[p.i]}"></span>${p.i + 1}P ${who(p)}</td><td>${p.genre}</td>` +
+      STAT_NAMES.map(s => `<td>${p.stats[s]}</td>`).join('') + `<td>${fmtMoney(p.money)}</td></tr>`).join('') +
+    cpus.map(p => `<tr style="color:var(--sub)"><td><span class="dot" style="background:${PLAYER_COLORS[p.i]}"></span>${p.i + 1}P CPU（幼児期の双六から参加）</td><td>${p.genre}</td>` +
+      STAT_NAMES.map(s => `<td>${p.stats[s]}</td>`).join('') + `<td>${fmtMoney(p.money)}</td></tr>`).join('');
+  $('ovEnd').hidden = false; renderPlayers();
+}
+
+// ---------------------------------------------------------------- 操作
+[1, 2, 3, 4].forEach(n => {
+  const b = document.createElement('button'); b.className = 'btn' + (n === 4 ? ' primary' : ''); b.textContent = n + '人';
+  b.onclick = () => startGame(n); $('countBtns').appendChild(b);
+});
+// 「1人＋CPU 3人」のボタンは、いつも4人にそろえることにしたので無くした（「1人」で同じになる。2026-09-26）
+$('rollBtn').onclick = () => throwDie();
+$('again').onclick = () => { $('ovEnd').hidden = true; $('ovStart').hidden = false; document.querySelectorAll('#countBtns button').forEach(b => b.disabled = false); };
+// 通しで遊ぶ時は、おわりのボタンを「公園へ」にして、名前・キャラ（願いのキャラ）・能力・お金を公園へ渡す（CPU の子も。2026-09-26）
+// → 育児ポートフォリオを新しいページにしたので、「育児ポートフォリオへ」にして portfolio.html へ渡す。公園へは portfolio.html が渡す（2026-09-26）
+if (true) {   // 双六案：単独で開いた時も、おわりは幼児期の双六へつなぐ（前：if (FLOW)）
+  $('again').textContent = '幼児期の双六へ';   // 前：'育児ポートフォリオへ'
+  $('again').onclick = () => {
+    // カルマ（スクラッチで貯まる。数字は見せない）も渡す。公園でスタート位置を選ぶ順番の決め手に使う（ユーザーの指示 2026-09-27）
+    const kids = players.map(p => ({ name: p.name, sex: p.sex, genre: p.genre, stats: p.stats, money: p.money, karma: p.karma || 0, cpu: false }))
+      .concat(lastCpus.map(c => ({ name: c.name, sex: c.sex, genre: c.genre, stats: c.stats, money: c.money, karma: c.karma || 0, cpu: true })));
+    try { sessionStorage.setItem('sugoroku_handoff', JSON.stringify(kids)); } catch (e) { /* 覚えられない時は、盤が 4 人の設定の画面から始まる */ }
+    location.href = '../sugoroku/board.html?flow=1';   // 双六案：前は oyako_portfolio に覚えて portfolio.html?flow=1 へ
+  };
+}
+addEventListener('keydown', e => {
+  if (RACE.on && RACE_KEYS.includes(e.key.toLowerCase())) { e.preventDefault(); if (!e.repeat) raceClap(RACE_KEYS.indexOf(e.key.toLowerCase())); return; }   // レースの手を叩くキー
+  if (e.key !== ' ' && e.key !== 'Enter') return;
+  if (!$('talk').hidden && !$('talk').classList.contains('passive')) { e.preventDefault(); $('talk').click(); return; }
+  if (!$('ovPic').hidden) { e.preventDefault(); $('ovPic').click(); return; }
+  if (!$('ovEvent').hidden) { e.preventDefault(); const b = $('evBtns').querySelector('.btn.primary'); if (b) b.click(); return; }
+  if (DIE.mode === 'float') { e.preventDefault(); throwDie(); }
+});
+
+// ---------------------------------------------------------------- 緊急ミッション：ハイハイレース（ユーザーの発案 2026-09-26）
+// 全員が4回振り終えたあと、1歳の誕生日の前に起こす。舞台を託児所のような部屋へ移し、プレイヤーが手を叩く（押す）と、自分の赤ちゃんが這って進む。
+// 連打が速いほど速く進む。順位を出すだけで、能力もお金も動かさない（乳児期の特別イベントの決まり）。1人の時はタイムを競う（自己ベストと比べる）。
+// → 何も動かないのは疲れるだけなので、出た子は全部の能力+1、優勝した子はさらに全部の能力+1にした（ユーザーの指示 2026-09-26。乳児期の決まりの例外）。お金は動かさない。
+//   1人の時は競う相手がいないので、出た分の+1だけ（Claude の仮）
+// 1台の画面で同時に押せるよう、画面の下を人数分の色の枠に分け、自分の枠を押す（スマホは同時に押せる）。キーボードは 1P A・2P F・3P J・4P L
+const RACE_KEYS = ['a', 'f', 'j', 'l'];
+const CLAP_KICK = 0.32, CLAP_DECAY = 2.0, RACE_VMAX = 2.4;   // 1回叩くと速さ +0.32、毎秒ゆるむ。1秒に7回叩くと約1.1（単位/秒）で、端から端まで8秒ほど（仮）
+const RACE = { on: false, phase: 'off', scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 100),
+               built: false, len: 9, x0: -4.5, gap: 1.5, lanes: [], t: 0, limit: 30, done: null, laneGroup: new THREE.Group() };
+RACE.cam.position.set(0.3, 9.0, 12.5); RACE.cam.lookAt(0.3, 0.2, -0.6);   // 部屋の壁・窓・名札まで入り、手前のコースが下の枠に隠れない所
+function roomTex(draw, w = 512, h = 256) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function buildRoom() {                             // 託児所の部屋（木の床・淡い黄色の壁・窓・組の名札・積み木・ボール・ベビーベッド）
+  const S = RACE.scene; RACE.built = true;
+  S.background = new THREE.Color('#fbf3e6');
+  S.add(new THREE.HemisphereLight(0xffffff, 0xe8dccb, 1.6));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.3); sun.position.set(3, 9, 6); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 7, bottom: -7 }); S.add(sun);
+  const mat = (c, map) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, map: map || null });
+  const box = (w, h, d, c, x, y, z, map) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, map)); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; S.add(m); return m; };
+  const floor = roomTex((g, w, h) => { g.fillStyle = '#ecd6b3'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d9bf98'; g.lineWidth = 3; for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } });
+  floor.wrapS = floor.wrapT = THREE.RepeatWrapping; floor.repeat.set(3, 4);
+  box(20, 0.1, 14, '#ffffff', 0, -0.05, 0, floor);
+  box(20, 5, 0.2, '#fff1c9', 0, 2.5, -4.8);                         // 奥の壁と腰板
+  box(20, 0.8, 0.22, '#f4c9a8', 0, 0.4, -4.7);
+  box(0.2, 5, 14, '#fff6dc', -9.2, 2.5, 0);                         // 左の壁
+  box(3.0, 1.8, 0.06, '#ffffff', -4.2, 2.7, -4.66); box(2.7, 1.5, 0.08, '#bfe3f2', -4.2, 2.7, -4.62);   // 窓
+  const sign = roomTex((g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2b544'; g.lineWidth = 16; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#c9731c'; g.font = 'bold 110px "Yu Gothic UI", "Meiryo", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ひよこぐみ', w / 2, h / 2 + 6); });
+  box(2.6, 1.3, 0.06, '#ffffff', 1.2, 3.1, -4.66, sign);            // 組の名札
+  [['#ef6b6b', 5.6, -3.6], ['#f2c14e', 6.1, -3.5], ['#5aa9e6', 5.85, -3.55]].forEach(([c, x, z], k) => box(0.5, 0.5, 0.5, c, x, 0.25 + (k === 2 ? 0.5 : 0), z));   // 積み木
+  box(0.5, 0.5, 0.5, '#7bc47f', 6.8, 0.25, -3.2);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.35, 24, 16), mat('#ff9f6b')); ball.position.set(-6.8, 0.35, -3.0); ball.castShadow = true; S.add(ball);
+  box(2.4, 0.08, 1.4, '#ffffff', -7.0, 0.9, -3.9); [[-8.1, -4.5], [-5.9, -4.5], [-8.1, -3.3], [-5.9, -3.3]].forEach(([x, z]) => box(0.08, 1.2, 0.08, '#e7cfa8', x, 0.6, z));   // ベビーベッド
+  for (let k = 0; k < 7; k++) box(0.06, 0.7, 0.06, '#e7cfa8', -8.1 + k * 0.36, 1.2, -3.3);
+  S.add(RACE.laneGroup);
+}
+function laneZ(k, n) { return (k - (n - 1) / 2) * RACE.gap; }
+function buildLanes() {                            // その人数ぶんのコース（その子の色のマット）と、スタートとゴールの線
+  const G = RACE.laneGroup; G.clear();
+  const n = players.length, L = RACE.len, x0 = RACE.x0;
+  players.forEach((p, k) => {
+    const c = new THREE.Color(PLAYER_COLORS[p.i]).lerp(new THREE.Color('#ffffff'), 0.55);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(L + 1.6, 0.04, RACE.gap * 0.86), new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+    m.position.set(x0 + L / 2 + 0.2, 0.02, laneZ(k, n)); m.receiveShadow = true; G.add(m);
+  });
+  const w = n * RACE.gap;
+  const start = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, w), new THREE.MeshStandardMaterial({ color: '#ffffff' }));
+  start.position.set(x0, 0.04, 0); G.add(start);
+  const chk = roomTex((g, cw, ch) => { const s = cw / 8; for (let x = 0; x < cw; x += s) for (let y = 0; y < ch; y += s) { g.fillStyle = (Math.round((x + y) / s)) % 2 ? '#222' : '#fff'; g.fillRect(x, y, s, s); } }, 64, 256);
+  chk.wrapT = THREE.RepeatWrapping; chk.repeat.set(1, n);
+  const goal = new THREE.Mesh(new THREE.PlaneGeometry(0.5, w).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: chk }));
+  goal.position.set(x0 + L, 0.05, 0); G.add(goal);
+  const gsign = roomTex((g, gw, gh) => { g.fillStyle = '#fff'; g.fillRect(0, 0, gw, gh); g.fillStyle = '#d33'; g.font = 'bold 150px "Yu Gothic UI", "Meiryo", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ゴール', gw / 2, gh / 2 + 8); });
+  [-w / 2 - 0.2, w / 2 + 0.2].forEach(z => { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.8, 12), new THREE.MeshStandardMaterial({ color: '#f2b544' })); post.position.set(x0 + L, 0.9, z); post.castShadow = true; G.add(post); });
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.7), new THREE.MeshStandardMaterial({ map: gsign })); board.position.set(x0 + L, 1.9, -w / 2 - 0.2); board.rotation.y = -0.25; G.add(board);
+}
+let AC = null, clapBuf = null;
+// 計算の音（ユーザーの発案 2026-09-27）：お金を数えている間「チャカチャカ」と刻み、合計が出たら「チーン」。Web Audio で作る（音のファイルは無し）
+function tone(freq, dur, type = 'sine', vol = 0.15) {  // 短い音ひとつ
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) { /* 音が出せない時は黙って進める */ }
+}
+// → もっとレジっぽく（ユーザーの指示 2026-09-27）：キーは「カチャ」（高い雑音のクリック＋低い「コッ」）、締めは「チーン」の鐘に続けて引き出しが開く「ガチャン」
+function noise(dur, freq, q, vol, type = 'bandpass', delay = 0) {   // 雑音を帯で絞った音（クリック・ガチャン用）
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const n = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
+    const src = AC.createBufferSource(); src.buffer = buf;
+    const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = AC.createGain(); g.gain.value = vol;
+    src.connect(f).connect(g).connect(AC.destination); src.start(AC.currentTime + delay);
+  } catch (e) { /* 音が出せない時は黙って進める */ }
+}
+let calcTickN = 0;
+function calcTick() {                              // キーを叩く「カチャ」：高いクリック＋低い「コッ」。2回に1回は少し高い
+  if (!$('calcSnd').checked) return;
+  const hi = calcTickN++ % 2;
+  noise(0.025, hi ? 4200 : 3400, 1.2, 0.5); tone(hi ? 330 : 280, 0.035, 'triangle', 0.12);
+}
+function calcChing() {                             // 締めの「チーン」（鐘）→ 少しおいて引き出しが「ガチャン」
+  if (!$('calcSnd').checked) return;
+  tone(2800, 1.4, 'sine', 0.22); tone(4200, 1.0, 'sine', 0.1); tone(5600, 0.6, 'sine', 0.05); noise(0.02, 6000, 1, 0.3);
+  noise(0.09, 700, 0.8, 0.9, 'lowpass', 0.32); noise(0.05, 2500, 1.5, 0.35, 'bandpass', 0.34); noise(0.12, 400, 0.7, 0.5, 'lowpass', 0.42);   // ガチャン（低いドン＋金属の音＋余韻）
+}
+function clapSound() {                             // 手を叩く音（短い雑音を帯で絞る）
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    if (!clapBuf) { clapBuf = AC.createBuffer(1, Math.floor(AC.sampleRate * 0.12), AC.sampleRate); const d = clapBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); }
+    const src = AC.createBufferSource(); src.buffer = clapBuf;
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1300 + Math.random() * 400; bp.Q.value = 0.9;
+    const g = AC.createGain(); g.gain.value = 0.55;
+    src.connect(bp).connect(g).connect(AC.destination); src.start();
+  } catch (e) { /* 音が出せない時は黙って進める */ }
+}
+function raceClap(i) {
+  if (!RACE.on || RACE.phase !== 'run') return;
+  const L = RACE.lanes.find(l => l.p.i === i); if (!L || L.done) return;
+  L.v = Math.min(RACE_VMAX, L.v + CLAP_KICK); L.claps++; clapSound();
+  const b = document.querySelector(`#raceUI button[data-i="${i}"]`);
+  if (b) { b.classList.add('hit'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('hit'), 90); }
+}
+const flashTo = fn => new Promise(res => {         // 白く光って、場面を移す
+  const f = $('flashOv'); f.style.opacity = 1;
+  setTimeout(() => { fn(); f.style.opacity = 0; setTimeout(res, 450); }, 470);
+});
+function enterRoom() {
+  if (!RACE.built) buildRoom();
+  buildLanes();
+  const n = players.length;
+  RACE.lanes = players.map((p, k) => {
+    p.saved = { pos: p.obj.position.clone(), rot: p.obj.rotation.y };
+    RACE.scene.add(p.obj);                         // 盤から部屋へ移す（戻る時に盤へ戻す）
+    p.obj.position.set(RACE.x0 - 0.35, 0, laneZ(k, n)); p.obj.rotation.y = Math.PI / 2;   // +x（ゴールの方）を向く
+    p.action.paused = true;
+    return { p, v: 0, x: 0, done: false, time: null, claps: 0, autoRate: 5 + Math.random() * 4, autoAcc: 0 };
+  });
+  $('raceUI').innerHTML = players.map(p => `<button data-i="${p.i}" style="--pc:${PLAYER_COLORS[p.i]}">${p.i + 1}P ${p.name}ちゃん<small>押して手を叩く（${RACE_KEYS[p.i].toUpperCase()} キー）</small></button>`).join('');
+  $('raceUI').querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); raceClap(+b.dataset.i); }));
+  $('raceUI').hidden = false; $('banner').hidden = true; hideTip();
+  RACE.on = true; RACE.phase = 'ready'; RACE.t = 0;
+}
+function leaveRoom() {
+  players.forEach(p => { scene.add(p.obj); p.obj.position.copy(p.saved.pos); p.obj.rotation.y = p.saved.rot; p.action.paused = true; });
+  RACE.on = false; RACE.phase = 'off'; $('raceUI').hidden = true; $('raceBig').hidden = true; $('banner').hidden = true;
+}
+async function countdown() {
+  for (const t of ['3', '2', '1']) { $('raceBig').textContent = t; $('raceBig').hidden = false; await sleep(700); }
+  $('raceBig').textContent = 'スタート！'; RACE.phase = 'run'; RACE.t = 0;
+  setTimeout(() => { if (RACE.phase === 'run') $('raceBig').hidden = true; }, 700);
+}
+function raceUpdate(dt) {
+  if (!RACE.on || RACE.phase !== 'run') return;
+  RACE.t += dt;
+  $('banner').hidden = false; $('banner').style.setProperty('--pc', '#e8618c'); $('banner').textContent = `ハイハイレース　${RACE.t.toFixed(1)} 秒`;
+  RACE.lanes.forEach(L => {
+    if (L.done) return;
+    if ($('auto').checked) { L.autoAcc += dt * L.autoRate; while (L.autoAcc >= 1) { L.autoAcc--; raceClap(L.p.i); } }   // おまかせ：1秒に5〜9回
+    L.v *= Math.exp(-CLAP_DECAY * dt);
+    L.x = Math.min(RACE.len, L.x + L.v * dt);
+    L.p.obj.position.x = RACE.x0 - 0.35 + L.x;
+    const a = L.p.action;                          // 足が滑らないよう、進む速さに手足の動きを合わせる
+    if (L.v > 0.03) { a.paused = false; a.timeScale = L.v / (CRAWL_V * BABY); } else a.paused = true;
+    if (L.x >= RACE.len) { L.done = true; L.time = RACE.t; a.paused = true; }
+  });
+  if (RACE.lanes.every(L => L.done) || RACE.t >= RACE.limit) { RACE.phase = 'end'; RACE.lanes.forEach(L => L.p.action.paused = true); setTimeout(() => RACE.done && RACE.done(), 1200); }
+}
+function raceBest(t) {                             // 1人の時の自己ベスト（このブラウザにだけ残す）
+  let best = null;
+  try { best = parseFloat(localStorage.getItem('oyako_race_best')); if (!(best > 0)) best = null; } catch (e) { best = null; }
+  const updated = t != null && (best == null || t < best);
+  if (updated) { try { localStorage.setItem('oyako_race_best', String(t)); } catch (e) { /* 残せなくても進める */ } }
+  return { best, updated };
+}
+async function babyRace() {
+  // 警報 → 白く光って託児所へ移る → 語り → 3・2・1 → レース → 結果 → 白く光って盤へ戻る
+  hideTip(); $('banner').hidden = true;
+  $('warn').hidden = false; await sleep($('auto').checked ? 800 : 1800); $('warn').hidden = true;
+  await flashTo(enterRoom);
+  await talk(narr('race'), 'race');   // 呼びかけは無くした（2026-09-26）
+  await countdown();
+  await new Promise(res => { RACE.done = res; });
+  RACE.done = null;
+  const ranked = RACE.lanes.slice().sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9) || b.x - a.x);
+  const fmt = L => L.time != null ? `${L.time.toFixed(1)} 秒` : 'とちゅうまで';
+  const hints = [cardHint('race', 'ハイハイレースに出ると<b>全部の能力+1</b>、優勝するとさらに<b>全部の能力+1</b>。お金は変わりません。')];
+  const winner = ranked.length > 1 ? ranked[0] : null;
+  RACE.lanes.forEach(L => applyFx(L.p, Object.fromEntries(STAT_NAMES.map(s => [s, L === winner ? 2 : 1]))));
+  renderPlayers();
+  const bonus = [{ t: '出た子：全部の能力 +1', cls: '' }].concat(winner ? [{ t: `優勝の ${winner.p.name}ちゃん：さらに全部の能力 +1`, cls: 'money' }] : []);
+  if (ranked.length > 1) {
+    await showCard({ mon: '緊急ミッション', title: 'ハイハイレースの結果', text: `1位は ${ranked[0].p.name}ちゃん！`,   // 競ったのは赤ちゃんなので、赤ちゃんの名前で出す
+      chips: ranked.map((L, k) => ({ t: `${k + 1}位　${L.p.name}ちゃん　${fmt(L)}`, cls: k === 0 ? 'money' : '' })).concat(bonus), hints });
+  } else {
+    const L = ranked[0], { best, updated } = raceBest(L.time);
+    await showCard({ mon: '緊急ミッション', title: 'ハイハイレースのタイム', text: `${L.p.name}ちゃんは ${fmt(L)}`,
+      chips: (best == null ? [{ t: 'はじめての記録', cls: 'money' }] : [{ t: `これまでの自己ベスト ${best.toFixed(1)} 秒`, cls: '' }].concat(updated ? [{ t: '自己ベスト更新！', cls: 'money' }] : [])).concat(bonus), hints });
+  }
+  // 盤（マスの絵）には戻さず、白く光ったままステータス画面へ移る（ユーザーの指示 2026-09-26）。光は statusScreen が画面を出してから消す
+  $('flashOv').style.opacity = 1; await sleep(470); leaveRoom();
+}
+
+// ---------------------------------------------------------------- 1歳：ステータス画面で「1歳の誕生日 → 選び取り → 変身 → 呼び方が変わる」（ユーザーの発案 2026-09-26）
+// 緊急ミッションのあと、1人ずつステータス画面（opening.html の結果の画面と同じ形）へ行き、そこで選び取りをして、願いのキャラに変身する。
+// 変身したら、プレイヤーの呼び方も「〇〇ちゃんのお父さん／お母さん」から、キャラごとの呼び方（父ちゃん・お父様・パパ など）に変わる
+const CDN = "https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/";
+const GIRLS = {                                     // 願いのキャラのモデル（park12.html の GENRES と同じ。色は opening.html の願いの色）
+  "元気少女": { color: "#f08c2e", urls: ["7779a453-41f3-418a-b23b-a17086c22db8", "b7c59fbb-7828-4411-add5-bb7bf236ceb8", "04fd0ed5-3506-4ccf-8565-cb2d0883bc2b", "d921dc89-321e-49fa-a11c-8c289293b483"] },
+  "お嬢様": { color: "#c29100", urls: ["9545f720-a1c5-4834-882f-2d5fa786a3a9", "09bd6002-e4f5-4472-b0ad-9de061bd5d27", "aacfb532-b192-4561-872b-fcd5814865e1", "db287f3b-74d6-4b4d-bc4a-fa62454a83b5"] },
+  "秀才少女": { color: "#3b8fd9", urls: ["f8a13ae9-608e-49d0-a553-5399dd9768aa", "1a8f919f-d1e6-4930-a09e-5acad640a9bf", "46c55908-6fa8-4550-93f7-bfc208fed221", "e6654472-1585-47ad-9d65-01397952277b"] },
+  "ギャル少女": { color: "#e0529c", scaleAdj: 1.04, urls: ["f628c809-6045-477e-9b19-6a417a6b5795", "16af3ebb-68fb-4083-b41c-d6b67e7991d8", "a875269a-fc55-4557-b170-bfcae00095f4", "6319e2f9-209c-4a70-bcc9-21013406817c"] },
+  "芸術少女": { color: "#8b5cf6", scaleAdj: 0.880, urls: ["4aa7a7d9-b8db-4a54-bfae-0fc33b7ef556", "05ab06b8-6ed0-4ab0-a7f3-840478ef6b29", "ef9c5dc9-14ba-433e-bab1-018216cb8b53", "f787364f-8293-40be-ab20-8aaf73ce578a"] },
+  "わんぱく少女": { color: "#5f8f1f", scaleAdj: 1.02, urls: ["976b051e-8997-4b6a-aab8-8750ab2230fa", "6fb18e8b-e55a-4614-a763-2259d101e3e7", "2d1bd292-435f-4809-be92-d34cefeaf083", "0b3b9ec0-03a8-464f-a3c1-62e77644ca26"] },
+};
+const CALLS = {                                     // キャラごとの親の呼び方（opening.html と同じ。設計書 2章の表）
+  "元気少女": { 男: "父ちゃん", 女: "母ちゃん" },
+  "お嬢様": { 男: "お父様", 女: "お母様" },
+  "秀才少女": { 男: "お父さん", 女: "お母さん" },
+  "ギャル少女": { 男: "パパ", 女: "ママ" },
+  "芸術少女": { 男: "ダディ", 女: "マミー" },
+  "わんぱく少女": { 男: "オヤジ", 女: "オフクロ" },
+};
+const charCallOf = p => (CALLS[p.genre] || CALL_BABY)[p.sex] || CALL_BABY[p.sex];
+const STV = { r: null, scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(26, 34 / 44, 0.1, 50), baby: null, girl: null, fx: null, glow: null };
+const ST_BABY_CAM = { pos: new THREE.Vector3(1.6, 1.3, 3.4), at: new THREE.Vector3(0, 0.25, 0) };   // 四つんばいで背が低いので、キャラの時より近く・低く（opening.html と同じ）
+const ST_GIRL_CAM = { pos: new THREE.Vector3(0.9, 1.05, 3.6), at: new THREE.Vector3(0, 0.5, 0) };
+function stvInit() {
+  if (STV.r) return;
+  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.outputColorSpace = THREE.SRGBColorSpace;
+  $('stView').appendChild(r.domElement); STV.r = r;
+  STV.scene.add(new THREE.HemisphereLight(0xffffff, 0xe6ddd4, 2.2));
+  const k = new THREE.DirectionalLight(0xffffff, 1.5); k.position.set(3, 6, 4); STV.scene.add(k);
+  const f = new THREE.DirectionalLight(0xffffff, 0.6); f.position.set(-4, 2, -3); STV.scene.add(f);
+  STV.glow = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 16), new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  STV.glow.position.set(0, 0.4, 0); STV.scene.add(STV.glow);
+}
+function stvCam(c) { STV.cam.position.copy(c.pos); STV.cam.lookAt(c.at); }
+// 2026-10-17「乳児期のあとのステータス画面で、旧3Dが表示された」：公園（park12.html）で入れ替えた Meshy-7 の園児期のモデルを、ここでも使う。
+// モデル・色違いの絵・大きさの手直しは park12.html の KIDS_M7・KIDS_M7_ADJ と同じ（直す時は両方）。上の GIRLS の urls（古いモデル）は抑えとして残し、?kids=old で使う
+const KIDS_OLD = new URLSearchParams(location.search).get('kids') === 'old';
+const KIDS_M7 = {   // ジャンル名 → [モデル（CDN の名前）, 1〜4P の色違いの絵（CDN の名前）]
+  '元気少女': ['0ea6bb97-c953-4bbc-9de1-37c7757c9407.zip', ["4f258e40-0432-463b-9ec7-3dcfa1a7f084.jpg", "4f73fa66-88c5-42f9-be6c-84e3e4769529.jpg", "d2f4dc56-5a7b-47fc-9420-bf3a936f8b65.jpg", "573ebf75-11d5-48e3-b045-199965c0d9c3.jpg"]],
+  'お嬢様': ['f94037ad-5ef8-4b93-bddf-f35e71395e9e.zip', ["41269e65-6526-44e3-8adf-67e8549be27c.jpg", "4c0e4618-d63f-40ce-ae96-edfc9a4163c6.jpg", "44b2374e-c245-499b-bff7-3554f820e84f.jpg", "34018bf6-cca6-46d4-a479-0734855bfe3a.jpg"]],
+  '秀才少女': ['cdb0b8e8-45e1-415d-b895-7e9a5e77fce8.zip', ["09ee78a4-49f5-45fd-8bb3-dfdae0e37b7d.jpg", "f8e2d31b-5647-4e72-ba55-38c60e5bef72.jpg", "b6579905-6729-4612-a3e5-d2f17bca569a.jpg", "9f20aefd-79f0-4889-b4a2-b13094a73cca.jpg"]],
+  'ギャル少女': ['746dcb98-e8cb-49cd-94ad-f1a5afe8212b.zip', ["85dede86-8943-4649-be18-4b83a42341f9.jpg", "01a5fd79-dc14-4c49-9779-1c17c70a524c.jpg", "b2c66b52-0055-492c-b661-0c020856a163.jpg", "038752d7-0157-408a-9298-c6a31e6092b1.jpg"]],
+  '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef.zip', ["1611bbc0-8db9-43bb-af26-cdd9485b75cb.jpg", "a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4.jpg", "1a7ccda4-77a7-4992-b936-9b8d7d7b1739.jpg", "8bd2d185-1cca-4ef3-810b-1d4a2a42c48b.jpg"]],
+  'わんぱく少女': ['d0594ee3-11fc-4ee8-8a32-216193527341.zip', ["a3847206-2c0f-41e4-a791-bb8cddc001cb.jpg", "bdd98594-1704-42a7-8d89-a6b4547d0861.jpg", "3f8395f3-044c-4650-84b0-1c8fd8ae5814.jpg", "f2796fbc-fabc-47c9-9064-2436c809a0d6.jpg"]],
+};
+const KIDS_M7_ADJ = { 'ギャル少女': 0.9 };
+function kidTex(root, url) {                      // 新しいモデルに、その子の色の絵を貼る（park12.html の kidTex と同じ。金属 0・ざらつき 1・光らせない）
+  root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => {
+    m.metalness = 0; m.roughness = 1; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive.setRGB(0, 0, 0); m.needsUpdate = true; }); });
+  return new Promise(res => new THREE.TextureLoader().load(url, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
+    root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.map = t; m.needsUpdate = true; }); }); res(); }, undefined, () => res()));
+}
+function loadGirl(genre, color) {                  // 願いのキャラのモデル（大きさの合わせ方は opening.html と同じ：首の関節の高さで身長 1.0）
+  const g = GIRLS[genre]; if (!g) return Promise.resolve(null);
+  const m7 = !KIDS_OLD && KIDS_M7[genre];
+  const url = m7 ? CDN + m7[0] : CDN + g.urls[color] + '.zip', adj = m7 ? (KIDS_M7_ADJ[genre] || 1) : (g.scaleAdj || 1);
+  return new Promise(res => new GLTFLoader().load(url, async gltf => {
+    const root = gltf.scene, box = new THREE.Box3();
+    if (m7) await kidTex(root, CDN + m7[1][color]);   // 色の絵が届いてから出す（白いまま変身しないように）
+    root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); } });
+    root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; if (/^Icosphere/.test(o.name)) o.visible = false; } });
+    let neckY = null;
+    root.traverse(o => {
+      if (!o.isSkinnedMesh || neckY !== null || /^Icosphere/.test(o.name)) return;
+      const i = o.skeleton.bones.findIndex(b => b.name === 'neck');
+      if (i >= 0) neckY = o.skeleton.boneInverses[i].clone().invert().elements[13];
+    });
+    const k = ((neckY !== null && neckY - box.min.y > 0.1) ? 0.438 / (neckY - box.min.y) : 1 / (box.max.y - box.min.y)) * adj;
+    root.scale.setScalar(k); root.position.y = -box.min.y * k; root.rotation.y = 0.35;
+    const pivot = new THREE.Group(); pivot.add(root);
+    const mixer = new THREE.AnimationMixer(root), actions = {};
+    gltf.animations.forEach(c => { actions[c.name] = mixer.clipAction(c); });
+    res({ root: pivot, mixer, actions });
+  }, undefined, () => res(null)));
+}
+function stvClear() { [STV.baby, STV.girl].forEach(m => m && STV.scene.remove(m.root)); STV.baby = STV.girl = null; STV.fx = null; STV.glow.material.opacity = 0; }
+function transformFx(girl) {                       // 変身：赤ちゃんが光りながら回って小さくなる → 白く光る → キャラがぽんと出て手を振る
+  return new Promise(res => { STV.fx = { t: 0, girl, res, swapped: false }; });
+}
+function stvUpdate(dt) {
+  if (!STV.r || $('ovStatus').hidden) return;
+  const el = $('stView'), w = el.clientWidth, h = el.clientHeight;
+  if (w && (STV.r.domElement.width !== Math.round(w * STV.r.getPixelRatio()))) { STV.r.setSize(w, h, false); STV.cam.aspect = w / h; STV.cam.updateProjectionMatrix(); }
+  [STV.baby, STV.girl].forEach(m => m && m.mixer.update(dt));
+  const F = STV.fx;
+  if (F) {
+    F.t += dt;
+    if (!F.swapped) {                              // 0〜0.8秒：回って縮み、光が大きくなる
+      const u = Math.min(1, F.t / 0.8);
+      if (STV.baby) { STV.baby.root.rotation.y += dt * (6 + 20 * u); STV.baby.root.scale.setScalar(Math.max(0.001, 1 - u * u)); }
+      STV.glow.material.opacity = 0.9 * u; STV.glow.scale.setScalar(0.6 + 1.6 * u);
+      if (u >= 1) {
+        F.swapped = true; F.t = 0; $('stFlash').style.opacity = 1; setTimeout(() => { $('stFlash').style.opacity = 0; }, 120);
+        if (F.girl) {
+          if (STV.baby) STV.scene.remove(STV.baby.root);
+          STV.girl = F.girl; STV.scene.add(F.girl.root); F.girl.root.scale.setScalar(0.001); stvCam(ST_GIRL_CAM);
+          const wave = F.girl.actions.Wave || F.girl.actions.Idle; if (wave) wave.reset().play();
+        } else if (STV.baby) STV.baby.root.scale.setScalar(1);   // キャラが読めなかった時は、赤ちゃんのまま
+      }
+    } else {                                       // 0〜0.5秒：キャラがぽんと出て、光が消える
+      const u = Math.min(1, F.t / 0.5);
+      if (STV.girl) STV.girl.root.scale.setScalar(Math.max(0.001, u < 1 ? 1.12 * Math.sin(u * Math.PI / 2) + (u > 0.8 ? (1 - 1.12) * (u - 0.8) / 0.2 : 0) : 1));
+      STV.glow.material.opacity = 0.9 * (1 - u);
+      if (u >= 1) { STV.fx = null; STV.glow.material.opacity = 0; F.res(); }
+    }
+  }
+  STV.r.render(STV.scene, STV.cam);
+}
+function stButtons(list) {                         // ステータス画面のボタン。押されたものの value を返す（おまかせの時は自分で押す）
+  return new Promise(res => {
+    $('stBtns').innerHTML = '';
+    list.forEach(b => {
+      const el = document.createElement('button'); el.className = 'btn' + (b.primary === false ? '' : ' primary'); el.textContent = b.label;
+      el.onclick = () => { $('stBtns').innerHTML = ''; res(b.value); };
+      $('stBtns').appendChild(el);
+    });
+    if ($('auto').checked) setTimeout(() => { const bs = $('stBtns').children; if (bs.length) bs[Math.floor(Math.random() * bs.length)].click(); }, 1300);
+  });
+}
+async function statusScreen(p) {
+  stvInit(); stvClear();
+  const g = GIRLS[p.genre] || { color: PLAYER_COLORS[p.i] };
+  const chip = () => { $('stChip').style.setProperty('--pc', PLAYER_COLORS[p.i]); $('stChip').textContent = `${p.i + 1}P ・ ${who(p)}`; };
+  chip();
+  $('stTtl').textContent = `${p.name}ちゃん、1歳の誕生日`;
+  $('stSub').textContent = '一升餅を背負って、よちよち。「選び取り」のカードで将来を占おう。';
+  $('stStats').innerHTML = STAT_NAMES.map(s => `<span>${s}</span><div class="sbar"><div style="width:0;background:${s === p.stat ? g.color : '#b6bdca'}"></div></div><b>${p.stats[s]}</b>`).join('');
+  requestAnimationFrame(() => requestAnimationFrame(() => $('stStats').querySelectorAll('.sbar div').forEach((d, j) => { d.style.width = Math.min(100, p.stats[STAT_NAMES[j]]) + '%'; })));
+  $('stMoney').textContent = `所持金 ${fmtMoney(p.money)}`;
+  $('stMsg').hidden = false; $('stMsg').textContent = '読み込み中…';
+  $('banner').hidden = true; hideTip();
+  $('ovStatus').hidden = false;
+  $('flashOv').style.opacity = 0;                  // レースから白く光って来た時の光を、ここで消す
+  const girlP = loadGirl(p.genre, p.i);             // キャラは先に読み始めておく（変身の時に待たせない）
+  const b = await loadBaby(p.i);                    // その子の色の赤ちゃんが、その場でハイハイする
+  b.obj.scale.setScalar(0.5); b.action.paused = false; b.action.timeScale = 1;
+  const pivot = new THREE.Group(); pivot.add(b.obj); pivot.rotation.y = 0.85;
+  STV.baby = { root: pivot, mixer: b.mixer }; STV.scene.add(pivot); stvCam(ST_BABY_CAM); $('stMsg').hidden = true;
+  // 選び取り（能力は動かさない）
+  // → 4つのボタンから、伏せたカードを1枚引く占いの演出に変えた（ユーザーの指示 2026-09-26）
+  // → 12枚のタロット風カードから4枚を伏せて並べ、ステータス画面の上の別の窓で引く。引いたカードの能力が +1 か +2 上がる（ユーザーの指示 2026-09-26。
+  //   乳児期の特別イベントでは能力を動かさない決まりだが、選び取りのカードだけは例外）
+  await sleep(600);
+  const card = await tarotDraw(p);
+  p.stats[card.stat] += card.v; renderPlayers();
+  { const j = STAT_NAMES.indexOf(card.stat), bar = $('stStats').querySelectorAll('.sbar div')[j], num = $('stStats').querySelectorAll('b')[j];
+    bar.style.width = Math.min(100, p.stats[card.stat]) + '%'; num.textContent = p.stats[card.stat]; num.classList.add('stUp'); setTimeout(() => num.classList.remove('stUp'), 1200); }
+  $('stSub').innerHTML = `「${esc(card.name)}」のカード：<b>${esc(card.stat)} +${card.v}</b>　${esc(card.luck)}`;
+  await sleep(1200);
+  $('stTtl').innerHTML = `${esc(p.name)}ちゃん、変身！`;
+  const girl = await girlP;
+  await transformFx(girl);
+  const before = who(p); p.grown = true; const after = who(p);   // ここから呼び方がキャラごとに変わる
+  chip(); $('stChip').classList.add('pop'); setTimeout(() => $('stChip').classList.remove('pop'), 700);
+  $('stTtl').innerHTML = `${esc(p.name)}ちゃんは、<span style="color:${g.color}">${esc(p.genre)}</span>になりました`;
+  $('stSub').innerHTML = (before === after ? `呼ばれ方は「${esc(after)}」のまま`   // 秀才少女は、もともと「お父さん／お母さん」
+    : `呼ばれ方が変わりました：「${esc(before)}」→ <b style="color:${PLAYER_COLORS[p.i]}">「${esc(after)}」</b>`) + (girl ? '' : '（キャラのモデルを読み込めませんでした。ネット接続が要ります）');
+  renderPlayers();
+  if (false) {   // 双六案：盤にお金の仕組みが無いので、かかったお金の計算とスクラッチ宝くじは通らない（この if の中）
+  await stButtons([{ label: '次へ', value: true }]);
+  // ここからも同じステータス画面の中で：乳児期にかかったお金（計算の演出）→ スクラッチ → 育児ポートフォリオ（ユーザーの指示 2026-09-26）
+  await statusCosts(p);
+  // 表を出したまま聞くと画面からはみ出すので、表はしまって能力の棒に戻し、払った額を一言そえる
+  $('stLedger').hidden = true; $('stStats').hidden = false;
+  $('stTtl').textContent = 'スクラッチ宝くじ';   // 「スクラッチ」だけでは何かわからないので「スクラッチ宝くじ」を買うかどうかにし、値段も出す（ユーザーの指示 2026-10-14）
+  $('stSub').textContent = `乳児期にかかったお金 ${fmtMoney(p.paid)} を払いました。${who(p)}、スクラッチ宝くじを買いますか？（1枚 100万円）`;
+  if (await stButtons([{ label: '買う（100万円）', value: true }, { label: '買わない', value: false, primary: false }])) {
+    await scratchGame(p);                          // スクラッチの札は、ステータス画面の上に重ねて出す
+    $('stMoney').textContent = `所持金 ${fmtMoney(p.money)}`;
+    $('stSub').textContent = `スクラッチ宝くじのあとの所持金は ${fmtMoney(p.money)}`;
+  } else $('stSub').textContent = 'スクラッチ宝くじは買わなかった';
+  }   // 双六案：通らない所は、ここまで
+  // 育児ポートフォリオは、今後の時期も足せるよう新しいページ（portfolio.html）にした。全員が終わったあとに移る（ユーザーの指示 2026-09-26）
+  const nx = players.find(q => q.i > p.i);
+  await stButtons([{ label: nx ? `次は ${nx.i + 1}P の番です` : '次へ', value: true }]);
+  if (!nx) $('ovStatus').hidden = true;            // 次の人がいる時は閉じずに、そのまま次の人の画面に入れ替える（盤を見せない）
+  stvClear();
+  $('stLedger').hidden = true; $('stStats').hidden = false;
+  p.done = true; renderPlayers();
+}
+async function statusCosts(p) {                    // 乳児期にかかったお金を1行ずつ出し、所持金を数えながら減らす（全員同じ額）
+  const fast = $('auto').checked, total = COSTS.reduce((a, c) => a + c.money, 0);
+  $('stTtl').textContent = '乳児期にかかったお金';
+  $('stSub').textContent = 'じつは、乳児期にもお金がかかっていました。どの家も同じ額です。';
+  $('stStats').hidden = true; $('stLedger').hidden = false; $('stLedger').innerHTML = '';
+  let bal = p.money;
+  for (const c of COSTS) {
+    const tr = document.createElement('tr'); tr.className = 'in';
+    tr.innerHTML = `<td>${c.item}</td><td class="num ${c.money ? 'minus' : 'free'}">${c.money ? '−' + fmtMoney(c.money) : (c.note || '無料')}</td>`;
+    $('stLedger').appendChild(tr);
+    if (c.money) { await countMoney($('stMoney'), bal, bal - c.money, fast ? 150 : 550, '所持金 '); bal -= c.money; }
+    await sleep(fast ? 100 : 400);
+  }
+  const tr = document.createElement('tr'); tr.className = 'in sum';
+  tr.innerHTML = `<td>合計</td><td class="num minus">−${fmtMoney(total)}</td>`;
+  $('stLedger').appendChild(tr); calcChing();      // 合計で「チーン」
+  await sleep(fast ? 200 : 600);
+  // お父さんの給料を足す（ユーザーの指示 2026-09-27）
+  const trS = document.createElement('tr'); trS.className = 'in';
+  trS.innerHTML = `<td>お父さんの給料</td><td class="num plus">+${fmtMoney(SALARY_INFANT)}</td>`;
+  $('stLedger').appendChild(trS);
+  await countMoney($('stMoney'), bal, bal + SALARY_INFANT, fast ? 200 : 600, '所持金 '); bal += SALARY_INFANT;
+  const net = SALARY_INFANT - total, trN = document.createElement('tr'); trN.className = 'in sum';
+  trN.innerHTML = `<td>差し引き</td><td class="num ${net >= 0 ? 'plus' : 'minus'}">${net >= 0 ? '+' : '−'}${fmtMoney(Math.abs(net))}</td>`;
+  $('stLedger').appendChild(trN); calcChing();
+  p.money += net; p.paid = total; renderPlayers();   // paid は CPU のお金に使う（給料は別に足す）
+  await sleep(fast ? 300 : 900);
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ---------------------------------------------------------------- 乳児期のおわり：かかったお金の計算 → スクラッチ → 育児ポートフォリオ（ユーザーの発案 2026-09-26）
+// 各自のステータス画面（変身・呼び方）の続きで、乳児期にかかったお金を1,000万円から引く。項目を1行ずつ出し、所持金が減っていく計算の演出を見せる（全員同じ額）。
+// そのまま「100万円かけてスクラッチをやりますか？」→ やる：スクラッチ → 育児ポートフォリオ／やらない：育児ポートフォリオ（statusScreen の中）
+function countMoney(el, from, to, ms, head = '') { // 所持金の数字を from から to へ数えながら動かす（head：頭に付ける言葉）
+  return new Promise(res => {
+    const t0 = performance.now();
+    const tick = setInterval(calcTick, 60); setTimeout(() => clearInterval(tick), ms);   // 数えている間「チャカチャカ」
+    const step = () => {
+      const u = Math.min(1, (performance.now() - t0) / ms);
+      el.textContent = head + fmtMoney(Math.round(from + (to - from) * (1 - (1 - u) * (1 - u))));
+      if (u < 1) requestAnimationFrame(step); else res();
+    };
+    step();
+    setTimeout(() => { el.textContent = head + fmtMoney(to); res(); }, ms + 200);   // 画面が裏に回って動かない時も、止まらないように
+  });
+}
+// スクラッチ（design.html 10章の確定どおり）：掛け金100万円で固定。9マスのうち3マスを選んで、指でこすって削る。
+// 王冠は9マスに3つ。削った3マスに出た王冠の数で倍率（3つ ×10・2つ ×5・1つ ×1＝掛け金が返る・0 ×0）。削り終えたら残りのマスも見せる。引くたびに裏でカルマが貯まる
+const SCRATCH_BET = 100, SCRATCH_MUL = [0, 1, 5, 10];
+const SCRATCH_FOIL = window.SCRATCHART ? Object.assign(new Image(), { src: window.SCRATCHART.foil }) : null;   // 削る銀の膜の絵（先に読んでおく）
+function scratchGame(p) {
+  return new Promise(res => {
+    const SA = window.SCRATCHART;                    // 台紙・王冠・小石・銀の膜の絵（2026-10-01。無ければ今までの形）
+    if (SA && !$('scGrid').parentElement.classList.contains('ticket')) {   // 初めの1回だけ、題とマスを台紙の上へ移す
+      const t = document.createElement('div'); t.className = 'ticket'; t.style.backgroundImage = `url(${SA.card})`;
+      t.innerHTML = '<div class="ttl">スクラッチ宝くじ</div>';   // 値段まで入れるとリボンから2行にはみ出すので、題だけ（値段は買う前の問いとボタンに出す）
+      const h2 = $('ovScratch').querySelector('h2'); h2.hidden = true; $('scGrid').before(t); t.appendChild($('scGrid'));
+    }
+    const marks = Array.from({ length: 9 }, (_, k) => k < 3).sort(() => Math.random() - 0.5);   // true＝王冠
+    let opened = 0, done = false;
+    $('scWho').textContent = `${p.i + 1}P ・ ${who(p)}`;
+    $('scMsg').textContent = '9マスのうち3マスを選んで、指（マウス）でこすって削ろう';
+    $('scChips').innerHTML = ''; $('scBtns').innerHTML = '';
+    const grid = $('scGrid'); grid.innerHTML = '';
+    const cells = marks.map((crown, k) => {
+      const d = document.createElement('div'); d.className = 'sc';
+      d.innerHTML = (SA ? (crown ? `<img src="${SA.crown}" alt="王冠">` : `<span class="missw"><img src="${SA.miss}" alt=""><b>ハズレ</b></span>`)
+        : `<span class="mk ${crown ? 'crown' : 'miss'}">${crown ? '👑' : 'ハズレ'}</span>`) + '<canvas width="120" height="120"></canvas>';
+      grid.appendChild(d);
+      const cv = d.querySelector('canvas'), g = cv.getContext('2d');
+      const coat = () => {                           // 削る膜：銀の絵（読めていなければ灰色の点々）に「けずる」
+        if (SCRATCH_FOIL && SCRATCH_FOIL.complete && SCRATCH_FOIL.naturalWidth) g.drawImage(SCRATCH_FOIL, 0, 0, 120, 120);
+        else { g.fillStyle = '#b9bec8'; g.fillRect(0, 0, 120, 120); g.fillStyle = '#9aa0ab'; for (let y = 6; y < 120; y += 12) for (let x = (y / 12) % 2 ? 0 : 6; x < 120; x += 12) g.fillRect(x, y, 3, 3); }
+        g.font = 'bold 20px "Yu Gothic UI", "Meiryo", sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.85)'; g.strokeText('けずる', 60, 67);
+        g.fillStyle = '#4b5563'; g.fillText('けずる', 60, 67);
+      };
+      coat();
+      const c = { d, cv, g, crown, open: false, rub: 0 };
+      if (SCRATCH_FOIL && !SCRATCH_FOIL.complete) SCRATCH_FOIL.addEventListener('load', () => { if (!c.rub) coat(); }, { once: true });
+      return c;
+    });
+    const openCell = c => {
+      if (c.open) return; c.open = true; c.d.classList.add('opened'); c.cv.style.opacity = 0; opened++;
+      if (opened === 3) finishScratch();
+    };
+    const rubAt = (c, e) => {                      // こすった所を消す。こすった量が十分なら、そのマスを開ける
+      if (done || c.open || opened >= 3) return;
+      const r = c.cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 120, y = (e.clientY - r.top) / r.height * 120;
+      // 前の点から今の点まで、太い線で消す（点だけだと、指を速く動かした時にまだらになった）
+      const from = c.last || { x, y };
+      c.g.globalCompositeOperation = 'destination-out'; c.g.lineCap = 'round'; c.g.lineWidth = 34;
+      c.g.beginPath(); c.g.moveTo(from.x, from.y); c.g.lineTo(x + 0.01, y); c.g.stroke(); c.g.globalCompositeOperation = 'source-over';
+      c.last = { x, y };
+      if (++c.rub % 3 === 0) {
+        const a = c.g.getImageData(0, 0, 120, 120).data; let clear = 0;
+        for (let i = 3; i < a.length; i += 16) if (a[i] < 20) clear++;
+        if (clear / (a.length / 16) > 0.4) openCell(c);   // 4割こすれば開く
+      }
+    };
+    let down = null;
+    cells.forEach(c => {
+      c.cv.addEventListener('pointerdown', e => { e.preventDefault(); down = c; c.last = null; c.cv.setPointerCapture(e.pointerId); rubAt(c, e); });
+      c.cv.addEventListener('pointermove', e => { if (down === c) rubAt(c, e); });
+      c.cv.addEventListener('pointerup', e => { if (down === c) rubAt(c, e); down = null; c.last = null; });
+    });
+    function finishScratch() {
+      done = true;
+      const crowns = cells.filter(c => c.open && c.crown).length, mul = SCRATCH_MUL[crowns], pay = SCRATCH_BET * mul, diff = pay - SCRATCH_BET;
+      setTimeout(() => {                           // 残りのマスも全部見せる（「ここを削ってれば！」）
+        cells.filter(c => !c.open).forEach(c => { c.d.classList.add('rest'); c.cv.style.opacity = 0; });
+        p.money += diff; p.karma = (p.karma || 0) + 1;   // カルマは数字を見せない（1回で1。数値は仮）
+        renderPlayers();
+        const missed = cells.filter(c => !c.open && c.crown).length;
+        // 札が縦に長くなって「次へ」が切れたので、結果は1行の言葉と小札2つにまとめた
+        $('scMsg').textContent = (crowns === 3 ? '王冠が3つ！ 大当たり！' : crowns ? `王冠が${crowns}つ！` : '王冠は出なかった…') + (missed ? `　ここを削ってれば…（残りに王冠 ${missed}つ）` : '');
+        $('scChips').innerHTML = `<span class="chip ${diff < 0 ? 'money minus' : 'money'}">×${mul} → ${fmtMoney(pay)}（${diff >= 0 ? '+' : '−'}${fmtMoney(Math.abs(diff))}）</span><span class="chip money">所持金 ${fmtMoney(p.money)}</span>`;
+        const b = document.createElement('button'); b.className = 'btn primary'; b.textContent = '次へ';
+        b.onclick = () => { $('ovScratch').hidden = true; res(); }; $('scBtns').appendChild(b);
+        if ($('auto').checked) setTimeout(() => b.click(), 1200);
+      }, 800);
+    }
+    $('ovScratch').hidden = false;
+    if ($('auto').checked) {                       // おまかせ：3マスを順に開ける
+      const pick = cells.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+      pick.forEach((c, k) => setTimeout(() => openCell(c), 500 + k * 400));
+    }
+  });
+}
+
+// ---------------------------------------------------------------- 毎コマ
+const clock = new THREE.Clock();
+const ease = x => x * x * (3 - 2 * x);
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (fadeT) {
+    fadeT.t += dt; const a = Math.min(1, fadeT.t / 0.9);
+    TEXT_MATS.forEach(m => { m.opacity = 1 - a; });
+    if (a >= 1) { const f = fadeT; showTileText(false); f.res(); }
+  }
+  if (camMove) {
+    camMove.t += dt; const a = ease(Math.min(1, camMove.t / camMove.dur));
+    cam.position.lerpVectors(camMove.fromPos, camMove.to.pos, a); camAt.lerpVectors(camMove.fromAt, camMove.to.at, a); cam.lookAt(camAt);
+    if (camMove.t >= camMove.dur + 0.6) { const c = camMove; camMove = null; c.res(); }   // 増えたマスが出きるまで少し待つ
+  }
+  pops.forEach(o => { o.t += dt; const a = Math.max(0, Math.min(1, (o.t - o.delay) / 0.3)); o.g.scale.setScalar(Math.max(0.001, a < 1 ? 1.15 * Math.sin(a * Math.PI / 2) : 1)); });
+  dieUpdate(dt);
+  if (choosing) HL_MAT.opacity = 0.3 + 0.15 * Math.sin(clock.elapsedTime * 5);   // 選べるマスは、ゆっくり明滅させる
+  if (mover) {
+    mover.t += dt; const a = Math.min(1, mover.t / mover.dur);
+    mover.p.obj.position.lerpVectors(mover.from, mover.to, a);
+    if (a >= 1) { const m = mover; mover = null; m.res(); }
+  }
+  players.forEach(p => p.mixer.update(dt));
+  players.forEach(p => {                           // 角のスタートへ移った時の、ぽんと出てくる動き
+    if (p.pop === undefined) return;
+    p.pop += dt; const a = Math.min(1, p.pop / 0.3);
+    p.obj.scale.setScalar(BABY * Math.max(0.001, a < 1 ? 1.15 * Math.sin(a * Math.PI / 2) : 1));
+    if (a >= 1) delete p.pop;
+  });
+  const r = stage.getBoundingClientRect();
+  if (renderer.domElement.width !== Math.round(r.width * renderer.getPixelRatio())) {
+    renderer.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix();
+    RACE.cam.aspect = cam.aspect; RACE.cam.updateProjectionMatrix();
+  }
+  raceUpdate(dt);
+  stvUpdate(dt);
+  renderer.render(RACE.on ? RACE.scene : scene, RACE.on ? RACE.cam : cam);   // レースの間は託児所の部屋を映す
+});
+
+if (HANDOFF) startGame(HANDOFF.length);          // オープニングから来た：人数を選ぶ画面を飛ばして、すぐに始める
+window.SUGO_DEBUG = { get players() { return players; }, get cur() { return cur; }, startGame, throwDie, babyRace, raceClap, RACE, statusScreen, scratchGame, DIE, TILES, THREE, scene, cam, get expanded() { return expanded; } };
+</script>

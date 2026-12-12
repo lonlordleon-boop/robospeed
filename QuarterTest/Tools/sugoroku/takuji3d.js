@@ -1,0 +1,262 @@
+// 双六の盤（乳児期）の 3D マップ：託児コーナー。board_nyuuji.html から <script src> で読む（ページはファイルとして直接開かれるので、モジュールにはしない。three.js は中から import() で読む）。
+//   2026-12-12「マップは豪華な託児コーナーをイメージしている。乳児期はチュートリアルなのでマス目は少なくていい。」
+//   → 聞いて決めてもらった事：まず完成イメージの絵（takuji_e/_an_1.png）で方向を決めてから、遊具を立体にする。
+//   2026-12-12「託児コーナーの絵はOK。だけど、シャンデリアは複雑でポリゴン数食いそうなので外して。」→ 絵の方向は決まり。シャンデリアは作らない・置かない。
+//   2026-12-12「ちなみに、回転しなければ、絵でも行けるような気がするんだけど、どう？」「回転ってマップの話ね」
+//     「問題は絵の場合だと、周りの柵はポリゴンで作るべきだと考える。キャラと被った時、透けて欲しいからね」
+//   → 背景を 1 枚絵にする試し：board_nyuuji.html?e=1 で開くと、台・床・壁・窓・遊具は絵（takuji_e/haikei_2.jpg。このカメラで撮った部屋を元に描いてもらった絵）にして、
+//      その上に、柵・アーチ・ケーキ・マス・赤ちゃんだけをポリゴンで重ねる。絵は haikei_2.jpg（haikei_1.png は、マットにつなぎ目のある最初の絵。つなぎ目が 3D のマスと合わないので、つなぎ目だけ消してもらった物が haikei_2.png で、その JPEG の写しが haikei_2.jpg）。柵とアーチは、赤ちゃんと重なった所だけ透ける（絵の時も、絵でない時も）。
+//      絵が読めない時・?e=1 を付けない時は、今までどおり、部屋もページの中で作った物。
+//   2026-12-12 試しを見てもらって「すすめて」→ 絵の背景を正式にした。何も付けずに開くと絵。board_nyuuji.html?e=0 で開いた時・絵が読めない時は、ポリゴンの部屋（遊具なし）。
+//      （上の「?e=1 で開くと」は、試しの時の書き方。今は、付けなくても絵）
+//   ポリゴンの部屋にあるのは、ページの中で作る物だけ：大理石の台・やわらかい床・壁と窓・パステルの柵・入口のアーチ・マスのクッション・ゴールのケーキ・赤ちゃん。
+//   遊具（すべり台・ボールプール・木馬・テント・積み木・本だな・ぬいぐるみ・ベビーベッド・ピアノ）は、まだ置いていない（絵の方向が決まってから立体を作って置く）。
+// 盤の側（board_nyuuji.html）から呼ぶ物：MAP3D.sync()（子どもを盤の位置に合わせる）／MAP3D.step(番号, マス, ミリ秒)（次のマスへハイハイ）。読めたら takujiReady() を呼ぶ。
+(async () => {
+  const wrap = document.getElementById('map3d');
+  if (!wrap || typeof NYUUJI_SQUARES === 'undefined') return;
+  let THREE, GLTFLoader, renderer;
+  try {
+    THREE = await import('three');
+    ({ GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'));
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });   // alpha：背景を絵にする時、キャンバスの後ろの絵が見えるように
+  } catch (e) { return; }                              // three.js が読めない・3D が描けない時は、マスの一覧のまま
+  // 背景の 1 枚絵：絵が読めた時だけ（?e=0 を付けた時は、読まない）。絵はキャンバスの後ろに CSS で敷く（ページはファイルとして直接開かれるので、WebGL の中には絵を入れない）
+  const HAIKEI = await new Promise(res => {
+    if (new URLSearchParams(location.search).get('e') === '0') return res(null);   // ?e=0：ポリゴンの部屋（くらべる用）
+    const im = new Image(); im.onload = () => res('takuji_e/haikei_2.jpg'); im.onerror = () => res(null); im.src = 'takuji_e/haikei_2.jpg';
+  });
+
+  // ---- 決めごと（数はどれも仮）----
+  const SP = 2.4;                                      // マスの間隔
+  // 道：入口（手前の左）から、右へ → 奥へ折り返して左へ → もう一段奥を右へ行くと、ケーキのテーブルの前がゴール（完成イメージの絵と同じ向き）
+  const CELLS = [[0, 0], [1, 0], [2, 0], [3, 0], [3, 1], [2, 1], [1, 1], [1, 2], [2, 2], [3, 2]];
+  if (CELLS.length !== NYUUJI_SQUARES.length) return;  // マスの数が変わったら、道を作り直すまで一覧で遊ぶ
+  // 部屋の広さ（マスの単位。x：左→右、z：手前→奥）。絵の時は、絵のマット（5×5 枚ぶんの正方形）に合わせる：マスの列 0〜3 がマットの 2〜5 列目、マスの段 0〜2 がマットの手前から 1〜3 段目。
+  //   マットの 1 列目（左の壁ぞい）と 5 段目（奥の壁ぞい）は、絵の遊具の場所
+  const ROOM = HAIKEI ? { x0: -1.5, x1: 3.5, z0: -0.5, z1: 4.5 } : { x0: -0.95, x1: 4.75, z0: -0.95, z1: 3.05 };
+  const P = (cx, cz, y = 0) => new THREE.Vector3(cx * SP, y, -cz * SP);
+  const NODES = CELLS.map(([cx, cz]) => P(cx, cz));
+  const TILE_H = 0.14;                                 // マスのクッションの厚み
+  const SLOT = [[-0.46, 0.44], [0.46, 0.44], [-0.46, -0.46], [0.46, -0.46]];   // 同じマスに何人いても重ならないよう、1 マスを 4 つに分けて乗る
+  const standPos = (sq, i) => NODES[sq].clone().add(new THREE.Vector3(SLOT[i][0], TILE_H, SLOT[i][1]));
+  const BABY = 0.62 * SP / 2.2;                        // 赤ちゃんの大きさ（前の乳児期の双六と同じ比：マス 2.2 に対して 0.62）
+  const C = { marble: '#f1e9da', mat: '#fbf4e2', wall: '#f7f0e3', panel: '#fffaf0', gold: '#d9b45a', white: '#fffdf8' };
+  const PASTEL = ['#f6b6c3', '#bde2c7', '#fbe6a0', '#b8d6f1', '#d8c3ed', '#f9c8a6'];   // 柵とマスのクッションの色
+
+  // ---- 画面 ----
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  // 絵の時は、いつも 3:2 の枠（絵と同じ形。絵を描く道具が 16:10 を出せないので 3:2 にした）を作って、その中に絵とキャンバスを重ねる。枠の形が変わると、絵と 3D がずれるため
+  let view = wrap;
+  if (HAIKEI) { wrap.style.aspectRatio = '3 / 2'; view = document.createElement('div'); view.style.cssText = `position:relative;height:100%;aspect-ratio:3/2;max-width:100%;margin:0 auto;background:url(${HAIKEI}) center/100% 100% no-repeat`; wrap.appendChild(view); }
+  view.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(); if (!HAIKEI) scene.background = new THREE.Color('#f8f1e4');
+  const MID = P((ROOM.x0 + ROOM.x1) / 2, (ROOM.z0 + ROOM.z1) / 2);
+  // カメラは動かさない：部屋ぜんたいが、いつも見える（マスが少ないので）。手前の右から、奥の左の角を見る（壁は奥と左にだけ立てる）
+  const cam = new THREE.PerspectiveCamera(30, 16 / 10, 0.5, 200);
+  //   はじめ (9.5, 15.5, 17.5) から (−0.4, 0.5, −0.6) を見たら、台の手前の右の角が画面の外へ切れたので、同じ角度のまま 1.12 倍の遠さへ引いて、見る点を少し手前へ
+  //   次に (10.6, 17.4, 19.6) から (0.6, 0, 1.4) を見たら、奥の壁の上が少し切れたので、もう少し引いて、部屋ぜんたいが余白つきで収まる所へ。
+  //   ※ 背景を 1 枚絵にする試し（?e=1）の絵は、このカメラで撮った部屋を元に描いてもらう。カメラを変えたら、絵と 3D がずれる
+  cam.position.set(MID.x + 11.2, 18.6, MID.z + 20.8); cam.lookAt(MID.x - 0.3, 0.5, MID.z + 0.45);
+  // 絵の時のカメラ：絵のマットの 4 つの角（絵のピクセルで、左 233,827／手前 1250,1276／右 2275,815／奥 1277,495。絵は 2496×1664）に合うように計算した位置・向き・画角
+  //   （合わせた後のずれは、角 1 つにつき 10 ピクセルほど。絵を描き直したら、角を測り直して計算し直す）
+  if (HAIKEI) { cam.fov = 16.03; cam.position.set((16.025 - 1.5) * SP, 7.633 * SP, (10.822 + 0.5) * SP); cam.lookAt((2.542 - 1.5) * SP, 0, (-2.409 + 0.5) * SP); cam.updateProjectionMatrix(); }
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xf0e6d6, 2.3));
+  const sun = new THREE.DirectionalLight(0xfff6e6, 1.4); sun.position.set(MID.x + 8, 20, MID.z + 9); sun.target.position.copy(MID); scene.add(sun, sun.target);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 60 });
+  sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
+
+  const MATS = new Map();
+  const mat = (c, o) => MATS.get(c) || MATS.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, metalness: 0, ...o })).get(c);
+  const gold = new THREE.MeshStandardMaterial({ color: C.gold, roughness: 0.35, metalness: 0.6 });
+  function box(w, h, d, m, x, y, z, shadow = true, parent = room) {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o;
+  }
+  function canvasTex(w, h, draw) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  }
+  const FONT = '"Yu Gothic UI","Meiryo","Segoe UI",sans-serif';
+  function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+  // ---- 部屋 ----
+  const room = new THREE.Group(); scene.add(room);       // 台・床・壁・窓（絵の時は、絵に描いてあるので隠す）
+  const saku = new THREE.Group(); scene.add(saku);       // 柵と入口のアーチ（いつもポリゴン。赤ちゃんと重なった所は透ける）
+  const mono = new THREE.Group(); scene.add(mono);       // マスのクッションと、ゴールのケーキ（いつもポリゴン）
+  const X0 = ROOM.x0 * SP, X1 = ROOM.x1 * SP, ZF = -ROOM.z0 * SP, ZB = -ROOM.z1 * SP;   // 左・右・手前・奥（世界の座標）
+  const W = X1 - X0, D = ZF - ZB;
+  // 大理石の台（部屋より ひと回り大きい）と、金のふち
+  box(W + 2.4, 0.5, D + 2.4, mat(C.marble, { roughness: 0.35 }), MID.x, -0.31, MID.z, false);
+  box(W + 2.5, 0.08, D + 2.5, gold, MID.x, -0.58, MID.z, false);
+  // やわらかい床：大きなマットを敷きつめた継ぎ目を、うすい線で描く
+  { const t = canvasTex(1024, 768, (g, w, h) => { g.fillStyle = C.mat; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(190,170,130,.28)'; g.lineWidth = 3;
+      for (let x = 0; x <= w; x += w / 6) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += h / 4) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } });
+    const f = new THREE.Mesh(new THREE.BoxGeometry(W, 0.1, D), [mat(C.mat), mat(C.mat), new THREE.MeshStandardMaterial({ map: t, roughness: 1 }), mat(C.mat), mat(C.mat), mat(C.mat)]);
+    f.position.set(MID.x, -0.05, MID.z); f.receiveShadow = true; room.add(f); }
+  // 壁（奥と左）：下は白い腰板、上は金の細い帯と、白い回り縁
+  const WALL_H = 4.6;
+  function wall(len, x, z, rotY) {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; room.add(g);
+    const add = (w, h, d, m, y, zz = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof m === 'string' ? mat(m) : m); o.position.set(0, y, zz); o.receiveShadow = true; g.add(o); };
+    add(len, WALL_H, 0.3, C.wall, WALL_H / 2 - 0.06);
+    add(len, 1.15, 0.1, C.panel, 0.55, 0.18); add(len, 0.06, 0.12, gold, 1.16, 0.18);
+    add(len, 0.22, 0.2, C.white, WALL_H - 0.17, 0.2); add(len + 0.1, 0.12, 0.42, C.white, WALL_H + 0.0);
+    return g;
+  }
+  const backWall = wall(W + 0.3, MID.x, ZB - 0.15, 0), leftWall = wall(D + 0.3, X0 - 0.15, MID.z, Math.PI / 2);
+  // 窓：アーチの窓・カーテン・金のカーテンレールを 1 枚の絵にして、壁に貼る
+  const winTex = canvasTex(384, 512, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const sky = g.createLinearGradient(0, 80, 0, h - 40); sky.addColorStop(0, '#cfe9fb'); sky.addColorStop(1, '#eef7e4');
+    g.beginPath(); g.moveTo(96, h - 40); g.lineTo(96, 210); g.arc(192, 210, 96, Math.PI, 0); g.lineTo(288, h - 40); g.closePath();
+    g.fillStyle = sky; g.fill(); g.lineWidth = 12; g.strokeStyle = '#fffdf8'; g.stroke();
+    g.lineWidth = 6; g.beginPath(); g.moveTo(192, 114); g.lineTo(192, h - 40); g.moveTo(96, 210); g.lineTo(288, 210); g.moveTo(96, 330); g.lineTo(288, 330); g.stroke();
+    const cur = x0 => { const c = g.createLinearGradient(x0, 0, x0 + 84, 0); c.addColorStop(0, '#efe3c8'); c.addColorStop(0.5, '#fbf3df'); c.addColorStop(1, '#eadbb9'); g.fillStyle = c;
+      g.beginPath(); g.moveTo(x0, 62); g.lineTo(x0 + 84, 62); g.quadraticCurveTo(x0 + 60, 300, x0 + 76, h - 14); g.lineTo(x0 + 8, h - 14); g.quadraticCurveTo(x0 + 24, 300, x0, 62); g.fill(); };
+    cur(30); cur(270);
+    g.strokeStyle = C.gold; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(16, 58); g.lineTo(w - 16, 58); g.stroke();
+    g.fillStyle = C.gold; [16, w - 16].forEach(x => { g.beginPath(); g.arc(x, 58, 11, 0, 7); g.fill(); });
+  });
+  const winMat = new THREE.MeshStandardMaterial({ map: winTex, transparent: true, roughness: 1 });
+  function windowOn(wallG, along) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.2), winMat); m.position.set(along, 2.55, 0.26); wallG.add(m); }
+  [-W * 0.3, 0, W * 0.3].forEach(a => windowOn(backWall, a)); [-D * 0.22, D * 0.22].forEach(a => windowOn(leftWall, a));
+
+  // 柵（手前と右）：パステルの丸いクッションを並べ、ところどころに白い柱と金の玉。入口は、スタートのマスの手前
+  const padGeo = new THREE.CapsuleGeometry(0.2, 0.42, 4, 12); padGeo.scale(1, 1, 0.6);
+  const knobGeo = new THREE.SphereGeometry(0.13, 14, 10);
+  const GATE = { x: NODES[0].x, half: 0.95 };
+  const FZ = ZF + (HAIKEI ? 0.3 : 0), FX = X1 + (HAIKEI ? 0.3 : 0);   // 柵の立つ所（絵の時は、マットのすぐ外の大理石の上）
+  let padN = 0;
+  function post(x, z) { box(0.22, 1.02, 0.22, C.white, x, 0.51, z, true, saku); const k = new THREE.Mesh(knobGeo, gold); k.position.set(x, 1.13, z); k.castShadow = true; saku.add(k); }
+  function fence(ax, az, bx, bz, skip) {
+    const len = Math.hypot(bx - ax, bz - az), n = Math.round(len / 0.44), rot = Math.atan2(bx - ax, bz - az) + Math.PI / 2;
+    box(Math.abs(bx - ax) + 0.12, 0.08, Math.abs(bz - az) + 0.12, gold, (ax + bx) / 2, 0.04, (az + bz) / 2, false, saku).userData.obi = true;   // 足もとの金の帯（長いので、透かさない）
+    for (let i = 0; i <= n; i++) {
+      const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
+      if (skip && skip(x, z)) continue;
+      if (i % 6 === 0) { post(x, z); continue; }
+      const p = new THREE.Mesh(padGeo, mat(PASTEL[padN++ % PASTEL.length], { roughness: 0.75 })); p.position.set(x, 0.49, z); p.rotation.y = rot; p.castShadow = true; saku.add(p);
+    }
+  }
+  fence(X0 + 0.1, FZ, FX, FZ, x => Math.abs(x - GATE.x) < GATE.half);
+  fence(FX, FZ, FX, ZB + 0.3);
+  // 入口のアーチ（白い柱 2 本と、白い半円。てっぺんに金の玉）
+  { [-GATE.half, GATE.half].forEach(dx => post(GATE.x + dx, FZ));
+    const a = new THREE.Mesh(new THREE.TorusGeometry(GATE.half, 0.09, 10, 28, Math.PI), mat(C.white)); a.position.set(GATE.x, 1.02, FZ); a.castShadow = true; saku.add(a);
+    const k = new THREE.Mesh(knobGeo, gold); k.position.set(GATE.x, 1.02 + GATE.half + 0.16, FZ); saku.add(k); }
+  // 柵の部品は、1 つずつ別の材質にする（重なった部品だけを透かすため）
+  const SAKU = [];
+  saku.traverse(o => { if (o.isMesh && !o.userData.obi) { o.material = o.material.clone(); o.material.transparent = true; SAKU.push(o); } });
+
+  // ---- マス：パステルのクッション。上の面に、天気の絵（幼児期の盤と同じ絵：machi_masu_data.js の C の組）を貼る。絵が読めない時は、字 ----
+  const KIND = q => q.goal ? 'goal' : q.start ? 'start' : q.tenki;
+  const LABEL = { hare: '晴れ', kumori: '曇り', ame: '雨', start: 'スタート', goal: 'ゴール' };
+  const plates = [];
+  NYUUJI_SQUARES.forEach((q, i) => {
+    const kind = KIND(q), col = PASTEL[i % PASTEL.length], pic = window.MASU_E && window.MASU_E.c && window.MASU_E.c[kind];
+    const t = canvasTex(384, 384, (g, w, h) => {
+      g.fillStyle = col; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fffdf8'; rrect(g, 30, 30, w - 60, h - 60, 44); g.fill();
+      g.fillStyle = '#6b7280'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${LABEL[kind].length > 2 ? 62 : 104}px ${FONT}`; g.fillText(LABEL[kind], w / 2, h / 2 + 6);
+    });
+    if (pic) { const im = new Image(); im.onload = () => { const g = t.image.getContext('2d'), w = 384; g.save(); rrect(g, 30, 30, w - 60, w - 60, 44); g.clip(); g.drawImage(im, 30, 30, w - 60, w - 60); g.restore(); t.needsUpdate = true; }; im.src = pic; }
+    const side = mat(col, { roughness: 0.8 });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(2.0, TILE_H, 2.0), [side, side, new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }), side, side, side]);
+    m.position.copy(NODES[i]).add(new THREE.Vector3(0, TILE_H / 2, 0)); m.castShadow = true; m.receiveShadow = true; m.userData.sq = i; mono.add(m); plates.push(m);
+  });
+
+  // ---- ゴールのしるし：1 歳の誕生日のケーキ（白い布のテーブルに、2 段のケーキと、ろうそく 1 本）----
+  { const g = new THREE.Group(); g.position.copy(HAIKEI ? P(3, 3) : P(4.05, 2)); mono.add(g);   // 絵の時は、ゴールのマスの奥（マットの中）
+    const cyl = (r, h, c, y, o) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28), typeof c === 'string' ? mat(c, o) : c); m.position.y = y; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+    cyl(0.78, 0.9, C.white, 0.45); cyl(0.82, 0.05, gold, 0.03);
+    cyl(0.44, 0.26, '#fff0c4', 1.03); cyl(0.3, 0.22, '#f8c3d0', 1.27); cyl(0.03, 0.2, '#8fc7ee', 1.48);
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshStandardMaterial({ color: '#ffd35a', emissive: '#ffb020', emissiveIntensity: 1.2 })); f.position.y = 1.62; g.add(f); }
+
+  // ---- 絵の時：部屋（台・床・壁・窓）は絵にあるので隠し、影だけを受ける見えない床を敷く ----
+  if (HAIKEI) {
+    room.visible = false;
+    const k = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.ShadowMaterial({ opacity: 0.16 })); k.rotation.x = -Math.PI / 2; k.position.set(MID.x, 0.005, MID.z); k.receiveShadow = true; scene.add(k);
+  }
+
+  // ---- 赤ちゃん（前の開発段階の駒：../preview/baby_data.js。ひじを伸ばしたままのハイハイ。1P 茶・2P 緑・3P 青・4P 紫）----
+  const KIDS = [];
+  const GLB = window.BABY_GLB ? Uint8Array.from(atob(window.BABY_GLB), ch => ch.charCodeAt(0)).buffer : null;
+  const loader = new GLTFLoader(), texLoader = new THREE.TextureLoader();
+  const loadBaby = i => new Promise((res, rej) => { if (!GLB) return rej(new Error('baby_data.js が読めない')); loader.parse(GLB.slice(0), '', g => {
+    const obj = g.scene; obj.scale.setScalar(BABY);
+    const tex = window.BABY_TEX && window.BABY_TEX[i] ? texLoader.load(window.BABY_TEX[i]) : null;   // 2P〜4P は絵だけを差し替える
+    if (tex) { tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; }
+    obj.traverse(o => { if (o.isMesh) { o.castShadow = true; if (tex) { o.material = o.material.clone(); o.material.map = tex; o.material.needsUpdate = true; } } });
+    const mixer = new THREE.AnimationMixer(obj), action = mixer.clipAction(g.animations.find(a => a.name === 'Crawl') || g.animations[0]);
+    action.play(); action.paused = true; res({ obj, mixer, action, move: null, tag: null, sq: 0 });
+  }, rej); });
+  try { for (let i = 0; i < 4; i++) { const b = await loadBaby(i); b.obj.visible = false; b.obj.position.copy(standPos(0, i)); b.obj.rotation.y = Math.PI / 2; scene.add(b.obj); KIDS.push(b); } }
+  catch (e) { return; }                                // 赤ちゃんが読めない時は、マスの一覧のまま
+  // 名札（1P なまえ）と、番の子の足もとの輪
+  function nameTag(i, name, color) {
+    const t = canvasTex(320, 88, (g, w, h) => { g.fillStyle = '#fff'; rrect(g, 4, 4, w - 8, h - 8, 36); g.fill(); g.lineWidth = 6; g.strokeStyle = color; g.stroke();
+      g.fillStyle = color; g.beginPath(); g.arc(44, h / 2, 15, 0, 7); g.fill(); g.fillStyle = '#1c1f26'; g.font = `700 40px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(`${i + 1}P ${name}`, 70, h / 2 + 2, w - 86); });
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); s.scale.set(1.75, 0.48, 1); s.renderOrder = 5; scene.add(s); return s;
+  }
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 40), new THREE.MeshBasicMaterial({ color: '#2f6fd0', transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
+  ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
+
+  // 盤の位置に合わせる（動いている子は、そのまま）。S は盤のページの状態
+  function sync() {
+    if (typeof S === 'undefined') return;
+    KIDS.forEach((K, i) => {
+      const k = S.kids[i]; K.obj.visible = !!k; if (!k) return;
+      if (!K.tag) K.tag = nameTag(i, k.name, k.color);
+      if (!K.move && K.sq !== k.pos) { K.sq = k.pos; K.obj.position.copy(standPos(k.pos, i)); }
+    });
+    const cur = S.kids[S.turn], on = cur && S.phase !== 'end' && S.phase !== 'setup';
+    ring.visible = !!on; if (on) ring.material.color.set(cur.color);
+  }
+  // 次のマスへハイハイする
+  function step(i, sq, ms) {
+    const K = KIDS[i]; if (!K) return;
+    const from = K.obj.position.clone(), to = standPos(sq, i);
+    K.obj.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);   // glTF の赤ちゃんは +Z が前
+    K.action.paused = false; K.action.timeScale = 4;
+    K.move = { from, to, t: 0, dur: Math.max(0.05, ms / 1000) }; K.sq = sq;
+  }
+
+  // ---- 描く ----
+  function resize() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(view); resize();
+  // 柵を透かす：カメラから見て、赤ちゃんより手前にあって、画面の上で赤ちゃんに重なる部品だけを、うすくする
+  const SUKE = { opacity: 0.22, haba: 0.9, hayasa: 8 };   // うすさ・重なりと見なす広さ（赤ちゃんのまわり、およそ何マス分か）・変わる速さ
+  const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+  function sukasu(dt) {
+    const w = view.clientWidth / 2, h = view.clientHeight / 2; if (!w) return;
+    const kids = KIDS.filter(K => K.obj.visible).map(K => {
+      _a.copy(K.obj.position); _a.y += 0.3; const d = _a.distanceTo(cam.position); _b.copy(_a); _b.y += SUKE.haba; _a.project(cam); _b.project(cam);
+      return { x: _a.x * w, y: _a.y * h, d, r: Math.abs(_b.y - _a.y) * h };
+    });
+    SAKU.forEach(o => {
+      o.getWorldPosition(_a); const d = _a.distanceTo(cam.position); _a.project(cam); const x = _a.x * w, y = _a.y * h;
+      const on = kids.some(k => d < k.d && Math.hypot(x - k.x, y - k.y) < k.r);
+      o.material.opacity += ((on ? SUKE.opacity : 1) - o.material.opacity) * Math.min(1, dt * SUKE.hayasa);
+    });
+  }
+  const clock = new THREE.Clock();
+  function frame() {
+    requestAnimationFrame(frame);
+    const dt = Math.min(clock.getDelta(), 0.1);
+    KIDS.forEach((K, i) => {
+      if (K.move) { const m = K.move; m.t += dt; const u = Math.min(1, m.t / m.dur); K.obj.position.lerpVectors(m.from, m.to, u); K.mixer.update(dt);
+        if (u >= 1) { K.move = null; K.action.paused = true; } }
+      if (K.tag) { K.tag.visible = K.obj.visible; K.tag.position.copy(K.obj.position).add(new THREE.Vector3(0, 1.25, 0)); }
+    });
+    if (ring.visible && typeof S !== 'undefined' && KIDS[S.turn]) { ring.position.copy(KIDS[S.turn].obj.position); ring.position.y = TILE_H + 0.02; }
+    sukasu(dt);
+    if (view.clientWidth) renderer.render(scene, cam);
+  }
+  window.MAP3D = { ready: true, sync, step, KIDS, cam, plates, room, saku, mono, SAKU, haikei: HAIKEI, scene, THREE };   // cam より後ろは確かめ用
+  wrap.dataset.ready = '1';
+  sync(); frame();
+  if (typeof takujiReady === 'function') takujiReady();
+})();
