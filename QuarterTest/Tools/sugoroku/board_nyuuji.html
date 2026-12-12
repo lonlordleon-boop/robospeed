@@ -409,7 +409,7 @@ $('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView
 
 // ---- 通し ----
 // board_nyuuji.html?flow=1 で開いた時だけ、はじまりのページ（hajime.html）が覚えた人（oyako_handoff：名前・お父さん役かお母さん役か・願いのキャラ・最初の能力）を受け取り、
-// 設定の画面を飛ばして、すぐに始める（足りない人数は CPU）。直接開いた時は、前に覚えた物が残っていても使わない。今は、通しの入口（tooshi.html）からは、まだ来ない（前の乳児期の双六を通る）。
+// 設定の画面を飛ばして、すぐに始める（足りない人数は CPU）。直接開いた時は、前に覚えた物が残っていても使わない。2026-12-12「通しの乳児期を新しい盤に切り替えて」から、通しはここを通る（前は、前の乳児期の双六 nyuuji.html を通っていた）。
 let HANDOFF = null;
 if (new URLSearchParams(location.search).has('flow')) {
   try { const h = JSON.parse(sessionStorage.getItem('oyako_handoff') || 'null'); if (Array.isArray(h) && h.length) HANDOFF = h.slice(0, FIRST.length); } catch (e) { HANDOFF = null; }

@@ -599,7 +599,7 @@ $('again').onclick = () => {
   try {
     sessionStorage.setItem('oyako_handoff', JSON.stringify(players.map(p => ({ name: p.mei, sei: p.sei, sex: p.sex, genre: p.wish.genre, stat: p.wish.stat, stats: p.stats }))));
   } catch (e) { /* 覚えられない時（プライベートな窓など）は、乳児期の双六が仮の名前で始まる */ }
-  location.href = '../sugoroku/nyuuji.html?flow=1';   // 双六案：このフォルダの乳児期の双六へ（前：babysugoroku.html?flow=1）
+  location.href = '../sugoroku/board_nyuuji.html?flow=1';   // 双六案：このフォルダの乳児期の盤へ（前：babysugoroku.html?flow=1。その次は ../sugoroku/nyuuji.html?flow=1）
 };   // みんなの子を見たあとは、乳児期の双六へ（ユーザーの指示 2026-09-26。前は「もう一度」で人数の選択へ戻っていた）
 
 // ---- キー操作 ----
