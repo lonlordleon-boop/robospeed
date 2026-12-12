@@ -847,12 +847,12 @@ async function tbOkane(k) {                          // 乳児期にかかった
     await sleep(220);
   }
   row('合計', '−' + fmtMoney(COSTS_TOTAL), 'minus', true); calcChing(); await sleep(500);   // 合計で「チーン」
-  row('給料', '+' + fmtMoney(SALARY_INFANT), 'plus');
+  row('給料から', '+' + fmtMoney(SALARY_INFANT), 'plus');   // 前：「給料」。2026-12-12「給料１００万っていうと少なく感じると思うんだ。給料から１００万というような文言にして欲しい」
   await countMoney($('tbMoney'), bal, bal + SALARY_INFANT, 550, '所持金 ');
   const net = SALARY_INFANT - COSTS_TOTAL;
   row('差し引き', (net >= 0 ? '+' : '−') + fmtMoney(Math.abs(net)), net >= 0 ? 'plus' : 'minus', true); calcChing();
   k.money += net; draw();
-  log(`${k.name}ちゃん：乳児期にかかったお金 −${fmtMoney(COSTS_TOTAL)}・給料 +${fmtMoney(SALARY_INFANT)}（所持金 ${fmtMoney(k.money)}）`);
+  log(`${k.name}ちゃん：乳児期にかかったお金 −${fmtMoney(COSTS_TOTAL)}・給料から +${fmtMoney(SALARY_INFANT)}（所持金 ${fmtMoney(k.money)}）`);
   $('tbHint').textContent = 'つぎは、スクラッチ宝くじです。';
   await tbButton('次へ');
 }

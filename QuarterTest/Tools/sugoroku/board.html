@@ -67,6 +67,7 @@
   #board.off{display:none}
   #last{margin-top:10px;font-size:15px;min-height:52px;display:flex;align-items:center;gap:10px}
   #last .chip{font-size:13.5px;padding:1px 7px}
+  #last>b,#last>.btn{flex:none;white-space:nowrap}   /* おわりの文が長い時も「おわり」「もう一度」を折り返さない（2026-12-12） */
 
   #turnBox{display:flex;align-items:center;gap:12px}
   #die{width:64px;height:64px;border:2px solid var(--ink);border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
@@ -115,6 +116,17 @@
   /* イベントの窓（2026-12-12）：晴れ・曇り・雨のマスに、人の子が止まった時に出す。上に絵（16:9）、下にイベント名・コメント・動いた能力 */
   #evWin{position:fixed;inset:0;z-index:45;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
   #evWin.on{display:flex}
+  /* ステージクリア：国の補助金の窓（2026-12-12「補助金はゴールの順位で出して」） */
+  #hoWin{position:fixed;inset:0;z-index:46;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
+  #hoWin.on{display:flex}
+  #hoBox{background:#fff;border-radius:14px;width:min(100%,560px);padding:16px 20px 18px;box-shadow:0 10px 36px rgba(0,0,0,.3)}
+  #hoBox h2{font-size:19px;margin:0 0 2px} #hoBox p{margin:0 0 12px;color:var(--sub);font-size:13.5px}
+  #hoTable{width:100%;border-collapse:collapse;font-size:15px}
+  #hoTable th{font-size:12px;font-weight:400;color:var(--sub);text-align:left;padding:0 8px 4px;border-bottom:1px solid var(--line)}
+  #hoTable td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap} #hoTable .num{text-align:right;font-variant-numeric:tabular-nums}
+  #hoTable th.num{text-align:right} #hoTable .juni{font-weight:700;width:3.2em} #hoTable .gain{color:var(--up);font-weight:700}
+  #hoTable small{color:var(--sub);font-size:12px;margin-left:6px} #hoTable .dot{margin-right:6px;vertical-align:-1px}
+  #hoFoot{display:flex;justify-content:flex-end;margin-top:14px}
   #evBox{background:#fff;border-radius:14px;width:min(100%,680px);max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 10px 36px rgba(0,0,0,.3)}
   #evPic{aspect-ratio:16/9;background:#eef0f4;border-radius:14px 14px 0 0;overflow:hidden}
   #evPic.none{display:none}                            /* 絵が読めない時は、絵の所を出さない */
@@ -165,7 +177,7 @@
         <div id="last"></div>
       </div>
       <!-- 2026-12-12：イベントを入れたので、曇りの説明を書き替えた。前：「曇りのマス（灰）：止まると、上がるか下がるかが半々で決まります。」 -->
-      <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　ゴール：最初の 1 人が着いたら、全員で最終の公園（犬から逃げろ）へ行って、おわりです。マスの出来事・数字・マスの数はどれも仮です。</p>
+      <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　ゴール：誰かが着いたら、その周の残りの子が振ってから、全員で最終の公園（犬から逃げろ）へ行って、おわりです。同じ周に着いた子は同じ順位で、ゴールの順位で国の補助金（500万・400万・350万・300万円）が出ます。マスの出来事・数字・マスの数はどれも仮です。</p>
     </div>
     <div class="side">
       <div class="panel">
@@ -201,6 +213,14 @@
   <div id="evWho"></div><h2 id="evName"></h2><p id="evTx"></p><div id="evKotae"></div><div id="evChips"></div>
   <div id="evFoot"><button class="btn" id="evNext">つぎへ</button></div>
 </div></div></div>
+
+<!-- ステージクリア：国の補助金の窓（2026-12-12）。最終の公園がおわったら出す -->
+<div id="hoWin" role="dialog" aria-modal="true" aria-labelledby="hoName"><div id="hoBox">
+  <h2 id="hoName">ステージクリア！　国の補助金</h2>
+  <p>ゴールの順位で、補助金が出ます。同じ周にゴールした子は同じ順位で、同じ額です。</p>
+  <table id="hoTable"></table>
+  <div id="hoFoot"><button class="btn" id="hoOk">閉じる</button></div>
+</div></div>
 
 <!-- 観察：公園のページ（kansatsu.html）を重ねて出す。はじめる時に裏で読み込み、公園マス・対決マス・ゴールで表に出す -->
 <div id="watch">
@@ -425,6 +445,24 @@ function tsugiNoBan() {                              // 次の子の番へ。周
   S.turn = (S.turn + 1) % S.kids.length; startTurn();
 }
 function goalOwari() { startScene('final', S.goals[0]); }   // 全員で最終の公園（犬から逃げろ）
+
+// ---- ステージクリア：国の補助金（2026-12-12「補助金はゴールの順位で出して」）----
+//   前の企画（../preview/design.html の確定・park12.html）は、能力の合計が多い子から順に 500万・400万・350万・300万円。
+//   この盤では、並べ方をゴールの順位（k.juni）にした。額は前と同じ。同じ順位の子は同じ額（1 位が 2 人なら、2 人とも 500万。次は 3 位で 350万）。
+//   出すのは、最終の公園（緊急ミッション）がおわった時。乳児期は、生まれた時の 1,000万円がその時期の補助金なので、乳児期の盤では出さない。
+//   前の企画では、ステータス画面の費用計算（幼児期の費用を引く → 補助金 → 給料）の中で足していた。この盤には、まだ費用計算が無いので、窓で出す
+const HOJOKIN = [500, 400, 350, 300];                // 万円。順位の 1 位・2 位・3 位・4 位
+function hojokin() {
+  return new Promise(res => {
+    const rows = S.kids.map((k, n) => ({ k, n, gain: HOJOKIN[Math.min(HOJOKIN.length, k.juni) - 1] })).sort((a, b) => a.k.juni - b.k.juni || a.n - b.n);
+    rows.forEach(r => { r.k.money += r.gain; r.k.hojo = r.gain; log(`${r.k.name}ちゃん：国の補助金（${r.k.juni} 位）+${fmtMoney(r.gain)}（所持金 ${fmtMoney(r.k.money)}）`); });
+    $('hoTable').innerHTML = '<tr><th>順位</th><th>子</th><th class="num">補助金</th><th class="num">所持金</th></tr>' + rows.map(r =>
+      `<tr><td class="juni">${r.k.juni} 位</td><td><i class="dot" style="background:${r.k.color}"></i>${r.k.name}ちゃん<small>${r.k.goal ? 'ゴール' : r.k.pos + ' マス目'}</small></td>` +
+      `<td class="num gain">+${fmtMoney(r.gain)}</td><td class="num">${fmtMoney(r.k.money)}</td></tr>`).join('');
+    draw(); $('hoWin').classList.add('on'); $('hoOk').focus();
+    $('hoOk').onclick = () => { $('hoWin').classList.remove('on'); $('hoOk').onclick = null; res(); };
+  });
+}
 
 // ---- イベント（2026-12-12）----
 // 「イベントをゲーム内に実装して、その際、CPUのイベントは見せなくて、ステータスの変動だけに留めて。」
@@ -677,7 +715,8 @@ $('watchBack').onclick = () => {
   const sc = S.scene, host = S.kids[sc.host];
   log(`${sc.kind === 'duel' ? '対決' : sc.kind === 'final' ? '最終の公園' : '公園'}がおわった`);
   if (sc.kind === 'final') {                                            // 最終の公園まで済んだ：おわり
-    S.phase = 'end'; S.last = `<b>おわり</b><span>${goalNames()}がゴールしました。順位：${juniText()}。能力の表が、この双六での育ち具合です。</span><button class="btn sub" onclick="location.reload()">もう一度</button>`;
+    S.phase = 'end'; hojokin();                                         // ステージクリア：国の補助金の窓（2026-12-12）
+    S.last = `<b>おわり</b><span>${goalNames()}がゴールしました。順位：${juniText()}。能力の表が、この双六での育ち具合です。</span><button class="btn sub" onclick="location.reload()">もう一度</button>`;
     turnText('おわり', `${goalNames()}がゴールしました`); $('die').textContent = '–'; return draw();
   }
   S.last = `<span>${sc.kind === 'duel' ? '対決' : '公園'}の結果を能力に入れました（緑・赤の数字）。双六の続きです。</span>`;
