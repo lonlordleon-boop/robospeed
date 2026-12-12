@@ -13,6 +13,7 @@
 //   遊具（すべり台・ボールプール・木馬・テント・積み木・本だな・ぬいぐるみ・ベビーベッド・ピアノ）は、まだ置いていない（絵の方向が決まってから立体を作って置く）。
 // 盤の側（board_nyuuji.html）から呼ぶ物：MAP3D.sync()（子どもを盤の位置に合わせる）／MAP3D.step(番号, マス, ミリ秒)（次のマスへハイハイ）。読めたら takujiReady() を呼ぶ。
 //   2026-12-12「ハイハイレースを乳児期の盤に入れて」：MAP3D.race（start・go・clap・end）を足した。くわしくは下の「緊急ミッション：ハイハイレース」。
+//   2026-12-12「選び取りのカードと変身も乳児期の盤に入れて」：MAP3D.henshin（open・loadGirl・go・close）を足した。くわしくは下の「1 歳の誕生日：変身」。
 (async () => {
   const wrap = document.getElementById('map3d');
   if (!wrap || typeof NYUUJI_SQUARES === 'undefined') return;
@@ -285,6 +286,95 @@
     sync();
   }
 
+  // ---- 1 歳の誕生日：変身（2026-12-12「選び取りのカードと変身も乳児期の盤に入れて」）----
+  //   前の乳児期の双六（../preview/babysugoroku.html の statusScreen・transformFx・loadGirl）と同じ演出・同じモデル：
+  //   その子の色の赤ちゃんが、その場でハイハイ → 光りながら回って小さくなる → 白く光る → 願いのキャラ（公園と同じ Meshy-7 の園児のモデル。ネットから読む）がぽんと出て、手を振る。
+  //   盤の窓（board_nyuuji.html の 1 歳の誕生日の窓）の中に、マップとは別の小さなキャンバスを置いて描く。
+  const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
+  const KIDS_M7 = {   // キャラ → [モデル, 1〜4P の色違いの絵]（前の乳児期の双六・公園 park12.html の KIDS_M7 と同じ）
+    '元気少女': ['0ea6bb97-c953-4bbc-9de1-37c7757c9407.zip', ['4f258e40-0432-463b-9ec7-3dcfa1a7f084.jpg', '4f73fa66-88c5-42f9-be6c-84e3e4769529.jpg', 'd2f4dc56-5a7b-47fc-9420-bf3a936f8b65.jpg', '573ebf75-11d5-48e3-b045-199965c0d9c3.jpg']],
+    'お嬢様': ['f94037ad-5ef8-4b93-bddf-f35e71395e9e.zip', ['41269e65-6526-44e3-8adf-67e8549be27c.jpg', '4c0e4618-d63f-40ce-ae96-edfc9a4163c6.jpg', '44b2374e-c245-499b-bff7-3554f820e84f.jpg', '34018bf6-cca6-46d4-a479-0734855bfe3a.jpg']],
+    '秀才少女': ['cdb0b8e8-45e1-415d-b895-7e9a5e77fce8.zip', ['09ee78a4-49f5-45fd-8bb3-dfdae0e37b7d.jpg', 'f8e2d31b-5647-4e72-ba55-38c60e5bef72.jpg', 'b6579905-6729-4612-a3e5-d2f17bca569a.jpg', '9f20aefd-79f0-4889-b4a2-b13094a73cca.jpg']],
+    'ギャル少女': ['746dcb98-e8cb-49cd-94ad-f1a5afe8212b.zip', ['85dede86-8943-4649-be18-4b83a42341f9.jpg', '01a5fd79-dc14-4c49-9779-1c17c70a524c.jpg', 'b2c66b52-0055-492c-b661-0c020856a163.jpg', '038752d7-0157-408a-9298-c6a31e6092b1.jpg']],
+    '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef.zip', ['1611bbc0-8db9-43bb-af26-cdd9485b75cb.jpg', 'a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4.jpg', '1a7ccda4-77a7-4992-b936-9b8d7d7b1739.jpg', '8bd2d185-1cca-4ef3-810b-1d4a2a42c48b.jpg']],
+    'わんぱく少女': ['d0594ee3-11fc-4ee8-8a32-216193527341.zip', ['a3847206-2c0f-41e4-a791-bb8cddc001cb.jpg', 'bdd98594-1704-42a7-8d89-a6b4547d0861.jpg', '3f8395f3-044c-4650-84b0-1c8fd8ae5814.jpg', 'f2796fbc-fabc-47c9-9064-2436c809a0d6.jpg']],
+  };
+  const KIDS_M7_ADJ = { 'ギャル少女': 0.9 };
+  const HEN = { r: null, el: null, flash: null, scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(26, 3 / 4, 0.1, 50), baby: null, girl: null, fx: null, glow: null };
+  const HEN_BABY_CAM = { pos: new THREE.Vector3(1.6, 1.3, 3.4), at: new THREE.Vector3(0, 0.25, 0) };   // 四つんばいで背が低いので、キャラの時より近く・低く（前と同じ）
+  const HEN_GIRL_CAM = { pos: new THREE.Vector3(0.9, 1.05, 3.6), at: new THREE.Vector3(0, 0.5, 0) };
+  const henCam = c => { HEN.cam.position.copy(c.pos); HEN.cam.lookAt(c.at); };
+  function henInit() {
+    if (HEN.r) return;
+    HEN.r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); HEN.r.setPixelRatio(Math.min(devicePixelRatio, 2)); HEN.r.outputColorSpace = THREE.SRGBColorSpace;
+    HEN.scene.add(new THREE.HemisphereLight(0xffffff, 0xe6ddd4, 2.2));
+    const k = new THREE.DirectionalLight(0xffffff, 1.5); k.position.set(3, 6, 4); HEN.scene.add(k);
+    const f = new THREE.DirectionalLight(0xffffff, 0.6); f.position.set(-4, 2, -3); HEN.scene.add(f);
+    HEN.glow = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 16), new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    HEN.glow.position.set(0, 0.4, 0); HEN.scene.add(HEN.glow);
+  }
+  function henClose() { [HEN.baby, HEN.girl].forEach(m => m && HEN.scene.remove(m.root)); HEN.baby = HEN.girl = null; HEN.fx = null; if (HEN.glow) HEN.glow.material.opacity = 0; }
+  async function henOpen(el, i, flash) {               // その子の色の赤ちゃんを、窓の中で、その場でハイハイさせる
+    henInit(); henClose(); HEN.el = el; HEN.flash = flash || null; el.appendChild(HEN.r.domElement);
+    const b = await loadBaby(i); b.obj.scale.setScalar(0.5); b.action.paused = false; b.action.timeScale = 1;
+    const pivot = new THREE.Group(); pivot.add(b.obj); pivot.rotation.y = 0.85;
+    HEN.baby = { root: pivot, mixer: b.mixer }; HEN.scene.add(pivot); henCam(HEN_BABY_CAM);
+  }
+  function kidTex(root, url) {                         // モデルに、その子の色の絵を貼る（前と同じ。金属 0・ざらつき 1・光らせない）
+    root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => {
+      m.metalness = 0; m.roughness = 1; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive.setRGB(0, 0, 0); m.needsUpdate = true; }); });
+    return new Promise(res => texLoader.load(url, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
+      root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.map = t; m.needsUpdate = true; }); }); res(); }, undefined, () => res()));
+  }
+  function loadGirl(genre, i) {                        // 願いのキャラ（大きさの合わせ方も前と同じ：首の関節の高さで、身長 1.0）。読めない時は null
+    const m7 = KIDS_M7[genre]; if (!m7) return Promise.resolve(null);
+    const adj = KIDS_M7_ADJ[genre] || 1;
+    return new Promise(res => loader.load(CDN + m7[0], async gltf => {
+      const root = gltf.scene, box = new THREE.Box3();
+      await kidTex(root, CDN + m7[1][i % 4]);         // 色の絵が届いてから出す（白いまま変身しないように）
+      root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); } });
+      root.traverse(o => { if (o.isMesh) { o.frustumCulled = false; if (/^Icosphere/.test(o.name)) o.visible = false; } });
+      let neckY = null;
+      root.traverse(o => { if (!o.isSkinnedMesh || neckY !== null || /^Icosphere/.test(o.name)) return; const j = o.skeleton.bones.findIndex(b => b.name === 'neck'); if (j >= 0) neckY = o.skeleton.boneInverses[j].clone().invert().elements[13]; });
+      const k = ((neckY !== null && neckY - box.min.y > 0.1) ? 0.438 / (neckY - box.min.y) : 1 / (box.max.y - box.min.y)) * adj;
+      root.scale.setScalar(k); root.position.y = -box.min.y * k; root.rotation.y = 0.35;
+      const pivot = new THREE.Group(); pivot.add(root);
+      const mixer = new THREE.AnimationMixer(root), actions = {}; gltf.animations.forEach(c => { actions[c.name] = mixer.clipAction(c); });
+      res({ root: pivot, mixer, actions });
+    }, undefined, () => res(null)));
+  }
+  const henGo = girl => new Promise(res => { HEN.fx = { t: 0, girl, res, swapped: false }; });   // 変身：終わったら返る
+  function henUpdate(dt) {
+    if (!HEN.r || !HEN.el || !HEN.el.offsetParent) return;   // 窓が閉じている時は描かない
+    const w = HEN.el.clientWidth, h = HEN.el.clientHeight;
+    if (w && HEN.r.domElement.width !== Math.round(w * HEN.r.getPixelRatio())) { HEN.r.setSize(w, h, false); HEN.cam.aspect = w / h; HEN.cam.updateProjectionMatrix(); }
+    [HEN.baby, HEN.girl].forEach(m => m && m.mixer.update(dt));
+    const F = HEN.fx;
+    if (F) {
+      F.t += dt;
+      if (!F.swapped) {                                // 0〜0.8 秒：回って縮み、光が大きくなる
+        const u = Math.min(1, F.t / 0.8);
+        if (HEN.baby) { HEN.baby.root.rotation.y += dt * (6 + 20 * u); HEN.baby.root.scale.setScalar(Math.max(0.001, 1 - u * u)); }
+        HEN.glow.material.opacity = 0.9 * u; HEN.glow.scale.setScalar(0.6 + 1.6 * u);
+        if (u >= 1) {
+          F.swapped = true; F.t = 0;
+          if (HEN.flash) { HEN.flash.style.opacity = 1; setTimeout(() => { HEN.flash.style.opacity = 0; }, 120); }
+          if (F.girl) {
+            if (HEN.baby) HEN.scene.remove(HEN.baby.root);
+            HEN.girl = F.girl; HEN.scene.add(F.girl.root); F.girl.root.scale.setScalar(0.001); henCam(HEN_GIRL_CAM);
+            const wave = F.girl.actions.Wave || F.girl.actions.Idle; if (wave) wave.reset().play();
+          } else if (HEN.baby) HEN.baby.root.scale.setScalar(1);   // キャラが読めなかった時は、赤ちゃんのまま
+        }
+      } else {                                         // 0〜0.5 秒：キャラがぽんと出て、光が消える
+        const u = Math.min(1, F.t / 0.5);
+        if (HEN.girl) HEN.girl.root.scale.setScalar(Math.max(0.001, u < 1 ? 1.12 * Math.sin(u * Math.PI / 2) + (u > 0.8 ? (1 - 1.12) * (u - 0.8) / 0.2 : 0) : 1));
+        HEN.glow.material.opacity = 0.9 * (1 - u);
+        if (u >= 1) { HEN.fx = null; HEN.glow.material.opacity = 0; F.res(); }
+      }
+    }
+    HEN.r.render(HEN.scene, HEN.cam);
+  }
+
   // ---- 描く ----
   function resize() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(view); resize();
@@ -313,11 +403,11 @@
       if (K.tag) { K.tag.visible = K.obj.visible; K.tag.position.copy(K.obj.position).add(new THREE.Vector3(0, 1.25, 0)); }
     });
     if (ring.visible && typeof S !== 'undefined' && KIDS[S.turn]) { ring.position.copy(KIDS[S.turn].obj.position); ring.position.y = TILE_H + 0.02; }
-    raceUpdate(dt);
+    raceUpdate(dt); henUpdate(dt);
     sukasu(dt);
     if (view.clientWidth) renderer.render(scene, cam);
   }
-  window.MAP3D = { ready: true, sync, step, race: { start: raceStart, go: raceGo, clap: raceClap, end: raceEnd, get t() { return RACE.t; }, state: RACE }, KIDS, cam, plates, room, saku, mono, SAKU, haikei: HAIKEI, scene, THREE };   // cam より後ろは確かめ用
+  window.MAP3D = { ready: true, sync, step, race: { start: raceStart, go: raceGo, clap: raceClap, end: raceEnd, get t() { return RACE.t; }, state: RACE }, henshin: { open: henOpen, loadGirl, go: henGo, close: henClose, state: HEN }, KIDS, cam, plates, room, saku, mono, SAKU, haikei: HAIKEI, scene, THREE };   // cam より後ろは確かめ用
   wrap.dataset.ready = '1';
   sync(); frame();
   if (typeof takujiReady === 'function') takujiReady();

@@ -16,6 +16,8 @@
        ・ゴールの後：今回は、そのまま幼児期の盤（board.html）へ。選び取りのカード・変身・ハイハイレースを入れるかは、盤が出来てから決める。
          → 2026-12-12「ハイハイレースを乳児期の盤に入れて」：だれかがゴールに着いたら、1 歳の誕生日の前に、緊急ミッションのハイハイレース（前の乳児期の双六と同じ決まり）。
            前は「全員が 4 回振り終えたら」だったが、この盤はゴールで終わるので、ゴールの後に置いた（Claude の仮）。託児コーナーの 3D が読めない時（マスの一覧で遊ぶ時）は、レースはしない。
+         → 2026-12-12「選び取りのカードと変身も乳児期の盤に入れて」：レースの後、人の子 1 人ずつ「1 歳の誕生日」の窓で、選び取りのカード（伏せた 4 枚から 1 枚。その能力が +1 か +2）→ 願いのキャラに変身 → 呼ばれ方が変わる。
+           前の乳児期の双六と同じカード（../preview/cards/ の 12 枚）・同じモデル。CPU の子は、窓を出さずにカードを 1 枚引くだけ。お金・スクラッチ宝くじ・育児ポートフォリオは入れない。
        ・駒：前と同じハイハイの赤ちゃん（../preview/baby_data.js を読むだけ。1P〜4P の色）。
      作り：マスとイベントは masu_nyuuji.js、託児コーナーの 3D は takuji3d.js。幼児期の盤（board.html）は書き換えていない（イベントの窓の見た目と決まりは、幼児期と同じにそろえた）。
      前の乳児期の双六（nyuuji.html。前の開発段階の写し）は、そのまま残してある。通し（tooshi.html）は、2026-12-12 から、この盤を通る（前は nyuuji.html）。 -->
@@ -126,6 +128,34 @@
   #raceUI button:disabled{opacity:.65;cursor:default}
   .rk{display:flex;align-items:center;gap:8px;font-size:15px;padding:6px 10px;border:1px solid var(--line);border-radius:8px} .rk b{width:2.6em} .rk span.tm{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
   .rk.no1{border-color:#e0b040;background:#fff8e6}
+  /* 1 歳の誕生日の窓（選び取りのカード → 変身）。左に赤ちゃん（変身したらキャラ）、右に呼ばれ方・能力・カード */
+  #tbWin .winBox{width:min(100%,860px)}
+  .tbBody{display:flex;gap:18px;padding:16px 18px;align-items:flex-start}
+  #tbView{position:relative;flex:0 0 270px;aspect-ratio:3/4;background:radial-gradient(circle at 50% 45%,#fff,#fdeef3);border-radius:12px;overflow:hidden}
+  #tbView canvas{display:block;width:100%!important;height:100%!important}
+  #tbMsg3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;text-align:center;padding:10px} #tbMsg3d[hidden]{display:none}
+  #tbFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
+  .tbSide{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+  .pchip{align-self:flex-start;font-weight:700;font-size:13.5px;padding:2px 12px;border-radius:99px;border:2px solid var(--pc);color:var(--pc);background:#fff;transition:transform .25s} .pchip.pop{transform:scale(1.15)}
+  #tbSub{margin:0;font-size:14.5px;min-height:1.6em}
+  .tbSt{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid var(--line);border-radius:8px;overflow:hidden;text-align:center}
+  .tbSt span{font-size:11.5px;color:var(--sub);padding-top:3px} .tbSt b{font-size:18px;padding:0 0 3px;font-variant-numeric:tabular-nums} .tbSt b.up{color:var(--up);background:var(--upbg)}
+  /* 選び取りのカード（前の乳児期の双六と同じ作り：伏せた 4 枚。押した 1 枚がめくれて大きくなり、ほかは消える） */
+  #tcRow{display:flex;justify-content:center;align-items:center;height:240px;perspective:1000px} #tcRow:empty{display:none}
+  .tcard{width:92px;aspect-ratio:480/808;margin:0 7px;padding:0;border:0;background:none;cursor:pointer;transform:rotate(var(--r));transition:transform .45s,opacity .35s,width .45s .15s,margin .45s .15s}
+  .tcard:hover{transform:rotate(var(--r)) translateY(-8px)}
+  .tcard .in{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s}
+  .tcard .back,.tcard .front{position:absolute;inset:0;width:100%;height:100%;border-radius:7px;backface-visibility:hidden;box-shadow:0 4px 12px rgba(0,0,0,.22);overflow:hidden}
+  .tcard .back{object-fit:cover}
+  .tcard .front{transform:rotateY(180deg);display:block}
+  .tcard .front img{width:100%;height:100%;object-fit:cover;display:block}
+  .tcard .rib{position:absolute;left:9%;width:47%;top:81.5%;height:6.5%;display:flex;align-items:center;justify-content:center;font-size:9px;color:#5b2f36;white-space:nowrap}
+  .tcard.chosen{transform:rotate(0) scale(1.45);cursor:default}
+  .tcard.rest{opacity:0;width:0;margin:0;pointer-events:none}
+  .tcard.flip .in{transform:rotateY(180deg)}
+  #tcMsg{margin:0;min-height:1.6em;font-size:14.5px;text-align:center} #tcMsg .tcUp{color:var(--up);font-weight:700}
+  #tbBtns{display:flex;justify-content:flex-end;gap:8px}
+  @media (max-width:700px){ .tbBody{flex-direction:column;align-items:stretch} #tbView{flex-basis:auto;width:60%;align-self:center} }
 </style>
 </head>
 <body>
@@ -161,7 +191,7 @@
         <div id="board"></div>
         <div id="last"></div>
       </div>
-      <p class="note">晴れのマス：能力が上がる出来事。　曇りのマス：親としての答えを選ぶ（上がるか下がるかは、選んでから決まる）。　雨のマス：能力が下がる出来事。　だれかがゴールに着くと、1 歳になる前に、緊急ミッションのハイハイレース（自分の色のボタンを速く押すほど、赤ちゃんが速く進む）。　CPU の番は、能力の変化だけを出します。　赤ちゃんのサイコロは 1〜3 です。マスの数・出来事・数字は、どれも仮です。託児コーナーの背景は 1 枚の絵で、柵・マス・赤ちゃんだけが立体です。柵は、赤ちゃんと重なった所だけ透けます。</p>
+      <p class="note">晴れのマス：能力が上がる出来事。　曇りのマス：親としての答えを選ぶ（上がるか下がるかは、選んでから決まる）。　雨のマス：能力が下がる出来事。　だれかがゴールに着くと、1 歳になる前に、緊急ミッションのハイハイレース（自分の色のボタンを速く押すほど、赤ちゃんが速く進む）。そのあと 1 歳の誕生日に、選び取りのカードを引いて、願いのキャラに変身。　CPU の番は、能力の変化だけを出します。　赤ちゃんのサイコロは 1〜3 です。マスの数・出来事・数字は、どれも仮です。託児コーナーの背景は 1 枚の絵で、柵・マス・赤ちゃんだけが立体です。柵は、赤ちゃんと重なった所だけ透けます。</p>
     </div>
     <div class="side">
       <div class="panel">
@@ -188,6 +218,12 @@
 <div class="win" id="evWin" role="dialog" aria-modal="true" aria-labelledby="evName"><div class="winBox"><div id="evPic" class="none"></div><div class="winBody">
   <div id="evWho"></div><p id="evTip"></p><h2 id="evName"></h2><p id="evTx"></p><div id="evKotae"></div><div id="evChips"></div>
   <div class="winFoot"><button class="btn" id="evNext">つぎへ</button></div>
+</div></div></div>
+<!-- 1 歳の誕生日の窓：人の子 1 人ずつ。選び取りのカード → 変身 → 呼ばれ方が変わる（2026-12-12） -->
+<div class="win" id="tbWin" role="dialog" aria-modal="true" aria-labelledby="tbTtl"><div class="winBox"><div class="tbBody">
+  <div id="tbView"><div id="tbMsg3d" hidden></div><div id="tbFlash"></div></div>
+  <div class="tbSide"><span class="pchip" id="tbChip"></span><h2 id="tbTtl" style="margin:0;font-size:19px"></h2><p id="tbSub"></p><div class="tbSt" id="tbSt"></div>
+    <div id="tcRow"></div><p id="tcMsg"></p><div id="tbBtns"></div></div>
 </div></div></div>
 <!-- おわりの窓：だれかがゴールした時 -->
 <div class="win" id="owWin" role="dialog" aria-modal="true" aria-labelledby="owName"><div class="winBox"><div class="winBody">
@@ -226,7 +262,8 @@ const TIPS = {
   kumori: '曇りのマス：親としての答えを選びます。答えによって動く能力がちがい、上がるか下がるかは、選んでみるまで分かりません。',
   ame:    '雨のマス：こまった出来事が起きて、能力が下がります。',
   cpu:    'CPU の子の番は、出来事を見せずに、能力の変化だけを出します。',
-  goal:   'だれかがゴールに着くと、乳児期はおわりです。1 歳の誕生日の前に、みんなでハイハイレースをして、幼児期の双六へ進みます。',   // 前：'…みんな 1 歳になって、幼児期の双六へ進みます。'（ハイハイレースを入れた 2026-12-12）
+  goal:   'だれかがゴールに着くと、乳児期はおわりです。みんなでハイハイレースをして、1 歳の誕生日に選び取りのカードを引き、願いのキャラに変身してから、幼児期の双六へ進みます。',   // 前：'…みんな 1 歳になって、幼児期の双六へ進みます。'（ハイハイレースを入れた 2026-12-12）→ '…1 歳の誕生日の前に、みんなでハイハイレースをして、幼児期の双六へ進みます。'（選び取り・変身を入れた 2026-12-12）
+  tanjoubi: '1 歳の誕生日：伏せたカードを 1 枚引く「選び取り」で、カードの能力が +1 か +2 上がります。そのあと、願いのキャラに変身して、親の呼ばれ方も変わります。CPU の子は、カードを引くだけです。',
   race:   'ハイハイレース：自分の色のボタンを押す（キーボードは 1P A・2P F・3P J・4P L）と、手を叩く音で赤ちゃんが進みます。速く叩くほど速く進みます。出た子は全ステータス +1、1 位の子は、さらに全ステータス +1。',
 };
 
@@ -403,6 +440,7 @@ async function finish(n) {
   log(`${k.name}ちゃんがゴール（1 歳の誕生日）`);
   turnText('ゴール', `${k.name}ちゃんがゴールしました`); $('die').textContent = '–'; $('rollBtn').disabled = true; draw();
   if (window.MAP3D && MAP3D.race) { await sleep(ms(WAIT.event, k.cpu)); await haihaiRace(); }
+  await tanjoubi();                                  // 1 歳の誕生日：選び取りのカード → 変身（2026-12-12）
   S.phase = 'end';
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>がゴール。みんな、1 歳になりました。</span>`;
   log('みんな、1 歳になりました');
@@ -474,6 +512,95 @@ async function haihaiRace() {
   $('evNext').onclick = null; $('evWin').classList.remove('on');
   $('raceUI').hidden = true; $('raceTime').hidden = true; R.end();
 }
+
+// ---- 1 歳の誕生日：選び取りのカード → 変身 → 呼ばれ方が変わる（2026-12-12「選び取りのカードと変身も乳児期の盤に入れて」）----
+//   前の乳児期の双六（../preview/babysugoroku.html の TAROT・tarotDraw・statusScreen）と同じ決まり：
+//   12 枚のタロット風カード（6 つの能力それぞれに +1 と +2 が 1 枚ずつ。絵は ../preview/cards/ を読むだけ）から 4 枚を伏せて並べ、押した 1 枚の能力が上がる。
+//   そのあと、赤ちゃんが光って願いのキャラに変身し、プレイヤーの呼ばれ方が「○○ちゃんのお父さん／お母さん」から、キャラごとの呼び方に変わる。
+//   人の子は 1 人ずつ窓で見せる。CPU の子は、窓を出さずに 1 枚引くだけ（盤のイベントと同じく、能力の変化だけを記録に出す）。
+const CARD_DIR = '../preview/cards/';
+const TAROT = [
+  { img: 'int1', name: '書庫の猫',   stat: '知性',   v: 1, luck: '本が大好きな子に育つかも' },
+  { img: 'int2', name: '星読み',     stat: '知性',   v: 2, luck: 'なんでも知りたがる、かしこい子に育つかも' },
+  { img: 'sen1', name: '花冠',       stat: '感性',   v: 1, luck: '小さな美しさに気づく子に育つかも' },
+  { img: 'sen2', name: '月の竪琴',   stat: '感性',   v: 2, luck: '心で感じたものを表せる子に育つかも' },
+  { img: 'str1', name: '若駒',       stat: '体力',   v: 1, luck: '元気に駆け回る子に育つかも' },
+  { img: 'str2', name: '太陽の獅子', stat: '体力',   v: 2, luck: 'たくましく、力持ちの子に育つかも' },
+  { img: 'dig1', name: '白鳥',       stat: '品格',   v: 1, luck: 'しとやかで、ていねいな子に育つかも' },
+  { img: 'dig2', name: '小さな王',   stat: '品格',   v: 2, luck: '堂々として、みんなに慕われる子に育つかも' },
+  { img: 'cha1', name: '鏡',         stat: '魅力',   v: 1, luck: 'おしゃれが大好きな子に育つかも' },
+  { img: 'cha2', name: '虹の踊り子', stat: '魅力',   v: 2, luck: 'まわりを明るくする人気者に育つかも' },
+  { img: 'wil1', name: '嵐の灯',     stat: '精神力', v: 1, luck: 'くじけずに頑張れる子に育つかも' },
+  { img: 'wil2', name: '大樹',       stat: '精神力', v: 2, luck: 'どっしり構えた、心の強い子に育つかも' },
+];
+const CALLS = {                                      // キャラごとの親の呼び方（前の乳児期の双六・はじまりのページと同じ）
+  '元気少女': { papa: '父ちゃん', mama: '母ちゃん' }, 'お嬢様': { papa: 'お父様', mama: 'お母様' }, '秀才少女': { papa: 'お父さん', mama: 'お母さん' },
+  'ギャル少女': { papa: 'パパ', mama: 'ママ' }, '芸術少女': { papa: 'ダディ', mama: 'マミー' }, 'わんぱく少女': { papa: 'オヤジ', mama: 'オフクロ' },
+};
+const GENRE_COLOR = { '元気少女': '#f08c2e', 'お嬢様': '#c29100', '秀才少女': '#3b8fd9', 'ギャル少女': '#e0529c', '芸術少女': '#8b5cf6', 'わんぱく少女': '#5f8f1f' };   // 願いの色（はじまりのページと同じ）
+const yobikata = k => k.grown ? (CALLS[k.genre] || {})[k.oya] || (k.oya === 'mama' ? 'お母さん' : 'お父さん') : `${k.name}ちゃんの${k.oya === 'mama' ? 'お母さん' : 'お父さん'}`;
+const pickCard = () => TAROT[Math.floor(Math.random() * TAROT.length)];
+function tbStats(k, up) { $('tbSt').innerHTML = STATS.map(s => `<span>${s}</span>`).join('') + STATS.map(s => `<b class="${s === up ? 'up' : ''}">${k.stats[s]}</b>`).join(''); }
+function tbButton(label) { return new Promise(res => { $('tbBtns').innerHTML = ''; const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.onclick = () => { $('tbBtns').innerHTML = ''; res(); }; $('tbBtns').appendChild(b); b.focus(); }); }
+function cardDraw() {                                // 伏せた 4 枚を並べ、押した 1 枚がめくれる。引いたカードを返す
+  return new Promise(res => {
+    const deck = TAROT.slice().sort(() => Math.random() - 0.5).slice(0, 4), row = $('tcRow');
+    $('tcMsg').textContent = '伏せたカードを 1 枚えらんでね';
+    row.innerHTML = deck.map((c, j) => `<button class="tcard" data-j="${j}" style="--r:${(j - 1.5) * 3}deg" aria-label="${j + 1} 枚目のカード"><span class="in"><img class="back" src="${CARD_DIR}back.jpg" alt=""><span class="front"><img src="${CARD_DIR}${c.img}.jpg" alt=""><b class="rib">${c.stat} +${c.v}</b></span></span></button>`).join('');
+    const cards = [...row.querySelectorAll('.tcard')]; let done = false;
+    cards.forEach(el => el.onclick = async () => {
+      if (done) return; done = true;
+      const c = deck[+el.dataset.j];
+      cards.forEach(o => o.classList.add(o === el ? 'chosen' : 'rest'));
+      $('tcMsg').textContent = '…';
+      await sleep(450); el.classList.add('flip'); await sleep(800);
+      $('tcMsg').innerHTML = `<b>「${c.name}」</b>のカード　<span class="tcUp">${c.stat} +${c.v}</span>`;
+      res(c);
+    });
+  });
+}
+async function tanjoubiWin(k, i, nx) {               // 人の子 1 人ぶん
+  const H = window.MAP3D && MAP3D.henshin;
+  k.grown = false;
+  const chip = () => { $('tbChip').style.setProperty('--pc', k.color); $('tbChip').textContent = `${i + 1}P ・ ${yobikata(k)}`; };
+  chip(); tbStats(k, null);
+  $('tbTtl').textContent = `${k.name}ちゃん、1 歳の誕生日`;
+  $('tbSub').textContent = '一升餅を背負って、よちよち。「選び取り」のカードで、将来を占おう。';
+  $('tcRow').innerHTML = ''; $('tcMsg').textContent = ''; $('tbBtns').innerHTML = '';
+  $('tbMsg3d').hidden = false; $('tbMsg3d').textContent = H ? '読み込み中…' : '';
+  $('tbWin').classList.add('on'); tip('tanjoubi');
+  const girlP = H ? H.loadGirl(k.genre, i) : Promise.resolve(null);   // キャラは先に読み始めておく（変身の時に待たせない）
+  if (H) { await H.open($('tbView'), i, $('tbFlash')); $('tbMsg3d').hidden = true; }
+  const c = await cardDraw();
+  k.stats[c.stat] += c.v; S.chg = { [i + c.stat]: c.v }; tbStats(k, c.stat); draw();
+  $('tbSub').textContent = c.luck;
+  log(`${k.name}ちゃん：選び取りのカード「${c.name}」 ${chips({ [c.stat]: c.v })}`);
+  await tbButton('変身！');
+  $('tbTtl').textContent = `${k.name}ちゃん、変身！`;
+  const girl = await girlP;
+  if (H) await H.go(girl);
+  const before = yobikata(k); k.grown = true; const after = yobikata(k);
+  chip(); $('tbChip').classList.add('pop'); setTimeout(() => $('tbChip').classList.remove('pop'), 700);
+  $('tbTtl').innerHTML = `${k.name}ちゃんは、<span style="color:${GENRE_COLOR[k.genre] || k.color}">${k.genre}</span>になりました`;
+  $('tbSub').innerHTML = `呼ばれ方が変わりました：「${before}」→ <b style="color:${k.color}">「${after}」</b>` + (girl ? '' : '<br><small style="color:var(--sub)">（キャラのモデルを読み込めませんでした。ネットにつながっている時に出ます）</small>');
+  log(`${k.name}ちゃんは、${k.genre}になりました（呼ばれ方：${after}）`); draw();
+  await tbButton(nx ? `次は ${nx.name}ちゃんの番です` : '次へ');
+  if (H) H.close();
+  $('tbWin').classList.remove('on');
+}
+async function tanjoubi() {
+  turnText('1 歳の誕生日', '選び取りのカードと変身');
+  S.chg = {};
+  S.kids.forEach((k, i) => {                         // CPU の子：窓は出さず、カードを 1 枚引くだけ
+    if (!k.cpu) return;
+    const c = pickCard(); k.stats[c.stat] += c.v; S.chg[i + c.stat] = c.v; k.grown = true;
+    log(`${k.name}ちゃん（CPU）：選び取りのカード ${chips({ [c.stat]: c.v })}`);
+  });
+  draw();
+  const hito = S.kids.filter(k => !k.cpu);
+  for (let j = 0; j < hito.length; j++) await tanjoubiWin(hito[j], S.kids.indexOf(hito[j]), hito[j + 1]);
+}
+TAROT.forEach(c => { const im = new Image(); im.src = CARD_DIR + c.img + '.jpg'; });   // 先に読んでおく（めくった時に絵が遅れて出ないように）
 
 // 幼児期の盤へ：名前・キャラ・能力・パパかママか・CPU かどうかを渡す（盤の受け取りは、前の乳児期の双六から来た時と同じ形：sugoroku_handoff）
 $('owNext').onclick = () => {
