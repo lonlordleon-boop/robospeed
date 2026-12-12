@@ -12,6 +12,7 @@
 //   ポリゴンの部屋にあるのは、ページの中で作る物だけ：大理石の台・やわらかい床・壁と窓・パステルの柵・入口のアーチ・マスのクッション・ゴールのケーキ・赤ちゃん。
 //   遊具（すべり台・ボールプール・木馬・テント・積み木・本だな・ぬいぐるみ・ベビーベッド・ピアノ）は、まだ置いていない（絵の方向が決まってから立体を作って置く）。
 // 盤の側（board_nyuuji.html）から呼ぶ物：MAP3D.sync()（子どもを盤の位置に合わせる）／MAP3D.step(番号, マス, ミリ秒)（次のマスへハイハイ）。読めたら takujiReady() を呼ぶ。
+//   2026-12-12「ハイハイレースを乳児期の盤に入れて」：MAP3D.race（start・go・clap・end）を足した。くわしくは下の「緊急ミッション：ハイハイレース」。
 (async () => {
   const wrap = document.getElementById('map3d');
   if (!wrap || typeof NYUUJI_SQUARES === 'undefined') return;
@@ -206,7 +207,7 @@
 
   // 盤の位置に合わせる（動いている子は、そのまま）。S は盤のページの状態
   function sync() {
-    if (typeof S === 'undefined') return;
+    if (typeof S === 'undefined' || RACE.on) return;     // レースの間は、コースの上にいる
     KIDS.forEach((K, i) => {
       const k = S.kids[i]; K.obj.visible = !!k; if (!k) return;
       if (!K.tag) K.tag = nameTag(i, k.name, k.color);
@@ -222,6 +223,66 @@
     K.obj.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);   // glTF の赤ちゃんは +Z が前
     K.action.paused = false; K.action.timeScale = 4;
     K.move = { from, to, t: 0, dur: Math.max(0.05, ms / 1000) }; K.sq = sq;
+  }
+
+  // ---- 緊急ミッション：ハイハイレース（2026-12-12「ハイハイレースを乳児期の盤に入れて」）----
+  //   決まりと数は、前の乳児期の双六（../preview/babysugoroku.html）と同じ：手を叩く（押す）と速さ +0.32、毎秒ゆるむ（2.0）、いちばん速くて 2.4。1 秒に 7 回叩くと、端から端まで 8 秒ほど。30 秒で打ち切り。
+  //   前は託児所の部屋へ移っていたが、この盤は託児コーナーそのものなので、同じマットの上にコースを敷く（マスとケーキは、レースの間だけ隠す）。
+  //   コースは 1 人 1 本（マスの段 0〜3 の上）。すべり台の前から、手前の右の柵の方へ這う（赤ちゃんの顔が、カメラから見える向き）。CPU の子は、1 秒に 5〜9 回叩く。
+  const RACE = { on: false, phase: 'off', lanes: [], t: 0, limit: 30, x0: -0.7 * SP, len: 3.8 * SP, done: null, kick: 0.32, decay: 2.0, vmax: 2.4, g: new THREE.Group() };
+  scene.add(RACE.g);
+  const laneZ = k => -k * SP * (HAIKEI ? 1 : 0.85);   // ポリゴンの部屋は奥行きが狭いので、コースの間を少しつめる（4 本目が奥の壁にかからないように）
+  const ANIM_PER_V = 4 / (SP / 1.1);                  // 手足の動きの速さ：盤でマスを這う時（1 マスを 1.1 秒・timeScale 4）と同じ比にして、足が滑らないように
+  function raceStart(list) {                           // list：[{ cpu, color }]（1P から順）
+    RACE.g.clear(); mono.visible = false; ring.visible = false;
+    const L = RACE.len, x0 = RACE.x0, n = KIDS.length;
+    KIDS.forEach((K, k) => {                           // その子の色のマット
+      const c = new THREE.Color((list[k] && list[k].color) || '#cccccc').lerp(new THREE.Color('#ffffff'), 0.55);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(L + 1.2, 0.04, SP * 0.8), new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+      m.position.set(x0 + L / 2, 0.02, laneZ(k)); m.receiveShadow = true; RACE.g.add(m);
+    });
+    const z0 = laneZ(0) + SP / 2, z1 = laneZ(n - 1) - SP / 2, w = z0 - z1, zm = (z0 + z1) / 2;
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, w), new THREE.MeshStandardMaterial({ color: '#ffffff' })); st.position.set(x0, 0.045, zm); RACE.g.add(st);   // スタートの線
+    const chk = canvasTex(64, 256, (g, cw, ch) => { const s = cw / 8; for (let x = 0; x < cw; x += s) for (let y = 0; y < ch; y += s) { g.fillStyle = Math.round((x + y) / s) % 2 ? '#222' : '#fff'; g.fillRect(x, y, s, s); } });
+    chk.wrapT = THREE.RepeatWrapping; chk.repeat.set(1, n);
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.5, w).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: chk })); gl.position.set(x0 + L, 0.05, zm); RACE.g.add(gl);   // ゴールの線（白黒）
+    [z0 + 0.2, z1 - 0.2].forEach(z => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.8, 12), gold); p.position.set(x0 + L, 0.9, z); p.castShadow = true; RACE.g.add(p); });
+    const sg = canvasTex(256, 100, (g, gw, gh) => { g.fillStyle = '#fff'; g.fillRect(0, 0, gw, gh); g.fillStyle = '#d33'; g.font = `700 64px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ゴール', gw / 2, gh / 2 + 4); });
+    const bd = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.7), new THREE.MeshStandardMaterial({ map: sg })); bd.position.set(x0 + L, 1.9, z1 - 0.2); bd.rotation.y = Math.atan2(cam.position.x - bd.position.x, cam.position.z - bd.position.z); RACE.g.add(bd);   // 奥の柱の看板（カメラの方へ向ける。絵の部屋とポリゴンの部屋でカメラがちがうので、計算する）
+    RACE.lanes = KIDS.map((K, k) => {
+      K.move = null; K.obj.position.set(x0 - 0.35, 0.04, laneZ(k)); K.obj.rotation.y = Math.PI / 2; K.action.paused = true;   // +x（ゴールの方）を向く
+      return { i: k, v: 0, x: 0, done: false, time: null, claps: 0, cpu: !!(list[k] && list[k].cpu), rate: 5 + Math.random() * 4, acc: 0 };
+    });
+    RACE.on = true; RACE.phase = 'ready'; RACE.t = 0;
+  }
+  const raceGo = () => new Promise(res => { RACE.done = res; RACE.t = 0; RACE.phase = 'run'; });   // 全員ゴールか 30 秒で、結果 [{ i, time, x, claps }] を返す
+  function raceClap(i) {
+    if (!RACE.on || RACE.phase !== 'run') return false;
+    const L = RACE.lanes[i]; if (!L || L.done) return false;
+    L.v = Math.min(RACE.vmax, L.v + RACE.kick); L.claps++; return true;
+  }
+  function raceUpdate(dt) {
+    if (!RACE.on || RACE.phase !== 'run') return;
+    RACE.t += dt;
+    RACE.lanes.forEach(L => {
+      if (L.done) return;
+      if (L.cpu) { L.acc += dt * L.rate; while (L.acc >= 1) { L.acc--; raceClap(L.i); } }
+      L.v *= Math.exp(-RACE.decay * dt);
+      L.x = Math.min(RACE.len, L.x + L.v * dt);
+      const K = KIDS[L.i]; K.obj.position.x = RACE.x0 - 0.35 + L.x;
+      if (L.v > 0.03) { K.action.paused = false; K.action.timeScale = L.v * ANIM_PER_V; K.mixer.update(dt); } else K.action.paused = true;
+      if (L.x >= RACE.len) { L.done = true; L.time = RACE.t; K.action.paused = true; }
+    });
+    if (RACE.lanes.every(L => L.done) || RACE.t >= RACE.limit) {
+      RACE.phase = 'end'; RACE.lanes.forEach(L => { KIDS[L.i].action.paused = true; });
+      const f = RACE.done; RACE.done = null;
+      setTimeout(() => f && f(RACE.lanes.map(L => ({ i: L.i, time: L.time, x: L.x, claps: L.claps }))), 1200);
+    }
+  }
+  function raceEnd() {                                 // コースを片づけて、マス・ケーキ・赤ちゃんを盤へ戻す
+    RACE.on = false; RACE.phase = 'off'; RACE.g.clear(); mono.visible = true;
+    KIDS.forEach(K => { K.sq = -1; K.action.paused = true; K.obj.rotation.y = Math.PI / 2; });
+    sync();
   }
 
   // ---- 描く ----
@@ -252,10 +313,11 @@
       if (K.tag) { K.tag.visible = K.obj.visible; K.tag.position.copy(K.obj.position).add(new THREE.Vector3(0, 1.25, 0)); }
     });
     if (ring.visible && typeof S !== 'undefined' && KIDS[S.turn]) { ring.position.copy(KIDS[S.turn].obj.position); ring.position.y = TILE_H + 0.02; }
+    raceUpdate(dt);
     sukasu(dt);
     if (view.clientWidth) renderer.render(scene, cam);
   }
-  window.MAP3D = { ready: true, sync, step, KIDS, cam, plates, room, saku, mono, SAKU, haikei: HAIKEI, scene, THREE };   // cam より後ろは確かめ用
+  window.MAP3D = { ready: true, sync, step, race: { start: raceStart, go: raceGo, clap: raceClap, end: raceEnd, get t() { return RACE.t; }, state: RACE }, KIDS, cam, plates, room, saku, mono, SAKU, haikei: HAIKEI, scene, THREE };   // cam より後ろは確かめ用
   wrap.dataset.ready = '1';
   sync(); frame();
   if (typeof takujiReady === 'function') takujiReady();

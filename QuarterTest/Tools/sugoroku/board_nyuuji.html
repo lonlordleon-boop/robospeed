@@ -14,9 +14,11 @@
            試しを見てもらって「すすめて」→ 遊具は立体にせず、背景を 1 枚絵（takuji_e/haikei_2.jpg）にした。柵・アーチ・ケーキ・マス・赤ちゃんだけがポリゴン（くわしくは takuji3d.js）。
        ・マス：幼児期の決まりを小さく教える（晴れ・曇り・雨のマスとゴールだけ。公園マス・対決マスは幼児期で初めて出す）。イベントは赤ちゃんの節目で、まず文だけ。絵は後から足す。→ 2026-12-12「乳児期のイベント絵を作成して」で絵を足した（nyuuji_e/。masu_nyuuji.js の pic）。
        ・ゴールの後：今回は、そのまま幼児期の盤（board.html）へ。選び取りのカード・変身・ハイハイレースを入れるかは、盤が出来てから決める。
+         → 2026-12-12「ハイハイレースを乳児期の盤に入れて」：だれかがゴールに着いたら、1 歳の誕生日の前に、緊急ミッションのハイハイレース（前の乳児期の双六と同じ決まり）。
+           前は「全員が 4 回振り終えたら」だったが、この盤はゴールで終わるので、ゴールの後に置いた（Claude の仮）。託児コーナーの 3D が読めない時（マスの一覧で遊ぶ時）は、レースはしない。
        ・駒：前と同じハイハイの赤ちゃん（../preview/baby_data.js を読むだけ。1P〜4P の色）。
      作り：マスとイベントは masu_nyuuji.js、託児コーナーの 3D は takuji3d.js。幼児期の盤（board.html）は書き換えていない（イベントの窓の見た目と決まりは、幼児期と同じにそろえた）。
-     前の乳児期の双六（nyuuji.html。前の開発段階の写し）は、そのまま残してある。通し（tooshi.html）は、まだ前の乳児期を通る。 -->
+     前の乳児期の双六（nyuuji.html。前の開発段階の写し）は、そのまま残してある。通し（tooshi.html）は、2026-12-12 から、この盤を通る（前は nyuuji.html）。 -->
 <!-- 3D（takuji3d.js）が three.js を読むための名前の対応。幼児期の盤と同じ版 -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
@@ -110,6 +112,20 @@
   .kt.eranda{border-color:var(--accent);background:#eaf1fc}
   .winFoot{display:flex;justify-content:flex-end}
   #owTx{margin:0;font-size:15px}
+  /* 緊急ミッション：ハイハイレース（マップの上に重ねる字と、マップの下の手を叩くボタン） */
+  #mapWrap{position:relative}
+  #raceOv{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center}
+  #raceWarn{background:#e8618c;color:#fff;border-radius:12px;padding:12px 30px;text-align:center;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.25)} #raceWarn b{display:block;font-size:26px}
+  #raceBig{font-size:clamp(40px,8vw,96px);font-weight:800;color:#e8618c;-webkit-text-stroke:3px #fff;paint-order:stroke fill}
+  #raceTime{position:absolute;left:10px;top:10px;background:rgba(255,255,255,.94);border-radius:8px;padding:3px 12px;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums}
+  #raceGo{pointer-events:auto;font-size:18px;padding:.6em 2em;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+  #raceUI{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px} #raceUI[hidden]{display:none}
+  #raceUI button{min-height:66px;border:3px solid var(--pc);background:#fff;color:var(--ink);border-radius:12px;font-weight:700;font-size:15px;cursor:pointer;touch-action:manipulation;user-select:none}
+  #raceUI button small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+  #raceUI button.hit{background:var(--pc);color:#fff} #raceUI button.hit small{color:#fff}
+  #raceUI button:disabled{opacity:.65;cursor:default}
+  .rk{display:flex;align-items:center;gap:8px;font-size:15px;padding:6px 10px;border:1px solid var(--line);border-radius:8px} .rk b{width:2.6em} .rk span.tm{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
+  .rk.no1{border-color:#e0b040;background:#fff8e6}
 </style>
 </head>
 <body>
@@ -137,11 +153,15 @@
         <div id="mapBar"><span class="seg" id="mapSeg"><button data-v="room" class="on">託児コーナー</button><button data-v="list">マスの一覧</button></span>
           <!-- 2026-12-12「回転しなければ、絵でも行けるような気がするんだけど、どう？」→「すすめて」：背景は絵が正式。ポリゴンの部屋（?e=0。くらべる用）との切り替え。開き直すので、遊んでいる途中の時は、はじめからになる -->
           <a id="eLink" href="#" style="font-size:13px;margin-left:auto"></a></div>
-        <div id="mapWrap"><div id="map3d"></div></div>
+        <div id="mapWrap"><div id="map3d"></div>
+          <!-- 緊急ミッション：ハイハイレース（2026-12-12）。警報・はじめるボタン・3、2、1・タイム -->
+          <div id="raceOv"><div id="raceWarn" hidden><b>緊急ミッション発生！</b>託児コーナーでハイハイレース</div><div id="raceBig" hidden></div><button class="btn" id="raceGo" hidden>レースをはじめる</button><div id="raceTime" hidden></div></div>
+        </div>
+        <div id="raceUI" hidden></div>
         <div id="board"></div>
         <div id="last"></div>
       </div>
-      <p class="note">晴れのマス：能力が上がる出来事。　曇りのマス：親としての答えを選ぶ（上がるか下がるかは、選んでから決まる）。　雨のマス：能力が下がる出来事。　CPU の番は、能力の変化だけを出します。　赤ちゃんのサイコロは 1〜3 です。マスの数・出来事・数字は、どれも仮です。託児コーナーの背景は 1 枚の絵で、柵・マス・赤ちゃんだけが立体です。柵は、赤ちゃんと重なった所だけ透けます。</p>
+      <p class="note">晴れのマス：能力が上がる出来事。　曇りのマス：親としての答えを選ぶ（上がるか下がるかは、選んでから決まる）。　雨のマス：能力が下がる出来事。　だれかがゴールに着くと、1 歳になる前に、緊急ミッションのハイハイレース（自分の色のボタンを速く押すほど、赤ちゃんが速く進む）。　CPU の番は、能力の変化だけを出します。　赤ちゃんのサイコロは 1〜3 です。マスの数・出来事・数字は、どれも仮です。託児コーナーの背景は 1 枚の絵で、柵・マス・赤ちゃんだけが立体です。柵は、赤ちゃんと重なった所だけ透けます。</p>
     </div>
     <div class="side">
       <div class="panel">
@@ -206,7 +226,8 @@ const TIPS = {
   kumori: '曇りのマス：親としての答えを選びます。答えによって動く能力がちがい、上がるか下がるかは、選んでみるまで分かりません。',
   ame:    '雨のマス：こまった出来事が起きて、能力が下がります。',
   cpu:    'CPU の子の番は、出来事を見せずに、能力の変化だけを出します。',
-  goal:   'だれかがゴールに着くと、乳児期はおわりです。みんな 1 歳になって、幼児期の双六へ進みます。',
+  goal:   'だれかがゴールに着くと、乳児期はおわりです。1 歳の誕生日の前に、みんなでハイハイレースをして、幼児期の双六へ進みます。',   // 前：'…みんな 1 歳になって、幼児期の双六へ進みます。'（ハイハイレースを入れた 2026-12-12）
+  race:   'ハイハイレース：自分の色のボタンを押す（キーボードは 1P A・2P F・3P J・4P L）と、手を叩く音で赤ちゃんが進みます。速く叩くほど速く進みます。出た子は全ステータス +1、1 位の子は、さらに全ステータス +1。',
 };
 
 const $ = id => document.getElementById(id);
@@ -373,18 +394,87 @@ function showEvent(n, e, tenki, pic) {
 }
 
 // ---- おわり：だれかがゴール（1 歳の誕生日）に着いた ----
-// 「ゴールしたら、そのまま幼児期の盤へ」（選び取りのカード・変身・ハイハイレースを入れるかは、まだ決めていない）
-function finish(n) {
+// 「ゴールしたら、そのまま幼児期の盤へ」（選び取りのカード・変身を入れるかは、まだ決めていない）
+//   2026-12-12「ハイハイレースを乳児期の盤に入れて」：ゴールの後、1 歳になる前に、緊急ミッションのハイハイレース（託児コーナーの 3D がある時だけ）
+async function finish(n) {
   const k = S.kids[n];
-  S.phase = 'end'; S.chg = {};
+  S.phase = 'race'; S.chg = {};                      // 前：'end'（レースのあとで 'end' にする）
+  S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>がゴール（1 歳の誕生日）。</span>`;
+  log(`${k.name}ちゃんがゴール（1 歳の誕生日）`);
+  turnText('ゴール', `${k.name}ちゃんがゴールしました`); $('die').textContent = '–'; $('rollBtn').disabled = true; draw();
+  if (window.MAP3D && MAP3D.race) { await sleep(ms(WAIT.event, k.cpu)); await haihaiRace(); }
+  S.phase = 'end';
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>がゴール。みんな、1 歳になりました。</span>`;
-  log(`${k.name}ちゃんがゴール。みんな、1 歳になりました`);
-  turnText('おわり', `${k.name}ちゃんがゴールしました`); $('die').textContent = '–'; draw();
+  log('みんな、1 歳になりました');
+  turnText('おわり', `${k.name}ちゃんがゴールしました`); draw();
   $('owName').textContent = 'みんな、1 歳になりました';
   $('owTx').textContent = `${k.name}ちゃんが、いちばんにゴールしました。乳児期はおわりです。この能力のまま、幼児期の双六へ進みます。`;
   $('owTable').innerHTML = statRows(false);
   setTimeout(() => { $('owWin').classList.add('on'); $('owNext').focus(); }, ms(WAIT.event, k.cpu));
 }
+// ---- 緊急ミッション：ハイハイレース（2026-12-12「ハイハイレースを乳児期の盤に入れて」。決まりは前の乳児期の双六 ../preview/babysugoroku.html と同じ）----
+//   警報 → コースが敷かれる → （人の子がいれば「レースをはじめる」）→ 3、2、1 → 自分の色のボタン（キー）を押して手を叩く → 全員ゴールか 30 秒 → 結果
+//   出た子は全ステータス +1、1 位の子はさらに全ステータス +1（前の乳児期の双六と同じ。ユーザーの指示 2026-09-26）。CPU の子は、ひとりでに叩く。
+const RACE_KEYS = ['a', 'f', 'j', 'l'];
+const sleep = t => new Promise(r => setTimeout(r, t));
+let AC = null, clapBuf = null;
+function clapSound() {                               // 手を叩く音（前の乳児期の双六と同じ作り：短い雑音を帯で絞る。音のファイルは無し）
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    if (!clapBuf) { clapBuf = AC.createBuffer(1, Math.floor(AC.sampleRate * 0.12), AC.sampleRate); const d = clapBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 4); }
+    const src = AC.createBufferSource(); src.buffer = clapBuf;
+    const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1300 + Math.random() * 400; bp.Q.value = 0.9;
+    const g = AC.createGain(); g.gain.value = 0.55;
+    src.connect(bp).connect(g).connect(AC.destination); src.start();
+  } catch (e) { /* 音が出せない時は黙って進める */ }
+}
+function raceClap(i) {                               // 人の子の手を叩く（ボタン・キー）
+  const k = S.kids[i]; if (!k || k.cpu || !MAP3D.race.clap(i)) return;
+  clapSound();
+  const b = document.querySelector(`#raceUI button[data-i="${i}"]`);
+  if (b) { b.classList.add('hit'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('hit'), 90); }
+}
+addEventListener('keydown', e => {
+  if (S.phase !== 'race' || e.ctrlKey || e.altKey || e.metaKey) return;
+  const i = RACE_KEYS.indexOf(e.key.toLowerCase()); if (i < 0) return;
+  e.preventDefault(); if (!e.repeat) raceClap(i);
+});
+async function haihaiRace() {
+  const R = MAP3D.race, ninnzu = S.kids.filter(k => !k.cpu).length, hayaku = !ninnzu && $('optFast').checked;
+  setMapView('room'); turnText('緊急ミッション', 'ハイハイレース');
+  $('raceWarn').hidden = false; await sleep(hayaku ? 800 : 1800); $('raceWarn').hidden = true;
+  R.start(S.kids.map(k => ({ cpu: k.cpu, color: k.color })));
+  $('raceUI').innerHTML = S.kids.map((k, i) => `<button data-i="${i}" style="--pc:${k.color}"${k.cpu ? ' disabled' : ''}>${i + 1}P ${k.name}ちゃん<small>${k.cpu ? 'CPU が手を叩きます' : `押して手を叩く（${RACE_KEYS[i].toUpperCase()} キー）`}</small></button>`).join('');
+  $('raceUI').querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); raceClap(+b.dataset.i); }));
+  $('raceUI').hidden = false; tip('race');
+  log('緊急ミッション：ハイハイレース'); draw();
+  if (ninnzu) { $('raceGo').hidden = false; $('raceGo').focus(); await new Promise(r => { $('raceGo').onclick = r; }); $('raceGo').hidden = true; $('raceGo').onclick = null; }   // 人の子がいる時は、手を構えてから始める
+  for (const t of ['3', '2', '1']) { $('raceBig').textContent = t; $('raceBig').hidden = false; await sleep(hayaku ? 350 : 700); }
+  $('raceBig').textContent = 'スタート！'; setTimeout(() => { if ($('raceBig').textContent === 'スタート！') $('raceBig').hidden = true; }, 700);
+  $('raceTime').hidden = false;
+  const tick = setInterval(() => { $('raceTime').textContent = `ハイハイレース　${R.t.toFixed(1)} 秒`; }, 100);
+  const res = await R.go();
+  clearInterval(tick); $('raceTime').textContent = `ハイハイレース　${R.t.toFixed(1)} 秒`; $('raceBig').hidden = true;
+  // 結果：速く着いた順。着かなかった子は、進んだ長さの順
+  const ranked = res.slice().sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9) || b.x - a.x), win = ranked[0];
+  const fmt = r => r.time != null ? `${r.time.toFixed(1)} 秒` : 'とちゅうまで';
+  S.chg = {};
+  S.kids.forEach((k, i) => STATS.forEach(s => { const v = i === win.i ? 2 : 1; k.stats[s] += v; S.chg[i + s] = v; }));
+  const wk = S.kids[win.i];
+  log(`ハイハイレース：${ranked.map((r, j) => `${j + 1}位 ${S.kids[r.i].name}ちゃん（${fmt(r)}）`).join('・')}　出た子は全ステータス +1、1 位はさらに +1`);
+  S.last = `${dot(wk)}<span>ハイハイレースの 1 位は <b>${wk.name}ちゃん</b></span><span class="chips"><span class="chip up">全ステータス +2</span></span>`; draw();
+  $('evPic').classList.add('none'); $('evPic').innerHTML = '';
+  $('evWho').innerHTML = '<span class="tenki hare">緊急ミッション</span>'; $('evTip').textContent = '';
+  $('evName').textContent = 'ハイハイレースの結果'; $('evTx').textContent = `1 位は ${wk.name}ちゃん！`;
+  $('evKotae').innerHTML = ranked.map((r, j) => { const k = S.kids[r.i]; return `<div class="rk${j ? '' : ' no1'}"><b>${j + 1} 位</b>${dot(k)}<span>${k.name}ちゃん${k.cpu ? '（CPU）' : ''}</span><span class="tm">${fmt(r)}</span></div>`; }).join('');
+  $('evChips').innerHTML = `<span class="chip up">出た子：全ステータス +1</span><span class="chip up">1 位の ${wk.name}ちゃん：さらに全ステータス +1</span>`;
+  $('evNext').style.display = ''; $('evWin').classList.add('on'); $('evNext').focus();
+  await new Promise(r => { $('evNext').onclick = r; if (!ninnzu) setTimeout(r, hayaku ? 1200 : 3000); });   // 4 人とも CPU の時（確かめ用 ?auto=1）は、見せたあと、ひとりでに進む
+  $('evNext').onclick = null; $('evWin').classList.remove('on');
+  $('raceUI').hidden = true; $('raceTime').hidden = true; R.end();
+}
+
 // 幼児期の盤へ：名前・キャラ・能力・パパかママか・CPU かどうかを渡す（盤の受け取りは、前の乳児期の双六から来た時と同じ形：sugoroku_handoff）
 $('owNext').onclick = () => {
   const kids = S.kids.map(k => ({ name: k.name, sex: k.oya === 'mama' ? '女' : '男', genre: k.genre, stats: k.stats, cpu: k.cpu }));
