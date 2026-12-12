@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>乗り物カードの試し（タクシー）</title>
+<!-- 2026-12-12「タクシーの大きさは、駐車場に停まってる車の大きさで構わないので、それから作ってみようか」「タクシーは黄色で」
+     乗り物カード（使うと乗り物が現れ、12 マス以内なら何処でも停まれる）の、タクシーの動きを試すページ。
+     街と子どもは双六の盤（board.html）と同じ物（machi3d.js）。ここでは、街のファイルには手を入れず、外から子どもとカメラを動かす。
+     流れ：タクシーがうしろから来て、子どもの横に停まる → 子どもが乗る（乗ると見せかけて消す）→ 道に沿って走る → 停まって子どもが降りる → タクシーは走り去る。
+     タクシーのモデルは、ユーザーが Meshy の Agent で作る（黄色の案 norimono_e/taxi1_kiiro.png）。届くまでは、駐車場のセダンを仮に使う。大きさは駐車場のセダンと同じ（長さ 1.15） -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<style>
+  /* 色と文字は 双六案ハブ・双六の盤とそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --accent:#2f6fd0; }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif;display:flex;flex-direction:column}
+  header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:9px 16px;background:#fff;border-bottom:1px solid var(--line)}
+  h1{font-size:17px;margin:0}
+  .hint{color:var(--sub);font-size:13px}
+  a.back{color:var(--accent);font-size:13.5px;text-decoration:none;margin-left:auto}
+  #bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;padding:8px 16px;background:#fff;border-bottom:1px solid var(--line)}
+  #bar .lb{color:var(--sub);font-size:13px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:#fff;color:var(--ink);padding:5px 12px;font:inherit;font-size:13.5px;cursor:pointer;border-left:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .seg button:first-child{border-left:0}
+  .seg button:hover:not(:disabled){background:#eef3fb}
+  .seg button.on{background:var(--accent);color:#fff;font-weight:700}
+  .seg button:disabled{color:#b8bdc7;cursor:default}
+  .seg button i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:5px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+  #view{flex:1;min-height:0;position:relative}
+  #map3d{position:absolute;inset:0;background:#e4f1fa}
+  #map3d canvas{display:block;width:100%!important;height:100%!important}
+  #msg{position:absolute;left:16px;top:12px;font-size:14px;color:var(--ink);background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:5px 12px;pointer-events:none}
+  #msg:empty{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>乗り物カードの試し（タクシー）</h1>
+  <span class="hint">子どもを選んで、行き先のマスを押す。12 マス先まで、どこでも停まれる</span>
+  <a class="back" href="index.html">← 双六案ハブへ</a>
+</header>
+<div id="bar">
+  <span class="lb">乗る子</span><span class="seg" id="who"></span>
+  <span class="lb">行き先</span><span class="seg" id="to"></span>
+  <button class="btn" id="reset">はじめの位置に戻す</button>
+</div>
+<div id="view"><div id="map3d"></div><div id="msg">読み込み中…</div></div>
+
+<script src="masu.js"></script>
+<script>
+// 街（machi3d.js）は、盤の様子（S）を見て子どもを置く。4 人は双六の盤の、最初から入れておく 4 人と同じ
+const COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'];   // 1P〜4P の色（盤と同じ）
+const FIRST = [{ name: 'さくら', genre: '元気少女' }, { name: 'ひなた', genre: '秀才少女' }, { name: 'みお', genre: 'お嬢様' }, { name: 'りん', genre: 'ギャル少女' }];
+const START = [2, 4, 1, 6];                          // 試しやすいよう、はじめは少しずつ散らしておく（盤のスタートは全員 0）
+const S = { kids: FIRST.map((k, i) => ({ ...k, color: COLORS[i], pos: START[i] })), turn: 0, phase: 'play', scene: null };
+const $ = id => document.getElementById(id);
+</script>
+<script src="machi3d.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+// ---- 決めごと（数はどれも仮）----
+// kind：仮に使う車（駐車場の車。machi3d.js の CARS と同じ名前）。len：車の長さ（駐車場のセダンと同じ 1.15）。mae：モデルの前の向き（Meshy の車は -x）
+// speed：走る速さ（1 秒あたり。マスの間は 2.6）。kuru・saru：来る時・去る時に走る長さ。yoko：停まる時、道の真ん中から子どもと反対の側へ寄せる幅
+// 2026-12-12「タクシーは、速く動かしてほしい、そして、曲がる際はドリフトして、峠を走るで使用した「ギャー」を使って欲しいんだけど、車のサイズに合わせてね」
+//   → speed 6.5 → 13（来る・去るも速く）。角では、角を丸く回りながら車の頭を内へ振る（ドリフト）。角では少し速さを落とし、滑っているのが見える長さにする
+//   前の決め：speed: 6.5, kuru: 4.2, saru: 3.2 ／ T.come 1.3, T.leave 1.1
+// 2026-12-12 Meshy 7.5 で作った黄色のタクシー（norimono_glb/taxi.glb → machi_norimono_data.js）に差し替えた。前は kind: 'sedan'（駐車場のセダンを仮に使っていた）。長さは駐車場の車と同じ 1.15 のまま
+const TAXI = { kind: 'taxi', len: 1.15, mae: -1, speed: 13, kasoku: 28, kuru: 5, saru: 4.5, yoko: 0.2, door: 0.36, MAX: 12 };   // kasoku：出だしと停まる時の加速（1 秒あたりの速さの変わり方）
+const T = { come: 0.75, walk: 520, vanish: 0.22, appear: 0.22, leave: 0.7 };   // かける時間（秒。walk は子どもが車まで歩くミリ秒）
+// ドリフト：r＝角を丸く回る半径／slip＝車の頭を内へ振る角度（いちばん大きい時）／modori＝角を出てから向きが戻るまでの長さ／osoku＝角での速さ（ふだんとの比）
+const DRIFT = { r: 1.3, slip: 0.62, modori: 2.2, osoku: 0.5, kado: 0.5 };   // kado：これより大きく向きが変わる所を角とみなす（ラジアン）
+// 「ギャァァーッ」：峠を走る（../preview/kart3d.js）の文字と同じ作り。カートの長さ 1.5 に対して、タクシーの長さ（1.15）の比で小さくする
+const GYA_K = TAXI.len / 1.5;
+const GYA = { w0: 1.5 * GYA_K, w1: 1.0 * GYA_K, life: 0.9, off: 0.85 * GYA_K, h: 1.0 * GYA_K, rise: 0.45 * GYA_K, asp: 160 / 512, again: 0.55 };
+// カメラ：2026-12-12「角を曲がった後に建物に隠れるのも直して」。街のカメラは、いまのマスから先の道の向きへ、歩く速さに合わせた速さ（CAM.turn 2.6）で回る。
+//   速いタクシーだと角を抜けても回り切らず、大きな建物の後ろから映して、車が約 0.7 秒隠れていた。乗っている間だけ、saki 秒先に着くマスの道の向きを見せ、turn の速さで回す（降りたら元の速さに戻す）
+//   near：走る間のカメラの置き方（街の CAM.near と同じ。横・上・うしろ）。上げて近づけ、建物の上から見下ろす（街の決めは [0, 5.6, 8.8]）。kawari：切り替えにかける秒
+const KAMERA = { saki: 0.3, turn: 7, near: [0, 8.2, 6.6], kawari: 0.5 };
+function camNear(to, dur) { const a = M.CAM.near.slice(); return tween(dur, x => { const e = ease(x); M.CAM.near = a.map((v, n) => v + (to[n] - v) * e); }); }   // カメラの置き方を、なめらかに変える
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ease = x => x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;   // ゆっくり出て、ゆっくり停まる
+
+let M = null, tpl = null, busy = false;
+const node = i => { const p = M.plates[i].position; return new THREE.Vector3(p.x, 0, p.z); };   // マスの真ん中（マスの札の位置と同じ）
+const dirAt = i => { const k = Math.min(i, M.plates.length - 2); return node(k + 1).sub(node(k)).setY(0).normalize(); };   // そのマスから先へ進む向き
+const side = d => new THREE.Vector3(d.z, 0, -d.x);                                       // 進む向きの横
+
+// ---- 車のモデル（駐車場の車と同じ読み方・同じ大きさの決め方）----
+// 2026-12-12 乗り物は machi_norimono_data.js（window.MACHI_NORIMONO_GLB）から読む。前は駐車場の車（window.MACHI_KURUMA_GLB）の sedan を待って使っていた
+async function loadTaxi() {
+  if (!window.MACHI_NORIMONO_GLB) await new Promise(done => { const s = document.createElement('script'); s.src = 'machi_norimono_data.js'; s.onload = done; s.onerror = done; document.head.appendChild(s); });
+  const bin = Uint8Array.from(atob(window.MACHI_NORIMONO_GLB[TAXI.kind]), ch => ch.charCodeAt(0)), o = (await new GLTFLoader().parseAsync(bin.buffer, '')).scene;
+  o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (m.material) { m.material.metalness = 0; m.material.roughness = 0.85; } } });
+  const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3());
+  o.position.set(-c.x, -bb.min.y, -c.z); const g = new THREE.Group(); g.add(o); g.scale.setScalar(TAXI.len / sz.x); g.rotation.y = -TAXI.mae * Math.PI / 2;   // 前を +z へ
+  TAXI.haba = sz.z * TAXI.len / sz.x / 2;              // 車の幅の半分（ほかの子がよける時に使う）
+  const w = new THREE.Group(); w.add(g); return w;
+}
+function newCar() {                                    // 乗るたびに、色の材質を写してから出す（去る時にうすくするので）
+  const car = tpl.clone(), mats = [];
+  car.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); mats.push(m.material); } });
+  car.userData.fade = a => mats.forEach(m => { m.transparent = a < 1; m.opacity = a; m.depthWrite = a >= 1; });
+  return car;
+}
+const yawOf = d => Math.atan2(d.x, d.z);
+function turnTo(obj, yaw, k) { let dy = yaw - obj.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); obj.rotation.y += dy * k; }
+// 毎こま呼ぶ（f：0〜1 の進み）。dur 秒かける
+function tween(dur, f) { return new Promise(done => { const t0 = performance.now(); (function tick() { const x = Math.min(1, (performance.now() - t0) / 1000 / dur); f(x); x < 1 ? requestAnimationFrame(tick) : done(); })(); }); }
+// 子どもを、決まった所まで歩かせる（街の歩きをそのまま使う）
+function walkTo(i, p, ms) { return new Promise(done => { const K = M.KIDS[i]; K.queue.push({ p: p.clone().setY(0.06), ms, more: false, run: false }); (function w() { K.queue.length ? requestAnimationFrame(w) : done(); })(); }); }
+const standPos = (sq, i) => { const SLOT = [[-0.5, 0.45], [0.5, 0.45], [-0.5, -0.5], [0.5, -0.5]]; return node(sq).add(new THREE.Vector3(SLOT[i][0], 0.06, SLOT[i][1])); };   // machi3d.js と同じ立ち位置
+
+// ---- 「ギャァァーッ」の文字（峠を走るの textTex と同じ描き方：太い書体を 1 文字ずつ大きさ・傾き・高さをばらつかせ、黒いふちの白い字）----
+function textTex(str, w, h, size, rot, dy, lw, x0) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  let x = x0; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  for (let k = 0; k < str.length; k++) {
+    g.font = 'italic 900 ' + size[k] + 'px "Yu Gothic UI","Meiryo","Hiragino Kaku Gothic ProN",sans-serif';
+    const cw = g.measureText(str[k]).width;
+    g.save(); g.translate(x + cw / 2, h / 2 + dy[k]); g.rotate(rot[k]); g.transform(1, 0, -0.18, 1, 0, 0);
+    g.strokeStyle = '#11141c'; g.lineWidth = lw; g.strokeText(str[k], -cw / 2, 0);
+    g.fillStyle = '#fff'; g.fillText(str[k], -cw / 2, 0);
+    g.restore(); x += cw * 0.86;
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+let gyaTex = null, gyaI = 0;
+// 車の斜め上（左右交互）に出て、ふるえながら大きくなって消える（0.9 秒）。車に付いていく
+function gyaSpawn(scene, car) {
+  if (!gyaTex) gyaTex = textTex('ギャァァーッ', 512, 160, [118, 104, 82, 86, 110, 92], [-0.10, 0.04, -0.06, 0.08, -0.03, 0.07], [6, -4, 14, 2, -6, 8], 16, 18);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: gyaTex, transparent: true, depthTest: false, depthWrite: false }));
+  sp.renderOrder = 20; scene.add(sp);
+  const side = gyaI++ % 2 ? 1 : -1, off = GYA.off + Math.random() * 0.25 * GYA_K, h = GYA.h + Math.random() * 0.2 * GYA_K, t0 = performance.now();
+  sp.material.rotation = (Math.random() - 0.5) * 0.3 - side * 0.08;
+  (function tick() {
+    const a = Math.min(1, (performance.now() - t0) / 1000 / GYA.life), L = 1 - a, w = GYA.w0 + a * GYA.w1, y = car.rotation.y, sy = Math.sin(y), cy = Math.cos(y), j = () => (Math.random() - 0.5) * 0.05 * GYA_K;
+    if (L <= 0) { scene.remove(sp); sp.material.dispose(); return; }
+    sp.scale.set(w, w * GYA.asp, 1);
+    sp.position.set(car.position.x + sy * 0.3 * GYA_K + cy * off * side + j(), car.position.y + h + a * GYA.rise + j(), car.position.z + cy * 0.3 * GYA_K - sy * off * side + j());
+    sp.material.opacity = Math.min(1, L * 2.2); requestAnimationFrame(tick);
+  })();
+}
+// タイヤの鳴く音（峠を走るの squeal と同じ音：1500→1250Hz を 0.3 秒。続けて鳴らす時は 0.32 秒あける）。音はボタンを押した時に用意する
+let actx = null, sqBusy = false;
+function audioOn() { try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) { actx = null; } }
+function squeal() {
+  if (!actx || sqBusy) return; sqBusy = true;
+  try { const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime; o.type = 'sine'; o.frequency.setValueAtTime(1500, t); o.frequency.exponentialRampToValueAtTime(1250, t + 0.25);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.03, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    o.connect(g); g.connect(actx.destination); o.start(); o.stop(t + 0.3); } catch (e) { /* 鳴らせなくても走れる */ }
+  setTimeout(() => { sqBusy = false; }, 320);
+}
+
+// ---- 走る道すじ：マスの真ん中をつなぎ、角は丸く回る。道すじの上の点ごとに「頭を振る角度（ドリフト）」と「速さ」を決めておく ----
+function makeRoute(pts) {
+  const n = pts.length - 1, P = [];                     // P：{ p, j（いま、どのマスとマスの間か）, kado（角の番号） }
+  const push = (p, j, kado) => P.push({ p: p.clone(), j, kado });
+  let prev = pts[0]; push(prev, 0, -1); const K = [];
+  const line = (a, b, j) => { const len = a.distanceTo(b), m = Math.max(1, Math.ceil(len / 0.05)); for (let s = 1; s <= m; s++) push(a.clone().lerp(b, s / m), j, -1); };
+  for (let j = 1; j < n; j++) {
+    const din = pts[j].clone().sub(pts[j - 1]).normalize(), dout = pts[j + 1].clone().sub(pts[j]).normalize();
+    const turn = Math.atan2(Math.sin(yawOf(dout) - yawOf(din)), Math.cos(yawOf(dout) - yawOf(din)));
+    if (Math.abs(turn) < DRIFT.kado) continue;           // ほぼまっすぐ（停まる所の横の寄せ）は、角にしない
+    const r = Math.min(DRIFT.r, pts[j].distanceTo(pts[j - 1]) / 2, pts[j].distanceTo(pts[j + 1]) / 2);
+    const E = pts[j].clone().addScaledVector(din, -r), X = pts[j].clone().addScaledVector(dout, r);
+    line(prev, E, j - 1); const k = K.length; K.push({ sg: Math.sign(turn) });
+    for (let s = 1; s <= 24; s++) { const u = s / 24, a = E.clone().multiplyScalar((1 - u) ** 2).addScaledVector(pts[j], 2 * u * (1 - u)).addScaledVector(X, u * u); push(a, u < 0.5 ? j - 1 : j, k); }
+    prev = X;
+  }
+  line(prev, pts[n], n - 1);
+  // 長さ・向き
+  let L = 0; P.forEach((q, i) => { if (i) L += q.p.distanceTo(P[i - 1].p); q.s = L; });
+  // いまのマス（j）：通り過ぎたマスの真ん中の数（角は丸く回るので、真ん中にいちばん近い点を「通った所」とする）。前は直線ごとに付けていて、角の無い所でずれた
+  const passS = []; for (let m = 1; m < n; m++) { let best = 0, bd = Infinity; P.forEach(q => { const d = q.p.distanceTo(pts[m]); if (d < bd) { bd = d; best = q.s; } }); passS.push(best); }
+  P.forEach(q => { q.j = passS.filter(s => s <= q.s).length; });
+  P.forEach((q, i) => { const a = P[Math.max(0, i - 1)].p, b = P[Math.min(P.length - 1, i + 1)].p; q.yaw = yawOf(b.clone().sub(a)); });
+  // 角の入口・出口の長さ
+  K.forEach((c, k) => { const ins = P.filter(q => q.kado === k); c.sE = ins[0].s; c.sX = ins[ins.length - 1].s; });
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // ドリフト：角の入口で一気に頭を内へ振り、角を出てから modori の長さで戻す／速さ：角の手前から落とし、出たら戻す。出だしと停まる時は加速の限りで
+  P.forEach(q => {
+    let slip = 0, slow = 0;
+    K.forEach(c => { const f = sm(c.sE - 0.3, c.sE + (c.sX - c.sE) * 0.45, q.s) * (1 - sm(c.sX, c.sX + DRIFT.modori, q.s)); slip += c.sg * DRIFT.slip * f;
+      slow = Math.max(slow, sm(c.sE - 1.6, c.sE, q.s) * (1 - sm(c.sX + 0.3, c.sX + 2.2, q.s))); });
+    q.slip = slip;
+    q.v = Math.max(1.2, Math.min(TAXI.speed * (1 - (1 - DRIFT.osoku) * slow), Math.sqrt(2 * TAXI.kasoku * q.s) + 1.2, Math.sqrt(2 * TAXI.kasoku * (L - q.s)) + 1.2));
+  });
+  // 時間の表（その点に着く時刻）
+  let t = 0; P.forEach((q, i) => { if (i) t += (q.s - P[i - 1].s) / ((q.v + P[i - 1].v) / 2); q.t = t; });
+  return { P, K, L, T: t };
+}
+
+// ---- ほかの子がよける ----
+// 2026-12-12「ほかの子をすり抜けないように直して」：タクシーの通り道（これから少し先まで）に立っている子は、道の外側へ走ってよけ、
+//   車が通り過ぎたら、元の立ち位置へ歩いて戻る。前は、タクシーがほかの子の体を通り抜けていた
+// kid：子どもの太さの半分／saki：何秒先までの通り道を見るか／soto：よけた時の、通り道の真ん中からの離れ／run・back：よける・戻るのにかけるミリ秒／aki：通り過ぎてから戻り始めるまで（秒）
+const YOKE = { kid: 0.22, saki: 0.45, soto: 0.95, run: 240, back: 480, aki: 0.25 };
+function kabu(c, q) {                                  // c：車の居場所 { p, yaw }。q の所に立つ子と、車の体が重なるか
+  const dx = q.x - c.p.x, dz = q.z - c.p.z, sn = Math.sin(c.yaw), cs = Math.cos(c.yaw);
+  return Math.abs(dx * sn + dz * cs) < TAXI.len / 2 + YOKE.kid && Math.abs(dx * cs - dz * sn) < TAXI.haba + YOKE.kid;
+}
+function yokeru(rider) {                               // 乗る子のほかの 3 人を見張る。set(f)：f() がこれからの車の居場所の一覧を返す
+  let mirai = () => [], on = true;
+  const st = M.KIDS.map((K, j) => j === rider ? null : { home: K.root.position.clone(), at: K.root.position.clone(), out: false, until: 0 });
+  (function tick() {
+    if (!on) return; const F = mirai(), now = performance.now();
+    st.forEach((s, j) => { if (!s) return; const K = M.KIDS[j];
+      const hit = F.find(c => kabu(c, s.at));
+      if (hit) {                                         // 重なる → 車の向きの横へ、道の外側へよける
+        const n = new THREE.Vector3(Math.cos(hit.yaw), 0, -Math.sin(hit.yaw)), l = s.at.clone().sub(hit.p).dot(n);
+        const sg = Math.abs(l) > 0.05 ? Math.sign(l) : (Math.sign(s.home.clone().sub(node(S.kids[j].pos)).dot(n)) || 1);
+        s.at = s.at.clone().addScaledVector(n, sg * Math.max(0.3, YOKE.soto - Math.abs(l))).setY(0.06);
+        K.queue.push({ p: s.at.clone(), ms: YOKE.run, more: true, run: true }); s.out = true; s.until = now + YOKE.aki * 1000;
+      } else if (s.out) {
+        if (F.some(c => kabu(c, s.home))) s.until = now + YOKE.aki * 1000;   // 元の所に、まだ車がかかる
+        else if (now > s.until) { s.at = s.home.clone(); s.out = false; K.queue.push({ p: s.home.clone(), ms: YOKE.back, more: false, run: false }); }
+      }
+    });
+    requestAnimationFrame(tick);
+  })();
+  return {
+    set: f => { mirai = f; },
+    // 車が消えたら、よけた子が元の所に戻るまで待つ（次に乗る時、ずれた所から始まらないように）
+    end: () => new Promise(done => { mirai = () => []; (function w() { st.every((s, j) => !s || (!s.out && !M.KIDS[j].queue.length)) ? (on = false, done()) : requestAnimationFrame(w); })(); }),
+  };
+}
+// 車の通り道（a から b へまっすぐ）を、細かい居場所の一覧にする
+const michi = (a, b, yaw) => { const n = Math.max(1, Math.ceil(a.distanceTo(b) / 0.15)); return Array.from({ length: n + 1 }, (_, s) => ({ p: a.clone().lerp(b, s / n), yaw })); };
+
+// ---- タクシーに乗って行く ----
+async function ride(i, to) {
+  const K = M.KIDS[i], k = S.kids[i], from = k.pos, scene = K.root.parent;
+  // 停まる所：そのマスの真ん中から、子どもの立っている側と反対へ少し寄せる。ドア：車の横の、子どもの側
+  const stopAt = (sq, kidP) => { const d = dirAt(sq), n = side(d), s = Math.sign(kidP.clone().sub(node(sq)).dot(n)) || 1;
+    return { c: node(sq).addScaledVector(n, -s * TAXI.yoko).setY(0.05), door: node(sq).addScaledVector(n, -s * TAXI.yoko + s * TAXI.door).setY(0.06), d }; };
+  const A = stopAt(from, K.root.position), B = stopAt(to, standPos(to, i));
+  const car = newCar(); car.rotation.y = yawOf(A.d); scene.add(car);
+  const Y = yokeru(i);                                  // ほかの子がよける（2026-12-12）
+  // 1. うしろから来て、子どもの横に停まる
+  const p0 = A.c.clone().addScaledVector(A.d, -TAXI.kuru);
+  car.userData.fade(0);
+  Y.set(() => michi(car.position, A.c, yawOf(A.d)));   // 来る間：いまの所から停まる所まで
+  await tween(T.come, x => { const e = 1 - (1 - x) ** 2.4; car.position.lerpVectors(p0, A.c, e); car.userData.fade(Math.min(1, x * 3)); });
+  Y.set(() => [{ p: A.c, yaw: yawOf(A.d) }]);           // 停まっている間
+  // 2. 子どもが車のドアまで歩いて、乗る（乗ると見せかけて消す）
+  await walkTo(i, A.door, T.walk);
+  await tween(T.vanish, x => K.root.scale.setScalar(Math.max(0.001, 1 - x)));
+  K.root.visible = false; K.root.scale.setScalar(1);
+  // 3. 道に沿って走る（マスの真ん中をつなぐ。角は、向きをなめらかに変える）。カメラは子どもを追うので、見えない子どもを車と一緒に動かす
+  //   2026-12-12 ドリフトを入れて書き替えた（前は、マスの真ん中を直線でつなぎ、角の手前から向きをゆっくり変えていた。全体を ease で 1 回ゆっくり出て停まる）
+  const pts = [A.c]; for (let s = from + 1; s < to; s++) pts.push(node(s).setY(0.05)); pts.push(B.c);
+  const R = makeRoute(pts); let ri = 0, kadoNow = -1, gyaT = 0;   // ri：道すじの何番目の点を過ぎたか
+  const turn0 = M.CAM.turn, near0 = M.CAM.near.slice(); M.CAM.turn = KAMERA.turn;   // 走る間だけ、カメラを速く回し、上から見下ろす
+  if (KAMERA.near) camNear(KAMERA.near, KAMERA.kawari);
+  let tNow = 0; Y.set(() => [{ p: car.position, yaw: car.rotation.y }, ...R.P.filter((q, n) => n % 3 === 0 && q.t >= tNow && q.t <= tNow + YOKE.saki).map(q => ({ p: q.p, yaw: q.yaw + q.slip }))]);   // 走る間：いま〜saki 秒先
+  await tween(R.T, x => {
+    const t = x * R.T; tNow = t; while (ri < R.P.length - 2 && R.P[ri + 1].t < t) ri++;
+    const a = R.P[ri], b = R.P[ri + 1], u = Math.max(0, Math.min(1, (t - a.t) / Math.max(1e-6, b.t - a.t)));
+    car.position.lerpVectors(a.p, b.p, u);
+    let dy = b.yaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    car.rotation.y = a.yaw + dy * u + a.slip + (b.slip - a.slip) * u;   // 進む向き ＋ 頭を内へ振る角度（ドリフト）
+    // 角に入ったら「ギャァァーッ」とタイヤの音（滑っている間は、文字は 0.55 秒ごと・音は続けて）
+    const sl = Math.abs(a.slip), now = performance.now();
+    if (a.kado >= 0 && a.kado !== kadoNow) { kadoNow = a.kado; gyaSpawn(scene, car); gyaT = now; }
+    else if (sl > DRIFT.slip * 0.5 && now - gyaT > GYA.again * 1000) { gyaSpawn(scene, car); gyaT = now; }
+    if (sl > DRIFT.slip * 0.3) squeal();
+    K.root.position.copy(car.position); K.dir = car.rotation.y;
+    // カメラは「いまのマスから先の道の向き」を見るので、通ったマスに合わせて進めておく。2026-12-12 から、少し先（KAMERA.saki 秒先）に着くマスにする（前は a.j＝いま通ったマス）
+    let rs = ri; while (rs < R.P.length - 1 && R.P[rs].t < t + KAMERA.saki) rs++;
+    k.pos = Math.max(from, Math.min(to, from + R.P[rs].j));
+  });
+  car.rotation.y = yawOf(B.d); M.CAM.turn = turn0; if (KAMERA.near) camNear(near0, KAMERA.kawari);   // 停まったら元のカメラへ
+  Y.set(() => [{ p: B.c, yaw: yawOf(B.d) }]);           // 停まっている間
+  k.pos = to; K.sq = to;
+  // 4. 停まって、子どもが降りる → 自分の立ち位置まで歩く
+  K.root.position.copy(B.door); K.root.scale.setScalar(0.001); K.root.visible = true;
+  await tween(T.appear, x => K.root.scale.setScalar(Math.max(0.001, x)));
+  await walkTo(i, standPos(to, i), T.walk);
+  // 5. タクシーは前へ走り去って、うすくなって消える
+  const q0 = car.position.clone(), q1 = q0.clone().addScaledVector(B.d, TAXI.saru);
+  Y.set(() => michi(car.position, q1, yawOf(B.d)));     // 去る間：いまの所から消える所まで
+  await tween(T.leave, x => { car.position.lerpVectors(q0, q1, x * x); car.userData.fade(1 - Math.max(0, (x - 0.35) / 0.65)); });
+  scene.remove(car);
+  await Y.end();
+}
+
+// ---- 画面のボタン ----
+function draw() {
+  $('who').innerHTML = S.kids.map((k, i) => `<button data-i="${i}" class="${i === S.turn ? 'on' : ''}"><i style="background:${k.color}"></i>${i + 1}P ${k.name}（${k.pos} マス目）</button>`).join('');
+  const k = S.kids[S.turn], goal = SQUARES.length - 1;
+  $('to').innerHTML = Array.from({ length: TAXI.MAX }, (_, n) => n + 1).map(n => `<button data-n="${n}" ${k.pos + n > goal || busy ? 'disabled' : ''} title="${k.pos + n} マス目">+${n}</button>`).join('');
+  $('who').querySelectorAll('button').forEach(b => { b.disabled = busy; b.onclick = () => { S.turn = +b.dataset.i; draw(); }; });
+  $('to').querySelectorAll('button').forEach(b => b.onclick = async () => {
+    const to = k.pos + +b.dataset.n; busy = true; audioOn();   // 音は、ボタンを押した時に用意する（ブラウザの決まり） draw(); $('msg').textContent = `${k.name}がタクシーで ${to} マス目へ`;
+    try { await ride(S.turn, to); } catch (e) { console.error(e); $('msg').textContent = '止まった：' + e.message; }
+    busy = false; $('msg').textContent = ''; draw();
+  });
+  $('reset').disabled = busy;
+}
+$('reset').onclick = () => { S.kids.forEach((k, i) => { k.pos = START[i]; }); M.sync(); draw(); };
+
+// 街と、車のモデルの用意ができたら始める
+while (!window.MAP3D || !window.MAP3D.plates || window.MAP3D.plates.length < SQUARES.length) await sleep(200);
+M = window.MAP3D; M.sync();
+tpl = await loadTaxi();
+window.NORI = { ride, S, TAXI, makeRoute, node, KAMERA };                       // 確かめ用
+$('msg').textContent = ''; draw();
+</script>
+</body>
+</html>

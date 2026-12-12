@@ -22,7 +22,10 @@ const JOBS = [
   { src: 'hei_glb', alt: 'hei_karui_glb', out: 'machi_hei_data.js', name: 'MACHI_HEI_GLB', size: 512, title: '塀の部品のモデル', unit: '個' },
   { src: 'kuruma_glb', out: 'machi_kuruma_data.js', name: 'MACHI_KURUMA_GLB', size: 512, title: '車のモデル', unit: '台' },   // 2026-12-11 駐車場の車（Meshy-7、1 台 三角 3,000）
   { src: 'gate_glb', out: 'machi_gate_data.js', name: 'MACHI_GATE_GLB', size: 1024, title: 'ゴールのゲートのモデル', unit: '個' },   // 2026-12-11「ゴールに通過ゲートのようなものがほしい」（Meshy-7、三角 4,000）
+  { src: 'norimono_glb', out: 'machi_norimono_data.js', name: 'MACHI_NORIMONO_GLB', size: 1024, title: '乗り物カードの乗り物のモデル', unit: '台' },   // 2026-12-12 乗り物カードのタクシー（Meshy 7.5 を Meshy のサイトで三角 10,000 に減らした物）。乗っている間は近くで映るので絵は 1024
 ];
+// 2026-12-12 名前（例：norimono_glb）を渡すと、その組だけ作る（ほかの組のファイルは書き換えない）。渡さなければ全部
+const ONLY = process.argv[2];
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -93,7 +96,7 @@ try {
   }
 
   for (const { src: SRC, alt: ALT, out: OUT, name: NAME, size: SIZE, title, unit } of JOBS) {
-  if (!fs.existsSync(SRC)) continue;
+  if (!fs.existsSync(SRC) || (ONLY && ONLY !== SRC)) continue;
   const out = {}; let total = 0;
   for (const f of fs.readdirSync(SRC).filter(f => f.endsWith('.glb')).sort()) {
     const from = ALT && fs.existsSync(path.join(ALT, f)) ? ALT : SRC;   // 三角形を減らした物があれば、そちら

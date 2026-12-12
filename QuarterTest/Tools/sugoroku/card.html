@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双六を有利に運ぶカード</title>
+<!-- 2026-12-12「ハブに決まったカードとその性能を解説するHTMLを追加して」
+     小学期の前のカード売り場で売るカードの一覧と、効き目の解説。絵は「全て真ん中のカードにする」で決まった B（絵本の水彩。card_e/○○_B.png）。
+     絵には文字が無いので、名前は下の帯に重ねる（帯の場所は絵ごとに割り出した数。card_e/kouho.html と同じ）。
+     このページは scratchpad の mk3.mjs で作った。カードや効き目を変えたら、ここを直す -->
+<style>
+  /* 色は 双六案ハブとそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.7 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:22px 24px 60px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:6px}
+  h1{font-size:21px;margin:0} header .meta{color:var(--sub);font-size:13px} header a{margin-left:auto;color:var(--accent);font-size:13.5px;text-decoration:none}
+  .note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:14px 0 0;font-size:13.5px}
+  .note ul{margin:4px 0 0;padding-left:20px}
+  h2{font-size:16px;margin:28px 0 10px;display:flex;align-items:baseline;gap:12px} h2 small{font-size:12.5px;font-weight:400;color:var(--sub)}
+  .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+  article{display:flex;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .cd{position:relative;flex:none;width:120px;container-type:inline-size;border-radius:6px;overflow:hidden}
+  .cd img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}
+  /* 名前：帯の真ん中に（字の大きさはカードの幅に合わせる。はみ出す時は下の fit() で縮める） */
+  .na{position:absolute;transform:translateY(-52%);display:flex;justify-content:center;white-space:nowrap;line-height:1;font-size:9.6cqw;font-weight:700;color:#8a5a3c;font-family:"Yu Gothic UI","Hiragino Maru Gothic ProN",sans-serif}
+  .tx{min-width:0;padding-top:2px}
+  h3{font-size:15.5px;margin:0 0 4px;display:flex;align-items:center;gap:7px}
+  h3 i{font-style:normal;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;min-width:1.4em}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 6px}
+  .tag{font-size:11.5px;line-height:1.5;padding:0 7px;border-radius:9px;border:1px solid}
+  .tag.k{color:#1f7a4d;border-color:#a7d7bd;background:#ecf7f1} .tag.j{color:#b42318;border-color:#f2b8b5;background:#fdecea}
+  .tag.z{color:#8d5bd6;border-color:#d6c4f3;background:#f4effc} .tag.a{color:var(--sub);border-color:var(--line);background:#f6f7f9}
+  .koka{margin:0;font-size:14px;font-weight:600;line-height:1.6}
+  .hosoku{margin:5px 0 0;font-size:12.5px;color:#4b5563;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>双六を有利に運ぶカード</h1>
+    <span class="meta">小学期の前のカード売り場で売るカード ・ 17 枚 ・ 2026-12-12</span>
+    <a href="index.html">← 双六案ハブへ</a>
+  </header>
+  <div class="note">
+    <b>カード売り場</b>：小学期に入る前に、双六を有利に運ぶカードを買える。
+    <ul>
+      <li>絵は B（絵本の水彩）に決まった。名前は絵の下の帯に重ねる。</li>
+      <li><span class="tag k">決定</span> は効き目まで決めた物。<span class="tag a">効き目は案（仮）</span> は、効き目が出した案のままの物。</li>
+      <li>じゃまのカード（ほかの子のじゃまをする）は、使うとカルマが +1。</li>
+      <li>まだ決めていない事：値段、売り場に並ぶ枚数、持てる枚数、1 番に何枚使えるか、CPU の子の使い方。売り場はまだ作っていない。</li>
+    </ul>
+  </div>
+<h2>進み方を変える<small>自分の番で、サイコロを振る前（振り直しは振ったあと）に使う</small></h2>
+<div class="list">
+<article><div class="cd"><img src="card_e/dice2_B.png" alt=""><b class="na" style="left:22.3%;width:55.0%;top:85.6%"><span>サイコロ2個</span></b></div>
+  <div class="tx"><h3><i>1</i>サイコロ2個カード</h3><div class="tags"><span class="tag a">効き目は案（仮）</span></div><p class="koka">次の 1 回、サイコロを 2 個振り、合計で進む（2〜12）。</p></div></article>
+<article><div class="cd"><img src="card_e/dice3_B.png" alt=""><b class="na" style="left:21.0%;width:57.7%;top:80.9%"><span>サイコロ3個</span></b></div>
+  <div class="tx"><h3><i>2</i>サイコロ3個カード</h3><div class="tags"><span class="tag a">効き目は案（仮）</span></div><p class="koka">次の 1 回、サイコロを 3 個振り、合計で進む（3〜18）。大きく進める。</p></div></article>
+<article><div class="cd"><img src="card_e/pittari_B.png" alt=""><b class="na" style="left:21.3%;width:58.0%;top:81.5%"><span>ぴったり</span></b></div>
+  <div class="tx"><h3><i>3</i>ぴったりカード</h3><div class="tags"><span class="tag a">効き目は案（仮）</span></div><p class="koka">1〜6 の好きな目を選んで進む。</p><p class="hosoku">公園マス・対決マスにぴったり止まりたい時に効く。</p></div></article>
+<article><div class="cd"><img src="card_e/furinaoshi_B.png" alt=""><b class="na" style="left:20.7%;width:58.7%;top:81.9%"><span>振り直し</span></b></div>
+  <div class="tx"><h3><i>4</i>振り直しカード</h3><div class="tags"><span class="tag a">効き目は案（仮）</span></div><p class="koka">出た目が気に入らなければ、1 回だけ振り直せる。</p><p class="hosoku">サイコロを振ったあとに使う。</p></div></article>
+<article><div class="cd"><img src="card_e/norimono_B.png" alt=""><b class="na" style="left:21.0%;width:58.0%;top:81.9%"><span>乗り物</span></b></div>
+  <div class="tx"><h3><i>5</i>乗り物カード</h3><div class="tags"><span class="tag k">決定</span></div><p class="koka">乗り物が現れ、12 マス先までなら、どこでも好きなマスに停まれる。</p><p class="hosoku">乗り物はキックボード・自転車・タクシーを考えている。今はタクシー（黄色）を試作中（norimono.html）。</p></div></article>
+</div>
+<h2>ほかの子のじゃまをする<small>使うと、使った子のカルマ（裏のステータス）が +1</small></h2>
+<div class="list">
+<article><div class="cd"><img src="card_e/yukkuri_B.png" alt=""><b class="na" style="left:20.0%;width:60.0%;top:85.0%"><span>ゆっくり</span></b></div>
+  <div class="tx"><h3><i>6</i>ゆっくりカード</h3><div class="tags"><span class="tag j">じゃま・カルマ +1</span><span class="tag a">効き目は案（仮）</span></div><p class="koka">選んだ子の、次のサイコロの目を半分にする（端数は切り捨て、最低 1）。</p></div></article>
+<article><div class="cd"><img src="card_e/ohirune_B.png" alt=""><b class="na" style="left:20.7%;width:58.7%;top:82.0%"><span>お昼寝</span></b></div>
+  <div class="tx"><h3><i>7</i>お昼寝カード</h3><div class="tags"><span class="tag j">じゃま・カルマ +1</span><span class="tag a">効き目は案（仮）</span></div><p class="koka">選んだ子は、次の番を 1 回休む。</p></div></article>
+<article><div class="cd"><img src="card_e/yorimichi_B.png" alt=""><b class="na" style="left:24.3%;width:53.0%;top:84.5%"><span>寄り道</span></b></div>
+  <div class="tx"><h3><i>8</i>寄り道カード</h3><div class="tags"><span class="tag j">じゃま・カルマ +1</span><span class="tag a">効き目は案（仮）</span></div><p class="koka">選んだ子を 3 マス戻す。</p></div></article>
+</div>
+<h2>みんなを動かす</h2>
+<div class="list">
+<article><div class="cd"><img src="card_e/shuffle_B.png" alt=""><b class="na" style="left:24.7%;width:50.7%;top:85.2%"><span>全員シャッフル</span></b></div>
+  <div class="tx"><h3><i>9</i>全員シャッフルカード</h3><div class="tags"><span class="tag k">決定</span></div><p class="koka">全員の居場所を、ランダムに入れかえる。</p><p class="hosoku">前の案「入れかわり（2 人の居場所を入れかえる）」を、盛り上がるように全員にした。遅れている子の逆転にも使える。</p></div></article>
+</div>
+<h2>天気・イベントに効く<small>ステータスマス（晴れ・曇り・雨）のイベントに効く</small></h2>
+<div class="list">
+<article><div class="cd"><img src="card_e/harema_B.png" alt=""><b class="na" style="left:20.3%;width:59.0%;top:82.0%"><span>晴れ間</span></b></div>
+  <div class="tx"><h3><i>10</i>晴れ間カード</h3><div class="tags"><span class="tag k">決定</span></div><p class="koka">次に止まった雨か曇りのマスを、晴れのマスとして扱う。</p><p class="hosoku">2026-12-12 に曇りも晴れにすることにした（前は雨だけ）。</p></div></article>
+<article><div class="cd"><img src="card_e/omamori_B.png" alt=""><b class="na" style="left:19.7%;width:60.7%;top:81.3%"><span>お守り</span></b></div>
+  <div class="tx"><h3><i>11</i>お守りカード</h3><div class="tags"><span class="tag a">効き目は案（仮）</span></div><p class="koka">次の雨のイベント 1 回ぶん、能力が下がらない。</p></div></article>
+<article><div class="cd"><img src="card_e/nijuumaru_B.png" alt=""><b class="na" style="left:22.3%;width:55.3%;top:85.6%"><span>二重丸</span></b></div>
+  <div class="tx"><h3><i>12</i>二重丸カード</h3><div class="tags"><span class="tag a">効き目は案（仮）</span></div><p class="koka">次の晴れのイベントで、上がる分が 2 倍になる。</p></div></article>
+</div>
+<h2>対決・順位・お金</h2>
+<div class="list">
+<article><div class="cd"><img src="card_e/shimei_B.png" alt=""><b class="na" style="left:21.0%;width:58.0%;top:79.7%"><span>対決の指名</span></b></div>
+  <div class="tx"><h3><i>13</i>対決の指名カード</h3><div class="tags"><span class="tag a">効き目は案（仮）</span></div><p class="koka">次の対決で、種目を自分が決められる（止まった子でなくても）。</p></div></article>
+<article><div class="cd"><img src="card_e/oikaze_B.png" alt=""><b class="na" style="left:18.0%;width:65.0%;top:85.3%"><span>追い風</span></b></div>
+  <div class="tx"><h3><i>14</i>追い風カード</h3><div class="tags"><span class="tag a">効き目は案（仮）</span></div><p class="koka">その周でゴールできなかった時、順位を 1 つ上げる。</p></div></article>
+<article><div class="cd"><img src="card_e/chokinbako_B.png" alt=""><b class="na" style="left:23.0%;width:54.0%;top:81.1%"><span>貯金箱</span></b></div>
+  <div class="tx"><h3><i>15</i>貯金箱カード</h3><div class="tags"><span class="tag a">効き目は案（仮）</span></div><p class="koka">次の補助金（ゴールの順位で出るお金）に +100万円。</p></div></article>
+</div>
+<h2>絆を使う<small>絆（裏のステータス）が高い子ほど役に立つ</small></h2>
+<div class="list">
+<article><div class="cd"><img src="card_e/tewotsunagu_B.png" alt=""><b class="na" style="left:16.7%;width:66.7%;top:83.6%"><span>手をつなぐ</span></b></div>
+  <div class="tx"><h3><i>16</i>手をつなぐカード</h3><div class="tags"><span class="tag z">絆を使う</span><span class="tag a">効き目は案（仮）</span></div><p class="koka">次の 1 回、サイコロの目を 1〜6 から選べる。</p><p class="hosoku">絆が 2 以上の子だけ使える。</p></div></article>
+<article><div class="cd"><img src="card_e/ouen_B.png" alt=""><b class="na" style="left:22.3%;width:55.3%;top:79.7%"><span>応援</span></b></div>
+  <div class="tx"><h3><i>17</i>応援カード</h3><div class="tags"><span class="tag z">絆を使う</span><span class="tag a">効き目は案（仮）</span></div><p class="koka">出た目に、絆の数だけ足す（足せるのは +3 まで）。</p></div></article>
+</div>
+</div>
+<script>
+// 名前が帯からはみ出す時は、字を小さくして帯の幅の 86% に収める
+function fit() { document.querySelectorAll('.na span').forEach(t => { t.style.fontSize = ''; const room = t.parentElement.clientWidth * 0.86, w = t.getBoundingClientRect().width; if (w > room) t.style.fontSize = (parseFloat(getComputedStyle(t).fontSize) * room / w).toFixed(2) + 'px'; }); }
+addEventListener('load', fit); addEventListener('resize', fit);
+</script>
+</body>
+</html>
