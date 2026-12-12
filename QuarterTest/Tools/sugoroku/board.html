@@ -241,7 +241,22 @@ const GAMES = [
 const DUEL_PTS = '1 着 +3・2 着 +1・3 着 −1・4 着 −3';   // 対決で動く量（観察のページ kansatsu_add.js の WATCH_DUEL.unit = 1 と合わせる）
 const COLS = 8;                                     // 盤は 8 列。行ごとに左→右、右→左と折り返して並べる
 // 2026-12-11「スキップおかしいから、ちゃんと見えるようにして欲しい」：step3d を 430 → 1900 に延ばした（スキップの足が滑らない速さ。machi3d.js の KID_NAT。はじめ 1300 にしたが、測ると足がまだ半分ほど滑っていた）
-const WAIT = { cpuRoll: 700, step: 170, step3d: 1900, event: 900, fast: 0.35, back: 4 };   // 待ち時間（ミリ秒）と「速く」の倍率。back：公園で全員が遊び終わってから、双六へ自動でもどるまでの秒（結果を読む間）／step3d：3D の街で 1 マス走る時間
+// 2026-12-12「賽の目が５以上なら移動を走りに変えて」：run3d＝目が 5 以上で走る時の、3D の街で 1 マスにかける時間（走りの足が滑らない速さ。machi3d.js の KID_NAT.Run）。RUN_ME：走り出す目
+// ---- 育児ポートフォリオの効き目（2026-12-12「ポートフォリオを入れて」→「効き目も入れる」と決めてもらった）----
+//   乳児期の盤の育児ポートフォリオで選んだ物を、能力が動く所（晴れ・曇り・雨のイベント、公園、対決）すべてに効かせる。前の公園（../preview/park12.html）と同じ決まり：
+//   私立幼稚園＝上がる分が 2 倍（下がる分は 1 倍）／学資保険＝下がる分が半分（端数は切り捨て：−1 は 0、−3 は −1）。
+//   プレゼント＝前は「1 マスごとの +1 が、半分の割合でその能力に出る」だったが、この盤には 1 マスごとの +1 が無いので、
+//   「能力が上がる出来事のたびに、半分の割合でプレゼントの能力も +1」にした（Claude の仮）。
+//   直接開いた時の仮の値（PF_TRIAL）：1,000万円 − 乳児期 49 ＋ 給料 100 − 公立幼稚園 100 − プレゼント 5 ＝ 946万円・保険なし・プレゼントはキャラの得意な能力
+const PF_TRIAL = { money: 946, kinder: 'public', insurance: false };
+function pfAdj(k, d) {
+  const o = {};
+  Object.entries(d || {}).forEach(([s, v]) => { let w = v; if (v > 0 && k.kinder === 'private') w = v * 2; if (v < 0 && k.insurance) w = -Math.floor(-v / 2); if (w) o[s] = (o[s] || 0) + w; });
+  if (k.gift && Object.values(d || {}).some(v => v > 0) && Math.random() < 0.5) o[k.gift] = (o[k.gift] || 0) + 1;
+  return o;
+}
+const fmtMoney = m => m.toLocaleString('ja-JP') + '万円';
+const WAIT = { cpuRoll: 700, step: 170, step3d: 1900, run3d: 800, event: 900, fast: 0.35, back: 4 }, RUN_ME = 5;   // 待ち時間（ミリ秒）と「速く」の倍率。back：公園で全員が遊び終わってから、双六へ自動でもどるまでの秒（結果を読む間）／step3d：3D の街で 1 マス走る時間
 
 const $ = id => document.getElementById(id);
 const S = { kids: [], turn: 0, phase: 'setup', dice: null, log: [], last: null, chg: {}, ready: false, frame: null,
@@ -278,10 +293,17 @@ $('startBtn').onclick = () => {
     const h = HANDOFF && HANDOFF[i], hs = h && h.stats && STATS.every(s => Number.isFinite(h.stats[s])) ? h.stats : null;   // 通しで来た時：乳児期を終えた時の能力から始める（前の開発段階の、公園への引き継ぎと同じ）
     return { name: ($('sName' + i).value || '').trim() || k.name, genre, cpu: $('sCpu' + i).value === '1', color: COLORS[i], pos: 0, waiting: false,
              oya: $('sOya' + i).value === 'mama' ? 'mama' : 'papa',   // 親（パパ／ママ）。曇りのイベントの答えの文に使う（2026-12-12）
-             kizuna: 0,  // 裏の数（画面には出さない）：絆。イベントで動く。使い道（指示を聞く・聞かないなどの判定の一部）は、まだ決まっていない（2026-12-12）
+             kizuna: h && Number.isFinite(h.kizuna) ? h.kizuna : 0,  // ← 2026-12-12：通しで来た時は、乳児期の盤の絆（私立を選ぶと +1 など）から。前は 0 から
+             // 裏の数（画面には出さない）：絆。イベントで動く。使い道（指示を聞く・聞かないなどの判定の一部）は、まだ決まっていない（2026-12-12）
              rireki: [], // 出たイベントの記録 { id, tenki, key: 絵のキャラ, masu, kotae: 選んだ答えの番号, muki: 曇りの向き, mita: 絵を見たか（CPU の番は false） }。あとで作るアルバム用（2026-12-12）
-             karma: 0,   // 裏の数（画面には出さない）。公園で指示するたびに貯まる。エンディング用（2026-12-11）
-             stats: Object.fromEntries(STATS.map(s => [s, hs ? Math.max(0, Math.round(hs[s])) : s === top ? STAT_HIGH : STAT_BASE])) };   // 前：s === top ? STAT_HIGH : STAT_BASE だけ
+             karma: h && Number.isFinite(h.karma) ? h.karma : 0,   // ← 2026-12-12：通しで来た時は、乳児期の盤のカルマ（スクラッチ宝くじで +1）から。前は 0 から
+             // 裏の数（画面には出さない）。公園で指示するたびに貯まる。エンディング用（2026-12-11）
+             stats: Object.fromEntries(STATS.map(s => [s, hs ? Math.max(0, Math.round(hs[s])) : s === top ? STAT_HIGH : STAT_BASE])),   // 前：s === top ? STAT_HIGH : STAT_BASE だけ
+             // 所持金と育児ポートフォリオ（2026-12-12）。通しで来た時は乳児期の盤で選んだ物、直接開いた時は仮の値（PF_TRIAL）
+             money: h && Number.isFinite(h.money) ? h.money : PF_TRIAL.money,
+             kinder: h && (h.kinder === 'private' || h.kinder === 'public') ? h.kinder : PF_TRIAL.kinder,
+             insurance: h && typeof h.insurance === 'boolean' ? h.insurance : PF_TRIAL.insurance,
+             gift: h && STATS.includes(h.gift) ? h.gift : top };
   });
   $('setup').style.display = 'none'; $('game').style.display = 'grid';
   buildBoard(); loadWatch(); log('スタート！　最初にゴールした子が出たら、全員で最終の公園へ行きます。');
@@ -308,7 +330,7 @@ function draw() {
   // 能力の表（数字を大きく。いちばん高い能力に色。直前に変わった数字は緑・赤）
   $('statTable').innerHTML = `<tr><th></th>${STATS.map(s => `<th>${s}</th>`).join('')}</tr>` + S.kids.map((k, n) => {
     const top = Math.max(...STATS.map(s => k.stats[s]));
-    return `<tr class="${n === S.turn && S.phase !== 'end' ? 'cur' : ''}"><td class="nm"><i class="dot" style="background:${k.color}"></i> ${k.name}ちゃん<small>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}・${k.pos} マス目</small></td>` +
+    return `<tr class="${n === S.turn && S.phase !== 'end' ? 'cur' : ''}"><td class="nm"><i class="dot" style="background:${k.color}"></i> ${k.name}ちゃん<small>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}・${k.pos} マス目</small><small title="育児ポートフォリオ：${k.kinder === 'private' ? '私立幼稚園' : '公立幼稚園'}・学資保険${k.insurance ? 'あり' : 'なし'}・プレゼント（${k.gift}）">${k.kinder === 'private' ? '私立' : '公立'}${k.insurance ? '・保険' : ''}・${k.gift}・<span style="white-space:nowrap">${fmtMoney(k.money)}</span></small></td>` +
       STATS.map(s => { const c = S.chg[n + s]; return `<td class="${k.stats[s] === top ? 'top' : ''} ${c > 0 ? 'chg-up' : c < 0 ? 'chg-down' : ''}">${k.stats[s]}</td>`; }).join('') + '</tr>';
   }).join('');
   $('last').innerHTML = S.last || '';
@@ -332,12 +354,13 @@ function roll() {
   S.phase = 'move'; $('rollBtn').disabled = true;
   S.dice = 1 + Math.floor(Math.random() * 6); $('die').textContent = S.dice;
   const to = Math.min(GOAL, k.pos + S.dice);                            // ゴールだけは、出目が余っても着く
-  turnText(undefined, `${S.dice} が出た（${to - k.pos} マス進む）`);
+  const run = S.dice >= RUN_ME;                       // 目が 5 以上なら走る（2026-12-12）
+  turnText(undefined, `${S.dice} が出た（${to - k.pos} マス${run ? '走る' : '進む'}）`);
   S.chg = {};
   const step = () => {
     if (k.pos < to) {
-      const t = ms(map3dOn() ? WAIT.step3d : WAIT.step, k.cpu);
-      k.pos++; if (window.MAP3D) MAP3D.step(S.turn, k.pos, t, k.pos < to);   // 3D の街では、子どもが次のマスへ走る（→ スキップ。4 つ目は「まだ続きがあるか」：マスの境目で動きを途切れさせないため）
+      const t = ms(map3dOn() ? (run ? WAIT.run3d : WAIT.step3d) : WAIT.step, k.cpu);
+      k.pos++; if (window.MAP3D) MAP3D.step(S.turn, k.pos, t, k.pos < to, run);   // 3D の街では、子どもが次のマスへ走る（→ スキップ。4 つ目は「まだ続きがあるか」：マスの境目で動きを途切れさせないため）
       draw(); return setTimeout(step, t);
     }
     land();
@@ -358,6 +381,7 @@ function land() {
     // 2026-12-11「曇りは半々で、幅は晴れ・雨と同じにして入れて」：曇りのマス（kumori）は、止まった時に半々で良い方（+3）か悪い方（−2）に決まる
     let d = q.d, tx = q.tx;
     if (q.kumori) { const ok = Math.random() < 0.5; d = { [q.kumori.stat]: ok ? KUMORI.up : KUMORI.down }; tx = `${q.tx} → ${ok ? q.kumori.ok : q.kumori.ng}`; }
+    d = pfAdj(k, d);                                   // 育児ポートフォリオの効き目（2026-12-12）
     Object.entries(d || {}).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[n + s] = k.stats[s] - b; });   // 能力は 0 より下がらない
     S.last = `<i class="dot" style="background:${k.color}"></i><span><b>${k.name}ちゃん</b>：${tx}</span><span class="chips">${chips(d)}</span>`;
     log(`${k.name}ちゃん：${k.pos} マス目「${tx}」 ${chips(d)}`);
@@ -392,7 +416,8 @@ const evChips = d => { const v = Object.values(d); return v.length === STATS.len
 // イベントの結果を、能力と裏の数に入れて、記録する。ci：曇りで選んだ答えの番号。返すのは、動いた能力 d と、選んだ答え c
 function evApply(n, e, tenki, ci) {
   const k = S.kids[n], c = tenki === 'kumori' ? evKotae(e, k)[ci] : null, muki = c ? (Math.random() < 0.5 ? 1 : -1) : 0;
-  const d = c ? Object.fromEntries(c.d.map(s => [s, muki * KUMORI_HABA])) : e.d, ura = c ? { 絆: muki * KUMORI_HABA } : e.ura || {};
+  const d0 = c ? Object.fromEntries(c.d.map(s => [s, muki * KUMORI_HABA])) : e.d, ura = c ? { 絆: muki * KUMORI_HABA } : e.ura || {};
+  const d = pfAdj(k, d0);                            // 育児ポートフォリオの効き目（2026-12-12。前：d がそのまま）
   Object.entries(d).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[n + s] = k.stats[s] - b; });   // 能力は 0 より下がらない
   k.kizuna += ura.絆 || 0;
   k.rireki.push({ id: e.id, tenki, key: evKey(k), masu: k.pos, kotae: c ? ci : null, muki, mita: !k.cpu });
@@ -567,6 +592,7 @@ addEventListener('message', ev => {
 // 公園で 1 つ遊び終わるたびに届く：その結果を能力に足す（公園のマスには能力を持たせず、したことの結果だけが入る）
 function watchGain(m) {
   const k = S.kids[m.i]; if (!k || S.phase !== 'watch' || !m.delta) return;
+  m = { ...m, delta: pfAdj(k, Object.fromEntries(Object.entries(m.delta).filter(([s, v]) => STATS.includes(s) && Number.isFinite(+v)).map(([s, v]) => [s, Math.round(+v)]))) };   // 育児ポートフォリオの効き目（2026-12-12）
   Object.entries(m.delta).forEach(([s, v]) => { if (!STATS.includes(s) || !Number.isFinite(+v)) return; const b = k.stats[s]; k.stats[s] = Math.max(0, b + Math.round(+v)); S.chg[m.i + s] = (S.chg[m.i + s] || 0) + k.stats[s] - b; });
   log(`${S.scene && S.scene.kind === 'duel' ? '対決' : '公園'}：${k.name}ちゃんは${S.scene && S.scene.kind === 'duel' ? '「' : ''}${String(m.text || '遊んだ').slice(0, 40)}${S.scene && S.scene.kind === 'duel' ? '」' : ''} ${chips(m.delta)}`);
   draw();
@@ -628,6 +654,7 @@ $('watchBack').onclick = () => {
 //   4 人の設定の画面を飛ばして、すぐに始める。直接開いた時は、前に覚えた物が残っていても使わない（今までどおり、設定の画面から）。
 //   受け取った物は、設定の画面の欄に入れてから「はじめる」を押す（単独の時と同じ道を通す）。能力だけは、欄が無いので startBtn の中で入れる。
 //   4 人に足りない時・キャラの名前が合わない時は、最初から入っている子（FIRST）で埋める。お金は、盤に仕組みが無いので受け取らない。
+//   → 2026-12-12：乳児期の盤に育児ポートフォリオを入れたので、所持金・幼稚園・学資保険・プレゼントも受け取る（startBtn の中で入れる。効き目は上の pfAdj）
 let HANDOFF = null;
 if (new URLSearchParams(location.search).has('flow')) {
   try { const h = JSON.parse(sessionStorage.getItem('sugoroku_handoff') || 'null'); if (Array.isArray(h) && h.length) HANDOFF = h.slice(0, FIRST.length); } catch (e) { HANDOFF = null; }

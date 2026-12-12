@@ -18,6 +18,8 @@
            前は「全員が 4 回振り終えたら」だったが、この盤はゴールで終わるので、ゴールの後に置いた（Claude の仮）。託児コーナーの 3D が読めない時（マスの一覧で遊ぶ時）は、レースはしない。
          → 2026-12-12「選び取りのカードと変身も乳児期の盤に入れて」：レースの後、人の子 1 人ずつ「1 歳の誕生日」の窓で、選び取りのカード（伏せた 4 枚から 1 枚。その能力が +1 か +2）→ 願いのキャラに変身 → 呼ばれ方が変わる。
            前の乳児期の双六と同じカード（../preview/cards/ の 12 枚）・同じモデル。CPU の子は、窓を出さずにカードを 1 枚引くだけ。お金・スクラッチ宝くじ・育児ポートフォリオは入れない。
+         → 2026-12-12「ポートフォリオを入れて」「スクラッチ宝くじも入れて」：お金を入れた（前と同じ所持金。1,000万円から）。1 歳の誕生日の窓の続きで、乳児期にかかったお金の清算 → スクラッチ宝くじ。
+           「育児ポートフォリオへ」を押すと、人の子 1 人ずつ幼稚園・学資保険・プレゼントを選ぶ（CPU はおまかせ）。所持金と選んだ物は幼児期の盤へ渡し、効き目は幼児期の盤で入れる。
          → 2026-12-12「幼児期に入る前、幼稚園入学のイベント絵を差し込んで欲しい」：「幼児期の双六へ」を押すと、人の子 1 人ずつ入園式の一枚絵（../preview/events/ の 6 キャラ分）とセリフを出してから移る。
        ・駒：前と同じハイハイの赤ちゃん（../preview/baby_data.js を読むだけ。1P〜4P の色）。
      作り：マスとイベントは masu_nyuuji.js、託児コーナーの 3D は takuji3d.js。幼児期の盤（board.html）は書き換えていない（イベントの窓の見た目と決まりは、幼児期と同じにそろえた）。
@@ -195,6 +197,50 @@
   #nyNx{position:absolute;right:16px;bottom:10px;color:var(--pc);font-size:.8em;animation:nyBlink 1s infinite} @keyframes nyBlink{50%{opacity:.2}}
   #nyWin .tbFoot{min-height:52px}
   #nyCount{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+  /* お金（1 歳の誕生日の続き：乳児期にかかったお金の清算 → スクラッチ宝くじ）。2026-12-12 */
+  #tbMoney{text-align:center;font-weight:700;font-size:15px;color:#7a5b00;font-variant-numeric:tabular-nums} #tbMoney:empty{display:none}
+  #tbLedger{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-top:4px} #tbLedger[hidden]{display:none}
+  #tbLedger td{padding:4px 6px;border-bottom:1px solid var(--line)} #tbLedger td.num{text-align:right;font-weight:700;white-space:nowrap}
+  #tbLedger .minus{color:var(--down)} #tbLedger .plus{color:var(--up)} #tbLedger .free{color:var(--sub);font-weight:400}
+  #tbLedger tr.sum td{border-top:2px solid var(--ink)} #tbLedger tr{animation:tbIn .3s}
+  #tbLedger tr.atari td{background:#fff4d6} #tbLedger tr.atari td:first-child{font-weight:700}   /* スクラッチの当たりの表：出た段 */
+  #tcRow[hidden],#tcMsg[hidden],.tbSt[hidden]{display:none}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .chip.money{color:#7a5b00;background:#fff4d6} .chip.money.minus{color:var(--down);background:var(--downbg)}
+  /* スクラッチ宝くじ（誕生日の窓の上に重ねる別の窓。台紙・王冠・小石・銀の膜の絵は、前の乳児期の双六の ../preview/scratchart_data.js を読むだけ） */
+  #scWin{z-index:50}
+  #scWin .winBox{width:min(100%,500px);padding:14px 20px 18px;text-align:center}
+  #scWho{margin:0;font-size:13px;color:var(--sub)}
+  .ticket{position:relative;height:min(58vh,430px);aspect-ratio:680/1024;margin:6px auto;background:center/100% 100% no-repeat;filter:drop-shadow(0 4px 12px rgba(0,0,0,.25))}
+  .ticket.plain{background:#fff7e0;border:2px solid #e7d9a8;border-radius:14px;filter:none}
+  .ticket .ttl{position:absolute;left:14%;right:14%;top:11.5%;height:7.5%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#8a1c12;font-size:17px;letter-spacing:.04em}
+  #scGrid{position:absolute;left:17.5%;right:17.5%;top:31%;bottom:25.5%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:5%}
+  .sc{position:relative;border-radius:8px;background:#fffaf0;border:2px solid #d9b45a;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .sc canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:none;transition:opacity .35s}
+  .sc > img{width:80%;height:80%;object-fit:contain;pointer-events:none}
+  .sc .missw{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%} .sc .missw img{width:62%;height:auto} .sc .missw b{font-size:10px;color:var(--sub);font-weight:600;line-height:1.2}
+  .sc .mk{font-size:26px} .sc .mk.miss{font-size:12px;color:var(--sub)}
+  .sc.opened{border-color:#f2b544;box-shadow:0 0 0 3px #f2b544 inset,0 0 12px #ffd76a} .sc.rest{opacity:.55}
+  #scMsg{margin:4px 0;font-size:14.5px;min-height:1.5em} #scChips{display:flex;justify-content:center;gap:6px;min-height:1.6em} #scChips .chip{font-size:14px;padding:1px 8px}
+  #scBtns{display:flex;justify-content:center;margin-top:8px}
+  /* 育児ポートフォリオ（幼稚園の前）。人の子 1 人ずつ。上の帯・下の帯は誕生日の窓と同じ形 */
+  #pfWin .winBox{width:min(100%,900px);--pc:#2f6fd0;border-top:5px solid var(--pc)}
+  .pfBody{display:flex;gap:22px;padding:18px 20px;align-items:flex-start}
+  .pfL{flex:0 0 190px;display:flex;flex-direction:column;gap:4px}
+  .pfL .nm{font-size:20px;font-weight:700} .pfL .gn{font-size:13px;font-weight:700} .pfL .mo{font-size:18px;font-weight:700;color:#7a5b00;font-variant-numeric:tabular-nums;margin-top:6px}
+  .pfL .mo small{display:block;font-size:12px;color:var(--sub);font-weight:400}
+  .pfSteps{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px} .pfSteps span{font-size:12px;padding:2px 8px;border-radius:99px;background:#f1f2f5;color:var(--sub)}
+  .pfSteps span.now{background:#fff;color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--pc)} .pfSteps span.done{color:var(--up)}
+  .pfR{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+  .pfG .gt{display:block;font-size:13.5px;margin-bottom:6px}
+  .pfOpts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px} .pfOpts.c3{grid-template-columns:repeat(3,1fr)}
+  .pfo{font:inherit;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;line-height:1.35}
+  .pfo i{font-style:normal;display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14.5px} .pfo i span{color:#7a5b00;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pfo small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+  .pfo:hover:not(:disabled){border-color:var(--pc)} .pfo.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 8%,#fff);box-shadow:inset 0 0 0 1px var(--pc)}
+  .pfo:disabled{opacity:.45;cursor:default}
+  #pfCalc{flex:1;font-size:15px;font-variant-numeric:tabular-nums} #pfCalc .use{color:var(--down)}
+  @media (max-width:700px){ .pfBody{flex-direction:column} .pfL{flex-basis:auto} .pfOpts.c3{grid-template-columns:repeat(2,1fr)} }
   @media (max-width:700px){ .tbBody{flex-direction:column;align-items:stretch} .tbL{flex-basis:auto;width:62%;align-self:center} .tbStep{display:none} .tbSt b{font-size:17px} }
 </style>
 </head>
@@ -261,14 +307,14 @@
 </div></div></div>
 <!-- 1 歳の誕生日の窓：人の子 1 人ずつ。選び取りのカード → 変身 → 呼ばれ方が変わる（2026-12-12） -->
 <div class="win" id="tbWin" role="dialog" aria-modal="true" aria-labelledby="tbTtl"><div class="winBox" id="tbBox">
-  <div class="tbHead"><span class="tbKind">1 歳の誕生日</span><ol class="tbStep" id="tbStep"><li>選び取り</li><li>変身</li></ol><span class="pchip" id="tbChip"></span></div>
+  <div class="tbHead"><span class="tbKind">1 歳の誕生日</span><ol class="tbStep" id="tbStep"><li>選び取り</li><li>変身</li><li>お金</li><li>スクラッチ</li></ol><span class="pchip" id="tbChip"></span></div>
   <div class="tbBody">
-    <div class="tbL"><div id="tbView"><div id="tbMsg3d" hidden></div><div id="tbFlash"></div></div><div id="tbName"></div></div>
+    <div class="tbL"><div id="tbView"><div id="tbMsg3d" hidden></div><div id="tbFlash"></div></div><div id="tbName"></div><div id="tbMoney"></div></div>
     <div class="tbSide">
       <h2 id="tbTtl"></h2><p id="tbSub"></p>
       <div class="tbYobi" id="tbYobi" hidden></div>
       <div class="tbSt" id="tbSt"></div>
-      <div class="tbCard"><div class="lb">選び取りのカード</div><div id="tcRow"></div><p id="tcMsg"></p></div>
+      <div class="tbCard"><div class="lb" id="tbCardLb">選び取りのカード</div><div id="tcRow"></div><p id="tcMsg"></p><table id="tbLedger" hidden></table></div>
     </div>
   </div>
   <div class="tbFoot"><span id="tbHint"></span><div id="tbBtns"></div></div>
@@ -279,15 +325,30 @@
   <div id="nyPic"><img id="nyImg" alt=""><div id="nyMsg"><span id="nyWho"></span><span id="nyTx"></span><span id="nyNx">▼</span></div></div>
   <div class="tbFoot"><span id="tbHint2" style="flex:1;font-size:13px;color:var(--sub)">絵か、この窓を押すと進みます（Enter でも進みます）</span><span id="nyCount"></span></div>
 </div></div>
+<!-- スクラッチ宝くじ：誕生日の窓の上に重ねて出す（2026-12-12） -->
+<div class="win" id="scWin" role="dialog" aria-modal="true" aria-label="スクラッチ宝くじ"><div class="winBox">
+  <p id="scWho"></p>
+  <div class="ticket" id="scTicket"><div class="ttl">スクラッチ宝くじ</div><div id="scGrid"></div></div>
+  <p id="scMsg"></p><div id="scChips"></div><div id="scBtns"></div>
+</div></div>
+<!-- 育児ポートフォリオ（幼稚園の前）：人の子 1 人ずつ（2026-12-12） -->
+<div class="win" id="pfWin" role="dialog" aria-modal="true" aria-labelledby="pfTtl"><div class="winBox" id="pfBox">
+  <div class="tbHead"><span class="tbKind" id="pfTtl">育児ポートフォリオ（幼稚園の前）</span><span style="font-size:12.5px;color:var(--sub)">幼稚園・学資保険・プレゼントを選ぶ</span><span class="pchip" id="pfChip"></span></div>
+  <div class="pfBody"><div class="pfL"><div class="nm" id="pfName"></div><div class="gn" id="pfGenre"></div><div class="mo" id="pfMoney"></div><div class="pfSteps" id="pfSteps"></div></div>
+    <div class="pfR" id="pfGroups"></div></div>
+  <div class="tbFoot"><span id="pfCalc"></span><button class="btn" id="pfOk" disabled>これで決める</button></div>
+</div></div>
 <!-- おわりの窓：だれかがゴールした時 -->
 <div class="win" id="owWin" role="dialog" aria-modal="true" aria-labelledby="owName"><div class="winBox"><div class="winBody">
   <h2 id="owName"></h2><p id="owTx"></p><table class="st" id="owTable"></table>
-  <div class="winFoot"><button class="btn" id="owNext">幼児期の双六へ</button></div>
+  <div class="winFoot"><button class="btn" id="owNext">育児ポートフォリオへ</button></div>
 </div></div></div>
 
 <script src="masu_nyuuji.js"></script>
 <!-- 赤ちゃんの駒（前の開発段階の物を読むだけ）と、マスの天気の絵（幼児期の盤と同じ絵）。読めない時は、マスの一覧で遊ぶ -->
 <script src="../preview/baby_data.js"></script>
+<!-- スクラッチ宝くじの台紙・王冠・小石・銀の膜の絵（前の乳児期の双六と同じ物を読むだけ。読めない時は、絵の無い形で出す） -->
+<script src="../preview/scratchart_data.js"></script>
 <script src="machi_masu_data.js"></script>
 <script>
 // ---- 決めごと（数はどれも仮。幼児期の盤 board.html と同じ名前・同じ色）----
@@ -351,7 +412,9 @@ $('startBtn').onclick = () => {
     return { name: ($('sName' + i).value || '').trim() || k.name, genre, cpu: $('sCpu' + i).value === '1', color: COLORS[i], pos: 0,
              oya: $('sOya' + i).value === 'mama' ? 'mama' : 'papa',
              kizuna: 0,  // 裏の数（画面には出さない）：絆
+             karma: 0,   // 裏の数（画面には出さない）：カルマ。スクラッチ宝くじ（ギャンブル）を買うと +1（2026-12-12）
              rireki: [], // 出たイベントの記録（幼児期の盤と同じ形。あとで作るアルバム用）
+             money: h && Number.isFinite(h.money) ? h.money : START_MONEY,   // 所持金（万円）。前の乳児期の双六と同じく 1,000万円から（2026-12-12）
              stats: Object.fromEntries(STATS.map(s => [s, hs ? Math.max(0, Math.round(hs[s])) : s === top ? STAT_HIGH : STAT_BASE])) };
   });
   $('setup').style.display = 'none'; $('game').style.display = 'grid';
@@ -377,7 +440,7 @@ function draw() {
 function statRows(live) {
   return `<tr><th></th>${STATS.map(s => `<th>${s}</th>`).join('')}</tr>` + S.kids.map((k, n) => {
     const top = Math.max(...STATS.map(s => k.stats[s]));
-    return `<tr class="${live && n === S.turn && S.phase !== 'end' ? 'cur' : ''}"><td class="nm">${dot(k)} ${k.name}ちゃん<small>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}${live ? `・${k.pos} マス目` : ''}</small></td>` +
+    return `<tr class="${live && n === S.turn && S.phase !== 'end' ? 'cur' : ''}"><td class="nm">${dot(k)} ${k.name}ちゃん<small>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}${live ? `・${k.pos} マス目` : ''}・${fmtMoney(k.money)}</small></td>` +
       STATS.map(s => { const c = live ? S.chg[n + s] : 0; return `<td class="${k.stats[s] === top ? 'top' : ''} ${c > 0 ? 'chg-up' : c < 0 ? 'chg-down' : ''}">${k.stats[s]}</td>`; }).join('') + '</tr>';
   }).join('');
 }
@@ -500,7 +563,7 @@ async function finish(n) {
   log('みんな、1 歳になりました');
   turnText('おわり', `${k.name}ちゃんがゴールしました`); draw();
   $('owName').textContent = 'みんな、1 歳になりました';
-  $('owTx').textContent = `${k.name}ちゃんが、いちばんにゴールしました。乳児期はおわりです。この能力のまま、幼児期の双六へ進みます。`;
+  $('owTx').textContent = `${k.name}ちゃんが、いちばんにゴールしました。乳児期はおわりです。このあと、育児ポートフォリオ（幼稚園・学資保険・プレゼント）を選んでから、幼児期の双六へ進みます。`;
   $('owTable').innerHTML = statRows(false);
   setTimeout(() => { $('owWin').classList.add('on'); $('owNext').focus(); }, ms(WAIT.event, k.cpu));
 }
@@ -596,6 +659,10 @@ const yobikata = k => k.grown ? (CALLS[k.genre] || {})[k.oya] || (k.oya === 'mam
 const pickCard = () => TAROT[Math.floor(Math.random() * TAROT.length)];
 function tbStats(k, up, v) { $('tbSt').innerHTML = STATS.map(s => `<div class="${s === up ? 'up' : ''}"><span>${s}</span><b>${k.stats[s]}${s === up ? `<i>+${v}</i>` : ''}</b></div>`).join(''); }
 function tbStep(n) { [...$('tbStep').children].forEach((li, j) => { li.className = j < n ? 'done' : j === n ? 'now' : ''; }); }   // 0：選び取り　1：変身　2：おわり
+function tbButtons(list) {                          // 下の帯にボタンを並べ、押された物の v を返す
+  return new Promise(res => { $('tbBtns').innerHTML = ''; list.forEach((o, j) => { const b = document.createElement('button'); b.className = 'btn' + (o.ghost ? ' ghost' : ''); b.textContent = o.label; b.disabled = !!o.off;
+    b.onclick = () => { $('tbBtns').innerHTML = ''; res(o.v); }; $('tbBtns').appendChild(b); if (!j) b.focus(); }); });
+}
 function tbButton(label) { return new Promise(res => { $('tbBtns').innerHTML = ''; const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.onclick = () => { $('tbBtns').innerHTML = ''; res(); }; $('tbBtns').appendChild(b); b.focus(); }); }
 function cardDraw() {                                // 伏せた 4 枚を並べ、押した 1 枚がめくれる。引いたカードを返す
   return new Promise(res => {
@@ -622,6 +689,8 @@ async function tanjoubiWin(k, i, nx) {               // 人の子 1 人ぶん
   $('tbBox').style.setProperty('--pc', k.color); $('tbBox').style.setProperty('--gc', k.color);
   $('tbName').innerHTML = `${k.name}ちゃん<small>1 歳</small>`;
   $('tbYobi').hidden = true; $('tbSub').hidden = false; document.querySelector('.tbCard').classList.remove('small');
+  $('tbSt').hidden = false; $('tcRow').hidden = false; $('tcMsg').hidden = false; $('tbLedger').hidden = true; $('tbCardLb').textContent = '選び取りのカード';
+  $('tbMoney').textContent = '所持金 ' + fmtMoney(k.money);
   $('tbTtl').textContent = `${k.name}ちゃん、1 歳の誕生日`;
   $('tbSub').textContent = '一升餅を背負って、よちよち。「選び取り」のカードで、将来を占おう。';
   $('tcRow').innerHTML = ''; $('tcMsg').textContent = ''; $('tbBtns').innerHTML = '';
@@ -647,25 +716,208 @@ async function tanjoubiWin(k, i, nx) {               // 人の子 1 人ぶん
   $('tbSub').innerHTML = girl ? '' : '<span style="color:var(--sub)">（キャラのモデルを読み込めませんでした。ネットにつながっている時に出ます）</span>'; $('tbSub').hidden = !!girl;   // 呼ばれ方は下の箱で見せる
   document.querySelector('.tbCard').classList.add('small');
   $('tbYobi').innerHTML = `<span class="lb">呼ばれ方が変わりました</span><s>${before}</s><span class="ar">→</span><b>${after}</b>`; $('tbYobi').hidden = false;
-  $('tbHint').textContent = nx ? `つぎは ${nx.name}ちゃんの 1 歳の誕生日です。` : '';
+  $('tbHint').textContent = 'つぎは、乳児期にかかったお金の清算です。';
   log(`${k.name}ちゃんは、${k.genre}になりました（呼ばれ方：${after}）`); draw();
+  await tbButton('次へ');
+  await tbOkane(k);                                  // 乳児期にかかったお金（2026-12-12）
+  await tbScratch(k, i);                             // スクラッチ宝くじ（2026-12-12）
+  $('tbHint').textContent = nx ? `つぎは ${nx.name}ちゃんの 1 歳の誕生日です。` : 'みんなの 1 歳の誕生日が済みました。';
   await tbButton(nx ? `次は ${nx.name}ちゃんの番です` : '次へ');
   if (H) H.close();
   $('tbWin').classList.remove('on');
 }
 async function tanjoubi() {
-  turnText('1 歳の誕生日', '選び取りのカードと変身');
+  turnText('1 歳の誕生日', '選び取りのカード・変身・お金・スクラッチ宝くじ');
   S.chg = {};
   S.kids.forEach((k, i) => {                         // CPU の子：窓は出さず、カードを 1 枚引くだけ
     if (!k.cpu) return;
     const c = pickCard(); k.stats[c.stat] += c.v; S.chg[i + c.stat] = c.v; k.grown = true;
     log(`${k.name}ちゃん（CPU）：選び取りのカード ${chips({ [c.stat]: c.v })}`);
+    k.money += SALARY_INFANT - COSTS_TOTAL;          // CPU の子も、乳児期にかかったお金と給料（窓は出さない）
+    if (k.money >= SCRATCH_BET && Math.random() < 0.5) {   // スクラッチ宝くじは、半々で買う（仮）。削る 3 マスはおまかせ
+      const marks = Array.from({ length: 9 }, (_, j) => j < 3).sort(() => Math.random() - 0.5), crowns = marks.slice(0, 3).filter(Boolean).length, diff = SCRATCH_BET * SCRATCH_MUL[crowns] - SCRATCH_BET;
+      k.money += diff; k.karma = (k.karma || 0) + 1;   // CPU の子も、買ったらカルマ +1（2026-12-12）
+      log(`${k.name}ちゃん（CPU）：スクラッチ宝くじ 王冠 ${crowns} つ <span class="chip money${diff < 0 ? ' minus' : ''}">${diff >= 0 ? '+' : '−'}${fmtMoney(Math.abs(diff))}</span>`);
+    }
   });
   draw();
   const hito = S.kids.filter(k => !k.cpu);
   for (let j = 0; j < hito.length; j++) await tanjoubiWin(hito[j], S.kids.indexOf(hito[j]), hito[j + 1]);
 }
 TAROT.forEach(c => { const im = new Image(); im.src = CARD_DIR + c.img + '.jpg'; });   // 先に読んでおく（めくった時に絵が遅れて出ないように）
+
+// ---- お金（2026-12-12「ポートフォリオを入れて」「スクラッチ宝くじも入れて」→ お金は「前と同じ所持金」と決めてもらった）----
+//   前の乳児期の双六（../preview/babysugoroku.html の COSTS・SALARY_INFANT・statusCosts）と同じ額：はじめ 1,000万円。1 歳の誕生日に、
+//   乳児期にかかったお金（どの家も同じ 49万円）を 1 行ずつ引き、給料 +100万円。そのあとスクラッチ宝くじ（1 枚 100万円）→ 全員が済んだら育児ポートフォリオ。
+//   残りの所持金と、ポートフォリオで選んだ物は、幼児期の盤へ渡す（効き目は幼児期の盤 board.html の pfAdj）。数えている間の音は、今は入れていない
+const START_MONEY = 1000, SALARY_INFANT = 100;
+const COSTS = [
+  { item: 'お宮参り・記念撮影', money: 10 }, { item: 'お食い初め・百日祝い', money: 5 }, { item: '初節句', money: 10 },
+  { item: 'ハーフバースデー（生後6ヶ月）', money: 3 }, { item: '予防接種', money: 0, note: '公費により無料' }, { item: 'おむつ代', money: 15 }, { item: '離乳食', money: 6 },
+];
+const COSTS_TOTAL = COSTS.reduce((a, c) => a + c.money, 0);
+const fmtMoney = m => m.toLocaleString('ja-JP') + '万円';
+function countMoney(el, from, to, t, head = '') {    // 所持金の数字を from から to へ数えながら動かす
+  return new Promise(res => {
+    const t0 = performance.now();
+    const step = () => { const u = Math.min(1, (performance.now() - t0) / t); el.textContent = head + fmtMoney(Math.round(from + (to - from) * (1 - (1 - u) * (1 - u)))); if (u < 1) requestAnimationFrame(step); else res(); };
+    step(); setTimeout(() => { el.textContent = head + fmtMoney(to); res(); }, t + 200);   // 画面が裏に回って動かない時も、止まらないように
+  });
+}
+async function tbOkane(k) {                          // 乳児期にかかったお金を 1 行ずつ出し、所持金を数えながら減らす → 給料を足す
+  tbStep(2); $('tbYobi').hidden = true; $('tbSt').hidden = true; $('tbSub').hidden = false;
+  $('tbTtl').textContent = '乳児期にかかったお金';
+  $('tbSub').textContent = 'じつは、乳児期にもお金がかかっていました。どの家も同じ額です。';
+  $('tbHint').textContent = '';
+  document.querySelector('.tbCard').classList.remove('small'); $('tbCardLb').textContent = '乳児期にかかったお金';
+  $('tcRow').hidden = true; $('tcMsg').hidden = true;
+  const L = $('tbLedger'); L.innerHTML = ''; L.hidden = false;
+  const row = (a, b, cls, sum) => { const tr = document.createElement('tr'); if (sum) tr.className = 'sum'; tr.innerHTML = `<td>${a}</td><td class="num ${cls}">${b}</td>`; L.appendChild(tr); };
+  let bal = k.money;
+  for (const c of COSTS) {
+    row(c.item, c.money ? '−' + fmtMoney(c.money) : (c.note || '無料'), c.money ? 'minus' : 'free');
+    if (c.money) { await countMoney($('tbMoney'), bal, bal - c.money, 450, '所持金 '); bal -= c.money; }
+    await sleep(220);
+  }
+  row('合計', '−' + fmtMoney(COSTS_TOTAL), 'minus', true); await sleep(500);
+  row('給料', '+' + fmtMoney(SALARY_INFANT), 'plus');
+  await countMoney($('tbMoney'), bal, bal + SALARY_INFANT, 550, '所持金 ');
+  const net = SALARY_INFANT - COSTS_TOTAL;
+  row('差し引き', (net >= 0 ? '+' : '−') + fmtMoney(Math.abs(net)), net >= 0 ? 'plus' : 'minus', true);
+  k.money += net; draw();
+  log(`${k.name}ちゃん：乳児期にかかったお金 −${fmtMoney(COSTS_TOTAL)}・給料 +${fmtMoney(SALARY_INFANT)}（所持金 ${fmtMoney(k.money)}）`);
+  $('tbHint').textContent = 'つぎは、スクラッチ宝くじです。';
+  await tbButton('次へ');
+}
+// スクラッチ宝くじ（前の乳児期の双六と同じ決まり。design.html 10章）：1 枚 100万円。9 マスのうち 3 マスを選んで、指（マウス）でこすって削る。
+//   王冠は 9 マスに 3 つ。削った 3 マスに出た王冠の数で倍率（3 つ ×10・2 つ ×5・1 つ ×1＝掛け金が返る・0 ×0）。削り終えたら残りのマスも見せる
+const SCRATCH_BET = 100, SCRATCH_MUL = [0, 1, 5, 10];
+const SA = window.SCRATCHART || null;
+const SCRATCH_FOIL = SA ? Object.assign(new Image(), { src: SA.foil }) : null;   // 削る銀の膜の絵（先に読んでおく）
+const SCRATCH_ROWS = () => [3, 2, 1, 0].map(n => [`王冠 ${n} つ`, `×${SCRATCH_MUL[n]} → ${SCRATCH_MUL[n] ? fmtMoney(SCRATCH_BET * SCRATCH_MUL[n]) : '0円'}${n === 1 ? '（買った分が返る）' : ''}`, n]);
+async function tbScratch(k, i) {
+  tbStep(3);
+  // 清算の表はしまい、同じ所に当たりの表を出す（削ったあと、出た段に色を付ける）
+  $('tbCardLb').textContent = 'スクラッチ宝くじの当たり（削った 3 マスの王冠の数）';
+  $('tbLedger').innerHTML = SCRATCH_ROWS().map(([a, b, n]) => `<tr data-n="${n}"><td>${a}</td><td class="num">${b}</td></tr>`).join('');
+  $('tbTtl').textContent = 'スクラッチ宝くじ';
+  $('tbSub').textContent = `${yobikata(k)}、スクラッチ宝くじを買いますか？（1 枚 ${fmtMoney(SCRATCH_BET)}）`;
+  $('tbHint').textContent = '9 マスのうち 3 マスを選んで削ります。王冠は 9 マスに 3 つ。';
+  const buy = await tbButtons([{ label: `買う（${fmtMoney(SCRATCH_BET)}）`, v: true, off: k.money < SCRATCH_BET }, { label: '買わない', v: false, ghost: true }]);
+  if (buy) { const r = await scratchGame(k, i); $('tbSub').innerHTML = r.text; const tr = $('tbLedger').querySelector(`tr[data-n="${r.crowns}"]`); if (tr) tr.className = 'atari'; }
+  else { $('tbSub').textContent = 'スクラッチ宝くじは、買わなかった。'; log(`${k.name}ちゃん：スクラッチ宝くじは買わなかった`); }
+  $('tbMoney').textContent = '所持金 ' + fmtMoney(k.money); draw();
+}
+function scratchGame(k, i) {                         // 削る窓を出し、終わったら結果の文を返す
+  return new Promise(res => {
+    const marks = Array.from({ length: 9 }, (_, j) => j < 3).sort(() => Math.random() - 0.5);   // true＝王冠
+    let opened = 0, done = false;
+    $('scTicket').classList.toggle('plain', !SA); $('scTicket').style.backgroundImage = SA ? `url(${SA.card})` : '';
+    $('scWho').textContent = `${i + 1}P ・ ${yobikata(k)}`;
+    $('scMsg').textContent = '9 マスのうち 3 マスを選んで、指（マウス）でこすって削ろう';
+    $('scChips').innerHTML = ''; $('scBtns').innerHTML = '';
+    const grid = $('scGrid'); grid.innerHTML = '';
+    const cells = marks.map(crown => {
+      const d = document.createElement('div'); d.className = 'sc';
+      d.innerHTML = (SA ? (crown ? `<img src="${SA.crown}" alt="王冠">` : `<span class="missw"><img src="${SA.miss}" alt=""><b>ハズレ</b></span>`)
+        : `<span class="mk ${crown ? 'crown' : 'miss'}">${crown ? '👑' : 'ハズレ'}</span>`) + '<canvas width="120" height="120"></canvas>';
+      grid.appendChild(d);
+      const cv = d.querySelector('canvas'), g = cv.getContext('2d');
+      const coat = () => {                             // 削る膜：銀の絵（読めていなければ灰色の点々）に「けずる」
+        if (SCRATCH_FOIL && SCRATCH_FOIL.complete && SCRATCH_FOIL.naturalWidth) g.drawImage(SCRATCH_FOIL, 0, 0, 120, 120);
+        else { g.fillStyle = '#b9bec8'; g.fillRect(0, 0, 120, 120); g.fillStyle = '#9aa0ab'; for (let y = 6; y < 120; y += 12) for (let x = (y / 12) % 2 ? 0 : 6; x < 120; x += 12) g.fillRect(x, y, 3, 3); }
+        g.font = 'bold 20px "Yu Gothic UI", "Meiryo", sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.85)'; g.strokeText('けずる', 60, 67);
+        g.fillStyle = '#4b5563'; g.fillText('けずる', 60, 67);
+      };
+      coat();
+      const c = { d, cv, g, crown, open: false, rub: 0 };
+      if (SCRATCH_FOIL && !SCRATCH_FOIL.complete) SCRATCH_FOIL.addEventListener('load', () => { if (!c.rub) coat(); }, { once: true });
+      return c;
+    });
+    const openCell = c => { if (c.open) return; c.open = true; c.d.classList.add('opened'); c.cv.style.opacity = 0; opened++; if (opened === 3) finish(); };
+    const rubAt = (c, e) => {                          // こすった所を消す。4 割こすれば、そのマスが開く
+      if (done || c.open || opened >= 3) return;
+      const r = c.cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 120, y = (e.clientY - r.top) / r.height * 120;
+      const from = c.last || { x, y };
+      c.g.globalCompositeOperation = 'destination-out'; c.g.lineCap = 'round'; c.g.lineWidth = 34;
+      c.g.beginPath(); c.g.moveTo(from.x, from.y); c.g.lineTo(x + 0.01, y); c.g.stroke(); c.g.globalCompositeOperation = 'source-over';
+      c.last = { x, y };
+      if (++c.rub % 3 === 0) { const a = c.g.getImageData(0, 0, 120, 120).data; let clear = 0; for (let j = 3; j < a.length; j += 16) if (a[j] < 20) clear++; if (clear / (a.length / 16) > 0.4) openCell(c); }
+    };
+    let down = null;
+    cells.forEach(c => {
+      c.cv.addEventListener('pointerdown', e => { e.preventDefault(); down = c; c.last = null; c.cv.setPointerCapture(e.pointerId); rubAt(c, e); });
+      c.cv.addEventListener('pointermove', e => { if (down === c) rubAt(c, e); });
+      c.cv.addEventListener('pointerup', e => { if (down === c) rubAt(c, e); down = null; c.last = null; });
+    });
+    function finish() {
+      done = true;
+      const crowns = cells.filter(c => c.open && c.crown).length, mul = SCRATCH_MUL[crowns], pay = SCRATCH_BET * mul, diff = pay - SCRATCH_BET;
+      setTimeout(() => {                               // 残りのマスも全部見せる（「ここを削ってれば！」）
+        cells.filter(c => !c.open).forEach(c => { c.d.classList.add('rest'); c.cv.style.opacity = 0; });
+        k.money += diff; k.karma = (k.karma || 0) + 1;   // カルマは数字を見せない（前と同じ。1 回で 1）→ 2026-12-12「スクラッチはギャンブルなので裏ステータスのカルマに１を足して」
+        const missed = cells.filter(c => !c.open && c.crown).length;
+        $('scMsg').textContent = (crowns === 3 ? '王冠が 3 つ！ 大当たり！' : crowns ? `王冠が ${crowns} つ！` : '王冠は出なかった…') + (missed ? `　ここを削ってれば…（残りに王冠 ${missed} つ）` : '');
+        const ch = `<span class="chip money${diff < 0 ? ' minus' : ''}">×${mul} → ${fmtMoney(pay)}（${diff >= 0 ? '+' : '−'}${fmtMoney(Math.abs(diff))}）</span>`;
+        $('scChips').innerHTML = ch + `<span class="chip money">所持金 ${fmtMoney(k.money)}</span>`;
+        log(`${k.name}ちゃん：スクラッチ宝くじ 王冠 ${crowns} つ ${ch}`); draw();
+        const b = document.createElement('button'); b.className = 'btn'; b.textContent = '次へ';
+        b.onclick = () => { $('scWin').classList.remove('on'); res({ crowns, text: `スクラッチ宝くじ：王冠 ${crowns} つ ${ch}` }); }; $('scBtns').appendChild(b); b.focus();
+      }, 800);
+    }
+    $('scWin').classList.add('on');
+  });
+}
+
+// ---- 育児ポートフォリオ（幼稚園の前）（2026-12-12「ポートフォリオを入れて」）----
+//   前の育児ポートフォリオ（../preview/portfolio.html の PORTFOLIO_STAGES.infant）と同じ選ぶ物・同じ額。人の子 1 人ずつ窓で選ぶ。CPU の子は、おまかせ（買える物からランダム）。
+//   所持金を超える選び方はできない。選んだ物は幼児期の盤へ渡し、効き目（私立＝上がる分 2 倍・学資保険＝下がる分半分・プレゼント＝その能力が伸びやすい）は幼児期の盤で入れる
+const PF_GROUPS = [
+  { key: 'kinder', title: '1. 幼稚園', opts: [
+    { v: 'public', label: '公立幼稚園', money: 100, note: '' },
+    { v: 'private', label: '私立幼稚園', money: 300, note: '能力の上がる分が 2 倍（下がる分は 1 倍）' } ] },
+  { key: 'insurance', title: '2. 学資保険', opts: [
+    { v: true, label: '入る', money: 300, note: '下がる能力を半分に' },
+    { v: false, label: '入らない', money: 0, note: '' } ] },
+  { key: 'gift', title: '3. プレゼント（進む方向・どれも 5万円）', cols: 3, opts: [
+    { v: '体力', label: 'ボール', money: 5, note: '体力' }, { v: '知性', label: '図鑑', money: 5, note: '知性' }, { v: '魅力', label: 'おめかしセット', money: 5, note: '魅力' },
+    { v: '品格', label: 'おままごとのティーセット', money: 5, note: '品格' }, { v: '感性', label: 'クレヨンとお絵かき帳', money: 5, note: '感性' }, { v: '精神力', label: '虫取り網と虫かご', money: 5, note: '精神力' } ] },
+];
+const pfMoney = m => m ? fmtMoney(m) : '0円';
+const pfText = k => `${k.kinder === 'private' ? '私立幼稚園' : '公立幼稚園'}・学資保険${k.insurance ? 'あり' : 'なし'}・プレゼント（${k.gift}）`;
+function pfApply(k, pick) {
+  const c = PF_GROUPS.reduce((a, g) => a + pick[g.key].money, 0);
+  k.kinder = pick.kinder.v; k.insurance = pick.insurance.v; k.gift = pick.gift.v; k.money -= c; k.pf = true;
+  if (k.kinder === 'private') k.kizuna += 1;         // 2026-12-12「私立を選んだら、絆に１を足しておいて」（裏の数。画面には出さない）
+  log(`${k.name}ちゃん${k.cpu ? '（CPU）' : ''}：育児ポートフォリオ　${pfText(k)} <span class="chip money minus">−${fmtMoney(c)}</span>`);
+}
+function pfCpu(k) {                                  // おまかせ：上から順に、残りのお金で買える物からランダム
+  const pick = {}; let left = k.money;
+  PF_GROUPS.forEach(g => { const can = g.opts.filter(o => o.money <= left), o = can[Math.floor(Math.random() * can.length)] || g.opts.reduce((a, b) => a.money <= b.money ? a : b); pick[g.key] = o; left -= o.money; });
+  pfApply(k, pick);
+}
+function pfPick(k, i) {                              // 人の子 1 人ぶん
+  return new Promise(res => {
+    const pick = {};
+    $('pfBox').style.setProperty('--pc', k.color); $('pfChip').style.setProperty('--pc', k.color); $('pfChip').textContent = `${i + 1}P ・ ${yobikata(k)}`;
+    $('pfName').textContent = k.name + 'ちゃん'; $('pfGenre').textContent = k.genre; $('pfGenre').style.color = GENRE_COLOR[k.genre] || k.color;
+    $('pfSteps').innerHTML = S.kids.map((q, j) => `<span class="${j === i ? 'now' : q.pf ? 'done' : ''}">${j + 1}P ${q.pf ? '決定' : j === i ? '選んでいる' : 'まだ'}</span>`).join('');
+    $('pfGroups').innerHTML = PF_GROUPS.map((g, gi) => `<div class="pfG"><b class="gt">${g.title}</b><div class="pfOpts${g.cols === 3 ? ' c3' : ''}">` +
+      g.opts.map((o, oi) => `<button class="pfo" data-g="${gi}" data-o="${oi}"><i>${o.label}<span>${pfMoney(o.money)}</span></i>${o.note ? `<small>${o.note}</small>` : ''}</button>`).join('') + '</div></div>').join('');
+    const cost = () => PF_GROUPS.reduce((a, g) => a + (pick[g.key] ? pick[g.key].money : 0), 0);
+    const upd = () => {
+      document.querySelectorAll('.pfo').forEach(b => { const g = PF_GROUPS[+b.dataset.g], o = g.opts[+b.dataset.o];
+        b.classList.toggle('on', pick[g.key] === o); b.disabled = cost() - (pick[g.key] ? pick[g.key].money : 0) + o.money > k.money; });   // 所持金を超える選び方はできない
+      const c = cost();
+      $('pfMoney').innerHTML = `<small>所持金</small>${fmtMoney(k.money)}`;
+      $('pfCalc').innerHTML = `${fmtMoney(k.money)} <span class="use">− ${pfMoney(c)}</span> ＝ 残り <b>${fmtMoney(k.money - c)}</b>`;
+      $('pfOk').disabled = !PF_GROUPS.every(g => pick[g.key]);
+    };
+    document.querySelectorAll('.pfo').forEach(b => b.onclick = () => { const g = PF_GROUPS[+b.dataset.g]; pick[g.key] = g.opts[+b.dataset.o]; upd(); });
+    $('pfOk').onclick = () => { if ($('pfOk').disabled) return; pfApply(k, pick); draw(); $('pfWin').classList.remove('on'); res(); };
+    upd(); $('pfWin').classList.add('on');
+  });
+}
 
 // ---- 幼稚園の入園式（2026-12-12「幼児期に入る前、幼稚園入学のイベント絵を差し込んで欲しい」）----
 //   前の乳児期の双六で作った入園式の一枚絵（../preview/events/event_nyuen_<キャラ>.png。6 キャラ分。読むだけ）と、そこで出していたセリフ（../preview/portfolio.html の preParkScenes）を使う。
@@ -715,8 +967,13 @@ $('owNext').onclick = async () => {
   if ($('owNext').disabled) return; $('owNext').disabled = true;
   $('owWin').classList.remove('on');
   const hito = S.kids.map((k, i) => [k, i]).filter(([k]) => !k.cpu);
+  turnText('育児ポートフォリオ', '幼稚園・学資保険・プレゼントを選ぶ');
+  S.kids.forEach(k => { if (k.cpu) pfCpu(k); }); draw();   // CPU の子は、おまかせで先に決める（2026-12-12）
+  for (const [k, i] of hito) await pfPick(k, i);         // 人の子は、1 人ずつ窓で選ぶ
   for (let j = 0; j < hito.length; j++) await nyuenScene(hito[j][0], hito[j][1], j + 1, hito.length);
-  const kids = S.kids.map(k => ({ name: k.name, sex: k.oya === 'mama' ? '女' : '男', genre: k.genre, stats: k.stats, cpu: k.cpu }));
+  // 2026-12-12：所持金と、育児ポートフォリオで選んだ物（幼稚園・学資保険・プレゼント）も渡す（幼児期の盤で効き目を入れる）
+  const kids = S.kids.map(k => ({ name: k.name, sex: k.oya === 'mama' ? '女' : '男', genre: k.genre, stats: k.stats, cpu: k.cpu, money: k.money, kinder: k.kinder, insurance: k.insurance, gift: k.gift,
+    kizuna: k.kizuna, karma: k.karma || 0 }));   // 裏の数（絆・カルマ）も渡す（2026-12-12。前は渡さず、幼児期の盤で 0 から）
   try { sessionStorage.setItem('sugoroku_handoff', JSON.stringify(kids)); } catch (e) { /* 覚えられない時は、盤が 4 人の設定の画面から始まる */ }
   location.href = 'board.html?flow=1';
 };

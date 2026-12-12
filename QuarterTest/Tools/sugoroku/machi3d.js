@@ -559,7 +559,9 @@
   //   → はじめは公園のページの数（スキップ 1.7）をそのまま使ったが、街で測ると、着地している足が体の速さの半分ほどで前へ滑っていた（体 2.0 の時、つま先のいちばん遅い時で 0.9 前後）。
   //     着地している足が止まる速さを測り直して、スキップは 0.93 にした（動きを等倍で回した時。街の 1 秒あたり）
   const KID_NAT = { Skip: 0.93, Run: 2.8 * PS * KID_BIG }, KID_SKIP_MAX = 1.5, KID_RUN_MAX = 1.9, KID_HOLD = 0.4;
-  function moveAnim(K, speed) {                        // speed：進む速さ（1 秒あたり）→ [動きの名前, 回す速さ]
+  // 2026-12-12「賽の目が５以上なら移動を走りに変えて」：盤が run を付けて step を呼んだ時（目が 5・6）は、スキップでなく走り（Run）。1 マスにかける時間は盤の WAIT.run3d（走りの足が滑らない速さに合わせた）
+  function moveAnim(K, speed, run) {                   // speed：進む速さ（1 秒あたり）→ [動きの名前, 回す速さ]
+    if (run && K.actions && K.actions.Run) { wrap.dataset.kidMove = 'Run'; return ['Run', Math.max(0.6, Math.min(KID_RUN_MAX, speed / KID_NAT.Run))]; }
     const n = moveClip(K), k = speed / KID_NAT[n];
     if (n === 'Skip' && k > KID_SKIP_MAX && K.actions.Run) { wrap.dataset.kidMove = 'Run'; return ['Run', Math.min(KID_RUN_MAX, speed / KID_NAT.Run)]; }
     return [n, Math.max(0.6, Math.min(n === 'Skip' ? KID_SKIP_MAX : KID_RUN_MAX, k))];
@@ -627,7 +629,7 @@
     // more：このあと続けて次のマスへ進むか（盤が知らせる）。2026-12-11「まだ全キャラスキップがぎこちないのは何故？」：
     //   盤は 1 マスごとに step を呼ぶ。着いた時に次のマスがまだ届いていないと、いったん「止まる姿」に切り替わり、次のマスでスキップが頭からやり直しになっていた（マスごとに 1 回。体もカメラの方へ回りかけていた）。
     //   → 続きがある時は、着いても動きを切り替えず、次のマスが届くのを待つ（KID_HOLD 秒まで。届かなければ止まる姿にする）
-    step(i, sq, ms, more) { const K = KIDS[i]; if (!K) return; K.sq = sq; K.queue.push({ p: standPos(sq, i), ms: Math.max(60, ms), more: !!more }); },
+    step(i, sq, ms, more, run) { const K = KIDS[i]; if (!K) return; K.sq = sq; K.queue.push({ p: standPos(sq, i), ms: Math.max(60, ms), more: !!more, run: !!run }); },   // run：走る（目が 5 以上。2026-12-12）
     view(mode) { VIEW.mode = mode; },
     pause(on) { M.paused = on; },
   };
@@ -687,7 +689,7 @@
     KIDS.forEach((K, i) => {
       const q = K.queue[0];
       if (q) {                                           // 次のマスへ、決まった時間で着く速さで進む
-        if (!K.move) { K.move = { left: q.ms / 1000 }; play(K, ...moveAnim(K, K.root.position.distanceTo(q.p) / K.move.left)); }   // 足の動きは、進む速さに合わせる（前は、0.25 秒より短ければ 1.7 倍・ほかは 1.15 倍に決め打ちだった）
+        if (!K.move) { K.move = { left: q.ms / 1000 }; play(K, ...moveAnim(K, K.root.position.distanceTo(q.p) / K.move.left, q.run)); }   // 足の動きは、進む速さに合わせる（前は、0.25 秒より短ければ 1.7 倍・ほかは 1.15 倍に決め打ちだった）
         tmp.copy(q.p).sub(K.root.position); const d = tmp.length(), go = K.move.left <= raw ? d : d * raw / K.move.left;
         if (d > 1e-4) { K.yaw = K.dir = Math.atan2(tmp.x, tmp.z); K.root.position.addScaledVector(tmp, go / d); }
         K.move.left -= raw;
