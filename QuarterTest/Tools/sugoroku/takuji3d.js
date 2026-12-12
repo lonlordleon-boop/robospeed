@@ -302,7 +302,11 @@
   const KIDS_M7_ADJ = { 'ギャル少女': 0.9 };
   const HEN = { r: null, el: null, flash: null, scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(26, 3 / 4, 0.1, 50), baby: null, girl: null, fx: null, glow: null };
   const HEN_BABY_CAM = { pos: new THREE.Vector3(1.6, 1.3, 3.4), at: new THREE.Vector3(0, 0.25, 0) };   // 四つんばいで背が低いので、キャラの時より近く・低く（前と同じ）
-  const HEN_GIRL_CAM = { pos: new THREE.Vector3(0.9, 1.05, 3.6), at: new THREE.Vector3(0, 0.5, 0) };
+  // → 2026-12-12「変身前の乳児の位置、真ん中に持って来て欲しい」：窓の真ん中より上・少し右に出ていたので、向きは変えずにカメラごと上へ 0.2・右へ 0.07 ずらした（カメラが右へ動くと、赤ちゃんは左へ寄る）
+  HEN_BABY_CAM.pos.add(new THREE.Vector3(0.063, 0.2, -0.030)); HEN_BABY_CAM.at.add(new THREE.Vector3(0.063, 0.2, -0.030));
+  // 2026-12-12「変身したキャラを窓の中でもう少し大きく見せて」：同じ向きのまま、キャラに 2/3 ほどの近さまで寄り、見る高さをキャラの真ん中に下げた（前：pos (0.9, 1.05, 3.6)・at (0, 0.5, 0)。赤ちゃんの時のカメラは、そのまま）
+  // → 2026-12-12「もう少し大きい方が良い」：同じ向きのまま、さらに 0.84 倍の近さへ（前：pos (0.6, 0.79, 2.4)・at (0, 0.42, 0)）
+  const HEN_GIRL_CAM = { pos: new THREE.Vector3(0.504, 0.731, 2.016), at: new THREE.Vector3(0, 0.42, 0) };
   const henCam = c => { HEN.cam.position.copy(c.pos); HEN.cam.lookAt(c.at); };
   function henInit() {
     if (HEN.r) return;
@@ -312,6 +316,11 @@
     const f = new THREE.DirectionalLight(0xffffff, 0.6); f.position.set(-4, 2, -3); HEN.scene.add(f);
     HEN.glow = new THREE.Mesh(new THREE.SphereGeometry(0.5, 32, 16), new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     HEN.glow.position.set(0, 0.4, 0); HEN.scene.add(HEN.glow);
+    // 足もとの丸い影（宙に浮いて見えないように。2026-12-12 窓の見た目を整えた時）
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(90,70,80,.32)'); gr.addColorStop(1, 'rgba(90,70,80,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = 0.002; HEN.scene.add(sh);
   }
   function henClose() { [HEN.baby, HEN.girl].forEach(m => m && HEN.scene.remove(m.root)); HEN.baby = HEN.girl = null; HEN.fx = null; if (HEN.glow) HEN.glow.material.opacity = 0; }
   async function henOpen(el, i, flash) {               // その子の色の赤ちゃんを、窓の中で、その場でハイハイさせる

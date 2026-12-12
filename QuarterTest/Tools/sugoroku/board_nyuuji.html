@@ -18,6 +18,7 @@
            前は「全員が 4 回振り終えたら」だったが、この盤はゴールで終わるので、ゴールの後に置いた（Claude の仮）。託児コーナーの 3D が読めない時（マスの一覧で遊ぶ時）は、レースはしない。
          → 2026-12-12「選び取りのカードと変身も乳児期の盤に入れて」：レースの後、人の子 1 人ずつ「1 歳の誕生日」の窓で、選び取りのカード（伏せた 4 枚から 1 枚。その能力が +1 か +2）→ 願いのキャラに変身 → 呼ばれ方が変わる。
            前の乳児期の双六と同じカード（../preview/cards/ の 12 枚）・同じモデル。CPU の子は、窓を出さずにカードを 1 枚引くだけ。お金・スクラッチ宝くじ・育児ポートフォリオは入れない。
+         → 2026-12-12「幼児期に入る前、幼稚園入学のイベント絵を差し込んで欲しい」：「幼児期の双六へ」を押すと、人の子 1 人ずつ入園式の一枚絵（../preview/events/ の 6 キャラ分）とセリフを出してから移る。
        ・駒：前と同じハイハイの赤ちゃん（../preview/baby_data.js を読むだけ。1P〜4P の色）。
      作り：マスとイベントは masu_nyuuji.js、託児コーナーの 3D は takuji3d.js。幼児期の盤（board.html）は書き換えていない（イベントの窓の見た目と決まりは、幼児期と同じにそろえた）。
      前の乳児期の双六（nyuuji.html。前の開発段階の写し）は、そのまま残してある。通し（tooshi.html）は、2026-12-12 から、この盤を通る（前は nyuuji.html）。 -->
@@ -128,20 +129,46 @@
   #raceUI button:disabled{opacity:.65;cursor:default}
   .rk{display:flex;align-items:center;gap:8px;font-size:15px;padding:6px 10px;border:1px solid var(--line);border-radius:8px} .rk b{width:2.6em} .rk span.tm{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
   .rk.no1{border-color:#e0b040;background:#fff8e6}
-  /* 1 歳の誕生日の窓（選び取りのカード → 変身）。左に赤ちゃん（変身したらキャラ）、右に呼ばれ方・能力・カード */
-  #tbWin .winBox{width:min(100%,860px)}
-  .tbBody{display:flex;gap:18px;padding:16px 18px;align-items:flex-start}
-  #tbView{position:relative;flex:0 0 270px;aspect-ratio:3/4;background:radial-gradient(circle at 50% 45%,#fff,#fdeef3);border-radius:12px;overflow:hidden}
+  /* 1 歳の誕生日の窓（選び取りのカード → 変身）。上に題と手順、左に赤ちゃん（変身したらキャラ）と名前、右に呼ばれ方・能力・カード、下にボタン
+     2026-12-12「ウィンドウのデザインも頑張って欲しい」：上の帯・手順（① 選び取り ② 変身）・能力のタイル・呼ばれ方の箱・下の帯を足し、
+     左の背景はその子の色（変身したらキャラの色）でうっすら染める。--pc：プレイヤーの色、--gc：背景の色 */
+  #tbWin .winBox{width:min(100%,900px);--pc:#2f6fd0;--gc:#2f6fd0;border-top:5px solid var(--pc)}
+  .tbHead{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line)}
+  .tbKind{font-weight:700;font-size:15px}
+  .tbStep{display:flex;gap:6px;margin:0;padding:0;list-style:none;counter-reset:st}
+  .tbStep li{counter-increment:st;display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sub);padding:3px 11px 3px 4px;border-radius:99px;background:#f1f2f5}
+  .tbStep li::before{content:counter(st);display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#c5cad3;color:#fff;font-size:11px;font-weight:700}
+  .tbStep li.now{color:var(--ink);font-weight:700;background:#fff;box-shadow:inset 0 0 0 1.5px var(--pc)} .tbStep li.now::before{background:var(--pc)}
+  .tbStep li.done::before{content:"✓";background:var(--up)}
+  .tbHead .pchip{margin-left:auto}
+  .pchip{font-weight:700;font-size:13.5px;padding:2px 12px;border-radius:99px;border:2px solid var(--pc);color:var(--pc);background:#fff;transition:transform .25s;white-space:nowrap} .pchip.pop{transform:scale(1.15)}
+  .tbBody{display:flex;gap:22px;padding:18px 20px;align-items:flex-start}
+  .tbL{flex:0 0 300px;display:flex;flex-direction:column;gap:8px}
+  #tbView{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;border:1px solid color-mix(in srgb,var(--gc) 22%,#fff);
+    background:radial-gradient(ellipse 80% 70% at 50% 42%,#fff 0,#fff 35%,color-mix(in srgb,var(--gc) 16%,#fff) 100%)}
   #tbView canvas{display:block;width:100%!important;height:100%!important}
   #tbMsg3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:13px;text-align:center;padding:10px} #tbMsg3d[hidden]{display:none}
   #tbFlash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s}
-  .tbSide{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-  .pchip{align-self:flex-start;font-weight:700;font-size:13.5px;padding:2px 12px;border-radius:99px;border:2px solid var(--pc);color:var(--pc);background:#fff;transition:transform .25s} .pchip.pop{transform:scale(1.15)}
-  #tbSub{margin:0;font-size:14.5px;min-height:1.6em}
-  .tbSt{display:grid;grid-template-columns:repeat(6,1fr);border:1px solid var(--line);border-radius:8px;overflow:hidden;text-align:center}
-  .tbSt span{font-size:11.5px;color:var(--sub);padding-top:3px} .tbSt b{font-size:18px;padding:0 0 3px;font-variant-numeric:tabular-nums} .tbSt b.up{color:var(--up);background:var(--upbg)}
+  #tbName{text-align:center;font-weight:700;font-size:16px;line-height:1.3}
+  #tbName small{display:block;font-size:12.5px;color:var(--sub);font-weight:400}
+  #tbName small.g{color:var(--gc);font-weight:700}
+  .tbSide{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+  #tbTtl{margin:0;font-size:22px;line-height:1.35}
+  #tbSub{margin:-4px 0 0;font-size:14.5px;color:#374151;min-height:1.5em}
+  .tbYobi{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:10px 14px;border-radius:10px;background:color-mix(in srgb,var(--pc) 7%,#fff);border:1px solid color-mix(in srgb,var(--pc) 30%,#fff);animation:tbIn .4s}
+  .tbYobi[hidden]{display:none}
+  .tbYobi .lb{font-size:12px;color:var(--sub);width:100%}
+  .tbYobi s{color:var(--sub);font-size:14px} .tbYobi .ar{color:var(--sub)} .tbYobi b{font-size:22px;color:var(--pc)}
+  @keyframes tbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .tbSt{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .tbSt div{border:1px solid var(--line);border-radius:8px;text-align:center;padding:4px 0 5px;background:#fff;transition:background .3s,border-color .3s}
+  .tbSt span{display:block;font-size:11.5px;color:var(--sub)} .tbSt b{font-size:20px;font-variant-numeric:tabular-nums}
+  .tbSt div.up{border-color:var(--up);background:var(--upbg)} .tbSt div.up b{color:var(--up)} .tbSt i{font-style:normal;font-size:12px;font-weight:700;color:var(--up);margin-left:3px;vertical-align:3px}
+  .tbCard{background:#f7f8fa;border:1px solid var(--line);border-radius:12px;padding:8px 12px 12px}
+  .tbCard .lb{font-size:12px;color:var(--sub)}
+  .tbCard.small #tcRow{height:178px} .tbCard.small .tcard.chosen{transform:rotate(0) scale(1.12)}   /* 変身のあと：呼ばれ方の箱が増えた分、カードを縮めて窓の高さをそろえる */
   /* 選び取りのカード（前の乳児期の双六と同じ作り：伏せた 4 枚。押した 1 枚がめくれて大きくなり、ほかは消える） */
-  #tcRow{display:flex;justify-content:center;align-items:center;height:240px;perspective:1000px} #tcRow:empty{display:none}
+  #tcRow{display:flex;justify-content:center;align-items:center;height:230px;perspective:1000px}
   .tcard{width:92px;aspect-ratio:480/808;margin:0 7px;padding:0;border:0;background:none;cursor:pointer;transform:rotate(var(--r));transition:transform .45s,opacity .35s,width .45s .15s,margin .45s .15s}
   .tcard:hover{transform:rotate(var(--r)) translateY(-8px)}
   .tcard .in{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s}
@@ -153,9 +180,22 @@
   .tcard.chosen{transform:rotate(0) scale(1.45);cursor:default}
   .tcard.rest{opacity:0;width:0;margin:0;pointer-events:none}
   .tcard.flip .in{transform:rotateY(180deg)}
-  #tcMsg{margin:0;min-height:1.6em;font-size:14.5px;text-align:center} #tcMsg .tcUp{color:var(--up);font-weight:700}
-  #tbBtns{display:flex;justify-content:flex-end;gap:8px}
-  @media (max-width:700px){ .tbBody{flex-direction:column;align-items:stretch} #tbView{flex-basis:auto;width:60%;align-self:center} }
+  #tcMsg{margin:0;min-height:1.5em;font-size:14.5px;text-align:center} #tcMsg .tcUp{color:var(--up);font-weight:700}
+  .tbFoot{display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 20px;border-top:1px solid var(--line);background:#fafbfc;border-radius:0 0 14px 14px}
+  #tbHint{flex:1;font-size:13px;color:var(--sub)}
+  #tbBtns{display:flex;gap:8px}
+  /* 幼稚園の入園式の一枚絵（幼児期の盤へ移る前。人の子 1 人ずつ）。絵の下に文字を 1 文字ずつ出し、押すと次へ */
+  #nyWin .winBox{width:min(100%,1040px);--pc:#2f6fd0;border-top:5px solid var(--pc);cursor:pointer;user-select:none}
+  #nyPic{position:relative;aspect-ratio:1376/768;background:#f3efe8}
+  #nyPic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  #nyMsg{position:absolute;left:16px;right:16px;bottom:14px;min-height:4.6em;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;
+    padding:10px 44px 12px 16px;font-size:clamp(14px,1.9vw,19px);line-height:1.6;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+  #nyWho{display:inline-block;font-size:.78em;font-weight:700;color:#fff;background:var(--pc);border-radius:99px;padding:0 10px;margin-bottom:2px} #nyWho:empty{display:none}
+  #nyTx{display:block}
+  #nyNx{position:absolute;right:16px;bottom:10px;color:var(--pc);font-size:.8em;animation:nyBlink 1s infinite} @keyframes nyBlink{50%{opacity:.2}}
+  #nyWin .tbFoot{min-height:52px}
+  #nyCount{font-size:12.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+  @media (max-width:700px){ .tbBody{flex-direction:column;align-items:stretch} .tbL{flex-basis:auto;width:62%;align-self:center} .tbStep{display:none} .tbSt b{font-size:17px} }
 </style>
 </head>
 <body>
@@ -220,11 +260,25 @@
   <div class="winFoot"><button class="btn" id="evNext">つぎへ</button></div>
 </div></div></div>
 <!-- 1 歳の誕生日の窓：人の子 1 人ずつ。選び取りのカード → 変身 → 呼ばれ方が変わる（2026-12-12） -->
-<div class="win" id="tbWin" role="dialog" aria-modal="true" aria-labelledby="tbTtl"><div class="winBox"><div class="tbBody">
-  <div id="tbView"><div id="tbMsg3d" hidden></div><div id="tbFlash"></div></div>
-  <div class="tbSide"><span class="pchip" id="tbChip"></span><h2 id="tbTtl" style="margin:0;font-size:19px"></h2><p id="tbSub"></p><div class="tbSt" id="tbSt"></div>
-    <div id="tcRow"></div><p id="tcMsg"></p><div id="tbBtns"></div></div>
-</div></div></div>
+<div class="win" id="tbWin" role="dialog" aria-modal="true" aria-labelledby="tbTtl"><div class="winBox" id="tbBox">
+  <div class="tbHead"><span class="tbKind">1 歳の誕生日</span><ol class="tbStep" id="tbStep"><li>選び取り</li><li>変身</li></ol><span class="pchip" id="tbChip"></span></div>
+  <div class="tbBody">
+    <div class="tbL"><div id="tbView"><div id="tbMsg3d" hidden></div><div id="tbFlash"></div></div><div id="tbName"></div></div>
+    <div class="tbSide">
+      <h2 id="tbTtl"></h2><p id="tbSub"></p>
+      <div class="tbYobi" id="tbYobi" hidden></div>
+      <div class="tbSt" id="tbSt"></div>
+      <div class="tbCard"><div class="lb">選び取りのカード</div><div id="tcRow"></div><p id="tcMsg"></p></div>
+    </div>
+  </div>
+  <div class="tbFoot"><span id="tbHint"></span><div id="tbBtns"></div></div>
+</div></div>
+<!-- 幼稚園の入園式の一枚絵：幼児期の盤へ移る前に、人の子 1 人ずつ（2026-12-12） -->
+<div class="win" id="nyWin" role="dialog" aria-modal="true" aria-label="幼稚園の入園式"><div class="winBox" id="nyBox">
+  <div class="tbHead"><span class="tbKind">幼稚園の入園式</span><span style="font-size:12.5px;color:var(--sub)">3 歳の春</span><span class="pchip" id="nyChip"></span></div>
+  <div id="nyPic"><img id="nyImg" alt=""><div id="nyMsg"><span id="nyWho"></span><span id="nyTx"></span><span id="nyNx">▼</span></div></div>
+  <div class="tbFoot"><span id="tbHint2" style="flex:1;font-size:13px;color:var(--sub)">絵か、この窓を押すと進みます（Enter でも進みます）</span><span id="nyCount"></span></div>
+</div></div>
 <!-- おわりの窓：だれかがゴールした時 -->
 <div class="win" id="owWin" role="dialog" aria-modal="true" aria-labelledby="owName"><div class="winBox"><div class="winBody">
   <h2 id="owName"></h2><p id="owTx"></p><table class="st" id="owTable"></table>
@@ -540,7 +594,8 @@ const CALLS = {                                      // キャラごとの親の
 const GENRE_COLOR = { '元気少女': '#f08c2e', 'お嬢様': '#c29100', '秀才少女': '#3b8fd9', 'ギャル少女': '#e0529c', '芸術少女': '#8b5cf6', 'わんぱく少女': '#5f8f1f' };   // 願いの色（はじまりのページと同じ）
 const yobikata = k => k.grown ? (CALLS[k.genre] || {})[k.oya] || (k.oya === 'mama' ? 'お母さん' : 'お父さん') : `${k.name}ちゃんの${k.oya === 'mama' ? 'お母さん' : 'お父さん'}`;
 const pickCard = () => TAROT[Math.floor(Math.random() * TAROT.length)];
-function tbStats(k, up) { $('tbSt').innerHTML = STATS.map(s => `<span>${s}</span>`).join('') + STATS.map(s => `<b class="${s === up ? 'up' : ''}">${k.stats[s]}</b>`).join(''); }
+function tbStats(k, up, v) { $('tbSt').innerHTML = STATS.map(s => `<div class="${s === up ? 'up' : ''}"><span>${s}</span><b>${k.stats[s]}${s === up ? `<i>+${v}</i>` : ''}</b></div>`).join(''); }
+function tbStep(n) { [...$('tbStep').children].forEach((li, j) => { li.className = j < n ? 'done' : j === n ? 'now' : ''; }); }   // 0：選び取り　1：変身　2：おわり
 function tbButton(label) { return new Promise(res => { $('tbBtns').innerHTML = ''; const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.onclick = () => { $('tbBtns').innerHTML = ''; res(); }; $('tbBtns').appendChild(b); b.focus(); }); }
 function cardDraw() {                                // 伏せた 4 枚を並べ、押した 1 枚がめくれる。引いたカードを返す
   return new Promise(res => {
@@ -563,26 +618,36 @@ async function tanjoubiWin(k, i, nx) {               // 人の子 1 人ぶん
   const H = window.MAP3D && MAP3D.henshin;
   k.grown = false;
   const chip = () => { $('tbChip').style.setProperty('--pc', k.color); $('tbChip').textContent = `${i + 1}P ・ ${yobikata(k)}`; };
-  chip(); tbStats(k, null);
+  chip(); tbStats(k, null); tbStep(0);
+  $('tbBox').style.setProperty('--pc', k.color); $('tbBox').style.setProperty('--gc', k.color);
+  $('tbName').innerHTML = `${k.name}ちゃん<small>1 歳</small>`;
+  $('tbYobi').hidden = true; $('tbSub').hidden = false; document.querySelector('.tbCard').classList.remove('small');
   $('tbTtl').textContent = `${k.name}ちゃん、1 歳の誕生日`;
   $('tbSub').textContent = '一升餅を背負って、よちよち。「選び取り」のカードで、将来を占おう。';
   $('tcRow').innerHTML = ''; $('tcMsg').textContent = ''; $('tbBtns').innerHTML = '';
+  $('tbHint').textContent = '伏せたカードを 1 枚押してください。カードの能力が上がります。';
   $('tbMsg3d').hidden = false; $('tbMsg3d').textContent = H ? '読み込み中…' : '';
   $('tbWin').classList.add('on'); tip('tanjoubi');
   const girlP = H ? H.loadGirl(k.genre, i) : Promise.resolve(null);   // キャラは先に読み始めておく（変身の時に待たせない）
   if (H) { await H.open($('tbView'), i, $('tbFlash')); $('tbMsg3d').hidden = true; }
   const c = await cardDraw();
-  k.stats[c.stat] += c.v; S.chg = { [i + c.stat]: c.v }; tbStats(k, c.stat); draw();
-  $('tbSub').textContent = c.luck;
+  k.stats[c.stat] += c.v; S.chg = { [i + c.stat]: c.v }; tbStats(k, c.stat, c.v); draw();
+  $('tbSub').textContent = c.luck; tbStep(1);
+  $('tbHint').textContent = `つぎは変身。${k.name}ちゃんが、願いのキャラ（${k.genre}）になります。`;
   log(`${k.name}ちゃん：選び取りのカード「${c.name}」 ${chips({ [c.stat]: c.v })}`);
   await tbButton('変身！');
-  $('tbTtl').textContent = `${k.name}ちゃん、変身！`;
+  $('tbTtl').textContent = `${k.name}ちゃん、変身！`; $('tbHint').textContent = '';
   const girl = await girlP;
   if (H) await H.go(girl);
   const before = yobikata(k); k.grown = true; const after = yobikata(k);
   chip(); $('tbChip').classList.add('pop'); setTimeout(() => $('tbChip').classList.remove('pop'), 700);
-  $('tbTtl').innerHTML = `${k.name}ちゃんは、<span style="color:${GENRE_COLOR[k.genre] || k.color}">${k.genre}</span>になりました`;
-  $('tbSub').innerHTML = `呼ばれ方が変わりました：「${before}」→ <b style="color:${k.color}">「${after}」</b>` + (girl ? '' : '<br><small style="color:var(--sub)">（キャラのモデルを読み込めませんでした。ネットにつながっている時に出ます）</small>');
+  const gc = GENRE_COLOR[k.genre] || k.color; $('tbBox').style.setProperty('--gc', gc); tbStep(2);
+  $('tbName').innerHTML = `${k.name}ちゃん<small class="g">${k.genre}</small>`;
+  $('tbTtl').innerHTML = `${k.name}ちゃんは、<span style="color:${gc}">${k.genre}</span>になりました`;
+  $('tbSub').innerHTML = girl ? '' : '<span style="color:var(--sub)">（キャラのモデルを読み込めませんでした。ネットにつながっている時に出ます）</span>'; $('tbSub').hidden = !!girl;   // 呼ばれ方は下の箱で見せる
+  document.querySelector('.tbCard').classList.add('small');
+  $('tbYobi').innerHTML = `<span class="lb">呼ばれ方が変わりました</span><s>${before}</s><span class="ar">→</span><b>${after}</b>`; $('tbYobi').hidden = false;
+  $('tbHint').textContent = nx ? `つぎは ${nx.name}ちゃんの 1 歳の誕生日です。` : '';
   log(`${k.name}ちゃんは、${k.genre}になりました（呼ばれ方：${after}）`); draw();
   await tbButton(nx ? `次は ${nx.name}ちゃんの番です` : '次へ');
   if (H) H.close();
@@ -602,8 +667,55 @@ async function tanjoubi() {
 }
 TAROT.forEach(c => { const im = new Image(); im.src = CARD_DIR + c.img + '.jpg'; });   // 先に読んでおく（めくった時に絵が遅れて出ないように）
 
+// ---- 幼稚園の入園式（2026-12-12「幼児期に入る前、幼稚園入学のイベント絵を差し込んで欲しい」）----
+//   前の乳児期の双六で作った入園式の一枚絵（../preview/events/event_nyuen_<キャラ>.png。6 キャラ分。読むだけ）と、そこで出していたセリフ（../preview/portfolio.html の preParkScenes）を使う。
+//   前は七五三の絵も続けて出していたが、頼まれたのは入園式なので入園式だけ。1 歳 → 3 歳の間が飛ぶので、はじめの 1 行に「それから 2 年」を足した。
+//   人の子 1 人ずつ。CPU の子は見せない（前と同じ。自分の子の思い出なので）。セリフは前と同じく Claude の仮
+const NYUEN_DIR = '../preview/events/';
+const GENRE_KEY = { '元気少女': 'genki', 'お嬢様': 'ojou', '秀才少女': 'shusai', 'ギャル少女': 'gal', '芸術少女': 'art', 'わんぱく少女': 'wanpaku' };
+const NYUEN_LINE = {                                 // 子のセリフ（キャラごと。前の乳児期の双六と同じ）
+  genki: 'ようちえん、たのしみ！　いっぱい あそぶぞ〜！', ojou: 'ごきげんよう。わたし、おともだちを たくさん つくります。',
+  shusai: 'ようちえんって、なにを おべんきょうするの？', gal: 'このぼうし、かわいい？　おともだちに みせたい〜。',
+  art: 'さくらの はなびら、ひらひら…。ようちえんで、おえかき できるかな。', wanpaku: 'ようちえん、ジャングルジム ある？　いちばんに のぼる！',
+};
+function nyuenScene(k, i, no, all) {                 // 1 人ぶん：絵を出し、セリフを 1 文字ずつ。押すと次へ、最後で閉じる
+  return new Promise(res => {
+    const g = GENRE_KEY[k.genre] || 'genki', call = yobikata(k);
+    const lines = [
+      { text: `それから 2 年。3 歳になった春、${k.name}ちゃんの、幼稚園の入園式。` },
+      { who: 'せんせい', text: 'ご入園、おめでとうございます。みんなで、なかよく あそびましょうね。' },
+      { who: k.name + 'ちゃん', text: NYUEN_LINE[g] },
+      { text: `幼稚園の門の前で、${call}と記念にパチリ。ここから、幼児期のはじまり。` },
+    ];
+    $('nyBox').style.setProperty('--pc', k.color); $('nyChip').style.setProperty('--pc', k.color);
+    $('nyChip').textContent = `${i + 1}P ・ ${call}`;
+    $('nyImg').src = NYUEN_DIR + `event_nyuen_${g}.png`; $('nyImg').hidden = false; $('nyImg').onerror = () => { $('nyImg').hidden = true; };
+    $('nyCount').textContent = all > 1 ? `${no} / ${all} 人目` : '';
+    let n = 0, j = 0, timer = null;
+    const typeLine = () => {
+      const L = lines[j]; $('nyWho').textContent = L.who || ''; $('nyTx').textContent = ''; $('nyNx').style.visibility = 'hidden'; n = 0;
+      clearInterval(timer);
+      timer = setInterval(() => { n++; $('nyTx').textContent = L.text.slice(0, n); if (n >= L.text.length) { clearInterval(timer); timer = null; $('nyNx').style.visibility = 'visible'; } }, 45);
+    };
+    const next = () => {
+      if (timer) { clearInterval(timer); timer = null; $('nyTx').textContent = lines[j].text; $('nyNx').style.visibility = 'visible'; return; }   // 途中で押したら、その行を全部出す
+      if (++j < lines.length) return typeLine();
+      $('nyWin').onclick = null; removeEventListener('keydown', key); $('nyWin').classList.remove('on'); res();
+    };
+    const key = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); } };
+    $('nyWin').onclick = next; addEventListener('keydown', key);
+    $('nyWin').classList.add('on'); typeLine();
+  });
+}
+Object.values(GENRE_KEY).forEach(g => { const im = new Image(); im.src = NYUEN_DIR + `event_nyuen_${g}.png`; });   // 先に読んでおく
+
 // 幼児期の盤へ：名前・キャラ・能力・パパかママか・CPU かどうかを渡す（盤の受け取りは、前の乳児期の双六から来た時と同じ形：sugoroku_handoff）
-$('owNext').onclick = () => {
+//   → 2026-12-12：移る前に、人の子 1 人ずつ幼稚園の入園式の一枚絵を見せる（上の nyuenScene）
+$('owNext').onclick = async () => {
+  if ($('owNext').disabled) return; $('owNext').disabled = true;
+  $('owWin').classList.remove('on');
+  const hito = S.kids.map((k, i) => [k, i]).filter(([k]) => !k.cpu);
+  for (let j = 0; j < hito.length; j++) await nyuenScene(hito[j][0], hito[j][1], j + 1, hito.length);
   const kids = S.kids.map(k => ({ name: k.name, sex: k.oya === 'mama' ? '女' : '男', genre: k.genre, stats: k.stats, cpu: k.cpu }));
   try { sessionStorage.setItem('sugoroku_handoff', JSON.stringify(kids)); } catch (e) { /* 覚えられない時は、盤が 4 人の設定の画面から始まる */ }
   location.href = 'board.html?flow=1';
