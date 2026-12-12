@@ -141,7 +141,7 @@
 <div class="wrap">
   <header>
     <h1>双六の盤（幼児期）</h1>   <!-- 2026-12-12「現在の「双六の盤（試作）」を「双六の盤（幼児期）」にし」：前は「双六の盤（双六案の試作）」 -->
-    <span class="meta">ふつうの双六で進みます。公園マス・対決マスにぴったり止まると、全員で公園へ行きます。誰か 1 人がゴールすると、最終の公園です。</span>
+    <span class="meta">ふつうの双六で進みます。公園マス・対決マスにぴったり止まると、全員で公園へ行きます。誰かがゴールすると、その周の残りの子が振ってから、最終の公園です（同じ周で着いた子は同じ 1 位）。</span>
     <a href="index.html">← 双六案ハブへ</a>
   </header>
 
@@ -307,8 +307,8 @@ $('startBtn').onclick = () => {
              gift: h && STATS.includes(h.gift) ? h.gift : top };
   });
   $('setup').style.display = 'none'; $('game').style.display = 'grid';
-  buildBoard(); loadWatch(); log('スタート！　最初にゴールした子が出たら、全員で最終の公園へ行きます。');
-  S.turn = 0; startTurn();
+  buildBoard(); loadWatch(); log('スタート！　誰かがゴールしたら、その周の残りの子が振ってから、全員で最終の公園へ行きます。');
+  S.turn = 0; S.goals = []; S.round = 1; startTurn();   // goals：ゴールした子の番号／round：何周目か（2026-12-12）
 };
 
 // ---- 盤 ----
@@ -370,6 +370,7 @@ function roll() {
 }
 function land() {
   const k = S.kids[S.turn], n = S.turn, q = SQUARES[k.pos];
+  if (q.goal) return goalIn(n);                      // ゴール：この周の残りの子が振ってから、全員で最終の公園へ（2026-12-12。下の「ゴールの周」）
   if (q.goal || q.park || q.duel) {                 // 公園マス・対決マス・ゴール：全員で公園へ
     S.last = `<i class="dot" style="background:${k.color}"></i><span><b>${k.name}ちゃん</b>：${q.goal ? '1 着でゴール！　全員で最終の公園へ' : q.park ? '公園マスに止まった。全員で公園へ' : '対決マスに止まった。種目を決めます'}</span>`;
     log(`${k.name}ちゃん：${k.pos} マス目「${q.tx}」に${q.goal ? '1 着でゴール' : '止まった'}`);
@@ -388,9 +389,42 @@ function land() {
     log(`${k.name}ちゃん：${k.pos} マス目「${tx}」 ${chips(d)}`);
   }
   S.phase = 'event'; draw();
-  setTimeout(() => { S.turn = (S.turn + 1) % S.kids.length; startTurn(); }, ms(WAIT.event, k.cpu));
+  setTimeout(() => { tsugiNoBan(); }, ms(WAIT.event, k.cpu));
 }
 $('rollBtn').onclick = roll;
+
+// ---- ゴールの周（2026-12-12）----
+// 「同じターンの場合は最後までプレイできるようにしたい」「仮に到着が後であっても、同じターン数であれば同順位にしたい」
+//   誰かがゴールしても、その周（1P から 4P まで 1 回ずつ）は最後まで続ける。前は、最初の 1 人が着いたら、すぐにおわっていた。
+//   その周でゴールした子は、着いた順に関係なく全員 1 位。ゴールできなかった子は、ゴールに近い順（同じマスなら同じ順位。Claude の仮）。
+//   順位は k.juni に入れる（補助金などの使い道は、まだ決めていない）
+
+function goalNames() { return S.goals.map(i => S.kids[i].name + 'ちゃん').join('・'); }
+function juniText() {                                // 「1 位 さくら・みお／3 位 りん／4 位 ひなた」
+  const by = {}; S.kids.forEach(k => (by[k.juni] = by[k.juni] || []).push(k.name));
+  return Object.keys(by).sort((a, b) => a - b).map(j => `${j} 位 ${by[j].join('・')}`).join('／');
+}
+function goalIn(n) {                                 // ゴールに着いた：この周の残りの子が振るまで待つ
+  const k = S.kids[n], nokori = S.kids.length - 1 - S.turn;
+  S.goals.push(n); k.goal = true;
+  S.last = `<i class="dot" style="background:${k.color}"></i><span><b>${k.name}ちゃん</b>：ゴール！　${nokori ? `この周の残り ${nokori} 人が振り終えたら、おわりです（同じ周で着けば、同じ 1 位）` : 'この周はこれでおわりです'}</span>`;
+  log(`${k.name}ちゃん：ゴール（${S.round} 周目）`);
+  S.phase = 'event'; draw();
+  setTimeout(tsugiNoBan, ms(WAIT.event, k.cpu));
+}
+function tsugiNoBan() {                              // 次の子の番へ。周の終わりで、だれかがゴールしていたら、おわり
+  if (S.turn + 1 >= S.kids.length) {
+    if (S.goals.length) {
+      const sc = k => k.goal ? Infinity : k.pos;
+      S.kids.forEach(k => { k.juni = 1 + S.kids.filter(o => sc(o) > sc(k)).length; });
+      log(`${S.round} 周目でおわり。順位：${juniText()}`);
+      return goalOwari();
+    }
+    S.round++;
+  }
+  S.turn = (S.turn + 1) % S.kids.length; startTurn();
+}
+function goalOwari() { startScene('final', S.goals[0]); }   // 全員で最終の公園（犬から逃げろ）
 
 // ---- イベント（2026-12-12）----
 // 「イベントをゲーム内に実装して、その際、CPUのイベントは見せなくて、ステータスの変動だけに留めて。」
@@ -424,7 +458,7 @@ function evApply(n, e, tenki, ci) {
   k.rireki.push({ id: e.id, tenki, key: evKey(k), masu: k.pos, kotae: c ? ci : null, muki, mita: !k.cpu });
   return { d, c, muki };
 }
-const evTsugi = cpu => setTimeout(() => { S.turn = (S.turn + 1) % S.kids.length; startTurn(); }, ms(WAIT.event, cpu));   // 次の子の番へ
+const evTsugi = cpu => setTimeout(() => { tsugiNoBan(); }, ms(WAIT.event, cpu));   // 次の子の番へ
 function landEvent(n, tenki) {
   const k = S.kids[n], e = pickEvent(k, tenki), dot = `<i class="dot" style="background:${k.color}"></i>`;
   S.phase = 'event';
@@ -604,7 +638,7 @@ function startScene(kind, host, game, shiji) {      // shiji：公園マスの�
   S.phase = 'watch'; $('rollBtn').disabled = true; S.chg = {}; S.visits++;
   S.scene = { kind, host, game: g ? g.key : null, orders: shiji ? shiji.orders : null, react: shiji ? shiji.react : null }; if (g) S.lastGame = g.key;
   const hand = S.kids.find((o, i) => i === host && !o.cpu) || S.kids.find(o => !o.cpu);   // 同時に動く種目を手で動かす子：止まった子が人ならその子、CPU なら最初の人の子
-  S.scene.title = kind === 'duel' ? `対決：${g.name}（${k.name}ちゃんが決めた）` : kind === 'final' ? `最終の公園（${k.name}ちゃんが 1 着でゴール）` : `公園（${k.name}ちゃんが止まった）`;
+  S.scene.title = kind === 'duel' ? `対決：${g.name}（${k.name}ちゃんが決めた）` : kind === 'final' ? `最終の公園（${goalNames()}がゴール）` : `公園（${k.name}ちゃんが止まった）`;
   S.scene.note = kind === 'duel' ? `全員で対決します。順位で「${g.stat}」が動きます（${DUEL_PTS}）。` + (g.hand ? (hand ? `手で動かすのは${hand.name}ちゃんだけで、ほかの子はおまかせです。` : '4 人ともおまかせです。') : '人の子は、自分の番を自分で押します。')
     : kind === 'final' ? `緊急ミッション「犬から逃げろ」が、すぐに始まります。娘たちは、公園の真ん中からスタートします。`   // 2026-12-11「一度、行動があってから起きているのを無くし、すぐに始めて欲しい」：前は「全員が 1 回ずつ遊んだあと…1 着の子は、遊んだ結果が 2 倍」
     : (shiji && shiji.orders.includes('hand') ? '「指示する」を選んだ子は、左の札で選んでから、遊ばせたい所のマスを押してください。' : '') + `全員が 1 回ずつ遊びます。任された子は、自分で決めて遊びます。止まった${k.name}ちゃんは、結果が 2 倍です。`;
@@ -643,11 +677,11 @@ $('watchBack').onclick = () => {
   const sc = S.scene, host = S.kids[sc.host];
   log(`${sc.kind === 'duel' ? '対決' : sc.kind === 'final' ? '最終の公園' : '公園'}がおわった`);
   if (sc.kind === 'final') {                                            // 最終の公園まで済んだ：おわり
-    S.phase = 'end'; S.last = `<b>おわり</b><span>${host.name}ちゃんが 1 着でゴールしました。能力の表が、この双六での育ち具合です。</span><button class="btn sub" onclick="location.reload()">もう一度</button>`;
-    turnText('おわり', `${host.name}ちゃんがゴールしました`); $('die').textContent = '–'; return draw();
+    S.phase = 'end'; S.last = `<b>おわり</b><span>${goalNames()}がゴールしました。順位：${juniText()}。能力の表が、この双六での育ち具合です。</span><button class="btn sub" onclick="location.reload()">もう一度</button>`;
+    turnText('おわり', `${goalNames()}がゴールしました`); $('die').textContent = '–'; return draw();
   }
   S.last = `<span>${sc.kind === 'duel' ? '対決' : '公園'}の結果を能力に入れました（緑・赤の数字）。双六の続きです。</span>`;
-  S.turn = (S.turn + 1) % S.kids.length; startTurn();                   // 止まった子の次の子の番から続ける
+  tsugiNoBan();                   // 止まった子の次の子の番から続ける
 };
 // ---- 通し（2026-12-12）----
 // 「スタートから乳児期、小学期を繋げて欲しい」（小学期＝この盤のこと、と決めてもらった）：通しの入口（tooshi.html）→ はじまり（hajime.html）→ 乳児期の双六（nyuuji.html）→ この盤。
