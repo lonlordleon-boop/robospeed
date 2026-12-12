@@ -146,7 +146,25 @@
   #seLedger tr.head td{font-size:12.5px;color:var(--sub);padding-top:12px} #seLedger tr.sum td{border-top:2px solid var(--ink)}
   #seFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;border-top:1px solid var(--line);background:#fafbfc}
   #seHint{font-size:13px;color:var(--sub)}
-  #seBtns{display:flex;gap:8px} #seLedger tr.atari td{background:#fff4d6} #seLedger tr.atari td:first-child{font-weight:700}   /* スクラッチの当たりの表：出た段 */
+  /* タロット占い（2026-12-12「幼児期の盤にもタロット占いを入れて」）：清算の窓のはじめ。カードの見た目は乳児期の盤の選び取りと同じ */
+  #seSt{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:12px;font-size:13px}
+  #seSt div{display:flex;justify-content:space-between;padding:3px 6px;border-radius:5px;background:#f4f5f8} #seSt b{font-variant-numeric:tabular-nums}
+  #seSt div.up{background:var(--upbg);color:var(--up);font-weight:700} #seSt i{font-style:normal;font-size:11.5px;margin-left:3px}
+  #seCards{display:flex;flex-direction:column;justify-content:center;gap:14px;height:100%} #seCards[hidden],#seLedger[hidden]{display:none}
+  #tcRow{display:flex;justify-content:center;align-items:center;height:230px;perspective:1000px}
+  .tcard{width:92px;aspect-ratio:480/808;margin:0 7px;padding:0;border:0;background:none;cursor:pointer;transform:rotate(var(--r));transition:transform .45s,opacity .35s,width .45s .15s,margin .45s .15s}
+  .tcard:hover{transform:rotate(var(--r)) translateY(-8px)}
+  .tcard .in{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s}
+  .tcard .back,.tcard .front{position:absolute;inset:0;width:100%;height:100%;border-radius:7px;backface-visibility:hidden;box-shadow:0 4px 12px rgba(0,0,0,.22);overflow:hidden}
+  .tcard .back{object-fit:cover}
+  .tcard .front{transform:rotateY(180deg);display:block}
+  .tcard .front img{width:100%;height:100%;object-fit:cover;display:block}
+  .tcard .rib{position:absolute;left:9%;width:47%;top:81.5%;height:6.5%;display:flex;align-items:center;justify-content:center;font-size:9px;color:#5b2f36;white-space:nowrap}
+  .tcard.chosen{transform:rotate(0) scale(1.45);cursor:default}
+  .tcard.rest{opacity:0;width:0;margin:0;pointer-events:none}
+  .tcard.flip .in{transform:rotateY(180deg)}
+  #tcMsg{margin:0;min-height:1.5em;font-size:14.5px;text-align:center} #tcMsg .tcUp{color:var(--up);font-weight:700}
+  #seBtns{display:flex;gap:8px;min-height:46px}   /* ボタンが無い間も、下の帯の高さを変えない（窓が跳ねないように） */ #seLedger tr.atari td{background:#fff4d6} #seLedger tr.atari td:first-child{font-weight:700}   /* スクラッチの当たりの表：出た段 */
   .chip.money{color:#7a5b00;background:#fff4d6} .chip.money.minus{color:var(--down);background:var(--downbg)}
   /* スクラッチ宝くじ（2026-12-12「幼児期の盤にもスクラッチ宝くじを入れて」）：清算の窓の上に重ねる。中身は乳児期の盤と同じ（絵は ../preview/scratchart_data.js を読むだけ） */
   #scWin{position:fixed;inset:0;z-index:50;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
@@ -256,8 +274,8 @@
 <div id="seWin" role="dialog" aria-modal="true" aria-labelledby="seTtl"><div id="seBox">
   <div id="seHead"><h2 id="seTtl">幼児期にかかったお金</h2><span id="seSub">どの家も同じ額です。引いたあとに、国の補助金と、給料からの分を足します。</span></div>
   <div id="seBody">
-    <div id="seWho"><b id="seName"></b><small id="seGenre"></small><span class="lb">所持金</span><span id="seMoney"></span></div>
-    <div id="seScroll"><table id="seLedger"></table></div>
+    <div id="seWho"><b id="seName"></b><small id="seGenre"></small><span class="lb">所持金</span><span id="seMoney"></span><div id="seSt"></div></div>
+    <div id="seScroll"><div id="seCards" hidden><div id="tcRow"></div><p id="tcMsg"></p></div><table id="seLedger"></table></div>
   </div>
   <div id="seFoot"><span id="seHint"></span><div id="seBtns"></div></div>   <!-- 前：次へのボタン 1 つ（seNext）。スクラッチの「買う・買わない」も出すので、入れ物にした -->
 </div></div>
@@ -585,9 +603,62 @@ function seCount(from, to, t) {                      // 所持金の数字を fr
     requestAnimationFrame(f);
   });
 }
+// ---- タロット占い（2026-12-12「幼児期の盤にもタロット占いを入れて」）----
+//   前の企画（design.html の確定・park12.html）と同じ：幼児期のおわりは「占い → 清算 → スクラッチ」。カードは乳児期の選び取りと同じ 12 枚（絵は ../preview/cards/ を読むだけ）。
+//   伏せた 4 枚から 1 枚を引き、カードの能力が +1 か +2。人の子は清算の窓のはじめで引く。CPU の子は窓を出さずに 1 枚引き、記録だけ。
+//   前の企画と同じく、カードの数字はそのまま足す（育児ポートフォリオの効き目 pfAdj は掛けない。Claude の仮）
+const CARD_DIR = '../preview/cards/';
+const TAROT = [
+  { img: 'int1', name: '書庫の猫',   stat: '知性',   v: 1, luck: '本が大好きな子に育つかも' },
+  { img: 'int2', name: '星読み',     stat: '知性',   v: 2, luck: 'なんでも知りたがる、かしこい子に育つかも' },
+  { img: 'sen1', name: '花冠',       stat: '感性',   v: 1, luck: '小さな美しさに気づく子に育つかも' },
+  { img: 'sen2', name: '月の竪琴',   stat: '感性',   v: 2, luck: '心で感じたものを表せる子に育つかも' },
+  { img: 'str1', name: '若駒',       stat: '体力',   v: 1, luck: '元気に駆け回る子に育つかも' },
+  { img: 'str2', name: '太陽の獅子', stat: '体力',   v: 2, luck: 'たくましく、力持ちの子に育つかも' },
+  { img: 'dig1', name: '白鳥',       stat: '品格',   v: 1, luck: 'しとやかで、ていねいな子に育つかも' },
+  { img: 'dig2', name: '小さな王',   stat: '品格',   v: 2, luck: '堂々として、みんなに慕われる子に育つかも' },
+  { img: 'cha1', name: '鏡',         stat: '魅力',   v: 1, luck: 'おしゃれが大好きな子に育つかも' },
+  { img: 'cha2', name: '虹の踊り子', stat: '魅力',   v: 2, luck: 'まわりを明るくする人気者に育つかも' },
+  { img: 'wil1', name: '嵐の灯',     stat: '精神力', v: 1, luck: 'くじけずに頑張れる子に育つかも' },
+  { img: 'wil2', name: '大樹',       stat: '精神力', v: 2, luck: 'どっしり構えた、心の強い子に育つかも' },
+];
+TAROT.forEach(c => { const im = new Image(); im.src = CARD_DIR + c.img + '.jpg'; });   // 先に読んでおく（めくった時に絵が遅れて出ないように）
+const pickCard = () => TAROT[Math.floor(Math.random() * TAROT.length)];
+const sleep = seSleep;                               // 下の cardDraw（乳児期の盤から写した）が使う
+function seStats(k, up, v) { $('seSt').innerHTML = STATS.map(s => `<div class="${s === up ? 'up' : ''}"><span>${s}</span><b>${k.stats[s]}${s === up ? `<i>+${v}</i>` : ''}</b></div>`).join(''); }
+function cardDraw() {                                // 伏せた 4 枚を並べ、押した 1 枚がめくれる。引いたカードを返す
+  return new Promise(res => {
+    const deck = TAROT.slice().sort(() => Math.random() - 0.5).slice(0, 4), row = $('tcRow');
+    $('tcMsg').textContent = '伏せたカードを 1 枚えらんでね';
+    row.innerHTML = deck.map((c, j) => `<button class="tcard" data-j="${j}" style="--r:${(j - 1.5) * 3}deg" aria-label="${j + 1} 枚目のカード"><span class="in"><img class="back" src="${CARD_DIR}back.jpg" alt=""><span class="front"><img src="${CARD_DIR}${c.img}.jpg" alt=""><b class="rib">${c.stat} +${c.v}</b></span></span></button>`).join('');
+    const cards = [...row.querySelectorAll('.tcard')]; let done = false;
+    cards.forEach(el => el.onclick = async () => {
+      if (done) return; done = true;
+      const c = deck[+el.dataset.j];
+      cards.forEach(o => o.classList.add(o === el ? 'chosen' : 'rest'));
+      $('tcMsg').textContent = '…';
+      await sleep(450); el.classList.add('flip'); await sleep(800);
+      $('tcMsg').innerHTML = `<b>「${c.name}」</b>のカード　<span class="tcUp">${c.stat} +${c.v}</span>`;
+      res(c);
+    });
+  });
+}
+async function seTarot(k) {
+  $('seTtl').textContent = 'タロット占い'; $('seSub').textContent = `${k.name}ちゃん、ステージクリア！　幼児期を終えました。まずは占い。`;
+  $('seLedger').hidden = true; $('seCards').hidden = false; $('seHint').textContent = 'カードの能力が +1 か +2 上がります。';
+  const c = await cardDraw();
+  k.stats[c.stat] += c.v; seStats(k, c.stat, c.v); draw();
+  $('tcMsg').innerHTML += `<br><small style="color:var(--sub)">${c.luck}</small>`;
+  log(`${k.name}ちゃん：占いのカード「${c.name}」 ${chips({ [c.stat]: c.v })}`);
+  $('seHint').textContent = 'つぎは、幼児期にかかったお金の清算です。';
+  await seButtons([{ label: '次へ', v: true }]);
+  $('seCards').hidden = true; $('seLedger').hidden = false;
+}
+
 async function seisan() {
   for (const k of S.kids) {
     const gain = hojoOf(k), net = seNet(gain);
+    if (k.cpu) { const c = pickCard(); k.stats[c.stat] += c.v; log(`${k.name}ちゃん（CPU）：占いのカード ${chips({ [c.stat]: c.v })}`); }   // CPU の子の占い（2026-12-12）
     if (!k.cpu) await seWindow(k, gain);             // 人の子：清算の記録は、窓の中（スクラッチの前）で書く
     else { k.money += net; log(`${k.name}ちゃん：幼児期にかかったお金 −${fmtMoney(KID_COSTS_TOTAL)}・国の補助金（${k.juni} 位）+${fmtMoney(gain)}・給料から +${fmtMoney(SALARY_YOUJI)}（所持金 ${fmtMoney(k.money)}）`);
       scratchCpu(k); }                               // CPU の子のスクラッチ宝くじ（2026-12-12）
@@ -598,8 +669,11 @@ async function seWindow(k, gain) {
   const row = (a, b, cls, sum) => { const tr = document.createElement('tr'); if (sum) tr.className = 'sum'; tr.innerHTML = `<td>${a}</td><td class="num ${cls}">${b}</td>`; $('seLedger').appendChild(tr); $('seScroll').scrollTop = $('seScroll').scrollHeight; };
   $('seName').innerHTML = `<i class="dot" style="background:${k.color}"></i>${k.name}ちゃん`; $('seGenre').textContent = k.genre;
   $('seTtl').textContent = '幼児期にかかったお金'; $('seSub').textContent = 'どの家も同じ額です。引いたあとに、国の補助金と、給料からの分を足します。';
-  $('seMoney').textContent = fmtMoney(k.money); $('seLedger').innerHTML = ''; $('seBtns').innerHTML = ''; $('seHint').textContent = 'お金を数えています…';
-  $('seWin').classList.add('on'); await seSleep(500);
+  $('seMoney').textContent = fmtMoney(k.money); $('seLedger').innerHTML = ''; $('seBtns').innerHTML = ''; seStats(k);
+  $('seWin').classList.add('on');
+  await seTarot(k);                                  // まずはタロット占い（2026-12-12）
+  $('seTtl').textContent = '幼児期にかかったお金'; $('seSub').textContent = 'どの家も同じ額です。引いたあとに、国の補助金と、給料からの分を足します。';
+  $('seHint').textContent = 'お金を数えています…'; await seSleep(500);
   let bal = k.money;
   for (const c of KID_COSTS) {
     if (c.head) { const tr = document.createElement('tr'); tr.className = 'head'; tr.innerHTML = `<td colspan="2">${c.head}</td>`; $('seLedger').appendChild(tr); }
