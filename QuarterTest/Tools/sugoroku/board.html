@@ -146,6 +146,29 @@
   #seLedger tr.head td{font-size:12.5px;color:var(--sub);padding-top:12px} #seLedger tr.sum td{border-top:2px solid var(--ink)}
   #seFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;border-top:1px solid var(--line);background:#fafbfc}
   #seHint{font-size:13px;color:var(--sub)}
+  /* 育児ポートフォリオ（小学校の前）（2026-12-12「幼児期の盤にも育児ポートフォリオを入れて」）：窓の作りは乳児期の盤と同じ */
+  #pfWin{position:fixed;inset:0;z-index:47;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
+  #pfWin.on{display:flex}
+  #pfBox{background:#fff;border-radius:14px;width:min(100%,900px);max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 10px 36px rgba(0,0,0,.3);--pc:#2f6fd0;border-top:5px solid var(--pc)}
+  #pfHead{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line)} #pfHead b{font-size:15px} #pfHead span{font-size:12.5px;color:var(--sub)}
+  .pchip{margin-left:auto;font-weight:700;font-size:13.5px;padding:2px 12px;border-radius:99px;border:2px solid var(--pc);color:var(--pc);background:#fff;white-space:nowrap}
+  #pfFoot{display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 20px;border-top:1px solid var(--line);background:#fafbfc}
+  .pfBody{display:flex;gap:22px;padding:18px 20px;align-items:flex-start}
+  .pfL{flex:0 0 190px;display:flex;flex-direction:column;gap:4px}
+  .pfL .nm{font-size:20px;font-weight:700} .pfL .gn{font-size:13px;font-weight:700} .pfL .mo{font-size:18px;font-weight:700;color:#7a5b00;font-variant-numeric:tabular-nums;margin-top:6px}
+  .pfL .mo small{display:block;font-size:12px;color:var(--sub);font-weight:400}
+  .pfSteps{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px} .pfSteps span{font-size:12px;padding:2px 8px;border-radius:99px;background:#f1f2f5;color:var(--sub)}
+  .pfSteps span.now{background:#fff;color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--pc)} .pfSteps span.done{color:var(--up)}
+  .pfR{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+  .pfG .gt{display:block;font-size:13.5px;margin-bottom:6px}
+  .pfOpts{display:grid;grid-template-columns:repeat(2,1fr);gap:8px} .pfOpts.c3{grid-template-columns:repeat(3,1fr)}
+  .pfo{font:inherit;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;line-height:1.35}
+  .pfo i{font-style:normal;display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14.5px} .pfo i span{color:#7a5b00;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .pfo small{display:block;color:var(--sub);font-size:12px;margin-top:2px}
+  .pfo:hover:not(:disabled){border-color:var(--pc)} .pfo.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 8%,#fff);box-shadow:inset 0 0 0 1px var(--pc)}
+  .pfo:disabled{opacity:.45;cursor:default}
+  #pfCalc{flex:1;font-size:15px;font-variant-numeric:tabular-nums} #pfCalc .use{color:var(--down)}
+  @media (max-width:700px){ .pfBody{flex-direction:column} .pfL{flex-basis:auto} .pfOpts.c3{grid-template-columns:repeat(2,1fr)} }
   /* タロット占い（2026-12-12「幼児期の盤にもタロット占いを入れて」）：清算の窓のはじめ。カードの見た目は乳児期の盤の選び取りと同じ */
   #seSt{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:12px;font-size:13px}
   #seSt div{display:flex;justify-content:space-between;padding:3px 6px;border-radius:5px;background:#f4f5f8} #seSt b{font-variant-numeric:tabular-nums}
@@ -233,7 +256,7 @@
         <div id="last"></div>
       </div>
       <!-- 2026-12-12：イベントを入れたので、曇りの説明を書き替えた。前：「曇りのマス（灰）：止まると、上がるか下がるかが半々で決まります。」 -->
-      <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　ゴール：誰かが着いたら、その周の残りの子が振ってから、全員で最終の公園（犬から逃げろ）へ行って、おわりです。同じ周に着いた子は同じ順位で、そのあと 1 人ずつお金の清算（幼児期にかかったお金 −60万円・ゴールの順位で国の補助金 700万・600万・500万・400万円・給料から +150万円）をします。マスの出来事・数字・マスの数はどれも仮です。</p>
+      <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　ゴール：誰かが着いたら、その周の残りの子が振ってから、全員で最終の公園（犬から逃げろ）へ行って、おわりです。同じ周に着いた子は同じ順位で、そのあと 1 人ずつお金の清算（幼児期にかかったお金 −60万円・ゴールの順位で国の補助金 700万・600万・500万・400万円・給料から +150万円）をし、最後に小学校の前の育児ポートフォリオ（小学校・学資保険・習い事）を選びます。マスの出来事・数字・マスの数はどれも仮です。</p>
     </div>
     <div class="side">
       <div class="panel">
@@ -286,12 +309,20 @@
   <p id="scMsg"></p><div id="scChips"></div><div id="scBtns"></div>
 </div></div>
 
+<!-- 育児ポートフォリオ（小学校の前）：人の子 1 人ずつ（2026-12-12） -->
+<div id="pfWin" role="dialog" aria-modal="true" aria-labelledby="pfTtl"><div id="pfBox">
+  <div id="pfHead"><b id="pfTtl">育児ポートフォリオ（小学校の前）</b><span>小学校・学資保険・習い事（1 つ）を選ぶ</span><span class="pchip" id="pfChip"></span></div>
+  <div class="pfBody"><div class="pfL"><div class="nm" id="pfName"></div><div class="gn" id="pfGenre"></div><div class="mo" id="pfMoney"></div><div class="pfSteps" id="pfSteps"></div></div>
+    <div class="pfR" id="pfGroups"></div></div>
+  <div id="pfFoot"><span id="pfCalc"></span><button class="btn" id="pfOk" disabled>これで決める</button></div>
+</div></div>
+
 <!-- ステージクリア：国の補助金の窓（2026-12-12）。最終の公園がおわったら出す -->
 <div id="hoWin" role="dialog" aria-modal="true" aria-labelledby="hoName"><div id="hoBox">
   <h2 id="hoName">ステージクリア！　国の補助金</h2>
   <p>幼児期にかかったお金（どの家も 60万円）を引き、ゴールの順位で国の補助金を、給料から 150万円を足しました。同じ周にゴールした子は同じ順位で、補助金も同じ額です。</p>
   <table id="hoTable"></table>
-  <div id="hoFoot"><button class="btn" id="hoOk">閉じる</button></div>
+  <div id="hoFoot"><button class="btn" id="hoOk">育児ポートフォリオへ</button></div>   <!-- 前：「閉じる」。このあと育児ポートフォリオ（2026-12-12） -->
 </div></div>
 
 <!-- 観察：公園のページ（kansatsu.html）を重ねて出す。はじめる時に裏で読み込み、公園マス・対決マス・ゴールで表に出す -->
@@ -424,7 +455,7 @@ function draw() {
   // 能力の表（数字を大きく。いちばん高い能力に色。直前に変わった数字は緑・赤）
   $('statTable').innerHTML = `<tr><th></th>${STATS.map(s => `<th>${s}</th>`).join('')}</tr>` + S.kids.map((k, n) => {
     const top = Math.max(...STATS.map(s => k.stats[s]));
-    return `<tr class="${n === S.turn && S.phase !== 'end' ? 'cur' : ''}"><td class="nm"><i class="dot" style="background:${k.color}"></i> ${k.name}ちゃん<small>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}・${k.pos} マス目</small><small title="育児ポートフォリオ：${k.kinder === 'private' ? '私立幼稚園' : '公立幼稚園'}・学資保険${k.insurance ? 'あり' : 'なし'}・プレゼント（${k.gift}）">${k.kinder === 'private' ? '私立' : '公立'}${k.insurance ? '・保険' : ''}・${k.gift}・<span style="white-space:nowrap">${fmtMoney(k.money)}</span></small></td>` +
+    return `<tr class="${n === S.turn && S.phase !== 'end' ? 'cur' : ''}"><td class="nm"><i class="dot" style="background:${k.color}"></i> ${k.name}ちゃん<small>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}・${k.pos} マス目</small><small title="育児ポートフォリオ：${k.school ? pf2Text(k) : `${k.kinder === 'private' ? '私立幼稚園' : '公立幼稚園'}・学資保険${k.insurance ? 'あり' : 'なし'}・プレゼント（${k.gift}）`}">${k.school ? `${k.school === 'private' ? '私立小' : '公立小'}${k.insurance ? '・保険' : ''}・${k.lesson ? k.lesson.label : '習い事なし'}・` : `${k.kinder === 'private' ? '私立' : '公立'}${k.insurance ? '・保険' : ''}・${k.gift}・`}<span style="white-space:nowrap">${fmtMoney(k.money)}</span></small></td>` +
       STATS.map(s => { const c = S.chg[n + s]; return `<td class="${k.stats[s] === top ? 'top' : ''} ${c > 0 ? 'chg-up' : c < 0 ? 'chg-down' : ''}">${k.stats[s]}</td>`; }).join('') + '</tr>';
   }).join('');
   $('last').innerHTML = S.last || '';
@@ -790,6 +821,66 @@ function scratchGame(k, i) {                         // 削る窓を出し、終
   });
 }
 
+// ---- 育児ポートフォリオ（小学校の前）（2026-12-12「幼児期の盤にも育児ポートフォリオを入れて」）----
+//   前の育児ポートフォリオ（../preview/portfolio.html の PORTFOLIO_STAGES.kids）と同じ選ぶ物・同じ額：小学校（公立 200万・私立 1,000万）・学資保険（入る 300万）・習い事（1 つだけ・どれも 50万。やらないも可）。
+//   幼稚園の前に選んだ幼稚園と学資保険は引き継がず、ここで選び直す（前の企画と同じ）。全員の清算のまとめのあとで選ぶ。
+//   人の子 1 人ずつ窓で選ぶ（窓の作りは乳児期の盤と同じ）。CPU の子は、おまかせ（買える物からランダム）。所持金を超える選び方はできない。
+//   私立小学校を選んだら、絆 +1（乳児期の盤で「私立を選んだら、絆に１を足して」と決めたのに合わせた。Claude の仮）。
+//   効き目（私立＝上がる分 2 倍・学資保険＝下がる分半分・習い事＝その能力が伸びやすい）は、次の時期（小学期）の盤で入れる。その盤は、まだ無い
+const PF2_GROUPS = [
+  { key: 'school', title: '1. 小学校', opts: [
+    { v: 'public', label: '公立小学校', money: 200, note: '' },
+    { v: 'private', label: '私立小学校', money: 1000, note: '能力の上がる分が 2 倍（下がる分は 1 倍）' } ] },
+  { key: 'insurance', title: '2. 学資保険', opts: [
+    { v: true, label: '入る', money: 300, note: '下がる能力を半分に' },
+    { v: false, label: '入らない', money: 0, note: '' } ] },
+  { key: 'lesson', title: '3. 習い事（1 つだけ・どれも 50万円）', cols: 3, opts: [
+    { v: '体力', label: 'スイミング', money: 50, note: '体力' }, { v: '知性', label: '英会話', money: 50, note: '知性' }, { v: '魅力', label: 'ダンス', money: 50, note: '魅力' },
+    { v: '品格', label: '書道', money: 50, note: '品格' }, { v: '感性', label: 'ピアノ', money: 50, note: '感性' }, { v: '精神力', label: '空手', money: 50, note: '精神力' },
+    { v: null, label: 'やらない', money: 0, note: '' } ] },
+];
+const pfMoney = m => m ? fmtMoney(m) : '0円';
+const pf2Text = k => `${k.school === 'private' ? '私立小学校' : '公立小学校'}・学資保険${k.insurance ? 'あり' : 'なし'}・${k.lesson ? '習い事（' + k.lesson.label + '）' : '習い事なし'}`;
+function pf2Apply(k, pick) {
+  const c = PF2_GROUPS.reduce((a, g) => a + pick[g.key].money, 0);
+  k.school = pick.school.v; k.insurance = pick.insurance.v; k.lesson = pick.lesson.v ? { stat: pick.lesson.v, label: pick.lesson.label } : null; k.money -= c; k.pf2 = true;
+  if (k.school === 'private') k.kizuna += 1;         // 私立小学校で絆 +1（裏の数。画面には出さない。仮）
+  log(`${k.name}ちゃん${k.cpu ? '（CPU）' : ''}：育児ポートフォリオ　${pf2Text(k)} <span class="chip money minus">−${pfMoney(c)}</span>`);
+}
+function pf2Cpu(k) {                                 // おまかせ：上から順に、残りのお金で買える物からランダム
+  const pick = {}; let left = k.money;
+  PF2_GROUPS.forEach(g => { const can = g.opts.filter(o => o.money <= left), o = can[Math.floor(Math.random() * can.length)] || g.opts.reduce((a, b) => a.money <= b.money ? a : b); pick[g.key] = o; left -= o.money; });
+  pf2Apply(k, pick);
+}
+function pf2Pick(k, i) {                             // 人の子 1 人ぶん
+  return new Promise(res => {
+    const pick = {};
+    $('pfBox').style.setProperty('--pc', k.color); $('pfChip').textContent = `${i + 1}P ・ ${k.name}ちゃん`;
+    $('pfName').textContent = k.name + 'ちゃん'; $('pfGenre').textContent = k.genre; $('pfGenre').style.color = k.color;
+    $('pfSteps').innerHTML = S.kids.map((q, j) => `<span class="${j === i ? 'now' : q.pf2 ? 'done' : ''}">${j + 1}P ${q.pf2 ? '決定' : j === i ? '選んでいる' : 'まだ'}</span>`).join('');
+    $('pfGroups').innerHTML = PF2_GROUPS.map((g, gi) => `<div class="pfG"><b class="gt">${g.title}</b><div class="pfOpts${g.cols === 3 ? ' c3' : ''}">` +
+      g.opts.map((o, oi) => `<button class="pfo" data-g="${gi}" data-o="${oi}"><i>${o.label}<span>${pfMoney(o.money)}</span></i>${o.note ? `<small>${o.note}</small>` : ''}</button>`).join('') + '</div></div>').join('');
+    const cost = () => PF2_GROUPS.reduce((a, g) => a + (pick[g.key] ? pick[g.key].money : 0), 0);
+    const upd = () => {
+      document.querySelectorAll('.pfo').forEach(b => { const g = PF2_GROUPS[+b.dataset.g], o = g.opts[+b.dataset.o];
+        b.classList.toggle('on', pick[g.key] === o); b.disabled = cost() - (pick[g.key] ? pick[g.key].money : 0) + o.money > k.money; });   // 所持金を超える選び方はできない
+      const c = cost();
+      $('pfMoney').innerHTML = `<small>所持金</small>${fmtMoney(k.money)}`;
+      $('pfCalc').innerHTML = `${fmtMoney(k.money)} <span class="use">− ${pfMoney(c)}</span> ＝ 残り <b>${fmtMoney(k.money - c)}</b>`;
+      $('pfOk').disabled = !PF2_GROUPS.every(g => pick[g.key]);
+    };
+    document.querySelectorAll('.pfo').forEach(b => b.onclick = () => { const g = PF2_GROUPS[+b.dataset.g]; pick[g.key] = g.opts[+b.dataset.o]; upd(); });
+    $('pfOk').onclick = () => { if ($('pfOk').disabled) return; pf2Apply(k, pick); draw(); $('pfWin').classList.remove('on'); res(); };
+    upd(); $('pfWin').classList.add('on');
+  });
+}
+async function pfAll() {                             // CPU の子は先におまかせで決め、人の子は 1 人ずつ窓で
+  S.kids.forEach(k => { if (k.cpu) pf2Cpu(k); });
+  draw();
+  for (const [i, k] of S.kids.entries()) if (!k.cpu) await pf2Pick(k, i);
+  log('みんな、小学校の前の育児ポートフォリオを決めました'); draw();
+}
+
 // ---- イベント（2026-12-12）----
 // 「イベントをゲーム内に実装して、その際、CPUのイベントは見せなくて、ステータスの変動だけに留めて。」
 //   → 晴れ・曇り・雨のマスに止まると、その天気の候補（event_kouho.js。候補を見るページ event.html と同じ物）からランダムに 1 つ出す。
@@ -1041,7 +1132,7 @@ $('watchBack').onclick = () => {
   const sc = S.scene, host = S.kids[sc.host];
   log(`${sc.kind === 'duel' ? '対決' : sc.kind === 'final' ? '最終の公園' : '公園'}がおわった`);
   if (sc.kind === 'final') {                                            // 最終の公園まで済んだ：おわり
-    S.phase = 'end'; seisan().then(hojokin);                            // ステージクリア：お金の清算（人の子 1 人ずつ）→ 全員の清算のまとめ（2026-12-12）
+    S.phase = 'end'; seisan().then(hojokin).then(pfAll);                // ステージクリア：お金の清算（人の子 1 人ずつ）→ 全員の清算のまとめ → 育児ポートフォリオ（2026-12-12）
     S.last = `<b>おわり</b><span>${goalNames()}がゴールしました。順位：${juniText()}。能力の表が、この双六での育ち具合です。</span><button class="btn sub" onclick="location.reload()">もう一度</button>`;
     turnText('おわり', `${goalNames()}がゴールしました`); $('die').textContent = '–'; return draw();
   }
