@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>乗り物カードの試し（タクシー）</title>
+<title>乗り物カードの試し（タクシー・キックボード・自転車）</title>
 <!-- 2026-12-12「タクシーの大きさは、駐車場に停まってる車の大きさで構わないので、それから作ってみようか」「タクシーは黄色で」
      乗り物カード（使うと乗り物が現れ、12 マス以内なら何処でも停まれる）の、タクシーの動きを試すページ。
      街と子どもは双六の盤（board.html）と同じ物（machi3d.js）。ここでは、街のファイルには手を入れず、外から子どもとカメラを動かす。
@@ -37,20 +37,36 @@
   #map3d canvas{display:block;width:100%!important;height:100%!important}
   #msg{position:absolute;left:16px;top:12px;font-size:14px;color:var(--ink);background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:5px 12px;pointer-events:none}
   #msg:empty{display:none}
+  .btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;padding:5px 16px}
+  .btn:disabled{background:#eef0f4;border-color:var(--line);color:#b8bdc7;cursor:default}
+  /* 2026-12-13 カードを使った時の演出：カードの絵（card_e/norimono_B.png）に、名前を下の帯へ重ねる（帯の場所と字は card.html・card_e/kouho.html と同じ） */
+  #fx{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(24,30,46,.42);pointer-events:none;z-index:5;overflow:hidden}
+  #fx.on{display:flex}
+  #fx .wa{position:absolute;left:50%;top:46%;width:min(78%,560px);aspect-ratio:1;margin:calc(min(78%,560px) / -2) 0 0 calc(min(78%,560px) / -2);border-radius:50%;background:radial-gradient(circle,rgba(255,246,208,.9) 0,rgba(255,232,150,.4) 42%,rgba(255,232,150,0) 68%)}
+  #fx .cd{position:relative;height:58%;max-height:420px;aspect-ratio:832/1248;container-type:inline-size;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+  #fx .cd img{display:block;width:100%;height:100%;border-radius:12px}
+  #fx .na{position:absolute;left:21%;width:58%;top:81.9%;transform:translateY(-52%);display:flex;justify-content:center;white-space:nowrap;line-height:1;font-size:9.6cqw;letter-spacing:.02em;font-family:"Yu Gothic UI","Hiragino Maru Gothic ProN",sans-serif;font-weight:700;color:#8a5a3c}
+  #fx .hikari{position:absolute;inset:0;border-radius:12px;overflow:hidden}
+  #fx .hikari::before{content:"";position:absolute;top:-30%;height:160%;width:42%;left:calc(var(--x,-60) * 1%);background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.8),rgba(255,255,255,0));transform:rotate(16deg)}
+  #fx .tx{position:relative;font-size:20px;font-weight:700;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.55)}
+  #fx .tx i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;border:2px solid #fff}
 </style>
 </head>
 <body>
 <header>
-  <h1>乗り物カードの試し（タクシー）</h1>
-  <span class="hint">子どもを選んで、行き先のマスを押す。12 マス先まで、どこでも停まれる</span>
+  <h1>乗り物カードの試し（タクシー・キックボード・自転車）</h1>
+  <span class="hint">乗り物と子どもを選んで「乗り物カードを使う」を押す。上から見た街で、光っているマス（12 マス先まで）を押すと、そこへ行く</span>
   <a class="back" href="index.html">← 双六案ハブへ</a>
 </header>
 <div id="bar">
+  <span class="lb">乗り物</span><span class="seg" id="nori"></span>
   <span class="lb">乗る子</span><span class="seg" id="who"></span>
-  <span class="lb">行き先</span><span class="seg" id="to"></span>
+  <button class="btn pri" id="use">乗り物カードを使う</button>
   <button class="btn" id="reset">はじめの位置に戻す</button>
 </div>
-<div id="view"><div id="map3d"></div><div id="msg">読み込み中…</div></div>
+<div id="view"><div id="map3d"></div><div id="msg">読み込み中…</div>
+  <div id="fx"><div class="wa"></div><div class="cd"><img src="card_e/norimono_B.png" alt=""><b class="na"><span>乗り物</span></b><i class="hikari"></i></div><div class="tx" id="fxTx"></div></div>
+</div>
 
 <script src="masu.js"></script>
 <script>
@@ -204,8 +220,9 @@ function makeRoute(pts) {
 // kid：子どもの太さの半分／saki：何秒先までの通り道を見るか／soto：よけた時の、通り道の真ん中からの離れ／run・back：よける・戻るのにかけるミリ秒／aki：通り過ぎてから戻り始めるまで（秒）
 const YOKE = { kid: 0.22, saki: 0.45, soto: 0.95, run: 240, back: 480, aki: 0.25 };
 function kabu(c, q) {                                  // c：車の居場所 { p, yaw }。q の所に立つ子と、車の体が重なるか
-  const dx = q.x - c.p.x, dz = q.z - c.p.z, sn = Math.sin(c.yaw), cs = Math.cos(c.yaw);
-  return Math.abs(dx * sn + dz * cs) < TAXI.len / 2 + YOKE.kid && Math.abs(dx * cs - dz * sn) < TAXI.haba + YOKE.kid;
+  // 2026-12-12 キックボードも同じ見張りを使うので、乗り物の長さ・幅を c に付けられるようにした（無ければタクシーの大きさ）
+  const dx = q.x - c.p.x, dz = q.z - c.p.z, sn = Math.sin(c.yaw), cs = Math.cos(c.yaw), len = c.len || TAXI.len, haba = c.haba || TAXI.haba;
+  return Math.abs(dx * sn + dz * cs) < len / 2 + YOKE.kid && Math.abs(dx * cs - dz * sn) < haba + YOKE.kid;
 }
 function yokeru(rider) {                               // 乗る子のほかの 3 人を見張る。set(f)：f() がこれからの車の居場所の一覧を返す
   let mirai = () => [], on = true;
@@ -292,17 +309,524 @@ async function ride(i, to) {
   await Y.end();
 }
 
+// ---- キックボード ----
+// 2026-12-12「次はキックボードと自転車も作って」→「蹴った方が見てて楽しいと思うんだ」：
+//   試しのページ（norimono_e/kick_ugoki.html）で、さくら 1 人の動きを見てもらってから、ここへ入れた（「うん、進めて」）。
+//   Meshy には蹴る動きが無いので、子どもの骨をここで曲げて作る：両手はハンドル、左足は板、右足で地面を蹴る。
+//   蹴っている間は、足を地面に止めておく（体だけが前へ進むので、足が地面で滑らない）。速さが出たら両足で板に乗って滑り、遅くなったらまた蹴る。着く前に足を下ろして止まる。
+// 長さは、その子の脚の長さ L（脚の付け根から足首まで）に対する割合。
+//   grip：ハンドルの握りの高さ（板の上から。脚の付け根の高さに対する割合）／kagami：体を前へ倒す角度（ふだん・蹴っている間に足す分）
+//   osu：蹴っている間の加速（1 秒あたり）／hayasa：滑る速さの目安（走り 3.25 と同じくらい）／nobi：蹴る足を、うしろへ伸ばせる長さ／masatsu：滑っている間に落ちる速さ
+//   kaeri：蹴った足を前へ戻す秒／ukase：戻す時の足の高さ／tomaru：止まる時の、速さの落とし方（いちばん弱い時）
+//   deru：キックボードが出てくる秒／noru・oriru：乗る・降りる形に変える秒／matsu：乗ってから最初に蹴るまでの秒／nagasa・haba：ほかの子がよける時の、キックボードの長さ・幅の半分
+const KICK = { grip: 1.2, kagami: [0.10, 0.10], osu: 6.5, hayasa: 3.2, nobi: 0.95, masatsu: 0.55, kaeri: 0.36, ukase: 0.16, tomaru: 1.2,
+               deru: 0.3, noru: 0.3, oriru: 0.3, matsu: 0.25, nagasa: 0.75, haba: 0.22 };
+const KICK_DT = 1 / 120;                               // 動きを決める細かさ（秒）
+let kickTpl = null, KS = null;                         // キックボードのモデルと、その形（板の高さ・握りの位置など。大きさ 1 の時）
+async function loadKick() {
+  const bin = Uint8Array.from(atob(window.MACHI_NORIMONO_GLB.kick), ch => ch.charCodeAt(0)), o = (await new GLTFLoader().parseAsync(bin.buffer, '')).scene;
+  o.rotation.y = Math.PI / 2;                          // 前（モデルの -x）を +z へ
+  o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  const g = new THREE.Group(); g.add(o); g.updateMatrixWorld(true);
+  const pts = []; o.traverse(m => { if (!m.isMesh) return; const a = m.geometry.attributes.position; for (let n = 0; n < a.count; n += 2) pts.push(new THREE.Vector3().fromBufferAttribute(a, n).applyMatrix4(m.matrixWorld)); });
+  const bb = new THREE.Box3().setFromPoints(pts), H = bb.max.y - bb.min.y, len = bb.max.z - bb.min.z, avg = (a, f) => a.reduce((s, p) => s + f(p), 0) / a.length;
+  const top = pts.filter(p => p.y > bb.max.y - 0.04 * H), mid = pts.filter(p => p.z > bb.min.z + 0.3 * len && p.z < bb.min.z + 0.6 * len), deck = Math.max(...mid.map(p => p.y));
+  const stem = pts.filter(p => p.y > deck + 0.1 * H && p.y < deck + 0.3 * H);
+  KS = { y0: bb.min.y, deck, deckW: Math.max(...mid.filter(p => p.y > deck - 0.03 * H).map(p => Math.abs(p.x))), stemZ: avg(stem, p => p.z),
+         gx: Math.max(...top.map(p => Math.abs(p.x))), gy: avg(top, p => p.y), gz: avg(top, p => p.z) };
+  return g;
+}
+const kwp = o => o.getWorldPosition(new THREE.Vector3());
+const kqa = new THREE.Quaternion(), kqb = new THREE.Quaternion();
+function kRot(bone, q) {                               // 骨を、世界の向きで q だけ回す
+  bone.parent.getWorldQuaternion(kqa); bone.getWorldQuaternion(kqb);
+  bone.quaternion.copy(kqa.invert().multiply(q.clone().multiply(kqb))); bone.updateMatrixWorld(true);
+}
+function kAim(bone, from, to) {                        // 骨のつけ根から見て from の方にある物が、to の方を向くように回す
+  const o = kwp(bone), a = from.clone().sub(o).normalize(), b = to.clone().sub(o).normalize();
+  if (a.lengthSq() < 1e-9 || b.lengthSq() < 1e-9) return; kRot(bone, new THREE.Quaternion().setFromUnitVectors(a, b));
+}
+function kIk(a, b, c, T, P) {                          // 2 本の骨を曲げて、先（c）を T に届かせる。ひじ・ひざは P の側へ出す
+  const A = kwp(a), la = kwp(b).distanceTo(A), lb = kwp(c).distanceTo(kwp(b)), d = T.clone().sub(A);
+  const dist = Math.min(Math.max(d.length(), 1e-3), (la + lb) * 0.999), dn = d.normalize();
+  const p = P.clone().sub(A); p.addScaledVector(dn, -p.dot(dn)).normalize();
+  const cA = Math.min(1, Math.max(-1, (la * la + dist * dist - lb * lb) / (2 * la * dist))), sA = Math.sqrt(1 - cA * cA);
+  kAim(a, kwp(b), A.clone().addScaledVector(dn, la * cA).addScaledVector(p, la * sA));
+  kAim(b, kwp(c), A.clone().addScaledVector(dn, dist));
+}
+// 乗る子の用意：止まっている動き（Idle）を自分で読む道具と、骨・長さを測る（その子の足の長さに合わせて、キックボードの大きさも決める）
+//   Idle は AnimationMixer を使わず、毎こま、すべての骨に書き込む。AnimationMixer は前と同じ値になる骨（Idle で動かない首など）には書き込まないので、
+//   ここで足した曲げが残って積み重なり、試しのページでは頭が前へ倒れきった
+function kickPrep(K) {
+  const m = K.model, clip = K.actions.Idle.getClip(), dur = clip.duration, B = n => m.getObjectByName(n);
+  const tracks = clip.tracks.map(tr => { const [bn, prop] = tr.name.split('.'); const o = m.getObjectByName(bn); return o && o[prop] ? { o, prop, ip: tr.createInterpolant() } : null; }).filter(Boolean);
+  const idle = t => { t = ((t % dur) + dur) % dur; for (const x of tracks) x.o[x.prop].fromArray(x.ip.evaluate(t)); };
+  const b = { hips: B('Hips'), sp2: B('Spine02'), neck: B('neck'), skirt: ['SkirtFL', 'SkirtFR', 'SkirtB'].map(B),   // スカートの骨（ひなた・みお・りんのモデル）
+    L: { up: B('LeftUpLeg'), lo: B('LeftLeg'), ft: B('LeftFoot'), toe: B('LeftToeBase'), arm: B('LeftArm'), fa: B('LeftForeArm'), hand: B('LeftHand') },
+    R: { up: B('RightUpLeg'), lo: B('RightLeg'), ft: B('RightFoot'), toe: B('RightToeBase'), arm: B('RightArm'), fa: B('RightForeArm'), hand: B('RightHand') } };
+  const bones = []; m.traverse(o => { if (o.isBone) bones.push(o); });
+  // 測る：子どもの向きを 0 にして、立った時（Idle の最初）の骨の位置を、子どもの足もと（K.root）から見る
+  const r0 = K.root.rotation.y, m0 = m.rotation.y; K.root.rotation.y = 0; m.rotation.y = 0; idle(0); K.root.updateMatrixWorld(true);
+  const lp = o => K.root.worldToLocal(kwp(o)), hp = lp(b.hips);
+  const L = lp(b.L.up).distanceTo(lp(b.L.lo)) + lp(b.L.lo).distanceTo(lp(b.L.ft));
+  const C = { L, ankle: lp(b.L.ft).y, hipJ: lp(b.L.up).y, hipsY: hp.y, jointR: lp(b.R.up).sub(hp), toeL: lp(b.L.toe).sub(lp(b.L.ft)), toeR: lp(b.R.toe).sub(lp(b.R.ft)) };
+  K.root.rotation.y = r0; m.rotation.y = m0;
+  // キックボードの大きさ：握りの高さが、板の上から 脚の付け根の高さ × grip になるように
+  const s = KICK.grip * C.hipJ / (KS.gy - KS.deck);
+  const kb = { s, deckY: (KS.deck - KS.y0) * s, deckW: KS.deckW * s, stemZ: KS.stemZ * s, grip: new THREE.Vector3(KS.gx * s, (KS.gy - KS.y0) * s, KS.gz * s) };
+  const footLen = C.toeL.length() * 1.5;
+  C.stand = new THREE.Vector3(0.02 * L, kb.deckY + C.ankle, kb.stemZ - footLen - 0.06 * L);   // 板の足（左）：つま先が柱の少し手前
+  C.kickX = -(kb.deckW + 0.16 * L);                                                         // 蹴る足（右）：板の右の地面
+  C.plant = new THREE.Vector3(C.kickX, C.ankle, C.stand.z + 0.05 * L);                      // 蹴る足を地面に着く所
+  C.deck = new THREE.Vector3(-kb.deckW * 0.45, kb.deckY + C.ankle, C.stand.z - C.toeL.length() * 1.25 - 0.04 * L);   // 滑る間、蹴る足を置く所（板の上の、前の足のすぐうしろ）
+  return { idle, b, bones, C, kb };
+}
+// 動き（速さと、蹴る足の様子）を、KICK_DT 秒ずつ進める。z：道すじの上で進んだ長さ／Lr：道すじの長さ／at(s)：道すじの上の位置と向き
+// 蹴る足の様子：ji（地面に着いて止まっている）→ osu（地面に着いたまま、体が前へ進む＝蹴っている）→ nukeru（うしろ上へ抜ける）
+//   → modoru（前へ戻して、また踏み込む）か noru（板に乗せる）→ ita（板に乗って滑る）→ bureki（速さを落とす）→ oriru（地面へ下ろして止まる）
+function kickSim(P, Lr, at) {
+  const C = P.C, L = C.L, S = { t: 0, z: 0, v: 0, st: 'ji', u: 0, from: null, fromVz: 0, lockW: null, foot: C.plant.clone(), done: false, stopT: 0 };
+  const smooth = x => x * x * (3 - 2 * x), herm = (p0, p1, m0, m1, x) => { const x2 = x * x, x3 = x2 * x; return (2 * x3 - 3 * x2 + 1) * p0 + (x3 - 2 * x2 + x) * m0 + (-2 * x3 + 3 * x2) * p1 + (x3 - x2) * m1; };
+  const moveTo = (to, dur, lift, endVz) => { const x = Math.min(1, S.u / dur), f = S.from, e = smooth(x);   // 宙の足を to へ。地面に着く時は、着いた瞬間に地面に対して止まる速さ（うしろ向き）で着く
+    return new THREE.Vector3(f.x + (to.x - f.x) * e, f.y + (to.y - f.y) * e + lift * Math.sin(Math.PI * x) * (1 - 0.3 * x), herm(f.z, to.z, S.fromVz * dur, endVz * dur, x)); };
+  const toW = (v, q) => new THREE.Vector3(q.p.x + v.x * Math.cos(q.yaw) + v.z * Math.sin(q.yaw), 0, q.p.z - v.x * Math.sin(q.yaw) + v.z * Math.cos(q.yaw));
+  const toL = (w, q) => { const dx = w.x - q.p.x, dz = w.z - q.p.z; return { x: dx * Math.cos(q.yaw) - dz * Math.sin(q.yaw), z: dx * Math.sin(q.yaw) + dz * Math.cos(q.yaw) }; };
+  const plant = () => { S.st = 'osu'; S.u = 0; S.foot = C.plant.clone(); S.lockW = toW(S.foot, at(S.z)); };
+  S.step = () => {
+    const left = Lr - S.z, stopDist = S.v * S.v / (2 * KICK.tomaru * 2.2) + 0.4;
+    S.u += KICK_DT; S.t += KICK_DT;
+    if (S.st === 'ji') { if (!S.done && S.t > KICK.matsu && left > 0.05) plant(); }
+    else if (S.st === 'osu') {                         // 蹴る：足は地面に止めたまま
+      S.v = Math.min(KICK.hayasa * 1.15, S.v + KICK.osu * KICK_DT);
+      const l = toL(S.lockW, at(S.z)); S.foot.x = l.x; S.foot.z = l.z;
+      if (S.foot.z < C.stand.z - KICK.nobi * L * 0.62 || S.u > 0.42 || left < 0.6) { S.st = 'nukeru'; S.u = 0; S.from = S.foot.clone(); S.fromVz = -S.v; }
+    } else if (S.st === 'bureki' || S.st === 'oriru') S.v = Math.max(0, S.v - Math.max(KICK.tomaru, S.v * S.v / (2 * Math.max(0.03, left))) * KICK_DT);   // 着く所でちょうど止まる
+    else S.v = Math.max(0, S.v - KICK.masatsu * KICK_DT);
+    if (S.st === 'nukeru') {                           // 蹴り終わり：足はうしろ上へ抜ける
+      S.foot = moveTo(new THREE.Vector3(C.kickX * 1.05, C.ankle + 0.24 * L, S.from.z - 0.16 * L), 0.2, 0.04 * L, 0);
+      if (S.u >= 0.2) { S.u = 0; S.from = S.foot.clone(); S.fromVz = 0; S.st = (S.v < KICK.hayasa * 0.95 && left > stopDist + 2.5) ? 'modoru' : 'noru'; }
+    } else if (S.st === 'modoru') {                    // 次の蹴りへ：前へ振り出して踏み込む
+      S.foot = moveTo(C.plant, KICK.kaeri, KICK.ukase * L, -S.v);
+      if (S.u >= KICK.kaeri) plant();
+    } else if (S.st === 'noru') {                      // 板に乗せる
+      S.foot = moveTo(C.deck, 0.32, 0.06 * L, 0);
+      if (S.u >= 0.32) { S.st = 'ita'; S.u = 0; }
+    } else if (S.st === 'ita') {                       // 両足で板に乗って滑る
+      S.foot = C.deck.clone();
+      if (left <= stopDist) { S.st = 'bureki'; S.u = 0; }
+      else if (S.v < KICK.hayasa * 0.72 && S.u > 0.3 && left > stopDist + 2) { S.st = 'modoru'; S.u = 0; S.from = S.foot.clone(); S.fromVz = 0; }
+    } else if (S.st === 'bureki') {                    // 止まる：速さを落とし、止まる少し前に足を地面へ下ろす
+      S.foot = C.deck.clone();
+      if (S.v < 0.45 || left < 0.25) { S.st = 'oriru'; S.u = 0; S.from = S.foot.clone(); S.fromVz = 0; }
+    } else if (S.st === 'oriru') {
+      S.foot = moveTo(C.plant, 0.3, 0.05 * L, -S.v);
+      if (S.u >= 0.3) { S.v = 0; S.z = Lr; S.st = 'ji'; S.u = 0; S.done = true; S.foot = C.plant.clone(); }
+    }
+    if (S.done) S.stopT += KICK_DT;
+    S.z = Math.min(Lr, S.z + S.v * KICK_DT);
+  };
+  return S;
+}
+// 乗っている形にする（いまの Idle の形の上に、腰・体の傾き・脚・腕を決める）
+function kickPose(K, P, S, st, dt) {
+  const { b, C, kb } = P, L = C.L, root = K.root, X = new THREE.Vector3(1, 0, 0), Yax = new THREE.Vector3(0, 1, 0), W = v => root.localToWorld(v.clone());
+  root.updateMatrixWorld(true);
+  // 腰の高さ：板の足のひざを少し曲げた高さ。蹴る足が地面へ届かない時は、届く所まで下げる（板の足のひざが深く曲がる）
+  const hipsX = C.stand.x - 0.04 * L, hipsZ = C.stand.z - 0.1 * L, off = C.hipsY - C.hipJ, f = S.foot, jr = C.jointR, r = 0.975 * L;
+  let want = C.stand.y + 0.9 * L + off; const dx = f.x - (hipsX + jr.x), dz = f.z - (hipsZ + jr.z);
+  want = Math.min(want, dx * dx + dz * dz < r * r ? f.y + Math.sqrt(r * r - dx * dx - dz * dz) - jr.y : f.y - jr.y);
+  st.hipY = st.hipY === undefined || want < st.hipY ? want : st.hipY + (want - st.hipY) * Math.min(1, dt * 10);
+  b.hips.position.copy(b.hips.parent.worldToLocal(root.localToWorld(new THREE.Vector3(hipsX, st.hipY, hipsZ)))); b.hips.updateMatrixWorld(true);
+  // 体を前へ倒し（蹴っている間は深く）、蹴る足の側へ少しひねる。顔は前へ向けたまま
+  const lw = KICK.kagami[0] + (S.st === 'osu' ? KICK.kagami[1] : 0) + Math.min(0.06, S.v * 0.015);
+  st.lean = st.lean === undefined ? lw : st.lean + (lw - st.lean) * Math.min(1, dt * 9);
+  st.push = (st.push || 0) + ((S.st === 'osu' ? 1 : 0) - (st.push || 0)) * Math.min(1, dt * 10);
+  const rq = root.getWorldQuaternion(new THREE.Quaternion()), ax = v => v.clone().applyQuaternion(rq);
+  kRot(b.hips, new THREE.Quaternion().setFromAxisAngle(ax(X), st.lean * 0.6));
+  kRot(b.hips, new THREE.Quaternion().setFromAxisAngle(Yax, -0.18 * st.push));
+  kRot(b.sp2, new THREE.Quaternion().setFromAxisAngle(ax(X), st.lean * 0.4));
+  kRot(b.neck, new THREE.Quaternion().setFromAxisAngle(ax(X), -st.lean * 0.7));
+  // 脚：板の足は板の上、蹴る足は動きのとおり（ひざは前へ）
+  const thigh = sd => kwp(b[sd].lo).sub(kwp(b[sd].up)).normalize(), d0L = thigh('L'), d0R = thigh('R');   // 曲げる前の、ももの向き（スカートを合わせる用）
+  kIk(b.L.up, b.L.lo, b.L.ft, W(C.stand), W(new THREE.Vector3(C.stand.x + 0.1, C.stand.y + 0.4, C.stand.z + 1)));
+  kIk(b.R.up, b.R.lo, b.R.ft, W(f), W(new THREE.Vector3(f.x - 0.15, f.y + 0.5, f.z + 1.2)));
+  // スカート：ももが前・うしろへ出た分だけ、前のスカートはその側のももに、うしろのスカートは、よりうしろへ出たももに付いていかせる。
+  //   スカートの骨を立った時のままにしておくと、前へ出たももがスカートを突き抜けて、白く見えた（試しのページで、ひなた・みおで確かめた）
+  if (b.skirt[0] && b.skirt[1]) { const part = (q, k) => new THREE.Quaternion().slerp(q, k), qL = new THREE.Quaternion().setFromUnitVectors(d0L, thigh('L')), qR = new THREE.Quaternion().setFromUnitVectors(d0R, thigh('R'));
+    kRot(b.skirt[0], part(qL, 0.85)); kRot(b.skirt[1], part(qR, 0.85));
+    if (b.skirt[2]) kRot(b.skirt[2], part(root.worldToLocal(kwp(b.L.lo)).z < root.worldToLocal(kwp(b.R.lo)).z ? qL : qR, 0.7)); }
+  // 足首：板の足は平ら。蹴る足は、地面か板にある間は平ら、宙にある間はつま先を少し下げる
+  kAim(b.L.ft, kwp(b.L.toe), kwp(b.L.ft).add(ax(C.toeL)));
+  const sole = (S.st === 'ita' || S.st === 'bureki') ? kb.deckY + C.ankle : C.ankle, air = Math.min(1, Math.max(0, (f.y - sole) / (0.12 * L)));
+  kAim(b.R.ft, kwp(b.R.toe), kwp(b.R.ft).add(ax(C.toeR.clone().applyAxisAngle(X, 0.7 * air).applyAxisAngle(Yax, -0.15))));
+  // 腕：両手でハンドルを握る（ひじは横・うしろへ）。手首は、指を前の下へ向ける（ハンドルを上からつかむ形）
+  for (const [sd, sg] of [['L', 1], ['R', -1]]) {
+    const a = b[sd]; kIk(a.arm, a.fa, a.hand, W(new THREE.Vector3(sg * kb.grip.x * 0.78, kb.grip.y - 0.02 * L, kb.grip.z - 0.03 * L)), kwp(a.arm).add(ax(new THREE.Vector3(sg * 0.6, -0.5, -0.6))));
+    const cur = new THREE.Vector3(0, 1, 0).applyQuaternion(a.hand.getWorldQuaternion(new THREE.Quaternion()));
+    kRot(a.hand, new THREE.Quaternion().setFromUnitVectors(cur, ax(new THREE.Vector3(-sg * 0.25, -0.75, 0.6).normalize())));
+  }
+}
+async function rideKick(i, to) {
+  const K = M.KIDS[i], k = S.kids[i], from = k.pos;
+  if (!K.model || !K.actions || !K.actions.Idle) throw new Error('子どものモデルがまだ読めていない');
+  const P = kickPrep(K), root = K.root;
+  // 道すじ：いまの立ち位置 → 通るマスの真ん中 → 着くマスの自分の立ち位置（角は、タクシーと同じく丸く回る）
+  const pts = [root.position.clone().setY(0)]; for (let s = from + 1; s < to; s++) pts.push(node(s)); pts.push(standPos(to, i).setY(0));
+  const R = makeRoute(pts), Lr = R.L;
+  const at = s => { s = Math.max(0, Math.min(Lr, s)); let lo = 0, hi = R.P.length - 1; while (hi - lo > 1) { const md = (lo + hi) >> 1; if (R.P[md].s <= s) lo = md; else hi = md; }
+    const a = R.P[lo], c = R.P[hi], u = c.s > a.s ? (s - a.s) / (c.s - a.s) : 0; let dy = c.yaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    return { p: a.p.clone().lerp(c.p, u), yaw: a.yaw + dy * u, j: u < 0.5 ? a.j : c.j }; };
+  // 道の高さ：マスの板（高さ 0.05）の上では、子どもが立つ高さ（0.06）。マスの間は地面
+  const onPlate = p => M.plates.some(pl => Math.abs(p.x - pl.position.x) < 0.98 && Math.abs(p.z - pl.position.z) < 0.98);
+  const board = kickTpl.clone(); board.position.y = -KS.y0;   /* 大きさは holder で掛ける */ const holder = new THREE.Group(); holder.scale.setScalar(0.001); holder.add(board); root.add(holder);
+  const S2 = kickSim(P, Lr, at), st = {}, Y = yokeru(i);
+  Y.set(() => { const out = []; for (let d = 0; d <= S2.v * YOKE.saki + 0.6; d += 0.15) { const q = at(S2.z + d); out.push({ p: q.p, yaw: q.yaw, len: KICK.nagasa, haba: KICK.haba }); } return out; });
+  const yaw0 = at(0).yaw, kidYaw = K.model.rotation.y, real = K.mixer, T0 = 0.1 + KICK.noru;   // T0：動き始める時（キックボードが出て、乗る形になってから）
+  const snapQ = P.bones.map(() => new THREE.Quaternion()), snapH = new THREE.Vector3();
+  let T = 0, idleT = 0, acc = 0, endT = null, y = root.position.y;
+  const easeBack = x => { const c = 1.6; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };   // 少し大きくなってから戻る（ぽんと出る）
+  await new Promise(done => {
+    // 街（machi3d.js）は、毎こま「子どもの向きを決める → K.mixer.update で動きを進める → 描く」の順に動く。乗っている間は K.mixer を差し替えて、ここで形を決める
+    K.mixer = { update(dt) {
+      T += dt; idleT += dt;
+      if (T >= T0) { acc += dt; while (acc >= KICK_DT) { S2.step(); acc -= KICK_DT; } }
+      const q = at(S2.z); y += ((onPlate(q.p) ? 0.06 : 0.01) - y) * Math.min(1, dt * 12);
+      root.position.set(q.p.x, y, q.p.z); root.rotation.y = q.yaw;
+      if (S2.done && S2.stopT > 0.25 && endT === null) endT = T;
+      // 乗る形への混ぜ具合（0＝止まっている形、1＝乗っている形）と、キックボードの大きさ
+      const wIn = Math.min(1, Math.max(0, (T - 0.1) / KICK.noru)), wOut = endT === null ? 1 : Math.max(0, 1 - (T - endT) / KICK.oriru), w = Math.min(wIn, wOut);
+      const sIn = easeBack(Math.min(1, T / KICK.deru)), sOut = endT === null ? 1 : Math.max(0, 1 - Math.max(0, T - endT - KICK.oriru * 0.6) / 0.25);
+      holder.scale.setScalar(Math.max(0.001, Math.min(sIn, sOut) * P.kb.s));
+      let dy = kidYaw - yaw0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      K.model.rotation.y = endT === null ? dy * (1 - wIn) : 0;   // 乗る間に、進む向きへ体を回す
+      P.idle(idleT); root.updateMatrixWorld(true);
+      if (w > 0) {
+        if (w < 1) { P.bones.forEach((bn, n) => snapQ[n].copy(bn.quaternion)); snapH.copy(P.b.hips.position); }
+        kickPose(K, P, S2, st, dt);
+        if (w < 1) { P.bones.forEach((bn, n) => bn.quaternion.copy(snapQ[n].clone().slerp(bn.quaternion, w))); P.b.hips.position.lerpVectors(snapH, P.b.hips.position, w); }
+      }
+      // カメラは「いまのマスから先の道の向き」を見るので、0.3 秒先に着くマスに合わせて進めておく（タクシーと同じ）
+      k.pos = Math.max(from, Math.min(to, from + at(S2.z + S2.v * KAMERA.saki).j));
+      if (endT !== null && T - endT > KICK.oriru + 0.3) { K.mixer = real; done(); }
+    } };
+  });
+  root.remove(holder);
+  const yawEnd = root.rotation.y; root.rotation.y = 0; K.model.rotation.y = yawEnd; K.yaw = yawEnd;
+  root.position.copy(standPos(to, i)); k.pos = to; K.sq = to;
+  await Y.end();
+}
+
+// ---- 自転車 ----
+// 2026-12-13「自転車OK,進めて」：試しのページ（norimono_e/jitensha_ugoki.html）で、さくら 1 人のこぐ動きを見てもらってから、ここへ入れた。
+//   （その前に 2026-12-12「自転車を作って。もし、ダメだった場合は、自転車はマップの置物にするよ」）
+//   Meshy にはこぐ動きが無いので、キックボードと同じく、子どもの骨をここで曲げて作る：サドルに座り、両手はハンドル、両足でペダルをこぐ。
+//   止まっている間は左足を地面に着き、自転車を少し左へ傾ける。着く前にこぐのをやめて速さを落とし、左足を下ろして止まる。角では、曲がる側へ傾く。
+//   自転車のモデル（norimono_glb/jitensha.glb）は、車輪もペダルもスタンドも 1 つの形にくっついているので、読み込む時に：
+//     ・車輪の所の三角形だけを切り分けて、回せるようにする（位置と、ミントグリーンかどうかの色で見分ける）
+//     ・元のペダル・クランク・下りたままのスタンドの三角形を外して、回るペダルを付け直す
+//     ・ハンドルが約 11 度ねじれて作られているので、まっすぐに直す
+//   glb のファイルそのものには手を入れていない。
+// JM：自転車のモデルで測った数（前は -x、上は y、乗る子の左は +z。モデルを作り直したら測り直す）
+//   y0：タイヤの下／fw・rw：前輪・後輪の中心（x, y。タイヤの外周に円を当てはめて測った）／r：タイヤの半径／rCut・zCut：車輪として切り分ける範囲（中心からの半径・横の幅の半分）
+//   crank：ペダルの軸（x, y）／cl：クランクの長さ／pz：ペダルの真ん中の横の位置／saddle：座る所（x・サドルの上の高さ）
+//   gripL・gripR：握りの真ん中（x, y, z。ねじれているので左右で x が違う）／bar：ハンドルを回す中心（x, z）／gripZ：まっすぐに直した後の、握りの横の位置／origin：乗っている子の足もとにする x
+const JM = { y0: -0.678, fw: [-0.6061, -0.3312], rw: [0.6057, -0.3325], r: 0.3455, rCut: 0.3535, zCut: 0.055,
+             crank: [0.092, -0.342], cl: 0.184, pz: 0.175, saddle: [0.38, 0.32], gripL: [-0.157, 0.59, 0.43], gripR: [-0.327, 0.58, -0.45], bar: [-0.242, -0.01], gripZ: 0.42, origin: 0.2 };
+// JIT：こぐ動きの決めごと
+//   hayasa：こいでいる時の速さ（走り 3.25・キックボード 3 前後より速く、タクシー 13 より遅く）／kasoku：こぎ出しの加速／bureki：止まる時の速さの落とし方
+//   gear：ペダル 1 回転で車輪が何回転するか／a0：止まっている時のペダルの角度（右のペダルが前の上＝こぎ出す形）
+//   hiza：ペダルがいちばん下の時の、脚の伸び具合（脚の長さに対して。これで自転車の大きさを決める）／sit：サドルの上から脚の付け根までの高さ（脚の長さに対して）
+//   kagami：体を前へ倒す角度のいちばん小さい値（手がハンドルに届くまで、ここから深くする）／yure：こぐたびに腰が左右へゆれる角度
+//   matsu：乗ってからこぎ出すまでの秒／ageru：左足を地面からペダルへ上げる秒／orosu：止まる時に左足を地面へ下ろす秒／katamuki：左足を着いている間、自転車を左へ傾ける角度
+//   magari・magariMax：角で曲がる側へ傾ける強さと、そのいちばん大きい角度
+//   deru：自転車が出てくる秒／noru・oriru：乗る・降りる形に変える秒／nagasa・haba：ほかの子がよける時の、自転車の長さ・幅の半分
+const JIT = { hayasa: 4.4, kasoku: 4.5, bureki: 4, gear: 3, a0: 1.0, hiza: 0.94, sit: 0.12, kagami: 0.2, yure: 0.05, matsu: 0.2, ageru: 0.35, orosu: 0.3, katamuki: 0.15,
+              magari: 0.017, magariMax: 0.28, deru: 0.3, noru: 0.35, oriru: 0.35, nagasa: 1.15, haba: 0.25 };
+let jit = null;                                        // 自転車（1 台を使い回す）：{ holder, set(z, a, s) }
+const jsm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+async function loadJit() {
+  const bin = Uint8Array.from(atob(window.MACHI_NORIMONO_GLB.jitensha), ch => ch.charCodeAt(0)), src = (await new GLTFLoader().parseAsync(bin.buffer, '')).scene;
+  let mesh = null; src.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+  const g0 = mesh.geometry, pos = g0.attributes.position, idx = g0.index.array;
+  const P3 = n => [pos.getX(n), pos.getY(n), pos.getZ(n)], d = (q, c) => Math.hypot(q[0] - c[0], q[1] - c[1]);
+  // 色でも見分ける：車体はミントグリーン、タイヤ・リム・スポーク・クランクは黒か灰色。位置だけで分けると、車輪のすぐ横を通る車体の棒（チェーンステー）が車輪といっしょに回った
+  const img = mesh.material.map.image, cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  const c2 = cv.getContext('2d', { willReadFrequently: true }); c2.drawImage(img, 0, 0); const px = c2.getImageData(0, 0, cv.width, cv.height).data, uv = g0.attributes.uv;
+  const mintAt = (u, v) => { const n = (Math.min(cv.height - 1, Math.max(0, Math.floor(v * cv.height))) * cv.width + Math.min(cv.width - 1, Math.max(0, Math.floor(u * cv.width)))) * 4, r = px[n], g = px[n + 1], b = px[n + 2];
+    return g > 120 && g >= r + 12 && g >= b - 6 && b >= r; };
+  const mint = (a, b, c) => { const U = [a, b, c].map(n => [uv.getX(n), uv.getY(n)]), m = [(U[0][0] + U[1][0] + U[2][0]) / 3, (U[0][1] + U[1][1] + U[2][1]) / 3]; let n = mintAt(m[0], m[1]) ? 1 : 0;
+    for (const p of U) if (mintAt(m[0] + (p[0] - m[0]) * 0.6, m[1] + (p[1] - m[1]) * 0.6)) n++; return n >= 2; };
+  // 外す所：ペダルとクランク（軸のまわりで、車体より横に出ている所）・スタンド（軸のうしろ下の、左に出ている棒）・左のクランクの根もと（車体のすぐ横、軸の下）
+  //   右はチェーンカバー（ミントグリーン）がクランクのすぐ内側にあるので、カバーは残す（色で見分ける）
+  const kill = q => ((q[2] > 0.085 || q[2] < -0.1) && d(q, JM.crank) < 0.27) || (q[1] < -0.55 && q[2] > 0.1 && q[0] > 0 && q[0] < 0.35 && d(q, JM.rw) > JM.rCut)
+    || (q[2] > 0.045 && q[0] > -0.02 && q[0] < 0.2 && q[1] < -0.385 && q[1] > -0.62);
+  const killR = q => q[2] < -0.07 && d(q, JM.crank) < 0.27;   // 右のクランクの根もと（ミントグリーンでない三角形だけ外す）
+  // 車輪の範囲：タイヤと軸のまわりは幅いっぱい、その間（スポーク）は細く（すぐ横をチェーンと車体の棒が通る）
+  const inW = (q, c) => { const r = d(q, c); return r <= JM.rCut && Math.abs(q[2]) <= (r < 0.07 || r > 0.27 ? JM.zCut : 0.04); };
+  const part = { body: [], fw: [], rw: [] };
+  for (let t = 0; t < idx.length; t += 3) { const q = [P3(idx[t]), P3(idx[t + 1]), P3(idx[t + 2])], mt = mint(idx[t], idx[t + 1], idx[t + 2]);
+    if (q.some(kill) || (!mt && q.some(killR))) continue;
+    (!mt && q.every(v => inW(v, JM.fw)) ? part.fw : !mt && q.every(v => inW(v, JM.rw)) ? part.rw : part.body).push(idx[t], idx[t + 1], idx[t + 2]); }
+  // ハンドルをまっすぐに：握りの高さから上の点を、ハンドルの中心のまわりに回す（左右の握りの前後がそろう角度。下へ行くほど回す量を減らして、柱となめらかにつなぐ）
+  const th = Math.atan2(JM.gripL[0] - JM.gripR[0], JM.gripL[2] - JM.gripR[2]);
+  for (let n = 0; n < pos.count; n++) { const [x, y, z] = P3(n), w = jsm(0.42, 0.52, y) * jsm(-0.42, -0.38, x); if (w <= 0) continue;
+    const a = th * w, dx = x - JM.bar[0], dz = z - JM.bar[1]; pos.setXYZ(n, JM.bar[0] + dx * Math.cos(a) - dz * Math.sin(a), y, JM.bar[1] + dx * Math.sin(a) + dz * Math.cos(a)); }
+  pos.needsUpdate = true;
+  const mk = ix => { const g = new THREE.BufferGeometry(); for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setIndex(ix);
+    const m = new THREE.Mesh(g, mesh.material); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; return m; };
+  const model = new THREE.Group(); model.rotation.y = Math.PI / 2; model.position.set(0, -JM.y0, JM.origin);   // 前（-x）を +z へ。タイヤの下を高さ 0 に、origin を足もとに
+  model.add(mk(part.body));
+  const wheel = (ix, c) => { const pv = new THREE.Group(); pv.position.set(c[0], c[1], 0); const m = mk(ix); m.position.set(-c[0], -c[1], 0); pv.add(m); model.add(pv); return pv; };
+  const fw = wheel(part.fw, JM.fw), rw = wheel(part.rw, JM.rw);
+  // 回るペダル：軸・クランク 2 本・ペダル 2 枚（ペダルは、いつも水平になるよう逆に回す）
+  const iron = new THREE.MeshStandardMaterial({ color: '#8f959c', metalness: 0.5, roughness: 0.45 }), kuro = new THREE.MeshStandardMaterial({ color: '#26282c', roughness: 0.8 }), daidai = new THREE.MeshStandardMaterial({ color: '#f08a24', roughness: 0.6 });
+  const crank = new THREE.Group(); crank.position.set(JM.crank[0], JM.crank[1], 0); model.add(crank);
+  const sh = o => { o.castShadow = true; return o; };
+  const axle = sh(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.25, 12), iron)); axle.rotation.x = Math.PI / 2; crank.add(axle);
+  const peds = [];
+  for (const sg of [1, -1]) {                            // sg ＝ 1：左、-1：右
+    const arm = sh(new THREE.Mesh(new THREE.BoxGeometry(0.034, JM.cl + 0.03, 0.02), iron)); arm.position.set(0, -sg * JM.cl / 2, sg * 0.112); crank.add(arm);
+    const ped = new THREE.Group(); ped.position.set(0, -sg * JM.cl, sg * JM.pz); crank.add(ped); peds.push(ped);
+    ped.add(sh(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.032, 0.1), kuro)));
+    for (const e of [1, -1]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.02, 0.07), daidai); r.position.x = e * 0.066; ped.add(r); }
+  }
+  const holder = new THREE.Group(); holder.add(model);
+  // set(z, a, s)：進んだ長さ z とペダルの角度 a に合わせて、車輪とペダルを回す（s：自転車の大きさ）
+  return { holder, set(z, a, s) { fw.rotation.z = rw.rotation.z = z / (JM.r * s); crank.rotation.z = a; peds.forEach(p => { p.rotation.z = -a; }); } };
+}
+// 乗る子の用意：骨・長さ（キックボードと同じ道具で測る）と、その子の脚の長さに合わせた自転車の大きさ・座る所・握りの位置、体を倒す角度
+function jitPrep(K) {
+  const P = kickPrep(K), C = P.C, L = C.L; C.jx = Math.abs(C.jointR.x); C.toe = C.toeL.length();
+  // 自転車の大きさ：ペダルがいちばん下の時に、脚が hiza まで伸びる大きさ（脚の付け根はサドルの少し上、足首はペダルの上）
+  const legAt = s => { const hy = (JM.saddle[1] - JM.y0) * s + JIT.sit * L, hz = (JM.origin - JM.saddle[0]) * s, ay = (JM.crank[1] - JM.cl - JM.y0 + 0.016) * s + C.ankle, az = (JM.origin - JM.crank[0]) * s - C.toe * 0.55;
+    return Math.hypot(hy - ay, hz - az, JM.pz * s - C.jx); };
+  let lo = 0.2, hi = 0.9; for (let n = 0; n < 30; n++) { const md = (lo + hi) / 2; legAt(md) < JIT.hiza * L ? lo = md : hi = md; }
+  const s = (lo + hi) / 2;
+  P.bk = { s, seatY: (JM.saddle[1] - JM.y0) * s + JIT.sit * L, seatZ: (JM.origin - JM.saddle[0]) * s,
+    grip: new THREE.Vector3(JM.gripZ * s, (JM.gripL[1] + JM.gripR[1]) / 2 * s - JM.y0 * s, (JM.origin - JM.bar[0]) * s) };
+  // 体を倒す角度：手がハンドルに届くまで深くする（子どもの向きを 0 にして確かめ、終わったら骨を Idle の形に戻す）
+  const m0 = K.model.rotation.y, z0 = K.root.rotation.z; K.model.rotation.y = 0; K.root.rotation.z = 0; const B0 = jitSim(1, s);
+  for (let ln = JIT.kagami; ln <= 0.9; ln += 0.03) { P.lean = ln; P.idle(0); if (jitPose(K, P, B0, 0) < 0.004) break; }
+  P.idle(0); K.model.rotation.y = m0; K.root.rotation.z = z0;
+  return P;
+}
+// 動き（速さ・ペダルの角度・左足の様子）を、KICK_DT 秒ずつ進める。Lr：道すじの長さ／s：自転車の大きさ
+// 様子：matsu（止まっている。左足は地面）→ kogu（こぐ。左足をペダルへ上げる）→ nagasu（こぐのをやめて、ペダルを水平にして速さを落とす）→ ashi（止まる少し前に、左足を地面へ下ろす）→ matsu
+// g：左足が地面にどれだけ着いているか（0＝ペダルの上、1＝地面）／kogi：こいでいる度合い（腰のゆれに使う）
+function jitSim(Lr, s) {
+  const B = { t: 0, z: 0, v: 0, a: JIT.a0, st: 'matsu', g: 1, kogi: 0, done: false, stopT: 0 }, DT = KICK_DT, rate = v => v / (JM.r * s * JIT.gear);
+  B.step = () => {
+    const left = Lr - B.z; B.t += DT;
+    if (B.st === 'matsu') { if (!B.done && B.t > JIT.matsu) B.st = 'kogu'; }
+    else if (B.st === 'kogu') {
+      B.v = Math.min(JIT.hayasa, B.v + JIT.kasoku * DT); B.a += rate(B.v) * DT; B.g = Math.max(0, B.g - DT / JIT.ageru);
+      if (left <= B.v * B.v / (2 * JIT.bureki) + 0.3) B.st = 'nagasu';
+    } else {                                             // nagasu・ashi：着く所でちょうど止まるように速さを落とす。ペダルは、次に水平になる所まで回して止める
+      if (left > 0.004) B.v = Math.max(0.25, B.v - Math.max(0.2, B.v * B.v / (2 * left)) * DT); else { B.v = 0; B.z = Lr; }
+      const tgt = Math.ceil((B.a - Math.PI / 2) / Math.PI - 1e-6) * Math.PI + Math.PI / 2; B.a = Math.min(tgt, B.a + Math.max(2.5, rate(B.v)) * DT);
+      if (B.st === 'nagasu' && (B.v < 0.8 || left < 0.3)) B.st = 'ashi';
+      if (B.st === 'ashi') { B.g = Math.min(1, B.g + DT / JIT.orosu); if (B.v === 0 && B.g >= 1) { B.st = 'matsu'; B.done = true; } }
+    }
+    if (B.done) B.stopT += DT;
+    B.z = Math.min(Lr, B.z + B.v * DT);
+    B.kogi += ((B.st === 'kogu' ? 1 : 0) - B.kogi) * Math.min(1, DT * 6);
+  };
+  return B;
+}
+// 乗っている形にする（いまの Idle の形の上に、腰・体の傾き・脚・腕を決める）。roll：自転車の傾き（K.root.rotation.z に入れてある値）→ 手が握りに届かなかった長さ
+function jitPose(K, P, B, roll) {
+  const { b, C, bk } = P, L = C.L, s = bk.s, root = K.root, V = (x, y, z) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Z = V(0, 0, 1);
+  root.updateMatrixWorld(true);
+  const W = v => root.localToWorld(v.clone()), rq = root.getWorldQuaternion(new THREE.Quaternion()), ax = v => v.clone().applyQuaternion(rq);
+  const turn = (bone, axis, ang) => kRot(bone, new THREE.Quaternion().setFromAxisAngle(ax(axis), ang));
+  // 腰：サドルの上。こいでいる間は、踏みこむ足の側へ少し下がる（左右にゆれる）
+  b.hips.position.copy(b.hips.parent.worldToLocal(W(V(0, bk.seatY + C.hipsY - C.hipJ, bk.seatZ)))); b.hips.updateMatrixWorld(true);
+  turn(b.hips, X, P.lean * 0.5); turn(b.hips, Z, -Math.sin(B.a) * JIT.yure * B.kogi);
+  turn(b.sp2, X, P.lean * 0.5); turn(b.sp2, Z, Math.sin(B.a) * JIT.yure * 0.6 * B.kogi);   // 上の体は、腰と逆へ少し戻す（頭はゆらさない）
+  turn(b.neck, X, -P.lean * 0.8);                        // 顔は前へ向けたまま
+  // 脚：足首をペダルの上へ。左足は、止まっている間は地面へ（つま先立ち）
+  const thigh = sd => kwp(b[sd].lo).sub(kwp(b[sd].up)).normalize(), d0L = thigh('L'), d0R = thigh('R');   // 曲げる前の、ももの向き（スカートを合わせる用）
+  const ped = (a, sg) => V(sg * JM.pz * s, (JM.crank[1] - JM.cl * Math.cos(a) - JM.y0 + 0.016) * s + C.ankle, (JM.origin - JM.crank[0] - JM.cl * Math.sin(a)) * s - C.toe * 0.55);
+  const g = jsm(0, 1, B.g), pL = ped(B.a, 1), pR = ped(B.a + Math.PI, -1);
+  // 地面の足の置き場（傾く前の向きで決めて、傾いた自転車から見た位置に直す）
+  const gnd = V(JM.pz * s + 0.07 + 0.1 * L, C.ankle * 0.85 + C.toe * 0.5, bk.seatZ + 0.22 * L).applyAxisAngle(Z, -roll);
+  const fL = pL.clone().lerp(gnd, g); fL.y += Math.sin(Math.PI * g) * 0.05 * L; fL.x += Math.sin(Math.PI * g) * 0.04 * L;
+  kIk(b.L.up, b.L.lo, b.L.ft, W(fL), W(V(fL.x + 0.25 * L, fL.y + 0.4, fL.z + 1.2)));
+  kIk(b.R.up, b.R.lo, b.R.ft, W(pR), W(V(pR.x - 0.25 * L, pR.y + 0.4, pR.z + 1.2)));
+  // 足首：ペダルの上では、つま先を少し下げる。地面の足は、つま先立ち
+  kAim(b.L.ft, kwp(b.L.toe), kwp(b.L.ft).add(ax(C.toeL.clone().applyAxisAngle(X, 0.15 + 0.4 * g))));
+  kAim(b.R.ft, kwp(b.R.toe), kwp(b.R.ft).add(ax(C.toeR.clone().applyAxisAngle(X, 0.15))));
+  // スカート（ひなた・みお・りん）：ももが前へ上がった分だけ、前のスカートはその側のももに、うしろのスカートは低いほうのももに付いていかせる
+  if (b.skirt[0] && b.skirt[1]) { const part = (q, k) => new THREE.Quaternion().slerp(q, k), qL = new THREE.Quaternion().setFromUnitVectors(d0L, thigh('L')), qR = new THREE.Quaternion().setFromUnitVectors(d0R, thigh('R'));
+    kRot(b.skirt[0], part(qL, 0.85)); kRot(b.skirt[1], part(qR, 0.85));
+    if (b.skirt[2]) kRot(b.skirt[2], part(kwp(b.L.lo).y < kwp(b.R.lo).y ? qL : qR, 0.35)); }
+  // 腕：両手で握りをつかむ（手首は、握りの少し上・うしろ。ひじは外・下へ）。指は前の下へ向ける
+  let ude = 0;
+  for (const [sd, sg] of [['L', 1], ['R', -1]]) {
+    const a = b[sd], T = W(V(sg * bk.grip.x, bk.grip.y + 0.07 * L, bk.grip.z - 0.07 * L)); kIk(a.arm, a.fa, a.hand, T, kwp(a.arm).add(ax(V(sg * 0.7, -0.6, -0.3))));
+    ude = Math.max(ude, kwp(a.hand).distanceTo(T));
+    const cur = V(0, 1, 0).applyQuaternion(a.hand.getWorldQuaternion(new THREE.Quaternion()));
+    kRot(a.hand, new THREE.Quaternion().setFromUnitVectors(cur, ax(V(-sg * 0.2, -0.7, 0.65).normalize())));
+  }
+  return ude;
+}
+async function rideJit(i, to) {
+  const K = M.KIDS[i], k = S.kids[i], from = k.pos;
+  if (!K.model || !K.actions || !K.actions.Idle) throw new Error('子どものモデルがまだ読めていない');
+  const P = jitPrep(K), root = K.root;
+  // 道すじ・道の高さは、キックボードと同じ
+  const pts = [root.position.clone().setY(0)]; for (let s = from + 1; s < to; s++) pts.push(node(s)); pts.push(standPos(to, i).setY(0));
+  const R = makeRoute(pts), Lr = R.L;
+  const at = s => { s = Math.max(0, Math.min(Lr, s)); let lo = 0, hi = R.P.length - 1; while (hi - lo > 1) { const md = (lo + hi) >> 1; if (R.P[md].s <= s) lo = md; else hi = md; }
+    const a = R.P[lo], c = R.P[hi], u = c.s > a.s ? (s - a.s) / (c.s - a.s) : 0; let dy = c.yaw - a.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    return { p: a.p.clone().lerp(c.p, u), yaw: a.yaw + dy * u, j: u < 0.5 ? a.j : c.j }; };
+  const onPlate = p => M.plates.some(pl => Math.abs(p.x - pl.position.x) < 0.98 && Math.abs(p.z - pl.position.z) < 0.98);
+  jit.holder.scale.setScalar(0.001); jit.set(0, JIT.a0, P.bk.s); root.add(jit.holder);
+  const B = jitSim(Lr, P.bk.s), Y = yokeru(i);
+  Y.set(() => { const out = []; for (let d = 0; d <= B.v * YOKE.saki + 0.8; d += 0.15) { const q = at(B.z + d); out.push({ p: q.p, yaw: q.yaw, len: JIT.nagasa, haba: JIT.haba }); } return out; });
+  const yaw0 = at(0).yaw, kidYaw = K.model.rotation.y, real = K.mixer, T0 = 0.1 + JIT.noru;   // T0：動き始める時（自転車が出て、乗る形になってから）
+  const snapQ = P.bones.map(() => new THREE.Quaternion()), snapH = new THREE.Vector3();
+  let T = 0, idleT = 0, acc = 0, endT = null, y = root.position.y, roll = -JIT.katamuki;
+  const easeBack = x => { const c = 1.6; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };   // 少し大きくなってから戻る（ぽんと出る）
+  await new Promise(done => {
+    // キックボードと同じく、乗っている間は K.mixer を差し替えて、ここで形を決める
+    K.mixer = { update(dt) {
+      T += dt; idleT += dt;
+      if (T >= T0) { acc += dt; while (acc >= KICK_DT) { B.step(); acc -= KICK_DT; } }
+      const q = at(B.z); y += ((onPlate(q.p) ? 0.06 : 0.01) - y) * Math.min(1, dt * 12);
+      root.position.set(q.p.x, y, q.p.z); root.rotation.y = q.yaw;
+      if (B.done && B.stopT > 0.25 && endT === null) endT = T;
+      // 乗る形への混ぜ具合（0＝止まっている形、1＝乗っている形）と、自転車の大きさ
+      const wIn = Math.min(1, Math.max(0, (T - 0.1) / JIT.noru)), wOut = endT === null ? 1 : Math.max(0, 1 - (T - endT) / JIT.oriru), w = Math.min(wIn, wOut);
+      const sIn = easeBack(Math.min(1, T / JIT.deru)), sOut = endT === null ? 1 : Math.max(0, 1 - Math.max(0, T - endT - JIT.oriru * 0.6) / 0.25);
+      jit.holder.scale.setScalar(Math.max(0.001, Math.min(sIn, sOut) * P.bk.s));
+      let dy = kidYaw - yaw0; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      K.model.rotation.y = endT === null ? dy * (1 - wIn) : 0;   // 乗る間に、進む向きへ体を回す
+      // 傾き：左足を着いている間は左へ。角では、曲がる側へ（速いほど、きつい角ほど深く）。進む向きを軸に回す（左へ傾く時は負）
+      let dq = at(B.z + 0.15).yaw - at(B.z - 0.15).yaw; dq = Math.atan2(Math.sin(dq), Math.cos(dq));
+      const want = -JIT.katamuki * jsm(0, 1, B.g) - Math.max(-JIT.magariMax, Math.min(JIT.magariMax, JIT.magari * B.v * B.v * dq / 0.3));
+      roll += (want - roll) * Math.min(1, dt * 9); root.rotation.z = roll * w;
+      P.idle(idleT); jit.set(B.z, B.a, P.bk.s); root.updateMatrixWorld(true);
+      if (w > 0) {
+        if (w < 1) { P.bones.forEach((bn, n) => snapQ[n].copy(bn.quaternion)); snapH.copy(P.b.hips.position); }
+        jitPose(K, P, B, root.rotation.z);
+        if (w < 1) { P.bones.forEach((bn, n) => bn.quaternion.copy(snapQ[n].clone().slerp(bn.quaternion, w))); P.b.hips.position.lerpVectors(snapH, P.b.hips.position, w); }
+      }
+      k.pos = Math.max(from, Math.min(to, from + at(B.z + B.v * KAMERA.saki).j));   // カメラ用に、少し先のマスへ進めておく（タクシーと同じ）
+      if (endT !== null && T - endT > JIT.oriru + 0.3) { K.mixer = real; done(); }
+    } };
+  });
+  root.remove(jit.holder);
+  const yawEnd = root.rotation.y; root.rotation.set(0, 0, 0); K.model.rotation.y = yawEnd; K.yaw = yawEnd;
+  root.position.copy(standPos(to, i)); k.pos = to; K.sq = to;
+  await Y.end();
+}
+
+// ---- カードを使う：演出 → 上からの視点 → 行ける範囲のマスを押して決める ----
+// 2026-12-13「乗り物カードを使用した場合、カードを使ったエフェクトを演出した後、マップを上から視点に切り替え、移動できる範囲を表示、マス目をクリックすることで決定にして欲しい。」
+//   前は、+1〜+12 のボタンで行き先を決めていた。
+// CARD：演出にかける秒。deru：カードが出てくる／hikari：カードの上を光が横切る／matsu：そのまま見せる／kieru：上へ小さくなって消える
+const CARD = { deru: 0.38, hikari: 0.5, matsu: 0.45, kieru: 0.3 };
+// UE：上からの視点。katamuki：真上から少しだけ手前へ引く割合（高さに対して。0 で真上）／yohaku：行ける範囲のまわりに空ける幅／hikui：カメラのいちばん低い高さ／kawari：切り替えにかける秒
+//   w：0＝街のカメラ、1＝上からのカメラ（その間は混ぜる）／pos・q：上からのカメラの位置と向き
+//   yaw：上からのカメラの、画面の上になる向き／yaw0：切り替える前のカメラの向き（マスの絵の向きを、この 2 つの間で回す）
+const UE = { katamuki: 0.08, yohaku: 2.2, hikui: 15, kawari: 0.6, w: 0, pos: new THREE.Vector3(), q: new THREE.Quaternion(), yaw: 0, yaw0: 0 };
+let pick = null;                                       // マスを選んでいる間：{ a, b（行ける範囲のマス）, tiles, hover, ready, done, guide }
+function chime() {                                     // カードを使った時の音（高い音を 3 つ、短く）
+  if (!actx) return;
+  try { const t = actx.currentTime; [[1318.5, 0], [1760, 0.09], [2637, 0.18]].forEach(([f, d]) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t + d); g.gain.linearRampToValueAtTime(0.06, t + d + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.5); o.connect(g).connect(actx.destination); o.start(t + d); o.stop(t + d + 0.55); }); } catch (e) {}
+}
+async function cardFx(k) {
+  const fx = $('fx'), cd = fx.querySelector('.cd'), wa = fx.querySelector('.wa'), hk = fx.querySelector('.hikari');
+  const back = x => { const c = 1.7; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };   // 少し大きくなってから戻る
+  $('fxTx').innerHTML = `<i style="background:${k.color}"></i>${k.name}が 乗り物カードを使った！`;
+  hk.style.setProperty('--x', -60); fx.style.opacity = 0; fx.classList.add('on'); chime();
+  await tween(CARD.deru, x => { const e = back(x); fx.style.opacity = Math.min(1, x * 2.5); cd.style.transform = `translateY(${(1 - e) * 46}px) scale(${0.35 + 0.65 * e}) rotate(${(1 - e) * -8}deg)`; wa.style.transform = `scale(${0.4 + 0.6 * x})`; });
+  await tween(CARD.hikari, x => { hk.style.setProperty('--x', -60 + 220 * x); wa.style.transform = `scale(${1 + 0.2 * x})`; });
+  await sleep(CARD.matsu * 1000);
+  await tween(CARD.kieru, x => { const e = ease(x); cd.style.transform = `translateY(${-70 * e}px) scale(${1 - 0.45 * e})`; fx.style.opacity = 1 - e; });
+  fx.classList.remove('on'); fx.style.opacity = ''; cd.style.transform = '';
+}
+// 行けるマスに重ねる札：その子の色の枠と、うすい塗り。左上に「何マス先か」の数
+function tileTex(n, color) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.beginPath(); g.roundRect(14, 14, 228, 228, 30); g.globalAlpha = 0.34; g.fillStyle = color; g.fill(); g.globalAlpha = 1;
+  g.lineWidth = 26; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 14; g.strokeStyle = color; g.stroke();
+  g.beginPath(); g.arc(62, 62, 44, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 7; g.strokeStyle = color; g.stroke();
+  g.fillStyle = '#1c1f26'; g.font = '700 ' + (n > 9 ? 46 : 56) + 'px "Segoe UI","Yu Gothic UI",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, 62, 66);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+// 上からの視点にして、a〜b マス目の中から押されたマスを返す
+async function pickSquare(i, a, b) {
+  const k = S.kids[i], cam = M.cam;
+  // カメラの置き場：街の道はたて・よこにまっすぐなので、いまのカメラの向きにいちばん近い「道にまっすぐな向き」を画面の上にして（マスが四角く並んで見える）、その子のマスと行ける範囲がすべて入る高さへ。
+  //   はじめは、いまのカメラの向きのまま上へ上げた。街がななめ（約 30 度）に見えて、マスが読みにくかった
+  const yaw = Math.round(M.VIEW.camYaw / (Math.PI / 2)) * (Math.PI / 2); UE.yaw = yaw; UE.yaw0 = M.VIEW.camYaw;
+  const f = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw)), r = new THREE.Vector3(-f.z, 0, f.x);
+  let F0 = Infinity, F1 = -Infinity, R0 = Infinity, R1 = -Infinity;
+  for (let s = k.pos; s <= b; s++) { const p = node(s), pf = p.dot(f), pr = p.dot(r); F0 = Math.min(F0, pf); F1 = Math.max(F1, pf); R0 = Math.min(R0, pr); R1 = Math.max(R1, pr); }
+  const c = f.clone().multiplyScalar((F0 + F1) / 2).addScaledVector(r, (R0 + R1) / 2), tv = Math.tan(cam.fov * Math.PI / 360);
+  const H = Math.max(UE.hikui, ((F1 - F0) / 2 + UE.yohaku) / tv, ((R1 - R0) / 2 + UE.yohaku) / (tv * cam.aspect));
+  UE.pos.copy(c).addScaledVector(f, -H * UE.katamuki).setY(H); UE.q.setFromRotationMatrix(new THREE.Matrix4().lookAt(UE.pos, c, new THREE.Vector3(0, 1, 0)));
+  // 行けるマスに札を重ねる（マスの札の子にするので、向きはマスの絵と同じ）
+  const pw = M.plates[a].geometry.parameters, geo = new THREE.PlaneGeometry((pw && pw.width || 1.95) * 1.14, (pw && pw.height || 1.95) * 1.14), tiles = new Map();
+  for (let s = a; s <= b; s++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tileTex(s - k.pos, k.color), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
+    m.position.z = 0.03; m.renderOrder = 5; M.plates[s].add(m); tiles.set(s, m); }
+  const guide = `行き先のマスを押す（光っているマス・${b - k.pos} マス先まで）`;
+  let to = null; const chosen = new Promise(done => { pick = { a, b, tiles, hover: null, ready: false, done, guide, pos: k.pos }; });
+  const t0 = performance.now(); (function glow() { if (!pick) return; const t = (performance.now() - t0) / 1000, show = Math.min(1, t / 0.4);
+    tiles.forEach((m, s) => { const h = s === pick.hover; m.material.opacity = show * (h ? 1 : pick.hover !== null ? 0.55 : 0.86 + 0.14 * Math.sin(t * 5)); const sc = m.scale.x + ((h ? 1.16 : 1) - m.scale.x) * 0.3; m.renderOrder = h ? 6 : 5; /* 矢印を乗せたマスは大きく・はっきり、ほかはうすく */ m.scale.setScalar(sc); });
+    requestAnimationFrame(glow); })();
+  $('msg').textContent = guide;
+  await tween(UE.kawari, x => { UE.w = ease(x); }); pick.ready = true;
+  to = await chosen;
+  $('map3d').querySelector('canvas').style.cursor = ''; pick = null;
+  tiles.forEach(m => { m.parent.remove(m); m.material.map.dispose(); m.material.dispose(); }); geo.dispose();
+  await tween(UE.kawari, x => { UE.w = 1 - ease(x); });
+  return to;
+}
+// 街（machi3d.js）は毎こま、自分のカメラの位置と向きを決めてから描く。描く直前に呼ばれる所（scene.onBeforeRender）で、上からのカメラへ混ぜる（街のファイルには手を入れない）
+function ueHook() {
+  let scene = M.plates[0]; while (scene.parent) scene = scene.parent;
+  scene.onBeforeRender = () => { if (UE.w <= 0) return; M.cam.position.lerp(UE.pos, UE.w); M.cam.quaternion.slerp(UE.q, UE.w); M.cam.updateMatrixWorld(true);
+    // マスの絵と字も、上からのカメラに合わせて立てる（街は毎こま、自分のカメラの向きに合わせ直すので、終われば元に戻る）
+    let dy = UE.yaw - UE.yaw0; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const rz = UE.yaw0 + dy * UE.w - Math.PI;
+    M.plates.forEach(p => { p.rotation.z = rz; p.updateMatrixWorld(true); }); };
+  const el = $('map3d').querySelector('canvas'), ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+  const at = ev => { const rc = el.getBoundingClientRect(); mouse.set((ev.clientX - rc.left) / rc.width * 2 - 1, -(ev.clientY - rc.top) / rc.height * 2 + 1);
+    ray.setFromCamera(mouse, M.cam); const hit = ray.intersectObjects(M.plates, false)[0], sq = hit ? hit.object.userData.sq : -1; return sq >= pick.a && sq <= pick.b ? sq : null; };
+  el.addEventListener('pointermove', ev => { if (!pick) return; pick.hover = at(ev); el.style.cursor = pick.hover !== null ? 'pointer' : '';
+    $('msg').textContent = pick.hover !== null ? `${pick.hover} マス目（${pick.hover - pick.pos} マス先）へ行く` : pick.guide; });
+  el.addEventListener('pointerleave', () => { if (pick) { pick.hover = null; $('msg').textContent = pick.guide; } });
+  el.addEventListener('click', ev => { if (!pick || !pick.ready) return; const sq = at(ev); if (sq !== null) pick.done(sq); });
+}
+// カードを使う：演出のあと、上から見て行き先を決める → 決めたマス目を返す
+async function useCard(i) {
+  const k = S.kids[i], last = Math.min(SQUARES.length - 1, k.pos + TAXI.MAX);
+  await cardFx(k);
+  return pickSquare(i, k.pos + 1, last);
+}
+
 // ---- 画面のボタン ----
+// 2026-12-12 乗り物を選べるようにした（タクシー・キックボード）。2026-12-13 自転車を足した
+const NORIMONO = [{ id: 'taxi', name: 'タクシー', go: (i, to) => ride(i, to) }, { id: 'kick', name: 'キックボード', go: (i, to) => rideKick(i, to) }, { id: 'jitensha', name: '自転車', go: (i, to) => rideJit(i, to) }];
+let nori = 0;
 function draw() {
+  $('nori').innerHTML = NORIMONO.map((n, j) => `<button data-j="${j}" class="${j === nori ? 'on' : ''}" ${busy ? 'disabled' : ''}>${n.name}</button>`).join('');
+  $('nori').querySelectorAll('button').forEach(b => b.onclick = () => { nori = +b.dataset.j; draw(); });
   $('who').innerHTML = S.kids.map((k, i) => `<button data-i="${i}" class="${i === S.turn ? 'on' : ''}"><i style="background:${k.color}"></i>${i + 1}P ${k.name}（${k.pos} マス目）</button>`).join('');
   const k = S.kids[S.turn], goal = SQUARES.length - 1;
-  $('to').innerHTML = Array.from({ length: TAXI.MAX }, (_, n) => n + 1).map(n => `<button data-n="${n}" ${k.pos + n > goal || busy ? 'disabled' : ''} title="${k.pos + n} マス目">+${n}</button>`).join('');
   $('who').querySelectorAll('button').forEach(b => { b.disabled = busy; b.onclick = () => { S.turn = +b.dataset.i; draw(); }; });
-  $('to').querySelectorAll('button').forEach(b => b.onclick = async () => {
-    const to = k.pos + +b.dataset.n; busy = true; audioOn();   // 音は、ボタンを押した時に用意する（ブラウザの決まり） draw(); $('msg').textContent = `${k.name}がタクシーで ${to} マス目へ`;
-    try { await ride(S.turn, to); } catch (e) { console.error(e); $('msg').textContent = '止まった：' + e.message; }
+  // 2026-12-13 行き先は、+1〜+12 のボタン（$('to')）をやめて、「乗り物カードを使う」→ 演出 → 上から見た街でマスを押して決める形にした（useCard）
+  $('use').disabled = busy || k.pos >= goal;
+  $('use').onclick = async () => {
+    // 2026-12-12 前は draw() と案内の文が、上の行のコメントの中に入っていて動いていなかった（走っている間もボタンが押せた）。行を分けて直した
+    const i = S.turn, N = NORIMONO[nori]; busy = true; audioOn();   // 音は、ボタンを押した時に用意する（ブラウザの決まり）
+    draw();
+    try { const to = await useCard(i); $('msg').textContent = `${k.name}が${N.name}で ${to} マス目へ`; await N.go(i, to); } catch (e) { console.error(e); $('msg').textContent = '止まった：' + e.message; }
     busy = false; $('msg').textContent = ''; draw();
-  });
+  };
   $('reset').disabled = busy;
 }
 $('reset').onclick = () => { S.kids.forEach((k, i) => { k.pos = START[i]; }); M.sync(); draw(); };
@@ -311,7 +835,10 @@ $('reset').onclick = () => { S.kids.forEach((k, i) => { k.pos = START[i]; }); M.
 while (!window.MAP3D || !window.MAP3D.plates || window.MAP3D.plates.length < SQUARES.length) await sleep(200);
 M = window.MAP3D; M.sync();
 tpl = await loadTaxi();
-window.NORI = { ride, S, TAXI, makeRoute, node, KAMERA };                       // 確かめ用
+kickTpl = await loadKick();                            // 2026-12-12 キックボード
+jit = await loadJit();                                 // 2026-12-13 自転車
+ueHook();                                              // 2026-12-13 上からの視点・マスを押して決める
+window.NORI = { ride, rideKick, rideJit, useCard, UE, CARD, pick: () => pick, S, TAXI, KICK, JIT, makeRoute, node, KAMERA };       // 確かめ用
 $('msg').textContent = ''; draw();
 </script>
 </body>
