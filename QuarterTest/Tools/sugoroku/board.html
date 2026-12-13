@@ -901,7 +901,10 @@ async function pfAll() {                             // CPU の子は先にお�
 //   七五三：最初の 6 マス以内の晴れに止まった 1 回目に、必ず出る。そこで止まらなかった子には出ない。同じ子には 1 回だけ（ひなまつりも 1 回だけ。出かたはランダム）。
 //   絆（裏の数）：画面には出さない。曇りでは、選んだ答えの能力と同じ向きに ±2 動く、と読んで作った。
 const EV_SHICHI = { id: 'shichigosan', masu: 6 };   // 七五三：このマス目までの晴れで、必ず出る
-const EV_IKKAI = ['shichigosan', 'hinamatsuri'];    // 同じ子には 1 回だけのイベント
+// 2026-12-14「幼児期で、一回だけの晴イベントを決めておく、七五三、ひなまつり、七夕、運動会、発表会、注射、それ以外は何度でもOK。」
+//   七夕・運動会のかけっこ・発表会・注射を足した。前は ['shichigosan', 'hinamatsuri'] だけ
+// 2026-12-14「雨は運動会だけ、1回とする。曇りに関しては何度でもOK」：雨の「運動会で転んで泣いた」（koronda）を足した。曇りは足さない
+const EV_IKKAI = ['shichigosan', 'hinamatsuri', 'tanabata', 'kakekko', 'happyou', 'chuusha', 'koronda'];    // 同じ子には 1 回だけのイベント
 const evKey = k => (CHARA.find(c => c[1] === k.genre) || CHARA[0])[0];   // 絵のキャラ（event_e/<イベント>_<キャラ>.png）
 function pickEvent(k, tenki) {
   const kai = id => k.rireki.filter(r => r.id === id).length;
