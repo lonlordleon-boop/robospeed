@@ -252,7 +252,9 @@ function erabuCard(e) {
   const k = e.kasane, list = k ? CHARA.filter(c => !k.who || k.who.includes(c[0])) : [];
   const src = key => 'event_e/' + e.id + '_' + key + '.webp';   // 2026-12-13：WebP に（前は .png）
   const yose = k && k.zoom ? ` style="transform:scale(${k.zoom[0]});transform-origin:${k.zoom[1]}% ${k.zoom[2]}%"` : '';
-  const pic = k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.webp" alt=""${yose}><img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${okiba(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
+  // 2026-12-13：kasane.naka（背景と同じ大きさの透明の絵）も、背景と同じ寄せ方で重ねる（壁の落書きなど。背景を使い回すため）
+  const naka = k && k.naka ? `<img class="bg" src="event_e/bg_${k.naka}.webp" alt="" style="position:absolute;left:0;top:0${k.zoom ? `;transform:scale(${k.zoom[0]});transform-origin:${k.zoom[1]}% ${k.zoom[2]}%` : ''}">` : '';
+  const pic = k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.webp" alt=""${yose}>${naka}<img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${okiba(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
                 : `<div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.e || '')}</span></div>`;
   const who = k ? `<div class="who">${list.map(([key, n], i) => `<button data-img="pic_${e.id}" data-src="${src(key)}" data-st="${okiba(e, key)}" class="${i ? '' : 'on'}">${n}</button>`).join('')}${list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>` : '';
   const tags = e.bg ? `<div class="tags">背景：${esc(e.bg)} ・ 服：${esc(fuku(e))}</div>` : '';

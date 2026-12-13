@@ -937,7 +937,8 @@ function landEvent(n, tenki) {
   S.last = `${dot}<span><b>${k.name}ちゃん</b>：${TENKI[tenki].name}のマスに止まった</span>`; draw();
   // 絵を先に読んでから、窓を出す（読めない時は、絵の所を出さずに字だけで進む）
   // 2026-12-13：event_e の絵は WebP（make_webp.mjs が event_e_moto/ の PNG から書き出す。容量を減らすため）。前は .png。七五三の 1 枚絵（pics）は .png のまま
-  const key = evKey(k), kas = e.kasane, srcs = e.pics ? [e.pics.head + key + '.png'] : kas ? ['event_e/bg_' + kas.bg + '.webp', 'event_e/' + e.id + '_' + key + '.webp'] : [];
+  // 2026-12-13：kasane.naka（背景とキャラの間に重ねる、背景と同じ大きさの透明の絵）も読む。3 つ目に入れる（八百屋のおじさん・壁の落書き・ピアノの先生など。背景を使い回すため）
+  const key = evKey(k), kas = e.kasane, srcs = e.pics ? [e.pics.head + key + '.png'] : kas ? ['event_e/bg_' + kas.bg + '.webp', 'event_e/' + e.id + '_' + key + '.webp', ...(kas.naka ? ['event_e/bg_' + kas.naka + '.webp'] : [])] : [];
   const yomu = src => new Promise(done => { const im = new Image(); im.onload = () => done(true); im.onerror = () => done(false); im.src = src; });
   Promise.race([Promise.all(srcs.map(yomu)), new Promise(done => setTimeout(() => done(null), 2500))]).then(ok => showEvent(n, e, tenki, srcs.length && (!ok || ok.every(Boolean)) ? srcs : null));
 }
@@ -945,7 +946,7 @@ function showEvent(n, e, tenki, srcs) {
   const k = S.kids[n], kas = e.kasane, dot = `<i class="dot" style="background:${k.color}"></i>`;
   const yose = kas && kas.zoom ? ` style="transform:scale(${kas.zoom[0]});transform-origin:${kas.zoom[1]}% ${kas.zoom[2]}%"` : '';   // 曇りの絵は、背景を寄せる（候補のページと同じ）
   $('evPic').classList.toggle('none', !srcs);
-  $('evPic').innerHTML = !srcs ? '' : srcs.length === 1 ? `<img src="${srcs[0]}" alt="">` : `<div class="stage"><img class="bg" src="${srcs[0]}" alt=""${yose}><img class="ch" src="${srcs[1]}" style="${okiba(e, evKey(k))}" alt=""></div>`;
+  $('evPic').innerHTML = !srcs ? '' : srcs.length === 1 ? `<img src="${srcs[0]}" alt="">` : `<div class="stage"><img class="bg" src="${srcs[0]}" alt=""${yose}>${srcs[2] ? `<div style="position:absolute;inset:0;overflow:hidden"><img class="bg" src="${srcs[2]}" alt=""${yose}></div>` : ''}<img class="ch" src="${srcs[1]}" style="${okiba(e, evKey(k))}" alt=""></div>`;
   $('evWho').innerHTML = `${dot}<span>${k.name}ちゃん・${k.pos} マス目</span><span class="tenki ${tenki}">${TENKI[tenki].name}</span>`;
   $('evName').textContent = e.name;
   const owari = (d, c) => {                          // 能力が動いた後：動いた数を見せて、「つぎへ」で次の子の番へ
