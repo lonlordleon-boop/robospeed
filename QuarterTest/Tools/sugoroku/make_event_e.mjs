@@ -11,7 +11,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
-const E = path.join(DIR, 'event_e');
+// 2026-12-13：ページが読む絵は event_e/ の WebP になった（make_webp.mjs）。測るのは、元の PNG を置いた event_e_moto/。
+//   WebP は幅を 1920 に縮めてあるが、置き場所は割合で決めるので、元の PNG で測った数字のままでよい。前は path.join(DIR, 'event_e')
+const E = path.join(DIR, 'event_e_moto');
 const CHARA = ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'];
 const SHIKII = 40;   // これより濃い点を「中身」と数える（0〜255）。ふちのぼかしや、うすい影は入れない
 

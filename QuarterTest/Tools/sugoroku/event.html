@@ -229,13 +229,15 @@ function card(e) {
   // 絵は 3 通り：pics（キャラごとの 1 枚絵。七五三）／kasane（背景の上に、キャラごとの透明の絵を重ねる。雨のイベント）／pic（1 枚だけ）
   const k = e.kasane, list = e.pics ? e.pics.list : k ? CHARA.filter(c => !k.who || k.who.includes(c[0])) : null;
   // 絵のファイル名は、ふつうは id。kasane.e があればそちら（小学期のドッジボールは、アップの絵 s_dodgeup を出す。2026-12-13）
-  const src = key => e.pics ? e.pics.head + key + '.png' : 'event_e/' + ((k && k.e) || e.id) + '_' + key + '.png';
+  // 2026-12-13「イベントは、もっともっと増える。容量的なことを考えながら進めてくれ。」→ event_e の絵は WebP（make_webp.mjs が event_e_moto/ の PNG から書き出す）。前は .png。
+  //   1 枚絵の pics（七五三。../preview/events/ の PNG）は、そのまま .png
+  const src = key => e.pics ? e.pics.head + key + '.png' : 'event_e/' + ((k && k.e) || e.id) + '_' + key + '.webp';
   const who = list ? `<div class="who">${list.map(([key, n], i) => `<button data-img="pic_${e.id}" data-src="${src(key)}"${k ? ` data-st="${oku(e, key)}"` : ''} class="${i ? '' : 'on'}">${n}</button>`).join('')}${k && list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>` : '';
   const pic = e.pics ? `<div class="pic has"><img id="pic_${e.id}" src="${src(list[0][0])}" alt="${esc(e.name)}の絵"></div>`
             // kasane.naka：背景とキャラの間に重ねる、背景と同じ大きさの透明の絵（電車の座っている人。2026-12-13「電車の背景そのままで、レイヤーで座ってる人を描く方が良さそう」）
-            : k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.png" alt="">${k.naka ? `<img class="bg" src="event_e/bg_${k.naka}.png" alt="" style="position:absolute;left:0;top:0">` : ''}<img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${oku(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
-            : e.pic ? `<div class="pic has"><img src="event_e/${e.id}.png" alt="${esc(e.name)}の絵"></div>`
-                    : `<div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.e)}</span><span class="file">event_e/${e.id}.png</span></div>`;
+            : k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.webp" alt="">${k.naka ? `<img class="bg" src="event_e/bg_${k.naka}.webp" alt="" style="position:absolute;left:0;top:0">` : ''}<img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${oku(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
+            : e.pic ? `<div class="pic has"><img src="event_e/${e.id}.webp" alt="${esc(e.name)}の絵"></div>`
+                    : `<div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.e)}</span><span class="file">event_e/${e.id}.webp</span></div>`;
   return `<div class="ev${e.kettei ? ' kettei' : ''}">${pic}<div class="body">
     <div class="name">${esc(e.name)}${badge}</div>
     <div class="tx">${esc(e.tx)}</div>
@@ -248,9 +250,9 @@ function erabuCard(e) {
   const badge = (e.moto ? '<span class="badge ima">いただいた案</span>' : '<span class="badge shin">新しい案</span>');
   // 絵：晴れ・雨と同じ重ね方（card() と同じ作り）。ちがうのは、背景を寄せる zoom があること
   const k = e.kasane, list = k ? CHARA.filter(c => !k.who || k.who.includes(c[0])) : [];
-  const src = key => 'event_e/' + e.id + '_' + key + '.png';
+  const src = key => 'event_e/' + e.id + '_' + key + '.webp';   // 2026-12-13：WebP に（前は .png）
   const yose = k && k.zoom ? ` style="transform:scale(${k.zoom[0]});transform-origin:${k.zoom[1]}% ${k.zoom[2]}%"` : '';
-  const pic = k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.png" alt=""${yose}><img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${okiba(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
+  const pic = k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.webp" alt=""${yose}><img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${okiba(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
                 : `<div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.e || '')}</span></div>`;
   const who = k ? `<div class="who">${list.map(([key, n], i) => `<button data-img="pic_${e.id}" data-src="${src(key)}" data-st="${okiba(e, key)}" class="${i ? '' : 'on'}">${n}</button>`).join('')}${list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>` : '';
   const tags = e.bg ? `<div class="tags">背景：${esc(e.bg)} ・ 服：${esc(fuku(e))}</div>` : '';
@@ -288,7 +290,7 @@ function nErabuCard(e) {
 // 小学期の札（曇り）：答えの三択がまだ無い間は、起こった事と場面だけ（三択が入ったら、幼児期と同じ erabuCard で出す）
 function sKumoriCard(e) {
   if (e.sentaku) return erabuCard(e);
-  return `<div class="ev"><div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.e || '')}</span><span class="file">event_e/${e.id}_○○.png</span></div><div class="body">
+  return `<div class="ev"><div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.e || '')}</span><span class="file">event_e/${e.id}_○○.webp</span></div><div class="body">
     <div class="name">${esc(e.name)}<span class="badge shin">新しい案</span></div>
     <div class="tx" style="color:var(--sub)">答えの三択は、まだ書いていません。</div>${e.memo ? `<div class="chui">${esc(e.memo)}</div>` : ''}
     <div class="tags">背景：${esc(e.bg)} ・ 服：${esc(fuku(e))}</div></div></div>`;

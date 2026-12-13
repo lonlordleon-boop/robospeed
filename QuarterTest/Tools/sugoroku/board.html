@@ -936,7 +936,8 @@ function landEvent(n, tenki) {
   }
   S.last = `${dot}<span><b>${k.name}ちゃん</b>：${TENKI[tenki].name}のマスに止まった</span>`; draw();
   // 絵を先に読んでから、窓を出す（読めない時は、絵の所を出さずに字だけで進む）
-  const key = evKey(k), kas = e.kasane, srcs = e.pics ? [e.pics.head + key + '.png'] : kas ? ['event_e/bg_' + kas.bg + '.png', 'event_e/' + e.id + '_' + key + '.png'] : [];
+  // 2026-12-13：event_e の絵は WebP（make_webp.mjs が event_e_moto/ の PNG から書き出す。容量を減らすため）。前は .png。七五三の 1 枚絵（pics）は .png のまま
+  const key = evKey(k), kas = e.kasane, srcs = e.pics ? [e.pics.head + key + '.png'] : kas ? ['event_e/bg_' + kas.bg + '.webp', 'event_e/' + e.id + '_' + key + '.webp'] : [];
   const yomu = src => new Promise(done => { const im = new Image(); im.onload = () => done(true); im.onerror = () => done(false); im.src = src; });
   Promise.race([Promise.all(srcs.map(yomu)), new Promise(done => setTimeout(() => done(null), 2500))]).then(ok => showEvent(n, e, tenki, srcs.length && (!ok || ok.every(Boolean)) ? srcs : null));
 }
