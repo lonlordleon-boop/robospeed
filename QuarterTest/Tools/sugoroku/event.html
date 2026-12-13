@@ -151,11 +151,12 @@
   <div class="note" id="noteShou" hidden>
     <b>このページの見かた（小学期）</b>
     <ul>
-      <li>小学期の候補です（2026-12-13）。まだ案で、盤には入っていません。絵も、まだ作っていません。</li>
+      <li>小学期の候補です（2026-12-13）。まだ案で、盤には入っていません。</li>   <!-- 前：「絵も、まだ作っていません。」（2026-12-13 に晴れの絵を入れた） -->
+      <li>絵があるのは、晴れの 39 個です（キャラ 6 人分。札のボタンで切り替え、絵を押すと大きく見られます）。背景とキャラを別々に作って重ねています。場面によって、全身の絵とアップの絵を使い分けています。曇りと雨の絵は、まだありません。</li>
       <li>入学式は、ここには入れていません。スタートの時、サイコロを振る前に必ず見せる演出にするためです（幼児期の入園式も同じ。2026-12-13 に決めた）。</li>
       <li>卒業式も、ここには入れていません。1 着でゴールした子だけが見られる演出にするためです（幼児期の卒園式も同じ。2026-12-13 に決めた）。見た子は、絆（裏ステータス）が +3。</li>
       <li>晴れ・雨は、6 つの能力に同じ数ずつ分けてあります（晴れ 6 個ずつ・雨 4 個ずつ）。数の幅は幼児期と同じです（晴れは合わせて +3、雨は −2）。</li>
-      <li>晴れの「特別」の 2 個（二分の一成人式・修学旅行）は、七五三と同じ扱い（全ステータス +2 と、絆 +3）にする案です。まだ決まっていません。</li>
+      <li>晴れの「特別」の 2 つ（二分の一成人式・修学旅行）は、七五三と同じ扱い（全ステータス +2 と、絆 +3）にする案です。まだ決まっていません。修学旅行は、公立小学校と私立小学校で行く場所が違うので、札を 2 枚に分けてあります（2026-12-13）。</li>
       <li>曇りは、起こった事と、絵にする場面だけです。親としての答えの三択は、候補を選んだ後に書きます。</li>
       <li>絵の所には、描く予定の場面を書いてあります。札の下に、背景と服を書いてあります。</li>
     </ul>
@@ -210,7 +211,7 @@ const NYUUJI_LEAD = {
 };
 const SHOU_ON = typeof SHOU_EVENTS !== 'undefined';   // event_kouho_shou.js が読めない時は、小学期のボタンを出さない
 const SHOU_LEAD = {
-  hare: '止まると能力が上がる（合わせて +3。特別の 2 個は全ステータス +2）。小学期の盤は、まだありません。',
+  hare: '止まると能力が上がる（合わせて +3。特別の 2 つは全ステータス +2）。小学期の盤は、まだありません。',   // 2026-12-13：修学旅行を公立・私立の 2 枚に分けたので、「2 個」を「2 つ」に（札は 3 枚）
   kumori: '止まると、親としての答えを選ぶ。答えの三択は、まだ書いていません（起こった事と場面だけ）。',
   ame: '止まると能力が下がる（−2）。小学期の盤は、まだありません。',
 };
@@ -221,20 +222,24 @@ const EV = () => ki === 'nyuuji' ? NYUUJI_EVENTS : ki === 'shou' ? SHOU_EVENTS :
 const hashNow = () => '#' + (ki === 'nyuuji' ? 'nyuuji-' : ki === 'shou' ? 'shou-' : '') + now;
 
 // 重ねる絵の置き場所を出す okiba() も、event_kouho.js に出した（盤でも同じ置き方をするため。2026-12-12）
+// 小学期のアップの絵（kasane.up）は、16:9 の絵を枠いっぱいに置く（2026-12-13）。それ以外は okiba() のまま
+const oku = (e, key) => e.kasane.up ? 'left:0;bottom:0;height:100%' : okiba(e, key);
 function card(e) {
   const badge = e.kettei ? '<span class="badge kettei">確定</span>' : e.ima ? '<span class="badge ima">今の盤にある</span>' : '<span class="badge shin">新しい案</span>';
   // 絵は 3 通り：pics（キャラごとの 1 枚絵。七五三）／kasane（背景の上に、キャラごとの透明の絵を重ねる。雨のイベント）／pic（1 枚だけ）
   const k = e.kasane, list = e.pics ? e.pics.list : k ? CHARA.filter(c => !k.who || k.who.includes(c[0])) : null;
-  const src = key => e.pics ? e.pics.head + key + '.png' : 'event_e/' + e.id + '_' + key + '.png';
-  const who = list ? `<div class="who">${list.map(([key, n], i) => `<button data-img="pic_${e.id}" data-src="${src(key)}"${k ? ` data-st="${okiba(e, key)}"` : ''} class="${i ? '' : 'on'}">${n}</button>`).join('')}${k && list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>` : '';
+  // 絵のファイル名は、ふつうは id。kasane.e があればそちら（小学期のドッジボールは、アップの絵 s_dodgeup を出す。2026-12-13）
+  const src = key => e.pics ? e.pics.head + key + '.png' : 'event_e/' + ((k && k.e) || e.id) + '_' + key + '.png';
+  const who = list ? `<div class="who">${list.map(([key, n], i) => `<button data-img="pic_${e.id}" data-src="${src(key)}"${k ? ` data-st="${oku(e, key)}"` : ''} class="${i ? '' : 'on'}">${n}</button>`).join('')}${k && list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>` : '';
   const pic = e.pics ? `<div class="pic has"><img id="pic_${e.id}" src="${src(list[0][0])}" alt="${esc(e.name)}の絵"></div>`
-            : k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.png" alt=""><img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${okiba(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
+            // kasane.naka：背景とキャラの間に重ねる、背景と同じ大きさの透明の絵（電車の座っている人。2026-12-13「電車の背景そのままで、レイヤーで座ってる人を描く方が良さそう」）
+            : k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.png" alt="">${k.naka ? `<img class="bg" src="event_e/bg_${k.naka}.png" alt="" style="position:absolute;left:0;top:0">` : ''}<img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${oku(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
             : e.pic ? `<div class="pic has"><img src="event_e/${e.id}.png" alt="${esc(e.name)}の絵"></div>`
                     : `<div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.e)}</span><span class="file">event_e/${e.id}.png</span></div>`;
   return `<div class="ev${e.kettei ? ' kettei' : ''}">${pic}<div class="body">
     <div class="name">${esc(e.name)}${badge}</div>
     <div class="tx">${esc(e.tx)}</div>
-    <div class="chips">${chips(e.d, e.ura)}</div>${e.deru ? `<div class="deru">出る条件：${esc(e.deru)}</div>` : ''}${who}
+    <div class="chips">${chips(e.d, e.ura)}${(e.unlocks || []).map(j => `<span class="chip ura">${esc(j)}のフラグ<small>エンディング</small></span>`).join('')}</div>${e.deru ? `<div class="deru">出る条件：${esc(e.deru)}</div>` : ''}${who}
     <div class="tags">背景：${esc(e.bg)} ・ 服：${esc(fuku(e))}</div></div></div>`;
 }
 // 曇り：選ぶイベントの札。答えごとに、文と、動く能力（±2）と、絆（裏。どの答えにも付く）を出す

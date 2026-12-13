@@ -43,13 +43,15 @@ function yomu(file) {
 
 const out = {}, chuui = [];
 for (const f of fs.readdirSync(E).sort()) {
-  const m = /^([a-z0-9]+)_([a-z]+)\.png$/.exec(f);
-  if (!m || !CHARA.includes(m[2]) || m[1] === 'settei') continue;   // settei_<キャラ>.png は設定画（重ねる絵ではない）
+  // 2026-12-13：小学期のイベントは id に _ が入る（s_dodge など）ので、キャラの前の _ までを全部 id とみなす。前は /^([a-z0-9]+)_([a-z]+)\.png$/（_ の無い id だけ読んでいた）
+  const m = /^([a-z0-9][a-z0-9_]*)_([a-z]+)\.png$/.exec(f);   // _mihon_… （見本）は頭が _ なので、ここで外れる
+  if (!m || !CHARA.includes(m[2]) || m[1] === 'settei' || m[1] === 'shousettei') continue;   // settei_<キャラ>.png・shousettei_<キャラ>.png（小学期）は設定画（重ねる絵ではない）
   const A = yomu(path.join(E, f)); let x0 = A.w, y0 = A.h, x1 = -1, y1 = -1, su = 0;
   for (let y = 0; y < A.h; y++) for (let x = 0; x < A.w; x++) if (A.a[y * A.w + x] > SHIKII) { su++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) { chuui.push(`${f}：中身が無い（全部が透明）`); continue; }
   if (!A.toumei || su > A.w * A.h * 0.95) chuui.push(`${f}：背景が透明になっていない`);
-  if (x0 === 0 || y0 === 0 || x1 === A.w - 1 || y1 === A.h - 1) chuui.push(`${f}：中身が絵のふちに当たっている（切れているかもしれない）`);
+  // 16:9 の絵は、枠いっぱいに置くアップの絵（小学期。2026-12-13）。わざと下のふちまで描くので、ふちの注意は出さない
+  if (A.w / A.h < 1.7 && (x0 === 0 || y0 === 0 || x1 === A.w - 1 || y1 === A.h - 1)) chuui.push(`${f}：中身が絵のふちに当たっている（切れているかもしれない）`);
   out[`${m[1]}_${m[2]}`] = [A.w, A.h, x0, y0, x1, y1];
 }
 const keys = Object.keys(out);
@@ -61,6 +63,6 @@ ${keys.map(k => `  ${k}: [${out[k].join(', ')}],`).join('\n')}
 `;
 fs.writeFileSync(path.join(DIR, 'event_e_data.js'), txt);
 console.log(`event_e_data.js に ${keys.length} 枚ぶんを書いた`);
-const ev = [...new Set(keys.map(k => k.split('_')[0]))];
+const ev = [...new Set(keys.map(k => k.replace(/_[a-z]+$/, '')))];   // 前は k.split('_')[0]（_ の入った小学期の id が切れてしまう）
 for (const e of ev) { const nai = CHARA.filter(c => !out[`${e}_${c}`]); if (nai.length) chuui.push(`${e}：絵が無いキャラ ${nai.join('・')}`); }
 console.log(chuui.length ? '気をつける所：\n  ' + chuui.join('\n  ') : '気をつける所：なし');
