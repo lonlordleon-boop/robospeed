@@ -226,6 +226,12 @@
   .kt:hover:not(:disabled){border-color:var(--accent);box-shadow:0 0 0 2px rgba(47,111,208,.2)}
   .kt.eranda{border-color:var(--accent);background:#eaf1fc;cursor:default;box-shadow:none}
   #evFoot{display:flex;justify-content:flex-end}
+  /* 式の絵（入園式・卒園式）（2026-12-13「式の絵を盤につないで」）：イベントの窓を使う。見せ場なので、窓を 1 画面に収まるはんいで大きくする。
+     絵は、背景 → 看板 → 両親・娘を重ねる（置き場所は shiki_kimari.js が決める。式の絵のチェック shiki.html と同じ） */
+  #evBox.shiki{width:min(100%,960px,calc((100vh - 170px) * 16 / 9))}
+  #evPic .stage.shiki img{position:absolute;max-width:none}
+  #evPic .stage.shiki .bg{inset:0}
+  #evPic .kage{position:absolute;height:3.2%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,40,60,.38),rgba(60,40,60,0));transform:translate(-50%,50%)}
 </style>
 </head>
 <body>
@@ -256,7 +262,7 @@
         <div id="last"></div>
       </div>
       <!-- 2026-12-12：イベントを入れたので、曇りの説明を書き替えた。前：「曇りのマス（灰）：止まると、上がるか下がるかが半々で決まります。」 -->
-      <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　ゴール：誰かが着いたら、その周の残りの子が振ってから、全員で最終の公園（犬から逃げろ）へ行って、おわりです。同じ周に着いた子は同じ順位で、そのあと 1 人ずつお金の清算（幼児期にかかったお金 −60万円・ゴールの順位で国の補助金 700万・600万・500万・400万円・給料から +150万円）をし、最後に小学校の前の育児ポートフォリオ（小学校・学資保険・習い事）を選びます。マスの出来事・数字・マスの数はどれも仮です。</p>
+      <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　ゴール：誰かが着いたら、その周の残りの子が振ってから、全員で最終の公園（犬から逃げろ）へ行って、おわりです。同じ周に着いた子は同じ順位で、そのあと 1 人ずつお金の清算（幼児期にかかったお金 −60万円・ゴールの順位で国の補助金 700万・600万・500万・400万円・給料から +150万円）をし、最後に小学校の前の育児ポートフォリオ（小学校・学資保険・習い事）を選びます。　式：はじめる時、サイコロを振る前に入園式を見ます。1 位でゴールした子は、最終の公園の後に卒園式を見ます（CPU の子の絵は出ません）。マスの出来事・数字・マスの数はどれも仮です。</p>   <!-- 式の 1 文は 2026-12-13「式の絵を盤につないで」 -->
     </div>
     <div class="side">
       <div class="panel">
@@ -334,6 +340,8 @@
 <!-- イベントの候補（候補を見るページ event.html と同じ物）と、絵の中身のはんい。読めない時は、今までどおりマスの文と数字で進む（2026-12-12） -->
 <script src="event_e_data.js"></script>
 <script src="event_kouho.js"></script>
+<!-- 式の絵（入園式・卒園式）の決まり。式の絵のチェック shiki.html と同じ物。読めない時は、式の絵を出さずに進む（2026-12-13） -->
+<script src="shiki_kimari.js"></script>
 <script src="../preview/scratchart_data.js"></script>   <!-- スクラッチ宝くじの絵（台紙・王冠・小石・銀の膜）。乳児期の盤と同じ物（2026-12-12） -->
 <script>
 // ---- 決めごと（数はどれも仮。2026-12-11）----
@@ -432,7 +440,9 @@ $('startBtn').onclick = () => {
   });
   $('setup').style.display = 'none'; $('game').style.display = 'grid';
   buildBoard(); loadWatch(); log('スタート！　誰かがゴールしたら、その周の残りの子が振ってから、全員で最終の公園へ行きます。');
-  S.turn = 0; S.goals = []; S.round = 1; startTurn();   // goals：ゴールした子の番号／round：何周目か（2026-12-12）
+  S.turn = 0; S.goals = []; S.round = 1;                // goals：ゴールした子の番号／round：何周目か（2026-12-12）
+  S.phase = 'shiki'; draw();
+  shikiAll('nyuen', S.kids.map((k, i) => i)).then(startTurn);   // 前：すぐ startTurn()。サイコロを振る前に、入園式を見せる（2026-12-13）
 };
 
 // ---- 盤 ----
@@ -531,6 +541,7 @@ function juniText() {                                // 「1 位 さくら・み
 function goalIn(n) {                                 // ゴールに着いた：この周の残りの子が振るまで待つ
   const k = S.kids[n], nokori = S.kids.length - 1 - S.turn;
   S.goals.push(n); k.goal = true;
+  if (!k.cpu) shikiSakiyomi('sotsuen', k);           // 卒園式の絵を、先に読んでおく（出すのは、最終の公園の後。2026-12-13）
   S.last = `<i class="dot" style="background:${k.color}"></i><span><b>${k.name}ちゃん</b>：ゴール！　${nokori ? `この周の残り ${nokori} 人が振り終えたら、おわりです（同じ周で着けば、同じ 1 位）` : 'この周はこれでおわりです'}</span>`;
   log(`${k.name}ちゃん：ゴール（${S.round} 周目）`);
   S.phase = 'event'; draw();
@@ -961,6 +972,52 @@ function showEvent(n, e, tenki, srcs) {
   $('evWin').classList.add('on'); if (tenki !== 'kumori') $('evNext').focus();
 }
 
+// ---- 式（入園式・卒園式）（2026-12-13「式の絵を盤につないで」）----
+//   入園式：スタートの時、サイコロを振る前に必ず見せる（2026-12-13 に決めてもらった）。人の子を、1P から順に 1 人ずつ。能力・絆は動かない。
+//   卒園式：1 位でゴールした子だけが見られる（「トップゴール者だけが、卒園式、卒業式を見れるようにしようか。」「その際に、絆を＋３しよう。」）。
+//     この盤は、同じ周でゴールした子は同じ 1 位なので、その子たち全員が見て、全員が絆 +3（2026-12-13 に案を出して「OK,進めて」）。
+//     出すのは、最終の公園がおわった後、お金の清算の前（幼稚園のおわりに置く）。
+//   CPU の子の絵は出さない（イベントの絵と同じ）。CPU の子が 1 位の時は、絆 +3 だけ入れる。絆は裏の数なので、窓にも記録の文にも出さない。
+//   背景と園服は、その子の幼稚園（乳児期の盤の育児ポートフォリオで選んだ物。直接開いた時は公立）で決まる：公立＝水色のスモック、私立＝紺のブレザー。
+//   絵は、イベントの窓（evWin）に出す。置き方は shiki_kimari.js（式の絵のチェック shiki.html と同じ物）。絵が読めない時は、絵の所を出さずに字だけで進む。
+//   どちらの式も、見た絵として記録する（rireki。あとで作るアルバム用）：{ id: 'shiki_nyuen'｜'shiki_sotsuen', tenki: 'shiki', key, bg: 背景, mita }
+//   窓の文は Claude の仮（入園式は、前のゲームの語り「春。○○ちゃんの、幼稚園の入園式。」）。
+const SHIKI_ON = typeof shikiStage === 'function' && typeof CHARA !== 'undefined';
+const SHIKI_KIZUNA = 3;                              // 卒園式を見た子（1 位の子）の絆
+const SHIKI_TX = {
+  nyuen:   k => `春。${k.name}ちゃんの、幼稚園の入園式。`,
+  sotsuen: k => `1 位でゴール！　${k.name}ちゃんは、園長先生から卒園証書を受け取りました。`,
+};
+const shikiBg = k => k.kinder === 'private' ? 'shiritsu' : 'kouritsu';
+const SHIKI_IMG = [];                                // 先に読んだ絵（捨てられないよう、持っておく）
+function shikiSakiyomi(s, k) { if (SHIKI_ON) shikiSrcs(s, shikiBg(k), evKey(k)).forEach(src => { const im = new Image(); im.src = src; SHIKI_IMG.push(im); }); }
+function shikiMiseru(n, s) {                         // 人の子 1 人ぶんの式を、窓に出す。「つぎへ」を押したら終わり
+  const k = S.kids[n], key = evKey(k), bg = shikiBg(k), dot = `<i class="dot" style="background:${k.color}"></i>`;
+  const srcs = SHIKI_E[shikiKoKey(s, key)] ? shikiSrcs(s, bg, key) : [];
+  const yomu = src => new Promise(done => { const im = new Image(); im.onload = () => done(true); im.onerror = () => done(false); im.src = src; });
+  // 絵を先に読んでから、窓を出す（絵が大きいので、待つのはイベントより長い 8 秒まで）
+  return Promise.race([Promise.all(srcs.map(yomu)), new Promise(done => setTimeout(() => done(null), 8000))]).then(ok => new Promise(done => {
+    const aru = srcs.length && (!ok || ok.every(Boolean));
+    $('evBox').classList.toggle('shiki', !!aru);
+    $('evPic').classList.toggle('none', !aru);
+    $('evPic').innerHTML = aru ? `<div class="stage shiki">${shikiStage(s, bg, key)}</div>` : '';
+    $('evWho').innerHTML = `${dot}<span>${k.name}ちゃん・${SHIKI_BG[bg]}幼稚園</span>${s === 'sotsuen' ? '<span class="tenki hare">1 位でゴール</span>' : ''}`;
+    $('evName').textContent = SHIKI[s].name; $('evTx').textContent = SHIKI_TX[s](k);
+    $('evKotae').innerHTML = ''; $('evChips').innerHTML = ''; $('evNext').style.display = '';
+    $('evNext').onclick = () => { $('evWin').classList.remove('on'); $('evBox').classList.remove('shiki'); $('evNext').onclick = null; done(); };
+    $('evWin').classList.add('on'); $('evNext').focus();
+  }));
+}
+async function shikiAll(s, ns) {                     // ns：式に出る子の番号。1 人ずつ順に
+  for (const n of ns) {
+    const k = S.kids[n], miru = SHIKI_ON && !k.cpu;
+    if (s === 'sotsuen') k.kizuna += SHIKI_KIZUNA;   // 絵が読めない時も、絆は入れる
+    k.rireki.push({ id: 'shiki_' + s, tenki: 'shiki', key: SHIKI_ON ? evKey(k) : null, masu: k.pos, kotae: null, muki: 0, mita: miru, bg: shikiBg(k) });
+    log(`${k.name}ちゃん${k.cpu ? '（CPU）' : ''}：${s === 'sotsuen' ? '卒園式（1 位でゴール）' : '入園式'}`);
+    if (miru) await shikiMiseru(n, s);
+  }
+}
+
 // ---- 3D の街（machi3d.js）----
 // 「双六マップは、街並みを歩くような３Dマップにしたい」（2026-12-12）。3D が読めたら街に切り替える。上のボタンで、近く・街の全体・マスの一覧（今までの盤）を選べる
 let mapView = 'list';
@@ -1132,7 +1189,8 @@ $('watchBack').onclick = () => {
   const sc = S.scene, host = S.kids[sc.host];
   log(`${sc.kind === 'duel' ? '対決' : sc.kind === 'final' ? '最終の公園' : '公園'}がおわった`);
   if (sc.kind === 'final') {                                            // 最終の公園まで済んだ：おわり
-    S.phase = 'end'; seisan().then(hojokin).then(pfAll);                // ステージクリア：お金の清算（人の子 1 人ずつ）→ 全員の清算のまとめ → 育児ポートフォリオ（2026-12-12）
+    S.phase = 'end';                                                    // ステージクリア：卒園式（1 位の子だけ。2026-12-13）→ お金の清算（人の子 1 人ずつ）→ 全員の清算のまとめ → 育児ポートフォリオ（2026-12-12）
+    shikiAll('sotsuen', S.kids.map((k, i) => i).filter(i => S.kids[i].juni === 1)).then(seisan).then(hojokin).then(pfAll);   // 前：seisan().then(hojokin).then(pfAll)
     S.last = `<b>おわり</b><span>${goalNames()}がゴールしました。順位：${juniText()}。能力の表が、この双六での育ち具合です。</span><button class="btn sub" onclick="location.reload()">もう一度</button>`;
     turnText('おわり', `${goalNames()}がゴールしました`); $('die').textContent = '–'; return draw();
   }
