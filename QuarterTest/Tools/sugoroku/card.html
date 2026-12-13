@@ -21,7 +21,7 @@
   h2{font-size:16px;margin:28px 0 10px;display:flex;align-items:baseline;gap:12px} h2 small{font-size:12.5px;font-weight:400;color:var(--sub)}
   .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
   article{display:flex;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
-  .cd{position:relative;flex:none;width:120px;container-type:inline-size;border-radius:6px;overflow:hidden}
+  .cd{position:relative;flex:none;align-self:flex-start;width:120px;container-type:inline-size;border-radius:6px;overflow:hidden}   /* align-self：解説が長い時に、絵の枠がたてに伸びて名前が帯からずれるのを防ぐ（2026-12-13 お守りカードで起きた） */
   .cd img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}
   /* 名前：帯の真ん中に（字の大きさはカードの幅に合わせる。はみ出す時は下の fit() で縮める） */
   .na{position:absolute;transform:translateY(-52%);display:flex;justify-content:center;white-space:nowrap;line-height:1;font-size:9.6cqw;font-weight:700;color:#8a5a3c;font-family:"Yu Gothic UI","Hiragino Maru Gothic ProN",sans-serif}
@@ -40,7 +40,7 @@
 <div class="wrap">
   <header>
     <h1>双六を有利に運ぶカード</h1>
-    <span class="meta">小学期の前のカード売り場で売るカード ・ 17 枚 ・ 2026-12-12</span>
+    <span class="meta">小学期の前のカード売り場で売るカード ・ 18 枚 ・ 2026-12-13</span>
     <a href="index.html">← 双六案ハブへ</a>
   </header>
   <div class="note">
@@ -49,6 +49,7 @@
       <li>絵は B（絵本の水彩）に決まった。名前は絵の下の帯に重ねる。</li>
       <li><span class="tag k">決定</span> は効き目まで決めた物。<span class="tag a">効き目は案（仮）</span> は、効き目が出した案のままの物。</li>
       <li>じゃまのカード（ほかの子のじゃまをする）は、使うとカルマが +1。</li>
+      <li>同じ区間（時期）で買えるのは、同じ系統のカードは 1 枚まで（2026-12-13 に決めた）。前の区間から使わずに持ち越したカードも、その 1 枚に数える。使った後も、その区間ではその系統をもう買えない。系統は、下の見出しの 6 つ。</li>
       <li>まだ決めていない事：値段、売り場に並ぶ枚数、持てる枚数、1 番に何枚使えるか、CPU の子の使い方。売り場はまだ作っていない。</li>
     </ul>
   </div>
@@ -65,7 +66,7 @@
 <article><div class="cd"><img src="card_e/norimono_B.png" alt=""><b class="na" style="left:21.0%;width:58.0%;top:81.9%"><span>乗り物</span></b></div>
   <div class="tx"><h3><i>5</i>乗り物カード</h3><div class="tags"><span class="tag k">決定</span></div><p class="koka">乗り物が現れ、12 マス先までなら、どこでも好きなマスに停まれる。</p><p class="hosoku">乗り物はキックボード・自転車・タクシーを考えている。今はタクシー（黄色）を試作中（norimono.html）。</p></div></article>
 </div>
-<h2>ほかの子のじゃまをする<small>使うと、使った子のカルマ（裏のステータス）が +1</small></h2>
+<h2>ほかの子のじゃまをする・じゃまを防ぐ<small>じゃまのカードは、使うと、使った子のカルマ（裏のステータス）が +1。お守りは、じゃまを防ぐ</small></h2>
 <div class="list">
 <article><div class="cd"><img src="card_e/yukkuri_B.png" alt=""><b class="na" style="left:20.0%;width:60.0%;top:85.0%"><span>ゆっくり</span></b></div>
   <div class="tx"><h3><i>6</i>ゆっくりカード</h3><div class="tags"><span class="tag j">じゃま・カルマ +1</span><span class="tag a">効き目は案（仮）</span></div><p class="koka">選んだ子の、次のサイコロの目を半分にする（端数は切り捨て、最低 1）。</p></div></article>
@@ -73,6 +74,10 @@
   <div class="tx"><h3><i>7</i>お昼寝カード</h3><div class="tags"><span class="tag j">じゃま・カルマ +1</span><span class="tag a">効き目は案（仮）</span></div><p class="koka">選んだ子は、次の番を 1 回休む。</p></div></article>
 <article><div class="cd"><img src="card_e/yorimichi_B.png" alt=""><b class="na" style="left:24.3%;width:53.0%;top:84.5%"><span>寄り道</span></b></div>
   <div class="tx"><h3><i>8</i>寄り道カード</h3><div class="tags"><span class="tag j">じゃま・カルマ +1</span><span class="tag a">効き目は案（仮）</span></div><p class="koka">選んだ子を 3 マス戻す。</p></div></article>
+<article><div class="cd"><img src="card_e/gouu_B.png" alt=""><b class="na" style="left:21.0%;width:58.0%;top:85.9%"><span>ゲリラ豪雨</span></b></div>
+  <div class="tx"><h3><i>18</i>ゲリラ豪雨カード</h3><div class="tags"><span class="tag j">じゃま・カルマ +1</span><span class="tag a">効き目は案（仮）</span></div><p class="koka">選んだ子が次に止まった晴れか曇りのマスを、雨のマスとして扱う。</p><p class="hosoku">晴れ間カードの逆。2026-12-13 に足した（「天候マスを雨にする」まで決定。誰に・何回ぶん効くかは案）。お守りで防げる。<br>晴れ間カードを持つ子に使った時は、打ち消し合って、どちらのカードも消える（マスは元の天気のまま）。2026-12-13 に決めた。</p></div></article>
+<article><div class="cd"><img src="card_e/omamori_B.png" alt=""><b class="na" style="left:19.7%;width:60.7%;top:81.3%"><span>お守り</span></b></div>
+  <div class="tx"><h3><i>11</i>お守りカード</h3><div class="tags"><span class="tag k">決定</span></div><p class="koka">次に受けるじゃま（ゆっくり・お昼寝・寄り道・ゲリラ豪雨）を、1 回だけ打ち消す。</p><p class="hosoku">全員シャッフルは防げない。じゃました子のカードは消え、カルマ +1 も付いたまま（はね返しはしない）。効くのはその時期の間だけで、使われなければ時期の終わりに消える。持っている子の名札に、お守りの印を出す。<br>2026-12-13 に決めた。前の案は「次の雨のイベント 1 回ぶん、能力が下がらない」。雨は晴れ間カードで防げるので、役を替えた。</p></div></article>
 </div>
 <h2>みんなを動かす</h2>
 <div class="list">
@@ -82,9 +87,7 @@
 <h2>天気・イベントに効く<small>ステータスマス（晴れ・曇り・雨）のイベントに効く</small></h2>
 <div class="list">
 <article><div class="cd"><img src="card_e/harema_B.png" alt=""><b class="na" style="left:20.3%;width:59.0%;top:82.0%"><span>晴れ間</span></b></div>
-  <div class="tx"><h3><i>10</i>晴れ間カード</h3><div class="tags"><span class="tag k">決定</span></div><p class="koka">次に止まった雨か曇りのマスを、晴れのマスとして扱う。</p><p class="hosoku">2026-12-12 に曇りも晴れにすることにした（前は雨だけ）。</p></div></article>
-<article><div class="cd"><img src="card_e/omamori_B.png" alt=""><b class="na" style="left:19.7%;width:60.7%;top:81.3%"><span>お守り</span></b></div>
-  <div class="tx"><h3><i>11</i>お守りカード</h3><div class="tags"><span class="tag a">効き目は案（仮）</span></div><p class="koka">次の雨のイベント 1 回ぶん、能力が下がらない。</p></div></article>
+  <div class="tx"><h3><i>10</i>晴れ間カード</h3><div class="tags"><span class="tag k">決定</span></div><p class="koka">次に止まった雨か曇りのマスを、晴れのマスとして扱う。</p><p class="hosoku">2026-12-12 に曇りも晴れにすることにした（前は雨だけ）。<br>持っている時にゲリラ豪雨カードを使われたら、打ち消し合って、どちらのカードも消える（2026-12-13 に決めた）。</p></div></article>
 <article><div class="cd"><img src="card_e/nijuumaru_B.png" alt=""><b class="na" style="left:22.3%;width:55.3%;top:85.6%"><span>二重丸</span></b></div>
   <div class="tx"><h3><i>12</i>二重丸カード</h3><div class="tags"><span class="tag a">効き目は案（仮）</span></div><p class="koka">次の晴れのイベントで、上がる分が 2 倍になる。</p></div></article>
 </div>
