@@ -20,7 +20,10 @@
      ・上に「乳児期／幼児期」の切り替えを足した。乳児期は、乳児期の盤（board_nyuuji.html）と同じ候補（masu_nyuuji.js の NYUUJI_EVENTS）を読むだけ。
      ・乳児期は、まだ文だけ（お宮参りだけ、前の開発段階の絵 ../preview/event_omiyamairi.png）。背景・服の欄と「絵を作る時に要る物」の表は、幼児期だけ。
        → 2026-12-12「乳児期のイベント絵を作成して」：16 個ぶんの絵を作った（nyuuji_e/<id>.png）。曇りの札にも絵を出すようにした
-     ・アドレスの # は、幼児期が #hare（前と同じ）、乳児期が #nyuuji-hare のように付く。 -->
+     ・アドレスの # は、幼児期が #hare（前と同じ）、乳児期が #nyuuji-hare のように付く。
+     2026-12-13「先に小学期のイベント候補（晴曇雨）を作成したい」「event.htmlに追加して見れるようにして」：
+     ・「小学期」の切り替えを足した（# は #shou-hare）。候補は event_kouho_shou.js の SHOU_EVENTS。盤 board.html が読む EVENTS には足していない。
+     ・晴れ・雨は能力ごと、曇りは話題ごとに、見出しで区切って並べる。曇りは、答えの三択がまだ無いので、起こった事と場面だけを出す。 -->
 <script src="masu.js"></script>
 <!-- 重ねる絵の「中身のはんい」（make_event_e.mjs が event_e の絵から測って書き出す）。無くてもページは動く（その時は絵のわくで置く） -->
 <script src="event_e_data.js"></script>
@@ -28,6 +31,8 @@
 <script src="event_kouho.js"></script>
 <!-- 乳児期のイベントの候補（乳児期の盤 board_nyuuji.html と同じ物を読む。2026-12-12） -->
 <script src="masu_nyuuji.js"></script>
+<!-- 小学期のイベントの候補（2026-12-13。まだ案で、盤は無い。event_kouho.js の後に読む） -->
+<script src="event_kouho_shou.js"></script>
 <style>
   /* 色と文字は 双六案ハブ・双六の盤とそろえる */
   :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; --up:#1f7a4d; --upbg:#e6f4ec; --down:#b42318; --downbg:#fdecea; }
@@ -143,6 +148,19 @@
     </ul>
   </div>
 
+  <div class="note" id="noteShou" hidden>
+    <b>このページの見かた（小学期）</b>
+    <ul>
+      <li>小学期の候補です（2026-12-13）。まだ案で、盤には入っていません。絵も、まだ作っていません。</li>
+      <li>入学式は、ここには入れていません。スタートの時、サイコロを振る前に必ず見せる演出にするためです（幼児期の入園式も同じ。2026-12-13 に決めた）。</li>
+      <li>卒業式も、ここには入れていません。1 着でゴールした子だけが見られる演出にするためです（幼児期の卒園式も同じ。2026-12-13 に決めた）。見た子は、絆（裏ステータス）が +3。</li>
+      <li>晴れ・雨は、6 つの能力に同じ数ずつ分けてあります（晴れ 6 個ずつ・雨 4 個ずつ）。数の幅は幼児期と同じです（晴れは合わせて +3、雨は −2）。</li>
+      <li>晴れの「特別」の 2 個（二分の一成人式・修学旅行）は、七五三と同じ扱い（全ステータス +2 と、絆 +3）にする案です。まだ決まっていません。</li>
+      <li>曇りは、起こった事と、絵にする場面だけです。親としての答えの三択は、候補を選んだ後に書きます。</li>
+      <li>絵の所には、描く予定の場面を書いてあります。札の下に、背景と服を書いてあります。</li>
+    </ul>
+  </div>
+
   <div class="kibar"><span class="seg ki" id="kiTabs"></span></div>
   <div class="bar">
     <span class="seg" id="tabs"></span>
@@ -183,18 +201,24 @@ const TABS = [
 ];
 // 乳児期・幼児期（2026-12-12）。# は 幼児期 #hare、乳児期 #nyuuji-hare
 // 2026-12-12「乳児期と幼児期のボタン配置逆にして、いずれ小学期、中学期などが追加されるから」：ボタンは年の順に並べる（前は 幼児期・乳児期 の順）。小学期などは、この後ろに足す
-const KI = [{ key: 'nyuuji', name: '乳児期' }, { key: 'youji', name: '幼児期' }];
+const KI = [{ key: 'nyuuji', name: '乳児期' }, { key: 'youji', name: '幼児期' }, { key: 'shou', name: '小学期' }];   // 小学期は 2026-12-13
 const NYUUJI_ON = typeof NYUUJI_EVENTS !== 'undefined';   // masu_nyuuji.js が読めない時は、幼児期だけ
 const NYUUJI_LEAD = {
   hare: '止まると能力が上がる（+2）。乳児期の盤は 5 マス。',
   kumori: `止まると、親としての答えを選ぶ。選んだ答えの能力が、まとめて +${typeof NYUUJI_KUMORI_HABA !== 'undefined' ? NYUUJI_KUMORI_HABA : 1} か −${typeof NYUUJI_KUMORI_HABA !== 'undefined' ? NYUUJI_KUMORI_HABA : 1}（ランダム）。乳児期の盤は 2 マス。`,
   ame: '止まると能力が下がる（−1）。乳児期の盤は 1 マス。',
 };
-let ki = NYUUJI_ON && location.hash.startsWith('#nyuuji-') ? 'nyuuji' : 'youji';
-let now = location.hash.replace(/^#(nyuuji-)?/, '');
+const SHOU_ON = typeof SHOU_EVENTS !== 'undefined';   // event_kouho_shou.js が読めない時は、小学期のボタンを出さない
+const SHOU_LEAD = {
+  hare: '止まると能力が上がる（合わせて +3。特別の 2 個は全ステータス +2）。小学期の盤は、まだありません。',
+  kumori: '止まると、親としての答えを選ぶ。答えの三択は、まだ書いていません（起こった事と場面だけ）。',
+  ame: '止まると能力が下がる（−2）。小学期の盤は、まだありません。',
+};
+let ki = NYUUJI_ON && location.hash.startsWith('#nyuuji-') ? 'nyuuji' : SHOU_ON && location.hash.startsWith('#shou-') ? 'shou' : 'youji';
+let now = location.hash.replace(/^#(nyuuji-|shou-)?/, '');
 if (!TABS.some(t => t.key === now)) now = 'hare';
-const EV = () => ki === 'nyuuji' ? NYUUJI_EVENTS : EVENTS;   // 今の期の候補
-const hashNow = () => '#' + (ki === 'nyuuji' ? 'nyuuji-' : '') + now;
+const EV = () => ki === 'nyuuji' ? NYUUJI_EVENTS : ki === 'shou' ? SHOU_EVENTS : EVENTS;   // 今の期の候補
+const hashNow = () => '#' + (ki === 'nyuuji' ? 'nyuuji-' : ki === 'shou' ? 'shou-' : '') + now;
 
 // 重ねる絵の置き場所を出す okiba() も、event_kouho.js に出した（盤でも同じ置き方をするため。2026-12-12）
 function card(e) {
@@ -256,10 +280,29 @@ function nErabuCard(e) {
     <div class="name">${esc(e.name)}<span class="badge shin">新しい案</span></div>
     ${e.sentaku.map(kotae).join('')}</div></div>`;
 }
+// 小学期の札（曇り）：答えの三択がまだ無い間は、起こった事と場面だけ（三択が入ったら、幼児期と同じ erabuCard で出す）
+function sKumoriCard(e) {
+  if (e.sentaku) return erabuCard(e);
+  return `<div class="ev"><div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.e || '')}</span><span class="file">event_e/${e.id}_○○.png</span></div><div class="body">
+    <div class="name">${esc(e.name)}<span class="badge shin">新しい案</span></div>
+    <div class="tx" style="color:var(--sub)">答えの三択は、まだ書いていません。</div>${e.memo ? `<div class="chui">${esc(e.memo)}</div>` : ''}
+    <div class="tags">背景：${esc(e.bg)} ・ 服：${esc(fuku(e))}</div></div></div>`;
+}
+// 小学期：g（見出し）が変わる所に、見出しを入れて並べる
+const kugiru = (list, f) => { let g = null; return list.map(e => (e.g !== g ? (g = e.g, `<h2 class="kugiri">${esc(g)}<span class="lead" style="font-weight:400;margin-left:10px">${list.filter(x => x.g === g).length} 個</span></h2>`) : '') + f(e)).join(''); };
 function draw() {
-  $('kiTabs').innerHTML = KI.filter(k => k.key === 'youji' || NYUUJI_ON).map(k => `<button data-ki="${k.key}" class="${k.key === ki ? 'on' : ''}">${k.name}</button>`).join('');
+  $('kiTabs').innerHTML = KI.filter(k => k.key === 'youji' || (k.key === 'nyuuji' ? NYUUJI_ON : SHOU_ON)).map(k => `<button data-ki="${k.key}" class="${k.key === ki ? 'on' : ''}">${k.name}</button>`).join('');
   // 見出しとタブの名前は「イベント候補」だけ（2026-12-12。前は、見ている期をかっこで足していた）
-  $('noteYouji').hidden = ki === 'nyuuji'; $('noteNyuuji').hidden = ki !== 'nyuuji'; $('matome').hidden = ki === 'nyuuji';
+  $('noteYouji').hidden = ki !== 'youji'; $('noteNyuuji').hidden = ki !== 'nyuuji'; $('noteShou').hidden = ki !== 'shou'; $('matome').hidden = ki === 'nyuuji';
+  matome();   // 背景と服の表は、見ている期（幼児期か小学期）の候補で作り直す
+  if (ki === 'shou') {
+    const S = SHOU_EVENTS;
+    $('tabs').innerHTML = TABS.map(t => `<button data-k="${t.key}" class="${t.key === now ? 'on' : ''}">${t.name}<span class="n">${S[t.key].length}</span></button>`).join('');
+    $('lead').textContent = SHOU_LEAD[now] + `　候補 ${S[now].length}`;
+    $('cards').classList.toggle('erabu', false);
+    $('cards').innerHTML = kugiru(S[now], now === 'kumori' ? sKumoriCard : card);
+    return;
+  }
   if (ki === 'nyuuji') {
     const N = NYUUJI_EVENTS;
     $('tabs').innerHTML = TABS.map(t => `<button data-k="${t.key}" class="${t.key === now ? 'on' : ''}">${t.name}<span class="n">${N[t.key].length}</span></button>`).join('');
@@ -282,7 +325,8 @@ $('kiTabs').addEventListener('click', ev => { const b = ev.target.closest('butto
 
 // 背景と服ごとに、使うイベントを数える（使い回しの見こみ）
 function matome() {
-  const all = [...EVENTS.hare, ...EVENTS.ame];
+  const S = ki === 'shou' ? SHOU_EVENTS : EVENTS;   // 小学期を見ている時は、小学期の候補で数える（2026-12-13。前は EVENTS だけ）
+  const all = [...S.hare, ...S.ame];
   const kazoeru = f => { const m = new Map(); all.forEach(e => { const k = f(e); if (!m.has(k)) m.set(k, []); m.get(k).push(e.name); }); return [...m].sort((a, b) => b[1].length - a[1].length); };
   const rows = list => list.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${v.length}</td><td>${v.map(esc).join('、')}</td></tr>`).join('');
   const bg = kazoeru(e => e.bg), fk = kazoeru(fuku);
