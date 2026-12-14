@@ -12,9 +12,10 @@ const rep = (a, b, what) => { const c = s.split(a).length - 1; if (c !== 1) thro
 
 rep('<title>観察：公園（双六案）</title>', '<title>公園の 1 枚絵の試し（双六案）</title>', 'title');
 // base が ../preview/ なので、sugoroku の物は ../sugoroku/ から読む
+// koen_e_kasane_data.js（koen_e6 の上で遊具を消した直しの絵）は、背景を描き直したので読まない（2026-12-14「レイヤーで消すより描き直す方が良いな」）
 rep('<script type="importmap">', '<script src="../sugoroku/koen_e_add.js"></script>\n<script src="../sugoroku/koen_e_data.js"></script>\n<script src="../sugoroku/koen_e_toshiyori_data.js"></script>\n<script type="importmap">', 'importmap');
 rep('  mergeStaticScenery(root);        // 動かない景色をまとめる（ここより後で個別に触らないこと）\n',
-    '  if (window.__koenMaeMatome) window.__koenMaeMatome({ THREE, root, SEESAW });   // 1 枚絵の試し：まとめる前に、ポリゴンで残す物を抜く（koen_e_add.js）\n' +
+    '  if (window.__koenMaeMatome) window.__koenMaeMatome({ THREE, root, SEESAW, BARS });   // 1 枚絵の試し：まとめる前に、ポリゴンで残す物を抜く（koen_e_add.js）\n' +
     '  mergeStaticScenery(root);        // 動かない景色をまとめる（ここより後で個別に触らないこと）\n' +
     '  if (window.__koenE) window.__koenE({ THREE, root, scene, cam, controls, renderer, N, T });   // 1 枚絵の試し（koen_e_add.js）\n', 'mergeStaticScenery');
 // お年寄りのモデルを koen_e_add.js に知らせる（2026-12-14：お年寄りは絵に描き、3D は奥行きだけにする）

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>小学校の箱庭 レイヤー置き場</title>
+<!-- 「イメージ絵、配置移動や削除しやすいように、すべてレイヤーで重ねろ」
+     「イチイチ描き直さないように、土台を作り、パーツの建物を置けるようにしろ。」（2026-12-15）
+     土台（建物・物を全部どけた地面だけの絵）の上に、建物・物を 1 つずつ透明の絵にして重ねる。
+     絵はすべて shou_map_an/layer/ にある（元の絵 2720×1530 の画素で位置を持つ）。 -->
+<style>
+body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;background:#f4f5f7;color:#222}
+h1{font-size:18px;margin:12px 16px 4px}
+.note{font-size:12.5px;color:#555;margin:0 16px 8px;line-height:1.6}
+.wrap{display:flex;gap:12px;padding:0 16px 16px;align-items:flex-start}
+.side{width:270px;flex:none;background:#fff;border-radius:8px;padding:10px;box-shadow:0 1px 3px rgba(0,0,0,.1);font-size:13px}
+.side h2{font-size:13px;margin:4px 0 6px;color:#444}
+.row{display:flex;align-items:center;gap:4px;padding:3px 4px;border-radius:4px;cursor:pointer}
+.row:hover{background:#f0f4ff}
+.row.sel{background:#dde8ff}
+.row .nm{flex:1}
+.row button{font-size:11px;padding:0 5px;border:1px solid #ccc;background:#fafafa;border-radius:3px;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.btns button{font-size:12px;padding:4px 8px;border:1px solid #bbb;background:#fff;border-radius:4px;cursor:pointer}
+.pos{font-size:12px;color:#333;margin-top:8px;min-height:1.4em}
+.stageBox{flex:1;min-width:0;background:#fff;border-radius:8px;padding:8px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+#stage{position:relative;width:100%;aspect-ratio:2720/1530;overflow:hidden;border-radius:6px;background:#c6e4a4}
+#stage img{position:absolute;user-select:none;-webkit-user-drag:none}
+#stage img.part{cursor:move}
+#stage img.sel{outline:2px dashed #2a6df4;outline-offset:2px}
+#moto{opacity:.0;pointer-events:none}
+textarea{width:100%;height:90px;font-size:11px;margin-top:6px;box-sizing:border-box}
+</style></head><body>
+<h1>小学校の箱庭　レイヤー置き場</h1>
+<p class="note">
+  土台（地面だけの絵）の上に、建物・物を 1 枚ずつ重ねています。絵をつかんで動かす・チェックを外して消す・↑↓で重なりの順を変えられます。<br>
+  選んだ絵は矢印キーで 1 画素ずつ（Shift で 10 画素ずつ）動きます。並びはこのパソコンのブラウザーに覚えさせます（「並びを書き出す」で文字にできます）。
+</p>
+<div class="wrap">
+  <div class="side">
+    <h2>レイヤー（上ほど手前）</h2>
+    <div id="list"></div>
+    <div class="pos" id="pos">絵を選んでください</div>
+    <div class="btns">
+      <button id="bReset">最初の並びに戻す</button>
+      <button id="bOut">並びを書き出す</button>
+    </div>
+    <label style="display:block;margin-top:8px"><input type="checkbox" id="cMoto"> 元の 1 枚絵を半透明で重ねる（ずれの確かめ用）</label>
+    <textarea id="out" readonly style="display:none"></textarea>
+  </div>
+  <div class="stageBox"><div id="stage"></div></div>
+</div>
+<script>
+const W = 2720, H = 1530, DIR = 'shou_map_an/layer/';
+// 最初の並び（下から順）。x, y は元の絵（2720×1530）の中の左上の位置
+const PARTS = [
+  { id: 'hatake',       name: '畑',                 x: 893,  y: 683 },
+  { id: 'ike',          name: '鯉の池と木の橋',     x: 895,  y: 846 },
+  { id: 'shiiku',       name: '飼育小屋',           x: 1354, y: 1025 },
+  { id: 'kouteinomono', name: '校庭の遊具・ゴール', x: 151,  y: 558 },
+  // 「教室の中を見やすいいように視点側の壁を無くして」（2026-12-15）→ 手前の壁を外した kousha_a2。前の絵は kousha_a.png に残してある
+  // 「手前の校舎の２階の階段から３階へ上がる階段が無いように感じる。３階の通常教室を奥の教室へ引っ付け、空いた左側に３階へ上がって来るスペースを」（2026-12-15）
+  //  → 教室を奥へ寄せ、左手前に 2 階（緑の床）から 3 階へ上がる階段を付けた kousha_a3b。教室を動かさず階段だけ付いた案は kousha_a3a.png、前の物は kousha_a2.png
+  { id: 'kousha_a3b',   name: '手前の校舎（教室・音楽室）', x: 668, y: 244 },
+  { id: 'niji_kaidan',  name: '虹の階段（手前の校舎）', x: 1006, y: 574 },
+  // 「奥の校舎と体育館を少し左へ、奥の校舎、連絡通路の先に入り口の穴が塞がってる。」（2026-12-15）
+  //  → 連絡通路の先に入り口を開けた kousha_b2（前の物は kousha_b.png）。奥の校舎・外階段・足元の植え込み（ki_b）は、
+  //    連絡通路の向きに沿って左へ 60・手前へ 27 ずらした（通路の端が入り口に合うように）。体育館は左へ 60。
+  //    短くなった分の連絡通路の先は切った（watari2。前の物は watari.png）
+  { id: 'kousha_b2',    name: '奥の校舎（屋上プール）', x: 1371, y: 119 },
+  { id: 'ki_b',         name: '奥の校舎の足元の植え込み・街灯', x: 1365, y: 450 },
+  { id: 'watari2',      name: '渡り廊下',           x: 1461, y: 395 },
+  { id: 'soto_kaidan',  name: '外の虹の階段（屋上へ）', x: 1755, y: 382 },
+  // 「図書室の横にある中庭のようなものを潰して、図書室を2教室分に広げて」（2026-12-15）→ 2 教室分で手前の壁なしの toshoshitsu2。
+  //  壁ありは toshoshitsu2_kabe.png、前の狭い図書室は toshoshitsu.png に残してある
+  // 外階段の下の端が図書室の奥の壁に重なるので、図書室を外階段より手前にした（2026-12-15）
+  { id: 'toshoshitsu2', name: '図書室（2 教室分）', x: 1285, y: 607 },
+  { id: 'taiikukan',    name: '体育館',             x: 1901, y: 545 },
+  { id: 'souko',        name: '倉庫',               x: 1991, y: 947 },
+  { id: 'seimon',       name: '正門・塀・柵',       x: 125,  y: 558 },
+  // 中庭の木・ベンチ・街灯と、広げた図書室の下に入る植え込みを消した ki2。前の物は ki.png
+  // そこから奥の校舎の足元の植え込み・街灯を ki_b に分けた残りが ki3
+  { id: 'ki3',          name: '木・植え込み・街灯・ベンチ', x: 151, y: 266 },
+];
+const KEY = 'gakkou_layer_v1';
+let state = load();
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.list)) {
+    // 新しく足したパーツがあれば、最初の並びで 1 つ前にあるパーツのすぐ上に入れる（無ければ一番下）
+    PARTS.forEach((p, k) => { if (s.list.find(q => q.id === p.id)) return;
+      let at = 0; for (let j = k - 1; j >= 0; j--) { const i = s.list.findIndex(q => q.id === PARTS[j].id); if (i >= 0) { at = i + 1; break; } }
+      s.list.splice(at, 0, { ...p, on: true }); });
+    s.list = s.list.filter(q => PARTS.find(p => p.id === q.id)).map(q => ({ ...PARTS.find(p => p.id === q.id), ...q, name: PARTS.find(p => p.id === q.id).name }));
+    return s; } } catch (e) {}
+  return { list: PARTS.map(p => ({ ...p, on: true })) };
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+const stage = document.getElementById('stage'), list = document.getElementById('list'), posEl = document.getElementById('pos');
+let sel = null, scale = 1;
+const pct = (v, t) => (v / t * 100) + '%';
+// 土台と元の絵
+const base = new Image(); base.src = DIR + 'dodai_moto.png'; Object.assign(base.style, { left: 0, top: 0, width: '100%', height: '100%' }); stage.appendChild(base);
+const imgs = {};
+state.list.forEach(p => { const im = new Image(); im.src = DIR + p.id + '.png'; im.className = 'part'; im.dataset.id = p.id; im.draggable = false; imgs[p.id] = im; stage.appendChild(im);
+  im.onload = () => { p.w = im.naturalWidth; p.h = im.naturalHeight; place(p); }; });
+const moto = new Image(); moto.id = 'moto'; moto.src = 'shou_map_an/s_b_taiikukan.png'; Object.assign(moto.style, { left: 0, top: 0, width: '100%', height: '100%' }); stage.appendChild(moto);
+function place(p) { const im = imgs[p.id]; if (!p.w) return; Object.assign(im.style, { left: pct(p.x, W), top: pct(p.y, H), width: pct(p.w, W), height: pct(p.h, H), display: p.on ? '' : 'none' }); }
+function order() { state.list.forEach((p, i) => { imgs[p.id].style.zIndex = 10 + i; }); moto.style.zIndex = 999; }
+function draw() {
+  list.innerHTML = '';
+  [...state.list].reverse().forEach(p => {
+    const r = document.createElement('div'); r.className = 'row' + (sel === p.id ? ' sel' : '');
+    r.innerHTML = `<input type="checkbox" ${p.on ? 'checked' : ''}><span class="nm">${p.name}</span><button data-d="1">↑</button><button data-d="-1">↓</button>`;
+    r.querySelector('input').onchange = e => { p.on = e.target.checked; place(p); save(); };
+    r.querySelectorAll('button').forEach(b => b.onclick = e => { e.stopPropagation(); const i = state.list.indexOf(p), j = i + +b.dataset.d; if (j < 0 || j >= state.list.length) return; [state.list[i], state.list[j]] = [state.list[j], state.list[i]]; order(); draw(); save(); });
+    r.onclick = e => { if (e.target.tagName !== 'INPUT') pick(p.id); };
+    list.appendChild(r);
+  });
+  order(); showPos();
+}
+function pick(id) { sel = id; Object.values(imgs).forEach(im => im.classList.toggle('sel', im.dataset.id === id)); draw(); }
+function showPos() { const p = state.list.find(q => q.id === sel); posEl.textContent = p ? `${p.name}：x ${p.x}　y ${p.y}` : '絵を選んでください'; }
+// つかんで動かす（透明な所はつかまない：つかめる絵が重なっていたら手前から順に、その場所が透明でないかを、見えている箱の中の位置で大まかに判断せず、そのまま一番手前の絵を取る）
+let drag = null;
+stage.addEventListener('pointerdown', e => {
+  const im = e.target.closest('img.part'); if (!im) { pick(null); return; }
+  const p = state.list.find(q => q.id === im.dataset.id); pick(p.id);
+  scale = stage.clientWidth / W;
+  drag = { p, sx: e.clientX, sy: e.clientY, x0: p.x, y0: p.y }; stage.setPointerCapture(e.pointerId); e.preventDefault();
+});
+stage.addEventListener('pointermove', e => { if (!drag) return; const p = drag.p; p.x = Math.round(drag.x0 + (e.clientX - drag.sx) / scale); p.y = Math.round(drag.y0 + (e.clientY - drag.sy) / scale); place(p); showPos(); });
+stage.addEventListener('pointerup', () => { if (drag) { drag = null; save(); } });
+document.addEventListener('keydown', e => {
+  const p = state.list.find(q => q.id === sel); if (!p) return;
+  const d = e.shiftKey ? 10 : 1, k = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, -d], ArrowDown: [0, d] }[e.key];
+  if (!k) return; e.preventDefault(); p.x += k[0]; p.y += k[1]; place(p); showPos(); save();
+});
+document.getElementById('bReset').onclick = () => { if (!confirm('動かした並びを、最初の並びに戻しますか？')) return; state = { list: PARTS.map(p => ({ ...p, on: true, w: imgs[p.id].naturalWidth, h: imgs[p.id].naturalHeight })) }; state.list.forEach(place); save(); draw(); };
+document.getElementById('bOut').onclick = () => { const t = document.getElementById('out'); t.style.display = ''; t.value = JSON.stringify(state.list.map(({ id, x, y, on }) => ({ id, x, y, on }))); t.select(); };
+document.getElementById('cMoto').onchange = e => { moto.style.opacity = e.target.checked ? .5 : 0; };
+draw();
+window.LAYER = { state, imgs, ready: () => state.list.every(p => imgs[p.id].complete && p.w) && base.complete };
+</script>
+</body></html>

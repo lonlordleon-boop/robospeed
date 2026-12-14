@@ -95,20 +95,32 @@
       <span class="file">shiki.html</span>
       <span class="desc">入園式・入学式・卒園式・卒業式の絵を、背景（公立・私立）と娘を切り替えて見る。背景は固定の 1 枚で、その上に看板・両親・娘を別々の透明の絵で重ねている。看板は縦書きの筆文字（赤い「祝」）。まだ作っていない絵は「まだ」と出る。</span>
     </a>
-    <a class="card" href="kansatsu.html?host=0">
+    <a class="card" href="koen_e.html?host=0">
       <span class="name">公園マス：全員で 1 回ずつ遊ぶ</span>
-      <span class="file">kansatsu.html?host=0</span>
-      <span class="desc">公園で 4 人が自分で行き先を決めて、1 回ずつ遊ぶのを見る場面。能力が高いほど、その能力に合った遊びを選びやすい。マスに止まった子（ここでは 1P）は、結果が 2 倍。単独で開くと仮の 4 人で動く。</span>
+      <span class="file">koen_e.html?host=0</span>
+      <span class="desc">公園で 4 人が自分で行き先を決めて、1 回ずつ遊ぶのを見る場面。能力が高いほど、その能力に合った遊びを選びやすい。マスに止まった子（ここでは 1P）は、結果が 2 倍。単独で開くと仮の 4 人で動く。公園は 1 枚絵＋遊具はポリゴンの版（2026-12-15 に入れ替え。前の 3D の公園は kansatsu.html に残してある）。</span>
     </a>
-    <a class="card" href="kansatsu.html?taiketsu=balloon&amp;host=0">
+    <a class="card" href="koen_e.html?taiketsu=balloon&amp;host=0">
       <span class="name">対決マス：全員で対決</span>
-      <span class="file">kansatsu.html?taiketsu=balloon&amp;host=0</span>
+      <span class="file">koen_e.html?taiketsu=balloon&amp;host=0</span>
       <span class="desc">止まった子が決めた種目で、全員が対決する。順位で、種目ごとの能力が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。taiketsu= は balloon（風船）・amida（鉄骨あみだ）・daruma（だるまさんが転んだ）・nawa（大縄跳び）。</span>
     </a>
-    <a class="card" href="kansatsu.html?mission=1&amp;host=0">
+    <a class="card" href="koen_e.html?mission=1&amp;host=0">
       <span class="name">最終の公園（犬から逃げろ）</span>
-      <span class="file">kansatsu.html?mission=1&amp;host=0</span>
+      <span class="file">koen_e.html?mission=1&amp;host=0</span>
       <span class="desc">4 人が公園の真ん中に並んだ所から、すぐに緊急ミッション「犬から逃げろ」が始まる（遊びは挟まない）。案内のあと、札で娘を選び、マス目を押して逃がす。双六の盤では、最初の 1 人がゴールした時に起きる。</span>
+    </a>
+    <!-- 2026-12-15「ハブに上からの見取り図と、校舎のイメージ絵を見れるHTMLを作って繋いで」 -->
+    <a class="card" href="gakkou_mitori.html">
+      <span class="name">小学期の学校の箱庭（見取り図）</span>
+      <span class="file">gakkou_mitori.html</span>
+      <span class="desc">小学期の学校の箱庭のたたき台。上から見たマスの図（13×18、面積で公園の 1.5 倍。イメージ絵にマス目を重ねて測り、絵の並び・縦横の比に合わせた）と、校舎のイメージ絵を並べて見る。「見取り図を絵に重ねる」で、絵の上に重ねて比べられる。判定はマスではなくエリア（グラウンド＝サッカー勝負・教室＝勉強・音楽室＝音楽・屋上プール＝プール・体育館＝バスケなど）。教室・音楽室・図書室は中に入らず、手前の廊下でイベント絵に切り替える。絵もマス目を外し、ふつうの通路・廊下にした（2026-12-15）。数字は高さの段（2 階＝4、屋上＝8）。下に、ゲームと同じ向きで箱だけ積んだ立体もある。イメージ絵は shou_map_an/ の中の絵（git には入れていない）。</span>
+    </a>
+    <!-- 2026-12-15「イメージ絵、配置移動や削除しやすいように、すべてレイヤーで重ねろ」「イチイチ描き直さないように、土台を作り、パーツの建物を置けるようにしろ。」 -->
+    <a class="card" href="gakkou_layer.html">
+      <span class="name">小学期の学校の箱庭（レイヤー置き場）</span>
+      <span class="file">gakkou_layer.html</span>
+      <span class="desc">地面だけの土台の上に、校舎・体育館・池・飼育小屋などを 1 枚ずつ透明の絵で重ねたもの（15 枚）。つかんで動かす・チェックで消す・↑↓で重なり順を変えられ、並びはブラウザーに覚えさせる。絵は shou_map_an/layer/（git には入れていない）。</span>
     </a>
   </div>
   <p class="empty">観察のページは、公園のページ（../preview/park12.html）から make_kansatsu.mjs で作っています。直す時は make_kansatsu.mjs と kansatsu_add.js を直して作り直します。</p>

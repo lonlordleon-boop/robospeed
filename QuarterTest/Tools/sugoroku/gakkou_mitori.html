@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>小学校の箱庭 見取り図</title>
+<style>
+  body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;background:#f6f4ee;color:#333}
+  h1{font-size:18px;margin:14px 20px 4px}
+  .note{font-size:12.5px;color:#666;margin:0 20px 10px;line-height:1.6}
+  main{display:flex;gap:16px;padding:0 20px 20px;align-items:flex-start}
+  .box{background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px}
+  .box h2{font-size:14px;margin:0 0 6px}
+  .legend{max-width:600px;display:grid;grid-template-columns:repeat(2,auto);gap:3px 14px;font-size:12px;margin-top:8px}
+  .tabs{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+  .tabs button{font:inherit;font-size:12.5px;padding:4px 10px;border:1px solid #ccc;border-radius:99px;background:#fff;cursor:pointer}
+  .tabs button.on{background:#4a7bd0;border-color:#4a7bd0;color:#fff}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-2px;border:1px solid rgba(0,0,0,.15)}
+</style>
+</head>
+<body>
+<h1>小学校の箱庭　見取り図</h1>
+<p class="note" id="noteNew">
+  <!-- 「見取り図違う！　マス目に縛られるな！　イメージに合わせろ！」（2026-12-15） -->
+  イメージ絵（今の案）を、真上から見た形に引き伸ばして下に敷き、その上にエリアを描いた物。マス目は使わない。<br>
+  地面の高さで引き伸ばしているので、建物の 2 階・屋上は奥（上）へずれて写る。エリアの形は絵の地面・床に合わせて手で描いた。
+</p>
+<p class="note" id="noteOld" style="display:none">
+  イメージ絵（今の案）にマス目を重ねて、絵の並び・縦横の比のまま、公園（12×12）と同じ決まりのマスに置き直した物。広さは公園の 1.5 倍（面積）。<br>
+  数字は高さの段（1 段 0.7。2 階＝4 段、屋上＝8 段）。階段は 1 マスで 2 段ずつ上がる。渡り廊下・踊り場は宙に浮いた床で、その下のマスは歩けない（植え込み）。
+</p>
+<main>
+  <div class="box" id="ueBox2" style="flex:1;min-width:0"><h2>上から見た見取り図（イメージ絵と同じ向き：左が校庭、上が奥の校舎、右が屋上プールの校舎、下が池・飼育小屋・体育館）</h2>
+    <label style="font-size:12.5px;display:inline-block;margin:0 0 6px"><input type="checkbox" id="ueE" checked> 下に絵を敷く</label>
+    <canvas id="ue2" width="1200" height="800" style="width:100%;display:block;border-radius:6px"></canvas>
+    <div class="legend" id="legend2" style="max-width:none"></div></div>
+  <div class="box" id="ueBox" style="display:none"><h2>上から見た図・エリアと通路（イメージ絵と同じ向き：左が校庭、上が奥の校舎、下が正門・池・体育館）</h2><canvas id="ue" width="620" height="450"></canvas>
+    <div class="legend" id="legend"></div></div>
+  <!-- 「ハブに上からの見取り図と、校舎のイメージ絵を見れるHTMLを作って繋いで」 -->
+  <div class="box" style="flex:1;min-width:0"><h2>校舎のイメージ絵</h2>
+    <div class="tabs" id="eTabs"></div>
+    <label style="font-size:12.5px;display:inline-block;margin:0 0 6px"><input type="checkbox" id="eKasane"> 見取り図を絵に重ねる（上の 4 枚だけ。同じ絵を直した物なので、四隅が同じ）</label>
+    <div style="position:relative;max-width:1100px">
+      <a id="eLink" target="_blank"><img id="eImg" alt="まだ無い" style="width:100%;display:block;border-radius:6px;background:#eee"></a>
+      <canvas id="eCv" width="1920" height="1080" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none"></canvas>
+    </div>
+    <p class="note" id="eNote" style="margin:6px 0 0"></p></div>
+</main>
+<main id="nanameMain" style="display:none">
+  <div class="box"><h2>斜めから見た箱（ゲームと同じ向き：伏角 30 度・方位 45 度）</h2><canvas id="naname" width="780" height="540"></canvas></div>
+</main>
+<script>
+// ---- マップ（上が奥 r17、下が手前 r0。c は左→右）。park12.py と同じ書き方 ----
+// 「階段や渡り廊下を通れるようにして欲しい。ブランコや滑り台はいらない。その場所は、鯉とかをかってる池にしよう。」
+// 「見取り図とイメージ絵と大きさがかけ離れてる」（2026-12-15）
+// → イメージ絵（p_b_okujou）にマス目を重ねて測ると、板は約 10×16 マスの横長で、18×18 の半分ほどしかなかった。
+//   絵の縦横の比のまま、広さを公園の 1.5 倍（面積）にした 13×18 に置き直す。c12 の列は、絵で右側だけ 1 マス出ている所（r6 から奥）。
+//   -- は板の無い所。前の 18×18 は、下の ROWS_18_OLD に残してある
+const NC = 13, NR = 18;
+const ROWS_TOP_DOWN = [
+  // 「体育館に繋がる通路は要らない。体育館に入れるように、体育館を右上に配置」
+  // → 体育館（4×6。右奥の端 r17 が舞台）を右上の空き地へ。入口は広場（r11）側の妻壁。元の体育館の所は広場にし、図書室の横の通り道は芝生にした
+  //   （絵 s_b_taiikukan に合わせた。体育館は長い向きが右奥へ伸びている）
+  "rf rf rf rf rf rl g  tr g  sg sg sg sg",  // r17
+  "rf yp yp yp rf rl g  g  p  gy gy gy gy",  // r16
+  "rf yp yp yp rf os g  lt p  gy gy gy gy",  // r15
+  "rf rf rf rf rf os g  g  p  gy gy gy gy",  // r14
+  "g  g  g  wb ld ld st st p  gy gy gy gy",  // r13
+  "mu mu mu wb p  lb lb lb g  gy gy gy gy",  // r12
+  "mu mu mu d2 p  lb lb lb g  p  p  p  p ",  // r11
+  "mu mu mu d2 p  lb lb lb g  p  tr p  tr",  // r10
+  "d2 d2 d2 d2 p  p  p  p  p  p  g  p  sh",  // r9
+  "kr kr kr d2 st st p  p  p  p  p  p  g ",  // r8
+  // 「そうすれば池も広げられる」→ 池を 3×3 ほどに広げ、真ん中に木の橋（hb）を渡す（絵 r_b_ike に合わせた）
+  "kr kr kr d2 p  hf hf pd pd pd p  hc hc",  // r7
+  "kr kr kr d2 p  hf hf pd pd pd p  hc hc",  // r6
+  "tr g  p  p  p  p  p  hb hb hb p  g  --",  // r5
+  "sb sb yd yd yd yd yd pd pd pd p  p  --",  // r4
+  "tb yd yd yd yd yd yd p  p  p  p  lt --",  // r3
+  "tb yd yd yd yd yd yd p  p  p  p  p  --",  // r2
+  "g  yd yd yd yd yd yd p  p  p  p  tr --",  // r1
+  "tr g  g  g  g  tr g  g  en en tr tr --",  // r0
+];
+const ROWS_18_OLD = [   // 前の 18×18（使っていない）
+  // 「奥の建物の屋上をプールにして。プールのあった場所へ、体育館を一回り大きく作成して」
+  // → 屋上は真ん中が 4×2 のプール（yp）、周りがプールサイド。体育館は 4×6 から 5×7 に広げ、元のプールの所まで伸ばした
+  //   （左の列 c13 が 2 階の見下ろし通路、奥の列 r12 が舞台）。踊り場から見下ろし通路へ、そのまま歩いて入れる
+  "tr g  g  tr g  g  tr g  g  g  tr rf rf rf rf rf rf tr",  // r17
+  "g  kr kr kr d2 mu mu mu d2 g  g  rf yp yp yp yp rf g ",  // r16
+  "g  kr kr kr d2 mu mu mu d2 g  tr rf yp yp yp yp rf g ",  // r15
+  "g  kr kr kr d2 mu mu mu d2 g  g  rf rf rf rf rf rf g ",  // r14
+  "tr d2 d2 d2 d2 d2 d2 d2 d2 wb wb ld ld ld os os rl g ",  // r13
+  "g  d2 d2 d2 d2 d2 d2 d2 d2 p  p  st p  ga sg sg sg sg",  // r12
+  "g  p  hf hf hf p  st p  lb lb lb st p  ga gy gy gy gy",  // r11
+  "g  p  hf hf hf p  st p  lb lb lb p  p  ga gy gy gy gy",  // r10
+  "g  p  p  p  p  p  p  p  lb lb lb p  p  ga gy gy gy gy",  // r9
+  "sb sb yd yd yd yd yd p  p  p  p  p  p  ga gy gy gy gy",  // r8
+  "tb yd yd yd yd yd yd p  g  g  g  g  p  ga gy gy gy gy",  // r7
+  "tb yd yd yd yd yd yd p  g  lt g  g  p  ga gy gy gy gy",  // r6
+  "yd yd yd yd yd yd yd p  g  g  g  g  p  p  p  p  p  p ",  // r5
+  "yd yd yd yd yd yd yd p  p  pd pd pd p  g  g  tr g  g ",  // r4
+  "yd yd yd yd yd yd yd p  g  pd pd pd p  p  p  p  p  sh",  // r3
+  "yd yd yd yd yd yd yd p  g  pd pd pd p  hc hc hc g  tr",  // r2
+  "tr yd yd yd yd yd yd p  g  g  lt g  p  hc hc hc g  g ",  // r1
+  "tr g  g  g  g  g  tr p  p  p  p  en en p  tr g  g  g ",  // r0
+];
+// 坂・階段（dir の向きへ上る。lo＝下の縁、hi＝上の縁の段）
+const RAMPS = {   // 13×18 の版
+  '5,8': { dir: [-1, 0], lo: 0, hi: 2 }, '4,8': { dir: [-1, 0], lo: 2, hi: 4 },    // 虹色の階段（地面→校舎の 2 階）
+  '7,13': { dir: [-1, 0], lo: 0, hi: 2 }, '6,13': { dir: [-1, 0], lo: 2, hi: 4 },  // 地面→踊り場
+  '5,14': { dir: [0, 1], lo: 4, hi: 6 }, '5,15': { dir: [0, 1], lo: 6, hi: 8 },    // 踊り場→屋上（外の虹色の階段）
+};
+const RAMPS_18_OLD = {   // 前の 18×18 の時（使っていない）
+  '6,10': { dir: [0, 1], lo: 0, hi: 2 }, '6,11': { dir: [0, 1], lo: 2, hi: 4 },    // 虹色の階段（地面→校舎の 2 階）
+  '11,11': { dir: [0, 1], lo: 0, hi: 2 }, '11,12': { dir: [0, 1], lo: 2, hi: 4 },  // 地面→踊り場
+  '14,13': { dir: [1, 0], lo: 4, hi: 6 }, '15,13': { dir: [1, 0], lo: 6, hi: 8 },  // 踊り場→屋上（外の虹色の階段）
+};
+const K = {   // 名前・色・高さの段・歩けるか・浮いた床か・物の高さ（歩けない物の見た目の高さ。マスの一辺＝1）
+  g:  ['芝生', '#a9cf86', 0, 1], p: ['通路', '#eadfc6', 0, 1], yd: ['校庭', '#e2c79a', 0, 1],
+  sb: ['砂場', '#f2dc9c', 0, 1], en: ['正門', '#d8c6a6', 0, 1],
+  tb: ['鉄棒', '#d97a6a', 0, 0, 0, 0.8], hf: ['畑', '#9b7650', 0, 0, 0, 0.25], pd: ['鯉の池', '#7fb6dd', 0, 0, 0, 0.05], hb: ['池の木の橋', '#b08a5a', 0, 1],
+  hc: ['飼育小屋', '#c99a6a', 0, 0, 0, 1.1], pl: ['プール', '#7cc8ec', 0, 0, 0, 0.12], sh: ['倉庫', '#9fb0c4', 0, 0, 0, 1.0],
+  tr: ['木', '#5f9e57', 0, 0, 0, 1.8], lt: ['街灯', '#556', 0, 0, 0, 1.6],
+  d2: ['校舎の 2 階（廊下）', '#efe5cf', 4, 1], kr: ['教室（2 階）', '#c9a77a', 4, 1], mu: ['音楽室（2 階）', '#b9a3c9', 4, 1],
+  lb: ['図書室（1 階）', '#c7a27c', 0, 1], st: ['階段', '#f1b9c4', 0, 1], wb: ['渡り廊下（2 階の高さ）', '#e9d8b4', 4, 1, 1],
+  ld: ['踊り場（2 階の高さ）', '#e9d8b4', 4, 1, 1], os: ['外の階段', '#f1b9c4', 4, 1, 1], rl: ['屋上の手前の床', '#cfe3b0', 8, 1, 1],
+  rf: ['屋上のプールサイド', '#e4e6e0', 8, 1], yp: ['屋上のプール', '#6cc0ea', 8, 0, 0, 0.12],
+  '--': ['（板の無い所）', '#f6f4ee', 0, 0],
+  ga: ['体育館の 2 階の見下ろし通路', '#e3c9a3', 4, 1, 1], gy: ['体育館', '#d9b483', 0, 1], sg: ['体育館の舞台', '#b5564e', 1, 1],
+};
+const LV = 0.7 / 1.4142;   // 1 段の高さ（マスの一辺を 1 とした時）
+const G = {};
+ROWS_TOP_DOWN.forEach((line, i) => {
+  const r = NR - 1 - i, t = line.trim().split(/\s+/);
+  if (t.length !== NC) throw new Error('列の数が違う: r' + r + ' ' + t.length);
+  t.forEach((k, c) => { if (!K[k]) throw new Error('知らない記号 ' + k); if (k !== '--') G[c + ',' + r] = k; });
+});
+
+// ---- 校舎のイメージ絵（shou_map_an/ の絵。新しい順）----
+// 5 つ目は、マス目を重ねる時の絵の上の四隅（1920×1080 の絵で、c=0..12・r=0..18 の板の角 L・F・R・T）。測った値
+const E_LIST = [
+  ['今の案', 'shou_map_an/s_b_taiikukan_s.png', '体育館を右上へ移し、広場から入れるようにした版。体育館へ行く手すり付きの通り道は外し、元の体育館の所は広場にした（「体育館に繋がる通路は要らない。体育館に入れるように、体育館を右上に配置」）。', [[95, 550], [580, 1000], [1850, 535], [1143, 182]], 12],
+  ['池を広げた', 'shou_map_an/r_b_ike_s.png', 'マス目を外して、ふつうの通路・廊下にし、鯉の池を広げて木の橋を渡した版（「エリア指定にしたいから、マス目は要らないんだ」「そうすれば池も広げられる」）。', [[95, 550], [580, 1000], [1850, 535], [1143, 182]], 12],
+  ['マス目なし', 'shou_map_an/q_b_tsuuro_s.png', 'マス目を外して、ふつうの通路・廊下にした版（池は前の大きさ）。', [[95, 550], [580, 1000], [1850, 535], [1143, 182]], 12],
+  ['屋上プール（マス目あり）', 'shou_map_an/p_b_okujou_s.png', '屋上をプールにし、プールのあった所まで体育館を広げた版（見取り図と同じ考え）。絵は AI に描かせたイメージなので、マスの数・並びは見取り図の方が正しい。', [[95, 550], [580, 1000], [1850, 535], [1143, 182]], 12],
+  ['鯉の池・絵柄なし', 'shou_map_an/o_b_muji_s.png', 'ブランコ・滑り台を鯉の池にし、階段・渡り廊下にもマスを通し、マスの絵柄を外した版。'],
+  ['元の B 案', 'shou_map_an/b_gakkou.png', '最初に手本にした絵（マスに絵柄がある）。'],
+];
+{
+  const tabs = document.getElementById('eTabs');
+  let show = i => {
+    const [, src, note] = E_LIST[i];
+    document.getElementById('eImg').src = src; document.getElementById('eLink').href = src;
+    document.getElementById('eNote').textContent = note + '（絵を押すと大きく開く）';
+    [...tabs.children].forEach((b, j) => b.classList.toggle('on', j === i));
+  };
+  let cur = 0;
+  const kasane = () => {
+    const cv = document.getElementById('eCv'), on = document.getElementById('eKasane').checked && E_LIST[cur][3];
+    cv.style.display = on ? 'block' : 'none'; if (!on) return;
+    const [P, n] = [E_LIST[cur][3], E_LIST[cur][4]], x = cv.getContext('2d');
+    // 四隅から、マス (u, v) → 絵の位置 を求める（射影変換）
+    const A = [], b = [];
+    [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([u, v], i) => { const [X, Y] = P[i]; A.push([u, v, 1, 0, 0, 0, -u * X, -v * X]); b.push(X); A.push([0, 0, 0, u, v, 1, -u * Y, -v * Y]); b.push(Y); });
+    for (let i = 0; i < 8; i++) { let m = i; for (let k = i + 1; k < 8; k++) if (Math.abs(A[k][i]) > Math.abs(A[m][i])) m = k; [A[i], A[m]] = [A[m], A[i]]; [b[i], b[m]] = [b[m], b[i]]; for (let k = i + 1; k < 8; k++) { const q = A[k][i] / A[i][i]; for (let j = i; j < 8; j++) A[k][j] -= q * A[i][j]; b[k] -= q * b[i]; } }
+    const h = Array(8); for (let i = 7; i >= 0; i--) { let t = b[i]; for (let j = i + 1; j < 8; j++) t -= A[i][j] * h[j]; h[i] = t / A[i][i]; }
+    const H = (c, r) => { const u = c / n, v = r / NR, w = h[6] * u + h[7] * v + 1; return [(h[0] * u + h[1] * v + h[2]) / w, (h[3] * u + h[4] * v + h[5]) / w]; };
+    x.clearRect(0, 0, 1920, 1080); x.globalAlpha = 0.5;
+    for (const key in G) { const [c, r] = key.split(',').map(Number), d = K[G[key]];
+      x.beginPath(); [[c, r], [c + 1, r], [c + 1, r + 1], [c, r + 1]].forEach((p, i) => i ? x.lineTo(...H(...p)) : x.moveTo(...H(...p))); x.closePath();
+      x.fillStyle = d[1]; x.fill(); if (MASUME) { x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 1; x.stroke(); } }
+    x.globalAlpha = 1;
+  };
+  document.getElementById('eKasane').onchange = kasane;
+  const show0 = show; show = i => { cur = i; show0(i); kasane(); };
+  E_LIST.forEach(([name], i) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => show(i); tabs.appendChild(b); });
+  document.getElementById('eImg').onerror = e => { e.target.removeAttribute('src'); document.getElementById('eNote').textContent = 'この絵は、まだ無い（shou_map_an/ に置く）'; };
+  show(0);
+}
+
+// ---- 上から見た図 ----
+// 「エリア指定にしたいから、マス目は要らないんだ。素直な廊下や通路でいい。」→ 線と段の数字は ?masu=1 の時だけ出す
+const MASUME = new URLSearchParams(location.search).has('masu');
+{
+  const cv = document.getElementById('ue'), x = cv.getContext('2d'), S = 34, O = 4;
+  x.font = '10px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) {
+    const k = G[c + ',' + r]; if (!k) continue;
+    const d = K[k], px = O + r * S, py = O + c * S;   // 横が r、縦が c（絵と同じ向きにするため）
+    x.fillStyle = d[1]; x.fillRect(px, py, S + .5, S + .5);   // 「マス目は要らない」ので、マスの線は引かない
+    if (MASUME) { x.strokeStyle = 'rgba(0,0,0,.12)'; x.strokeRect(px + .5, py + .5, S - 1, S - 1); }
+    if (MASUME && !d[3]) { x.strokeStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.moveTo(px + 4, py + 4); x.lineTo(px + S - 4, py + S - 4); x.stroke(); }
+    const rp = RAMPS[c + ',' + r];
+    x.fillStyle = '#333';
+    if (rp) { x.fillText(rp.lo + '→' + rp.hi, px + S / 2, py + S / 2 + 7); const a = { '0,1': '→', '1,0': '↓', '0,-1': '←', '-1,0': '↑' }[rp.dir.join(',')]; x.font = 'bold 13px sans-serif'; x.fillText(a, px + S / 2, py + S / 2 - 6); x.font = '10px sans-serif'; }
+    else if (MASUME && d[2]) x.fillText(d[2], px + S / 2, py + S / 2);
+  }
+  // ---- エリア（2026-12-15）----
+  // 「公園のようにマス目に判定があるのではなく、エリアに判定があるようにしたい。グランドに入れば、男子とサッカー勝負。
+  //   教室に入れば勉強。音楽室に入れば音楽、プールに行けばプール。体育館に行けばバスケかなんかをさせようと思ってる。」
+  // エリアのどのマスに入っても、そのエリアの出来事が起きる。言われていないエリアの出来事は「未定」のまま
+  // 「必ずしも、娘が部屋に入らなくていい、教室の手前でイベント絵に切り替えてやれば良いと思ってる」
+  // → mae: true の部屋は中に入らない。部屋に面した廊下・通路（塗った所）に来たら、イベント絵に切り替える
+  window.AREAS = [
+    { name: 'グラウンド', act: '男子とサッカー勝負', codes: ['yd', 'sb', 'tb'], col: '#d0702a' },
+    { name: '教室', act: '勉強', codes: ['kr'], col: '#8a5a2b', mae: true },
+    { name: '音楽室', act: '音楽', codes: ['mu'], col: '#7a4fa0', mae: true },
+    { name: '屋上プール', act: 'プール', codes: ['rf', 'yp', 'rl'], col: '#2a86c8' },
+    { name: '体育館', act: 'バスケなど', codes: ['gy', 'sg'], col: '#b5564e' },
+    { name: '図書室', act: '（未定）', codes: ['lb'], col: '#6b6b6b', mae: true },
+  ];
+  const areaOf = (c, r) => AREAS.find(a => a.codes.includes(G[c + ',' + r]));
+  for (const a of AREAS) {
+    const cells = Object.keys(G).filter(k => a.codes.includes(G[k])).map(k => k.split(',').map(Number));
+    if (!cells.length) continue;
+    if (a.mae) {   // 部屋の手前：部屋に面した、歩ける所（ほかのエリアでない所）を塗る
+      const mae = new Set();
+      for (const [c, r] of cells) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = (c + dc) + ',' + (r + dr), g = G[k];
+        if (g && K[g][3] && !K[g][4] && !RAMPS[k] && K[g][2] === K[a.codes[0]][2] && !a.codes.includes(g) && !areaOf(c + dc, r + dr)) mae.add(k);   // 部屋と同じ高さの床だけ（階段・浮いた床は外す）
+      }
+      a.maeCells = [...mae];
+      x.globalAlpha = 0.45; x.fillStyle = a.col;
+      for (const k of mae) { const [c, r] = k.split(',').map(Number); x.fillRect(O + r * S + 3, O + c * S + 3, S - 6, S - 6); }
+      x.globalAlpha = 1;
+    }
+    x.setLineDash(a.mae ? [5, 4] : []);
+    x.strokeStyle = a.col; x.lineWidth = 3; x.beginPath();
+    for (const [c, r] of cells) {   // 横が r、縦が c
+      const px = O + r * S, py = O + c * S, same = (cc, rr) => areaOf(cc, rr) === a;
+      if (!same(c - 1, r)) { x.moveTo(px, py); x.lineTo(px + S, py); }
+      if (!same(c + 1, r)) { x.moveTo(px, py + S); x.lineTo(px + S, py + S); }
+      if (!same(c, r - 1)) { x.moveTo(px, py); x.lineTo(px, py + S); }
+      if (!same(c, r + 1)) { x.moveTo(px + S, py); x.lineTo(px + S, py + S); }
+    }
+    x.stroke(); x.setLineDash([]);
+    const mc = cells.reduce((s, [c]) => s + c, 0) / cells.length, mr = cells.reduce((s, [, r]) => s + r, 0) / cells.length;
+    const cx = O + (mr + .5) * S, cy = O + (mc + .5) * S, t1 = a.name, t2 = a.act;
+    x.font = 'bold 12px sans-serif'; const w = Math.max(x.measureText(t1).width, x.measureText(t2).width) + 10;
+    x.fillStyle = 'rgba(255,255,255,.92)'; x.fillRect(cx - w / 2, cy - 15, w, 30); x.strokeStyle = a.col; x.lineWidth = 1.5; x.strokeRect(cx - w / 2, cy - 15, w, 30);
+    x.fillStyle = a.col; x.textAlign = 'center'; x.fillText(t1, cx, cy - 6); x.font = '11px sans-serif'; x.fillStyle = '#333'; x.fillText(t2, cx, cy + 8);
+  }
+  x.font = '10px sans-serif'; x.lineWidth = 1;
+  x.fillStyle = '#333'; x.textAlign = 'left';
+  const lg = document.getElementById('legend'), used = new Set(Object.values(G));
+  const walk = Object.values(G).filter(k => K[k][3]).length;
+  lg.innerHTML = [...used].map(k => `<span><i style="background:${K[k][1]}"></i>${K[k][0]}${K[k][3] ? '' : '（立てない）'}</span>`).join('') +
+    (MASUME ? `<span style="grid-column:1/-1;margin-top:4px">歩けるマス ${walk} ／ 全 ${Object.keys(G).length}（斜線は立てないマス）</span>`
+      : '<span style="grid-column:1/-1;margin-top:4px">色の枠がエリア。入ると、そのエリアの出来事が起きる。点線の部屋（教室・音楽室・図書室）は中に入らず、手前の塗った所に来たらイベント絵に切り替える。マス目は使わない（?masu=1 を付けると、下書きのマス目を出す）</span>');
+}
+
+// ---- 上から見た見取り図（マス目なし）：イメージ絵を、地面の四隅から真上の形に引き伸ばして敷く ----
+// 「見取り図違う！　マス目に縛られるな！　イメージに合わせろ！」（2026-12-15）
+// file:// では絵の画素を読めないので、絵を小さな三角形に分け、三角形ごとに drawImage で写す
+(function () {
+  const cv = document.getElementById('ue2'); if (!cv) return;
+  const x = cv.getContext('2d'), W = cv.width, Hh = cv.height, EX = 0.06;
+  // 絵（1920×1080）の地面の四隅：左・手前・右・奥。手前は箱の前の出っぱりまで含めた位置
+  const P = [[95, 550], [820, 1202], [1860, 525], [1143, 182]];
+  const A = [], b = [];
+  [[0, 0], [1, 0], [1, 1], [0, 1]].forEach(([u, v], i) => { const [X, Y] = P[i]; A.push([u, v, 1, 0, 0, 0, -u * X, -v * X]); b.push(X); A.push([0, 0, 0, u, v, 1, -u * Y, -v * Y]); b.push(Y); });
+  for (let i = 0; i < 8; i++) { let m = i; for (let k = i + 1; k < 8; k++) if (Math.abs(A[k][i]) > Math.abs(A[m][i])) m = k; [A[i], A[m]] = [A[m], A[i]]; [b[i], b[m]] = [b[m], b[i]]; for (let k = i + 1; k < 8; k++) { const q = A[k][i] / A[i][i]; for (let j = i; j < 8; j++) A[k][j] -= q * A[i][j]; b[k] -= q * b[i]; } }
+  const h = Array(8); for (let i = 7; i >= 0; i--) { let t = b[i]; for (let j = i + 1; j < 8; j++) t -= A[i][j] * h[j]; h[i] = t / A[i][i]; }
+  const Hm = (u, v) => { const w = h[6] * u + h[7] * v + 1; return [(h[0] * u + h[1] * v + h[2]) / w, (h[3] * u + h[4] * v + h[5]) / w]; };
+  const toC = (u, v) => [((v + EX) / (1 + 2 * EX)) * W, ((u + EX) / (1 + 2 * EX)) * Hh];
+  function tri(img, s, d) {
+    const [[x0, y0], [x1, y1], [x2, y2]] = s, [[X0, Y0], [X1, Y1], [X2, Y2]] = d;
+    const den = x0 * (y1 - y2) + x1 * (y2 - y0) + x2 * (y0 - y1);
+    const a = (X0 * (y1 - y2) + X1 * (y2 - y0) + X2 * (y0 - y1)) / den, c = (X0 * (x2 - x1) + X1 * (x0 - x2) + X2 * (x1 - x0)) / den;
+    const e = (X0 * (x1 * y2 - x2 * y1) + X1 * (x2 * y0 - x0 * y2) + X2 * (x0 * y1 - x1 * y0)) / den;
+    const bb = (Y0 * (y1 - y2) + Y1 * (y2 - y0) + Y2 * (y0 - y1)) / den, dd = (Y0 * (x2 - x1) + Y1 * (x0 - x2) + Y2 * (x1 - x0)) / den;
+    const f = (Y0 * (x1 * y2 - x2 * y1) + Y1 * (x2 * y0 - x0 * y2) + Y2 * (x0 * y1 - x1 * y0)) / den;
+    const cx = (X0 + X1 + X2) / 3, cy = (Y0 + Y1 + Y2) / 3, g = 1.06;
+    x.save(); x.beginPath(); [[X0, Y0], [X1, Y1], [X2, Y2]].forEach(([p, q], i) => { const P2 = [cx + (p - cx) * g, cy + (q - cy) * g]; i ? x.lineTo(...P2) : x.moveTo(...P2); }); x.closePath(); x.clip();
+    x.setTransform(a, bb, c, dd, e, f); x.drawImage(img, 0, 0); x.restore();
+  }
+  const img = new Image(); img.src = 'shou_map_an/s_b_taiikukan_s.png';
+  function draw() {
+    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#c6e4a4'; x.fillRect(0, 0, W, Hh);
+    if (document.getElementById('ueE').checked && img.complete && img.naturalWidth) {
+      const N = 48, lo = -EX, hi = 1 + EX;
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+        const u0 = lo + (hi - lo) * i / N, u1 = lo + (hi - lo) * (i + 1) / N, v0 = lo + (hi - lo) * j / N, v1 = lo + (hi - lo) * (j + 1) / N;
+        const q = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], s = q.map(([u, v]) => Hm(u, v)), d = q.map(([u, v]) => toC(u, v));
+        tri(img, [s[0], s[1], s[2]], [d[0], d[1], d[2]]); tri(img, [s[0], s[2], s[3]], [d[0], d[2], d[3]]);
+      }
+    }
+    window.UE2_OK = true;
+  }
+  img.onload = draw; document.getElementById('ueE').onchange = draw;
+  document.getElementById('legend2').innerHTML = '<span style="grid-column:1/-1">イメージ絵（今の案）を真上から見た形にした物。地面の高さで引き伸ばしたので、2 階・屋上は奥（上）へずれて写る。エリアの枠はこの上に描き直す（作業中）。建物の置き替えは「レイヤー置き場」（gakkou_layer.html）で。</span>';
+})();
+
+// ---- 斜めから見た箱（伏角 30 度・方位 45 度。+x・−y 側の上から見る）----
+{
+  const cv = document.getElementById('naname'), x = cv.getContext('2d');
+  const s45 = Math.SQRT1_2, s30 = 0.5, c30 = Math.sqrt(3) / 2, SC = 33, OX = 24, OY = 350;
+  const P = (wx, wy, wz) => [OX + (wx + wy) * s45 * SC, OY - (s30 * (wy - wx) * s45 + c30 * wz) * SC];
+  const poly = (pts, fill, stroke = 'rgba(0,0,0,.25)') => { x.beginPath(); pts.forEach((p, i) => { const q = P(...p); i ? x.lineTo(...q) : x.moveTo(...q); }); x.closePath(); x.fillStyle = fill; x.fill(); x.strokeStyle = stroke; x.lineWidth = 0.6; x.stroke(); };
+  const shade = (hex, f) => { const n = parseInt(hex.slice(1).padEnd(6, hex.slice(1)), 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return `rgb(${r * f | 0},${g * f | 0},${b * f | 0})`; };
+  // 土台
+  const B = -0.5;
+  const cells = Object.keys(G).map(s => s.split(',').map(Number)).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]) || a[0] - b[0]);
+  const box = (c, r, z0, zA, zB, zC, zD, col, inset = 0) => {   // zA..zD: 上の面の四隅の高さ（(c,r) (c+1,r) (c+1,r+1) (c,r+1)）
+    const a = c + inset, b = c + 1 - inset, d = r + inset, e = r + 1 - inset;
+    poly([[a, d, z0], [b, d, z0], [b, d, zB], [a, d, zA]], shade(col, 0.78));        // 手前（−y）の面
+    poly([[b, d, z0], [b, e, z0], [b, e, zC], [b, d, zB]], shade(col, 0.64));        // 右（+x）の面
+    poly([[a, d, zA], [b, d, zB], [b, e, zC], [a, e, zD]], col);                      // 上の面
+  };
+  for (const [c, r] of cells) {
+    const k = G[c + ',' + r], d = K[k], h = d[2] * LV, rp = RAMPS[c + ',' + r];
+    // 土台の側面（手前・右に板が無い時だけ）
+    if (!G[c + ',' + (r - 1)]) poly([[c, r, 0], [c + 1, r, 0], [c + 1, r, B], [c, r, B]], '#8a6a4a');
+    if (!G[(c + 1) + ',' + r]) poly([[c + 1, r, 0], [c + 1, r + 1, 0], [c + 1, r + 1, B], [c + 1, r, B]], '#6f5439');
+    if (rp) {   // 階段・坂
+      const lo = rp.lo * LV, hi = rp.hi * LV, [dx, dy] = rp.dir;
+      const zz = (u, v) => (dx ? (dx > 0 ? u : 1 - u) : (dy > 0 ? v : 1 - v)) * (hi - lo) + lo;
+      const z0 = d[4] || rp.lo >= 4 ? Math.max(0, lo - 0.25) : 0;
+      if (z0 > 0) { poly([[c + .45, r + .45, 0], [c + .55, r + .45, 0], [c + .55, r + .45, z0], [c + .45, r + .45, z0]], '#bbb'); }
+      box(c, r, z0, zz(0, 0), zz(1, 0), zz(1, 1), zz(0, 1), d[1]);
+      continue;
+    }
+    if (d[4]) {   // 浮いた床（渡り廊下・踊り場など）。下は植え込み
+      box(c, r, 0, 0.12, 0.12, 0.12, 0.12, '#7fae63', 0.08);
+      poly([[c + .45, r + .45, 0.12], [c + .55, r + .45, 0.12], [c + .55, r + .45, h - .2], [c + .45, r + .45, h - .2]], '#c9c9c9');
+      box(c, r, h - 0.2, h, h, h, h, d[1]);
+      continue;
+    }
+    if (d[3]) { box(c, r, 0, h, h, h, h, d[1]); continue; }
+    // 立てない物：地面＋物
+    const hb = d[2] * LV, ho = d[5] || 0.1;   // 屋上のプールは、屋上の高さ（8 段）の上に置く
+    if (hb > 0) box(c, r, 0, hb, hb, hb, hb, '#d9d6cc'); else box(c, r, 0, 0, 0, 0, 0, '#a9cf86');
+    if (k === 'tr') { box(c, r, 0, 0.6, 0.6, 0.6, 0.6, '#7a5a3a', 0.42); box(c, r, 0.6, ho, ho, ho, ho, d[1], 0.12); }
+    else if (k === 'lt') box(c, r, 0, ho, ho, ho, ho, d[1], 0.44);
+    else box(c, r, hb, hb + ho, hb + ho, hb + ho, hb + ho, d[1], ['hc', 'sh', 'tb'].includes(k) ? 0.12 : 0.04);
+  }
+}
+</script>
+</body>
+</html>

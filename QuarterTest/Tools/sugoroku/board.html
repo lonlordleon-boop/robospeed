@@ -331,7 +331,7 @@
   <div id="hoFoot"><button class="btn" id="hoOk">育児ポートフォリオへ</button></div>   <!-- 前：「閉じる」。このあと育児ポートフォリオ（2026-12-12） -->
 </div></div>
 
-<!-- 観察：公園のページ（kansatsu.html）を重ねて出す。はじめる時に裏で読み込み、公園マス・対決マス・ゴールで表に出す -->
+<!-- 観察：公園のページ（koen_e.html。2026-12-15 に kansatsu.html から入れ替え）を重ねて出す。はじめる時に裏で読み込み、公園マス・対決マス・ゴールで表に出す -->
 <div id="watch">
   <div id="watchBar"><b id="watchTitle">観察</b><span id="watchNote"></span><button class="btn" id="watchBack">双六にもどる</button></div>
 </div>
@@ -1121,7 +1121,8 @@ const shijiText = (k, name, react) => `公園：${k.name}ちゃんに「${name}�
 const kidsForWatch = () => S.kids.map(k => ({ name: k.name, genre: k.genre, cpu: k.cpu, money: 0, stats: { ...k.stats } }));
 function loadWatch() {
   const f = document.createElement('iframe'); f.id = 'watchFrame'; f.title = '公園のようす'; f.allow = 'autoplay';
-  f.src = 'kansatsu.html?kids=' + encodeURIComponent(JSON.stringify(kidsForWatch()));
+  // 2026-12-15「公園は、入れ替えておいてね。」→ 3D の公園（kansatsu.html）から、1 枚絵＋遊具はポリゴンの公園（koen_e.html）へ
+  f.src = 'koen_e.html?kids=' + encodeURIComponent(JSON.stringify(kidsForWatch()));
   $('watch').appendChild(f); S.frame = f;
 }
 const tellWatch = m => { try { S.frame && S.frame.contentWindow.postMessage(m, '*'); } catch (e) { /* 送れなくても双六は続けられる */ } };

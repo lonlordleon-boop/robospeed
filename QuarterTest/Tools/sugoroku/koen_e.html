@@ -702,7 +702,7 @@ new GLTFLoader().parse(bin.buffer, '', gltf => {
   setupGym(root);
   setupBars(root);
   setupSeesaw(root);
-  if (window.__koenMaeMatome) window.__koenMaeMatome({ THREE, root, SEESAW });   // 1 枚絵の試し：まとめる前に、ポリゴンで残す物を抜く（koen_e_add.js）
+  if (window.__koenMaeMatome) window.__koenMaeMatome({ THREE, root, SEESAW, BARS });   // 1 枚絵の試し：まとめる前に、ポリゴンで残す物を抜く（koen_e_add.js）
   mergeStaticScenery(root);        // 動かない景色をまとめる（ここより後で個別に触らないこと）
   if (window.__koenE) window.__koenE({ THREE, root, scene, cam, controls, renderer, N, T });   // 1 枚絵の試し（koen_e_add.js）
   setupElders();
