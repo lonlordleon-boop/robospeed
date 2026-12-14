@@ -108,6 +108,7 @@
   .kotae{border:1px solid var(--line);border-radius:7px;padding:6px 9px;display:flex;flex-direction:column;gap:4px}
   .kotae .q{font-size:13.5px;color:#1c1f26}
   .kotae .chip{font-size:13px;padding:0 7px}
+  .kotae .henkou{font-size:12.5px;font-weight:700;color:#9a3412}   /* 2026-12-14：選ぶと本当に起こる事（習い事が変わる、など） */
   .chui{font-size:12.5px;color:#7a5200;background:#fff8e6;border-left:3px solid #e0b040;padding:3px 8px;border-radius:0 5px 5px 0}
 
   table{border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13.5px}
@@ -157,7 +158,7 @@
       <li>卒業式も、ここには入れていません。1 着でゴールした子だけが見られる演出にするためです（幼児期の卒園式も同じ。2026-12-13 に決めた）。見た子は、絆（裏ステータス）が +3。</li>
       <li>晴れ・雨は、6 つの能力に同じ数ずつ分けてあります（晴れ 6 個ずつ・雨 4 個ずつ）。数の幅は幼児期と同じです（晴れは合わせて +3、雨は −2）。</li>
       <li>晴れの「特別」の 2 つ（二分の一成人式・修学旅行）は、七五三と同じ扱い（全ステータス +2 と、絆 +3）にする案です。まだ決まっていません。修学旅行は、公立小学校と私立小学校で行く場所が違うので、札を 2 枚に分けてあります（2026-12-13）。</li>
-      <li>曇りは、起こった事と、絵にする場面だけです。親としての答えの三択は、候補を選んだ後に書きます。</li>
+      <li>曇りは、親としての答えの三択を、30 個すべてに入れました（2026-12-14）。決まりは幼児期と同じで、1 つのイベントの中で 6 つの能力が 1 回ずつ出ます。絵は、6 人とも 30 件そろっています（2026-12-14。幼児期の曇りと同じ、娘のアップ。学校に行きたくないは 6 人共通の 1 枚絵）。</li>   <!-- 2026-12-14 前：「絵は、まず元気少女だけ 30 枚あります（2026-12-14。幼児期の曇りと同じ、娘のアップ）。」 --> <!-- 前：「曇りは、起こった事と、絵にする場面だけです。親としての答えの三択は、候補を選んだ後に書きます。」 -->
       <li>絵の所には、描く予定の場面を書いてあります。札の下に、背景と服を書いてあります。</li>
     </ul>
   </div>
@@ -212,7 +213,7 @@ const NYUUJI_LEAD = {
 const SHOU_ON = typeof SHOU_EVENTS !== 'undefined';   // event_kouho_shou.js が読めない時は、小学期のボタンを出さない
 const SHOU_LEAD = {
   hare: '止まると能力が上がる（合わせて +3。特別の 2 つは全ステータス +2）。小学期の盤は、まだありません。',   // 2026-12-13：修学旅行を公立・私立の 2 枚に分けたので、「2 個」を「2 つ」に（札は 3 枚）
-  kumori: '止まると、親としての答えを選ぶ。答えの三択は、まだ書いていません（起こった事と場面だけ）。',
+  kumori: `止まると、親としての答えを選ぶ。選んだ答えの能力が、まとめて +${KUMORI_HABA} か −${KUMORI_HABA}（ランダム）。小学期の盤は、まだありません。`,   // 2026-12-14：三択を入れたので書きかえ。前：'止まると、親としての答えを選ぶ。答えの三択は、まだ書いていません（起こった事と場面だけ）。'
   ame: '止まると能力が下がる（−2）。小学期の盤は、まだありません。',
 };
 let ki = NYUUJI_ON && location.hash.startsWith('#nyuuji-') ? 'nyuuji' : SHOU_ON && location.hash.startsWith('#shou-') ? 'shou' : 'youji';
@@ -248,20 +249,28 @@ function card(e) {
 }
 // 曇り：選ぶイベントの札。答えごとに、文と、動く能力（±2）と、絆（裏。どの答えにも付く）を出す
 function erabuCard(e) {
-  const kotae = c => `<div class="kotae"><div class="q">${esc(c.q)}</div><div class="chips">${c.d.map(k => `<span class="chip q">${k} ±${KUMORI_HABA}</span>`).join('')}<span class="chip ura">絆 ±${KUMORI_HABA}<small>裏</small></span></div></div>`;
-  const badge = (e.moto ? '<span class="badge ima">いただいた案</span>' : '<span class="badge shin">新しい案</span>');
+  // 2026-12-14：答えの henkou（選ぶと本当に起こる事。習い事が変わる、など）と、札の tokubetsu（特別のイベント）・deru（出る条件）も出す
+  const kotae = c => `<div class="kotae"><div class="q">${esc(c.q)}</div><div class="chips">${c.d.map(k => `<span class="chip q">${k} ±${KUMORI_HABA}</span>`).join('')}<span class="chip ura">絆 ±${KUMORI_HABA}<small>裏</small></span></div>${c.henkou ? `<div class="henkou">選ぶと：${esc(c.henkou)}</div>` : ''}</div>`;
+  const badge = e.tokubetsu ? '<span class="badge kettei">特別</span>' : (e.moto ? '<span class="badge ima">いただいた案</span>' : '<span class="badge shin">新しい案</span>');
   // 絵：晴れ・雨と同じ重ね方（card() と同じ作り）。ちがうのは、背景を寄せる zoom があること
   const k = e.kasane, list = k ? CHARA.filter(c => !k.who || k.who.includes(c[0])) : [];
-  const src = key => 'event_e/' + e.id + '_' + key + '.webp';   // 2026-12-13：WebP に（前は .png）
+  // 2026-12-14：kasane.e があれば、その名前の絵を出す（晴れ・雨の card() と同じ。作り直した絵を、前の絵を残したまま別の名前で置くため）。前：'event_e/' + e.id + '_' + key + '.webp'
+  const src = key => 'event_e/' + ((k && k.e) || e.id) + '_' + key + '.webp';   // 2026-12-13：WebP に（前は .png）
   const yose = k && k.zoom ? ` style="transform:scale(${k.zoom[0]});transform-origin:${k.zoom[1]}% ${k.zoom[2]}%"` : '';
+  // 2026-12-14「娘の部屋が背景になっている絵、他のイベントと部屋のレイアウトが違う」：子ども部屋を晴れ・雨と同じ shou_tegami_tsukue2 にしたので、
+  //   kasane.rand（キャラの色のランドセルだけの透明の絵）も、card() と同じく背景と娘の間に重ねる。寄せ方は背景と同じ
+  const rsrc = key => `event_e/bg_${k.rand}_${key}.webp`;
+  const rand = k && k.rand ? `<img class="bg" id="rand_pic_${e.id}" src="${rsrc(list[0][0])}" alt="" style="position:absolute;left:0;top:0${k.zoom ? `;transform:scale(${k.zoom[0]});transform-origin:${k.zoom[1]}% ${k.zoom[2]}%` : ''}">` : '';
   // 2026-12-13：kasane.naka（背景と同じ大きさの透明の絵）も、背景と同じ寄せ方で重ねる（壁の落書きなど。背景を使い回すため）
   const naka = k && k.naka ? `<img class="bg" src="event_e/bg_${k.naka}.webp" alt="" style="position:absolute;left:0;top:0${k.zoom ? `;transform:scale(${k.zoom[0]});transform-origin:${k.zoom[1]}% ${k.zoom[2]}%` : ''}">` : '';
-  const pic = k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.webp" alt=""${yose}>${naka}<img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${okiba(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
+  // 2026-12-14「布団かぶって一枚にできそうだから、背景を使いまわさなくていい。」：e.pic（文字）は、6 人共通の 1 枚絵の名前（event_e/<pic>.webp）。キャラのボタンは出さない
+  const pic = e.pic ? `<div class="pic has"><img src="event_e/${e.pic}.webp" alt="${esc(e.name)}の絵"></div>`
+            : k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.webp" alt=""${yose}>${naka}${rand}<img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${okiba(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
                 : `<div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.e || '')}</span></div>`;
-  const who = k ? `<div class="who">${list.map(([key, n], i) => `<button data-img="pic_${e.id}" data-src="${src(key)}" data-st="${okiba(e, key)}" class="${i ? '' : 'on'}">${n}</button>`).join('')}${list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>` : '';
+  const who = k && !e.pic ? `<div class="who">${list.map(([key, n], i) => `<button data-img="pic_${e.id}" data-src="${src(key)}" data-st="${okiba(e, key)}"${k.rand ? ` data-rand="${rsrc(key)}"` : ''} class="${i ? '' : 'on'}">${n}</button>`).join('')}${list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>` : '';
   const tags = e.bg ? `<div class="tags">背景：${esc(e.bg)} ・ 服：${esc(fuku(e))}</div>` : '';
   return `<div class="ev">${pic}<div class="body">
-    <div class="name">${esc(e.name)}${badge}</div>${e.haha ? '<div class="dare">父親の場合</div>' : ''}
+    <div class="name">${esc(e.name)}${badge}</div>${e.deru ? `<div class="deru">出る条件：${esc(e.deru)}</div>` : ''}${e.haha ? '<div class="dare">父親の場合</div>' : ''}
     ${e.sentaku.map(kotae).join('')}${e.haha ? '<div class="dare">母親の場合</div>' + e.haha.map(kotae).join('') : ''}${e.memo ? `<div class="chui">${esc(e.memo)}</div>` : ''}${who}${tags}</div></div>`;
 }
 // 曇り：今の盤の曇りマス（masu.js）を、下じきとして並べる（選ぶイベントの候補の下に出す）
@@ -310,7 +319,7 @@ function draw() {
     const S = SHOU_EVENTS;
     $('tabs').innerHTML = TABS.map(t => `<button data-k="${t.key}" class="${t.key === now ? 'on' : ''}">${t.name}<span class="n">${S[t.key].length}</span></button>`).join('');
     $('lead').textContent = SHOU_LEAD[now] + `　候補 ${S[now].length}`;
-    $('cards').classList.toggle('erabu', false);
+    $('cards').classList.toggle('erabu', now === 'kumori');   // 2026-12-14：曇りに三択を入れたので、幼児期の曇りと同じ札の幅に。前は false
     $('cards').innerHTML = kugiru(S[now], now === 'kumori' ? sKumoriCard : card);
     return;
   }
