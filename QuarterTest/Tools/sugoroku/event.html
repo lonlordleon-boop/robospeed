@@ -232,10 +232,12 @@ function card(e) {
   // 2026-12-13「イベントは、もっともっと増える。容量的なことを考えながら進めてくれ。」→ event_e の絵は WebP（make_webp.mjs が event_e_moto/ の PNG から書き出す）。前は .png。
   //   1 枚絵の pics（七五三。../preview/events/ の PNG）は、そのまま .png
   const src = key => e.pics ? e.pics.head + key + '.png' : 'event_e/' + ((k && k.e) || e.id) + '_' + key + '.webp';
-  const who = list ? `<div class="who">${list.map(([key, n], i) => `<button data-img="pic_${e.id}" data-src="${src(key)}"${k ? ` data-st="${oku(e, key)}"` : ''} class="${i ? '' : 'on'}">${n}</button>`).join('')}${k && list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>` : '';
+  // 2026-12-14「全てのランドセルの統一を行いたい。背景に描くのではなく、レイヤーで被せる形にして欲しい」：kasane.rand は、背景と同じ大きさの、キャラの色のランドセルだけの透明の絵（event_e/bg_<rand>_<キャラ>.webp）。背景と娘の間に重ね、キャラを替えると色も替わる
+  const rsrc = key => `event_e/bg_${k.rand}_${key}.webp`;
+  const who = list ? `<div class="who">${list.map(([key, n], i) => `<button data-img="pic_${e.id}" data-src="${src(key)}"${k ? ` data-st="${oku(e, key)}"` : ''}${k && k.rand ? ` data-rand="${rsrc(key)}"` : ''} class="${i ? '' : 'on'}">${n}</button>`).join('')}${k && list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>` : '';
   const pic = e.pics ? `<div class="pic has"><img id="pic_${e.id}" src="${src(list[0][0])}" alt="${esc(e.name)}の絵"></div>`
             // kasane.naka：背景とキャラの間に重ねる、背景と同じ大きさの透明の絵（電車の座っている人。2026-12-13「電車の背景そのままで、レイヤーで座ってる人を描く方が良さそう」）
-            : k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.webp" alt="">${k.naka ? `<img class="bg" src="event_e/bg_${k.naka}.webp" alt="" style="position:absolute;left:0;top:0">` : ''}<img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${oku(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
+            : k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.webp" alt="">${k.naka ? `<img class="bg" src="event_e/bg_${k.naka}.webp" alt="" style="position:absolute;left:0;top:0">` : ''}${k.rand ? `<img class="bg" id="rand_pic_${e.id}" src="${rsrc(list[0][0])}" alt="" style="position:absolute;left:0;top:0">` : ''}<img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${oku(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
             : e.pic ? `<div class="pic has"><img src="event_e/${e.id}.webp" alt="${esc(e.name)}の絵"></div>`
                     : `<div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.e)}</span><span class="file">event_e/${e.id}.webp</span></div>`;
   return `<div class="ev${e.kettei ? ' kettei' : ''}">${pic}<div class="body">
@@ -348,6 +350,7 @@ $('cards').addEventListener('click', ev => {
   const pc = ev.target.closest('.pic.has'); if (pc) { const box = $('ookiku').firstElementChild; box.innerHTML = pc.innerHTML; box.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); $('ookiku').classList.add('on'); return; }   // 札の絵（重ねた絵も）を、そのまま大きい枠に写す
   const b = ev.target.closest('.who button'); if (!b) return;
   const im = $(b.dataset.img); im.src = b.dataset.src; if (b.dataset.st) im.style.cssText = b.dataset.st;   // 重ねる絵は、キャラごとに置き場所も入れかえる
+  if (b.dataset.rand) $('rand_' + b.dataset.img).src = b.dataset.rand;   // 2026-12-14：ランドセルの色も、キャラごとに入れかえる
   b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 draw(); matome();
 </script>
