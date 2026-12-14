@@ -284,7 +284,8 @@ const KUMORI_HABA = 2;   // 曇りの選ぶイベントで動く幅（+2 か −
 //   中身のまん中が x、中身の下のふちが y、中身の高さが h（または幅が w）になるように、絵のわくの位置と大きさを逆算する。枠は 16:9
 function okiba(e, key) {
   const k = e.kasane, c = (k.chosei && k.chosei[key]) || {};
-  const m = (typeof EVENT_E !== 'undefined' && EVENT_E[e.id + '_' + key]) || [1152, 864, 0, 0, 1151, 863];   // 測った数字が無い時は、わくを中身とみなす
+  const m = (typeof EVENT_E !== 'undefined' && EVENT_E[(k.e || e.id) + '_' + key]) || [1152, 864, 0, 0, 1151, 863];   // 測った数字が無い時は、わくを中身とみなす
+  // 2026-12-14 絵の名前が別（kasane.e）の時は、その名前で測った数字を探す（前は e.id で探していて、別の名前の絵では前の絵の数字や仮の数字で並んでいた）
   const [W, H, x0, y0, x1, y1] = m, cw = (x1 - x0 + 1) / W, ch = (y1 - y0 + 1) / H, s = c.s || 1;
   const hi = k.h != null ? k.h * s / ch : (k.w * s / cw) * (16 / 9) * (H / W);   // 絵のわくの高さ（枠の高さに対する ％）
   const wi = hi * (9 / 16) * (W / H);                                             // 絵のわくの幅（枠の幅に対する ％）
