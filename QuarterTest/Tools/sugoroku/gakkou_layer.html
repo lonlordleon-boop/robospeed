@@ -64,22 +64,24 @@ const PARTS = [
   //  → 連絡通路の先に入り口を開けた kousha_b2（前の物は kousha_b.png）。奥の校舎・外階段・足元の植え込み（ki_b）は、
   //    連絡通路の向きに沿って左へ 60・手前へ 27 ずらした（通路の端が入り口に合うように）。体育館は左へ 60。
   //    短くなった分の連絡通路の先は切った（watari2。前の物は watari.png）
-  { id: 'kousha_b2',    name: '奥の校舎（屋上プール）', x: 1371, y: 119 },
+  // 2026-12-15 ユーザーが並べ直して書き出した位置にした（奥の校舎・外階段・体育館）
+  { id: 'kousha_b2',    name: '奥の校舎（屋上プール）', x: 1447, y: 89 },
   { id: 'ki_b',         name: '奥の校舎の足元の植え込み・街灯', x: 1365, y: 450 },
-  { id: 'watari2',      name: '渡り廊下',           x: 1461, y: 395 },
-  { id: 'soto_kaidan',  name: '外の虹の階段（屋上へ）', x: 1755, y: 382 },
+  // 「渡り廊下だけ、直して」「長さが足りない」→ 奥の校舎が元の位置近くに戻ったので、切る前の長さ（watari.png）に戻した
+  { id: 'watari',       name: '渡り廊下',           x: 1461, y: 395 },
+  { id: 'soto_kaidan',  name: '外の虹の階段（屋上へ）', x: 1823, y: 346 },
   // 「図書室の横にある中庭のようなものを潰して、図書室を2教室分に広げて」（2026-12-15）→ 2 教室分で手前の壁なしの toshoshitsu2。
   //  壁ありは toshoshitsu2_kabe.png、前の狭い図書室は toshoshitsu.png に残してある
   // 外階段の下の端が図書室の奥の壁に重なるので、図書室を外階段より手前にした（2026-12-15）
   { id: 'toshoshitsu2', name: '図書室（2 教室分）', x: 1285, y: 607 },
-  { id: 'taiikukan',    name: '体育館',             x: 1901, y: 545 },
+  { id: 'taiikukan',    name: '体育館',             x: 1988, y: 552 },
   { id: 'souko',        name: '倉庫',               x: 1991, y: 947 },
   { id: 'seimon',       name: '正門・塀・柵',       x: 125,  y: 558 },
   // 中庭の木・ベンチ・街灯と、広げた図書室の下に入る植え込みを消した ki2。前の物は ki.png
   // そこから奥の校舎の足元の植え込み・街灯を ki_b に分けた残りが ki3
   { id: 'ki3',          name: '木・植え込み・街灯・ベンチ', x: 151, y: 266 },
 ];
-const KEY = 'gakkou_layer_v1';
+const KEY = 'gakkou_layer_v2';   // 2026-12-15 書き出してもらった並びを最初の並びにしたので v2 に（v1 は前の並び）
 let state = load();
 function load() {
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.list)) {
