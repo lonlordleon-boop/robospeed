@@ -46,6 +46,8 @@ QuarterTest/Tools/sugoroku/*
 !QuarterTest/Tools/sugoroku/*.py
 # 双六案：モデルを文字にして埋め込んだデータ（make_machi_data.mjs が glb から作る。建物だけで 30MB）は入れない。元の glb・絵も入れない
 QuarterTest/Tools/sugoroku/*_data.js
+# 学校の箱庭の地面の地図（dougu/gakkou_michi.mjs が作る。60KB ほどの文字だけで、gakkou_asobi.html がこれ無しでは動かない）は入れる（2026-12-15）
+!QuarterTest/Tools/sugoroku/gakkou_michi_data.js
 _upload/
 scratchpad/
 
