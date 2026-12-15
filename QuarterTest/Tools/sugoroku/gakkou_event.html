@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>学校のイベント</title>
+<!-- 2026-12-15「とりあえず、校門の前で、頭描いてる娘を合わせて表示させて。学校のイベントは別のHTMLを用意して、そこに置いて欲しい。また、それぞれの候補案も考えて」
+     ・前の流れ：同じ日「やっぱやめる、学校は特別なイベントで改めて作ることにする。全部、天候マスに戻して。で、遅刻のヤツは学校で使う方向で考える」
+       → 天候マス（event.html）の札は動かさず、学校のイベントは、このページで新しく考える。
+     ・場所は、学校の箱庭（gakkou_asobi.html）の名札 15 か所。それぞれに、良い出来事・悪い出来事の案を Claude が考えて並べた（絵は遅刻だけ）。
+       天候マスの晴れ・雨にある出来事（リレー・二重とび・25 m・ねんざ・ろうかを走った など）とは、かぶらないようにした。
+     ・能力の上がり下がりは仮。天候マスと同じ幅にしてある（良い出来事は合わせて +3、悪い出来事は −2）。学校のイベントをどう扱うか（数・出し方）は、まだ決まっていない。
+     ・遅刻の絵：背景は入学式の門（shiki_e/bg_nyugaku_<kouritsu|shiritsu>.png）を手本に、桜を緑の葉にして、門の先生を足した物（公立＝ジャージの男の先生、私立＝緑のスーツ・眼鏡の女の先生）。
+       娘は元気少女だけ（頭をかいて謝る。私服＋ランドセル）。置き場所は、先生の左、門の内側。絵は event_e/（元の PNG は event_e_moto/。make_webp.mjs で書き出す） -->
+<style>
+  /* 色と文字は イベント候補（event.html）とそろえる */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; --up:#1f7a4d; --upbg:#e6f4ec; --down:#b42318; --downbg:#fdecea; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  .wrap{max-width:1240px;margin:0 auto;padding:16px 20px 60px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+  h1{font-size:19px;margin:0}
+  header .meta{color:var(--sub);font-size:13px;flex:1}
+  a.back{color:var(--accent);font-size:13.5px;text-decoration:none}
+  a.back:hover{text-decoration:underline}
+  .note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 14px;font-size:13.5px}
+  .note ul{margin:2px 0 0;padding-left:20px}
+  /* 場所へ飛ぶ目次 */
+  .toc{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+  .toc a{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 10px;color:var(--ink);text-decoration:none;font-size:13px}
+  .toc a:hover{background:#eef3fb}
+  .toc a .n{color:var(--sub);margin-left:4px;font-variant-numeric:tabular-nums}
+  h2{font-size:15.5px;margin:26px 0 8px;display:flex;align-items:baseline;gap:10px}
+  h2 .lead{color:var(--sub);font-size:13px;font-weight:400}
+  /* 札 */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+  .ev{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+  .ev.e{grid-column:span 2}
+  @media (max-width:640px){ .ev.e{grid-column:auto} }
+  .pic{aspect-ratio:16/9;background:#eef0f4;border-bottom:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--sub);font-size:12.5px;text-align:center;padding:10px}
+  .pic.has{padding:0;cursor:zoom-in}
+  .pic .memo{color:#4b5563;font-size:12.5px;line-height:1.55;max-width:300px}
+  .stage{position:relative;width:100%;height:100%;overflow:hidden}
+  .stage img{position:absolute;display:block}
+  .stage .bg{left:0;top:0;width:100%;height:100%;object-fit:cover}
+  .body{padding:10px 13px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .name{font-size:15.5px;font-weight:700;line-height:1.4;display:flex;flex-wrap:wrap;align-items:center;gap:4px 7px}
+  .badge{font-size:11.5px;font-weight:700;border-radius:4px;padding:0 6px;white-space:nowrap}
+  .badge.yoi{background:var(--upbg);color:var(--up)}
+  .badge.warui{background:var(--downbg);color:var(--down)}
+  .badge.e{background:#fff4d6;color:#8a5a00}
+  .tx{font-size:13.5px;color:#30343c}
+  .chips{display:flex;flex-wrap:wrap;gap:5px}
+  .chip{font-size:14.5px;font-weight:700;border-radius:5px;padding:1px 9px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .chip.up{color:var(--up);background:var(--upbg)} .chip.down{color:var(--down);background:var(--downbg)}
+  .chip.kari{font-size:11.5px;font-weight:400;color:var(--sub);background:none;padding:2px 0}
+  .who{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  .who button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:1px 8px;font:inherit;font-size:12.5px;cursor:pointer}
+  .who button:hover{background:#eef3fb}
+  .who button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .who .mada{color:var(--sub);font-size:12px}
+  .tags{margin-top:auto;padding-top:2px;color:var(--sub);font-size:12.5px}
+  /* 紙芝居（2026-12-15）：レイヤーは全部、絵と同じ 16:9 の大きさで重ねる。吹き出しの字は絵の幅に合わせて大きさが変わる */
+  .stage{container-type:size}
+  .stage img.lay{left:0;top:0;width:100%;height:100%}
+  .stage svg.sen{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  .fuki{position:absolute;background:#fff;border:.25cqw solid #1c1f26;border-radius:2.2cqw;padding:1cqw 1.6cqw;font-weight:700;font-size:2.7cqw;line-height:1.35;color:#1c1f26;box-shadow:.3cqw .3cqw 0 rgba(0,0,0,.25)}
+  .who.koma button{font-weight:700}
+  .kekka{display:flex;flex-direction:column;gap:3px;font-size:13.5px}
+  .kekka .chips{display:inline-flex;vertical-align:middle}
+  /* 絵を押すと大きく見る */
+  #ookiku{position:fixed;inset:0;background:rgba(20,24,32,.82);display:none;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;z-index:10}
+  #ookiku.on{display:flex}
+  #ookiku .pic{width:min(100%, calc((100vh - 48px) * 16 / 9));border:0;border-radius:8px;overflow:hidden;background:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>学校のイベント</h1>
+    <span class="meta">学校の箱庭の場所ごとに起こる、特別なイベントの案（小学期）</span>
+    <a class="back" href="index.html">← 双六案ハブへ</a>
+  </header>
+  <div class="note">
+    <ul>
+      <li>学校の箱庭（<a href="gakkou_asobi.html">gakkou_asobi.html</a>）の名札 15 か所ごとに、良い出来事と悪い出来事の案を並べました（2026-12-15）。まだ案で、どれを使うかは決まっていません。</li>
+      <li>天候マス（晴れ・雨）にある出来事とは、かぶらないようにしてあります。天候マスの札は動かしていません。</li>
+      <li>能力の上がり下がりは仮です（天候マスと同じ幅：良い出来事は合わせて +3、悪い出来事は −2）。</li>
+      <li>絵があるのは「遅刻して怒られた」（公立・私立で門と先生が違います）と、校庭の「サッカー勝負」（紙芝居 3 コマ。3 コマ目は入った／止められたの 2 通り）だけです。どちらも元気少女だけ。絵を押すと大きく見られます。</li>
+      <!-- 2026-12-15 前の文：「絵があるのは「遅刻して怒られた」だけです（元気少女。公立・私立で門と先生が違います）。絵を押すと大きく見られます。」 -->
+    </ul>
+  </div>
+  <div class="toc" id="toc"></div>
+  <div id="list"></div>
+</div>
+<div id="ookiku"><div class="pic has"></div></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const CHARA = [['genki', '元気少女'], ['shusai', '秀才少女'], ['ojou', 'お嬢様'], ['gal', 'ギャル少女'], ['art', '芸術少女'], ['wanpaku', 'わんぱく少女']];   // event_kouho.js の CHARA と同じ
+
+// 学校の箱庭の名札の順（gakkou_asobi.html の PLACES と同じ）
+// yoi：true＝良い出来事、false＝悪い出来事。d：能力の上がり下がり（仮）。e：絵（遅刻だけ）
+const BASHO = [
+  { basho: '正門', ev: [
+    // 2026-12-15「正門の雨イベントとして、遅刻して怒られたを入れよう。ただし、私立公立で門は分けてて欲しい、入学式の門を参考にして。」
+    { id: 'g_chikoku', yoi: false, name: '遅刻して、門の先生に怒られた', d: { 品格: -2 }, fuku: '私服＋ランドセル',
+      tx: 'ねぼうして、全力で走った。門の前で、先生が待っていた。',
+      e: { bg: { kouritsu: 'bg_g_chikoku_kouritsu', shiritsu: 'bg_g_chikoku_shiritsu' }, ch: 'g_chikoku', st: 'left:42%;bottom:4%;height:47%;transform:translateX(-50%)', who: ['genki'] },
+      haikei: '正門（公立：ジャージの男の先生／私立：緑のスーツ・眼鏡の女の先生）' },
+    { id: 'g_aisatsu', yoi: true, name: 'あいさつ運動で、校長先生にほめられた', d: { 品格: 2, 魅力: 1 }, fuku: '私服＋ランドセル',
+      tx: '朝、門の前で「おはようございます！」。いちばん声が大きいと、名前を覚えてもらった。', haikei: '正門（朝・校長先生とあいさつ当番の子）' },
+  ] },
+  { basho: '校庭', ev: [
+    // 2026-12-15「校庭は、男子とのサッカー勝負、紙芝居風にしたい。男子は白いキャップをかぶったゴールキーパーで…１コマ目「またお前か、何度やっても無駄だ！」　２コマ目娘「今日こそ、決める」と意気込みシュートを放つ、３コマ目、ボールがゴールに入れば良い方、入らなければ悪い方。」
+    //   ・キーパーは白いキャップだけ残し、顔・髪・服は別の子にした（元にした漫画のキャラにしないため。ユーザーが選んだ）。
+    //   ・「体操着は着なくて普段着でいい」「娘一人に決まってるだろ！」「カメラはキーパー目線だ！」（2 コマ目）。「吹き出しは付けたらダメ」（絵の中に文字を入れない。せりふはページで重ねる）。「集中線はレイヤーで付けて欲しい」（ページで描く）。
+    //   ・前の 2 案（考えた遊びが、クラスではやった／ボールで、窓ガラスを割った）は、この勝負に替えた：
+    //   { id: 'g_asobi', yoi: true, name: '考えた遊びが、クラスではやった', d: { 魅力: 2, 感性: 1 }, fuku: '私服', tx: '休み時間に作ったルールの鬼ごっこ。次の日には、となりのクラスもやっていた。', haikei: '校庭（休み時間・友だちが大勢）' },
+    //   { id: 'g_garasu', yoi: false, name: 'ボールで、窓ガラスを割った', d: { 品格: -2 }, fuku: '私服', tx: '思いきりけったボールが、校舎の窓へ。みんなで職員室へ謝りに行った。', haikei: '校庭のすみ（割れた窓のある校舎の壁）' },
+    //   ・2026-12-15「２で進めて、長めのスパッツでいい」：ジーパンをやめ、ふだんのスカートの下に、ひざ下までのスパッツにした（ジーパンの絵は _g_soccer*_genki_jeans.png に残した）
+    { id: 'g_soccer', ks: true, name: 'キーパーの男子と、サッカー勝負', fuku: '私服（ふだんのスカート＋ひざ下までのスパッツ）',
+      tx: '白いキャップのキーパー。「このゴールは、まだ一度も割られたことがない」が口ぐせ。',
+      kekka: { yoi: { name: 'ゴールを決めた', d: { 体力: 2, 精神力: 1 } }, warui: { name: '止められた', d: { 精神力: -2 } } },
+      haikei: '校庭のゴール（1・3 コマ）／キーパー目線の空と校庭（2 コマ）',
+      // koma：bg＝背景、naka＝キーパー（娘の後ろ）、ch＝娘（_<キャラ>.webp）。sen＝集中線の中心 [x%, y%, 濃さ]。fuki＝吹き出し（x・y は % 、w は幅 %）
+      koma: [
+        { na: '1', bg: 'bg_g_soccer_goal', naka: 'g_soccer1_kp', ch: 'g_soccer1', sen: [66, 32, 0.55], fuki: { t: 'またお前か、何度やっても無駄だ！', x: 45, y: 6, w: 44 } },
+        { na: '2', bg: 'bg_g_soccer_sora', ch: 'g_soccer2', sen: [42, 42, 0.8], fuki: { t: '今日こそ、決める！', x: 3, y: 6, w: 26 } },
+        { na: '3 入った', bg: 'bg_g_soccer_goal', naka: 'g_soccer3_yoi_kp', ch: 'g_soccer3_yoi', sen: [81, 36, 0.6], kekka: 'yoi' },
+        { na: '3 止められた', bg: 'bg_g_soccer_goal', naka: 'g_soccer3_warui_kp', ch: 'g_soccer3_warui', sen: [67, 38, 0.45], kekka: 'warui' },
+      ], who: ['genki'] },
+  ] },
+  { basho: '鉄棒・うんてい', ev: [
+    // 逆上がりは入れない（2026-12-13「逆上がりが出来たは、公園で高度な逆上がりを見せてるので…」で天候マスから外した物）
+    { id: 'g_untei', yoi: true, name: 'うんていを、1 本とばしで渡りきった', d: { 体力: 2, 精神力: 1 }, fuku: '体操服',
+      tx: 'はじめは 1 本ずつでも落ちていた。今日は、はしまで 1 本とばし。下で友だちが数えてくれた。', haikei: 'うんてい（下は砂）' },
+    { id: 'g_mame', yoi: false, name: '鉄棒で手のまめがつぶれて、見学になった', d: { 体力: -2 }, fuku: '体操服',
+      tx: 'がんばり過ぎて、手のひらがひりひり。ばんそうこうをはって、鉄棒の横で見ていた。', haikei: '鉄棒（校庭）' },
+  ] },
+  { basho: '砂場', ev: [
+    { id: 'g_tonneru', yoi: true, name: '1 年生と、大きなトンネルを掘った', d: { 品格: 2, 感性: 1 }, fuku: '私服',
+      tx: '「お姉ちゃん、すごい！」。両側から掘って、まん中で手がつながった。', haikei: '砂場（1 年生 2〜3 人）' },
+    { id: 'g_nakushita', yoi: false, name: '砂場で、大事なキーホルダーをなくした', d: { 精神力: -2 }, fuku: '私服',
+      tx: '昼休みじゅう、砂をほり返した。チャイムが鳴っても、見つからなかった。', haikei: '砂場（ほり返した砂）' },
+  ] },
+  { basho: '鯉の池', ev: [
+    // 2026-12-15「鯉の池の良い方は、鯉が跳ね上がるのを見たにして」
+    //   前：{ id: 'g_esa', yoi: true, name: '池の鯉に、名前をつけた', d: { 感性: 2, 知性: 1 }, fuku: '私服', tx: 'えさやり当番の日。いちばん大きい鯉に「おやぶん」と名前をつけた。', haikei: '鯉の池（橋の上から）' }
+    { id: 'g_haneru', yoi: true, name: '鯉が、水の上に跳ね上がるのを見た', d: { 感性: 2, 知性: 1 }, fuku: '私服',
+      tx: '橋の上でのぞいていたら、大きな鯉が、ばしゃっと跳ねた。しぶきの中で、うろこが金色に光った。', haikei: '鯉の池（橋の上から。跳ねる鯉）' },
+    { id: 'g_uwabaki', yoi: false, name: '池に上ばきを落とした', d: { 品格: -2 }, fuku: '私服',
+      tx: '橋の上で、ふざけてけり上げたら、ぽちゃん。用務員さんに、あみですくってもらった。', haikei: '鯉の池（浮いた上ばき）' },
+  ] },
+  { basho: '飼育小屋', ev: [
+    { id: 'g_usagi', yoi: true, name: 'うさぎの赤ちゃんが生まれた', d: { 感性: 2, 品格: 1 }, fuku: '私服',
+      tx: '生き物係の朝、わらの中に小さな赤ちゃん。クラスのみんなを呼びに走った。', haikei: '飼育小屋の中（うさぎ）' },
+    { id: 'g_touban', yoi: false, name: '飼育当番を忘れて帰った', d: { 品格: -2 }, fuku: '私服＋ランドセル',
+      tx: '家に帰ってから思い出した。次の朝、うさぎがお皿の前で待っていた。', haikei: '飼育小屋（からのえさ皿）' },
+  ] },
+  { basho: '畑', ev: [
+    { id: 'g_imohori', yoi: true, name: 'サツマイモを、まるごとほり出した', d: { 体力: 2, 感性: 1 }, fuku: '体操服（軍手）',
+      tx: 'つるを引っぱると、次から次へ。顔をどろだらけにして、いちばん大きいのをかかげた。', haikei: '学校の畑（いもほり）' },
+    { id: 'g_kareta', yoi: false, name: '水やりを忘れて、ミニトマトをからした', d: { 知性: -2 }, fuku: '私服',
+      tx: '夏休み、当番の日をまちがえた。しおれた鉢の前で、何も言えなかった。', haikei: '畑のわきの植木鉢（しおれた苗）' },
+  ] },
+  { basho: '3 階の教室', ev: [
+    { id: 'g_gakkyuukai', yoi: true, name: '学級会で、出した案が決まった', d: { 知性: 2, 精神力: 1 }, fuku: '私服',
+      tx: 'お楽しみ会の出し物。手をあげて話したら、多数決でいちばんになった。', haikei: '教室（黒板に多数決の正の字）' },
+    // けんかは入れない（曇りに「友だちとけんかして帰ってきた」がある）
+    { id: 'g_nicchoku', yoi: false, name: '日直の号令で、声が裏返った', d: { 精神力: -2 }, fuku: '私服',
+      tx: '「起立！」のつもりが、へんな高い声。クラスじゅうが笑って、1 日はずかしかった。', haikei: '教室（前に立つ日直）' },
+  ] },
+  { basho: '音楽室', ev: [
+    { id: 'g_daidaiko', yoi: true, name: '合奏で、大太鼓をまかされた', d: { 感性: 2, 体力: 1 }, fuku: '私服',
+      tx: 'みんなの音をまとめる、いちばん大事な所。ドン、と鳴らすと、音楽室がふるえた。', haikei: '音楽室（打楽器の前）' },
+    { id: 'g_shouzouga', yoi: false, name: '音楽室の肖像画が、こわくて入れない', d: { 精神力: -2 }, fuku: '私服',
+      tx: '「夜になると目が動くんだって」。聞いてしまってから、うしろの壁が見られない。', haikei: '音楽室（壁の肖像画。人物は架空）' },
+  ] },
+  { basho: '渡り廊下', ev: [
+    { id: 'g_annai', yoi: true, name: '迷子の 1 年生を、教室まで送った', d: { 品格: 2, 魅力: 1 }, fuku: '私服',
+      tx: '渡り廊下で、泣きそうな 1 年生。手をつないで、1 年生の教室まで歩いた。', haikei: '渡り廊下（手をつなぐ 1 年生）' },
+    { id: 'g_suberu', yoi: false, name: 'ぬれた渡り廊下で、すべって転んだ', d: { 体力: -2 }, fuku: '私服',
+      tx: '雨の日、走らないと決めていたのに。すべって、ひざに大きなあざ。', haikei: '雨の日の渡り廊下' },
+  ] },
+  { basho: '図書室', ev: [
+    { id: 'g_pop', yoi: true, name: '図書委員の紹介カードで、本が人気になった', d: { 知性: 2, 感性: 1 }, fuku: '私服',
+      tx: 'お気に入りの本に、絵つきの紹介カード。次の週、貸し出し待ちの列ができた。', haikei: '図書室（カウンターと本だな）' },
+    { id: 'g_henkyaku', yoi: false, name: '借りた本を返し忘れて、呼び出された', d: { 品格: -2 }, fuku: '私服',
+      tx: '2 週間のはずが、気づけば 1 か月。図書の先生から、名前入りのお知らせが来た。', haikei: '図書室（返却カウンター）' },
+  ] },
+  { basho: '奥の校舎', ev: [
+    // 奥の校舎＝理科室・家庭科室・図工室・保健室など（名札が無いので、ここにまとめる）
+    { id: 'g_jikken', yoi: true, name: '理科の実験が、班でいちばんうまくいった', d: { 知性: 2, 感性: 1 }, fuku: '私服（白衣は無し）',
+      tx: 'ろうそくの火が消えるまでの時間を、ていねいに計った。先生が、黒板にみんなの答えとして書いた。', haikei: '理科室（実験台・ビーカー）' },
+    { id: 'g_mokei', yoi: false, name: '理科室の人体模型に、悲鳴をあげた', d: { 精神力: -2 }, fuku: '私服',
+      tx: '忘れ物を取りに、1 人で理科室へ。暗がりで、人体模型と目が合った。', haikei: '夕方の理科室（人体模型）' },
+  ] },
+  { basho: '体育館', ev: [
+    { id: 'g_hyoushou', yoi: true, name: '全校集会で、表彰された', d: { 魅力: 2, 精神力: 1 }, fuku: '私服',
+      tx: '名前を呼ばれて、ステージへ。全校のみんなの前で、賞状を受け取った。', haikei: '体育館のステージ（集会）' },
+    { id: 'g_mat', yoi: false, name: 'マット運動で、ひとりだけ前転が曲がった', d: { 体力: -2 }, fuku: '体操服',
+      tx: 'まっすぐ回ったつもりが、マットからはみ出した。みんなの笑い声が聞こえた。', haikei: '体育館（マット）' },
+  ] },
+  { basho: '倉庫', ev: [
+    { id: 'g_dougu', yoi: true, name: '運動会の道具係を、さいごまでやりきった', d: { 体力: 2, 品格: 1 }, fuku: '体操服',
+      tx: '玉入れのかごに、つな引きのつな。重い物も、先生と何往復も運んだ。', haikei: '体育倉庫の前（運動会の道具）' },
+    { id: 'g_tojikome', yoi: false, name: '体育倉庫に、閉じこめられた', d: { 精神力: -2 }, fuku: '体操服',
+      tx: 'ボールを片づけていたら、外から戸がしまった。真っ暗の中で、大声で呼んだ。', haikei: '体育倉庫の中（暗い。戸のすき間の光）' },
+  ] },
+  { basho: '屋上プール', ev: [
+    { id: 'g_janken', yoi: true, name: '水中じゃんけんで、さいごまで勝ち残った', d: { 体力: 2, 精神力: 1 }, fuku: '水着（学校の水着）',
+      tx: '息を止めて、水の中でグー。最後の 1 人になって、プールじゅうから拍手。', haikei: '屋上のプール（夏の空）' },
+    { id: 'g_kengaku', yoi: false, name: '水泳帽を忘れて、見学になった', d: { 体力: -2 }, fuku: '私服',
+      tx: 'いちばん楽しみにしていた日なのに。プールサイドのベンチで、みんなを見ていた。', haikei: 'プールサイド（見学のベンチ）' },
+  ] },
+];
+
+const chips = d => Object.entries(d).map(([k, v]) => `<span class="chip ${v > 0 ? 'up' : 'down'}">${esc(k)} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('') + '<span class="chip kari">（仮）</span>';
+// 集中線のレイヤー（2026-12-15「集中線はレイヤーで付けて欲しい」）：中心から外へ細い三角を並べた SVG。絵の 16:9 に合わせる
+function senSvg([px, py, koi]) {
+  const W = 1600, H = 900, cx = W * px / 100, cy = H * py / 100, R = 2200; let seed = 11, s = '';
+  const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 160; i++) {
+    const a = i / 160 * Math.PI * 2 + rnd() * 0.03, w = 0.003 + rnd() * 0.009, r1 = 330 + rnd() * 220;
+    const p = (ang, r) => `${(cx + Math.cos(ang) * r).toFixed(1)},${(cy + Math.sin(ang) * r).toFixed(1)}`;
+    s += `<polygon points="${p(a, r1)} ${p(a - w, R)} ${p(a + w, R)}" fill="rgba(20,22,30,${(koi * (0.6 + rnd() * 0.4)).toFixed(2)})"/>`;
+  }
+  return `<svg class="sen" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
+}
+// 紙芝居の 1 コマ（背景・集中線・キーパー・娘・吹き出しの順に重ねる）
+function komaHtml(e, k, chara) {
+  return `<img class="bg" src="event_e/${k.bg}.webp" alt="">${senSvg(k.sen)}`
+    + (k.naka ? `<img class="lay" src="event_e/${k.naka}.webp" alt="">` : '')
+    + `<img class="lay" src="event_e/${k.ch}_${chara}.webp" alt="${esc(e.name)}の絵">`
+    + (k.fuki ? `<div class="fuki" style="left:${k.fuki.x}%;top:${k.fuki.y}%;width:${k.fuki.w}%">${esc(k.fuki.t)}</div>` : '');
+}
+function ksCard(e) {
+  const list = CHARA.filter(c => e.who.includes(c[0]));
+  const k0 = e.koma[0];
+  return `<div class="ev e" data-ks="${e.id}" data-koma="0" data-chara="${list[0][0]}"><div class="pic has"><div class="stage">${komaHtml(e, k0, list[0][0])}</div></div><div class="body">
+    <div class="name">${esc(e.name)}<span class="badge e">紙芝居 3 コマ</span></div>
+    <div class="tx">${esc(e.tx)}</div>
+    <div class="who koma">${e.koma.map((k, i) => `<button data-koma="${i}" class="${i ? '' : 'on'}">${esc(k.na)}</button>`).join('')}</div>
+    <div class="kekka">${['yoi', 'warui'].map(s => `<div><span class="badge ${s}">${s === 'yoi' ? '良い出来事' : '悪い出来事'}</span> ${esc(e.kekka[s].name)}　<span class="chips">${chips(e.kekka[s].d)}</span></div>`).join('')}</div>
+    <div class="who">${list.map(([key, n], i) => `<button data-chara="${key}" class="${i ? '' : 'on'}">${n}</button>`).join('')}${list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>
+    <div class="tags">背景：${esc(e.haikei)} ・ 服：${esc(e.fuku)} ・ 絵を押すと大きく見られます</div></div></div>`;
+}
+const KS = {}; BASHO.forEach(b => b.ev.forEach(e => { if (e.ks) KS[e.id] = e; }));
+function card(e) {
+  if (e.ks) return ksCard(e);
+  let pic = `<div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.haikei)}</span></div>`, kirikae = '';
+  if (e.e) {
+    const k = e.e, list = CHARA.filter(c => k.who.includes(c[0]));
+    pic = `<div class="pic has"><div class="stage"><img class="bg" id="bg_${e.id}" src="event_e/${k.bg.kouritsu}.webp" alt="">`
+        + `<img id="ch_${e.id}" src="event_e/${k.ch}_${list[0][0]}.webp" style="${k.st}" alt="${esc(e.name)}の絵"></div></div>`;
+    kirikae = `<div class="who">${[['kouritsu', '公立'], ['shiritsu', '私立']].map(([s, n], i) => `<button data-bg="bg_${e.id}" data-src="event_e/${k.bg[s]}.webp" class="${i ? '' : 'on'}">${n}</button>`).join('')}</div>`
+            + `<div class="who">${list.map(([key, n], i) => `<button data-ch="ch_${e.id}" data-src="event_e/${k.ch}_${key}.webp" class="${i ? '' : 'on'}">${n}</button>`).join('')}${list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>`;
+  }
+  return `<div class="ev${e.e ? ' e' : ''}">${pic}<div class="body">
+    <div class="name">${esc(e.name)}<span class="badge ${e.yoi ? 'yoi' : 'warui'}">${e.yoi ? '良い出来事' : '悪い出来事'}</span>${e.e ? '<span class="badge e">絵あり</span>' : ''}</div>
+    <div class="tx">${esc(e.tx)}</div>
+    <div class="chips">${chips(e.d)}</div>${kirikae}
+    <div class="tags">背景：${esc(e.haikei)} ・ 服：${esc(e.fuku)}</div></div></div>`;
+}
+$('toc').innerHTML = BASHO.map((b, i) => `<a href="#b${i}">${esc(b.basho)}<span class="n">${b.ev.length}</span></a>`).join('');
+$('list').innerHTML = BASHO.map((b, i) => `<h2 id="b${i}">${esc(b.basho)}<span class="lead">良い出来事 ${b.ev.filter(e => e.yoi || e.ks).length}・悪い出来事 ${b.ev.filter(e => !e.yoi).length}</span></h2><div class="cards">${b.ev.map(card).join('')}</div>`).join('');
+
+// 絵を押すと大きく見る・公立／私立とキャラの切り替え
+$('ookiku').addEventListener('click', () => $('ookiku').classList.remove('on'));
+$('list').addEventListener('click', ev => {
+  const pc = ev.target.closest('.pic.has'); if (pc) { const box = $('ookiku').firstElementChild; box.innerHTML = pc.innerHTML; box.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); $('ookiku').classList.add('on'); return; }
+  const b = ev.target.closest('.who button'); if (!b) return;
+  const ks = b.closest('[data-ks]');
+  if (ks) {   // 紙芝居：コマかキャラを切り替えて、絵を作り直す
+    if (b.dataset.koma) ks.dataset.koma = b.dataset.koma; else ks.dataset.chara = b.dataset.chara;
+    const e = KS[ks.dataset.ks]; ks.querySelector('.stage').innerHTML = komaHtml(e, e.koma[+ks.dataset.koma], ks.dataset.chara);
+    b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); return;
+  }
+  $(b.dataset.bg || b.dataset.ch).src = b.dataset.src;
+  b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+});
+</script>
+</body>
+</html>

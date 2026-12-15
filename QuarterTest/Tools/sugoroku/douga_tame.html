@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>学校イベントの動画の試し</title>
+<!-- 2026-12-15「学校のイベントを短めの動画にしてみたい」
+     → 作り方は「娘だけ動かして重ねる」（ユーザーが選んだ）。背景は止まった絵のまま、娘だけを緑一色の上で動かした動画にし、
+       ページで緑を抜いて背景に重ねる（イベント絵は背景とキャラのレイヤー、の決まりを守るため）。公立・私立は背景を替えるだけ。
+       音は無し（ユーザーが選んだ）。まず「遅刻して怒られた」の元気少女 1 本で試す。
+     ・動画は Higgsfield（Seedance 2.5、6 秒・720p）。最初の絵＝緑だけ、最後の絵＝緑の上の娘（下絵 event_e_moto/_shitae_chikoku_genki.png を、背景に合う大きさ・場所に置いた物）。
+     ・同じ日、3 通り作った：A＝最初の絵（緑だけ）と最後の絵を指定して走って来る（6 秒）／B＝娘の絵を手本だけにして走って来る（6 秒）／C＝最初の絵に娘を置き、その場で息を切らして謝る（5 秒）。
+       （A を「緑だけ」と見誤って B を作り、B も見誤って C を作った。見誤りは、サーバーが巻き戻しに答えず、どの時間も最初のコマを見ていたため）
+     ・同じ日、見てもらって「ダメっぽいな。校門の奥から走ってきているように見える。動画は諦める」→ 動画はやめた。このページと douga_e/ は試しの記録として残してある（消していない）。
+     ・緑の抜き方：緑が赤・青より強い所を透明にし、ふちは半分だけ透かす。娘のふちに残る緑は、赤・青の強い方まで下げる。新しいライブラリは使っていない。 -->
+<style>
+  body{margin:0;font-family:system-ui,"Yu Gothic UI",sans-serif;background:#f4f6f9;color:#222}
+  .wrap{max-width:1000px;margin:20px auto;padding:0 16px}
+  h1{font-size:18px;margin:0 0 10px}
+  .stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000}
+  .stage img,.stage canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+  .bar{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap;align-items:center}
+  .bar button{border:1px solid #ccd;background:#fff;border-radius:6px;padding:4px 12px;font:inherit;cursor:pointer}
+  .bar button.on{background:#2f6fd6;border-color:#2f6fd6;color:#fff;font-weight:700}
+  .memo{font-size:13px;color:#555}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>遅刻して怒られた（動画の試し・元気少女）</h1>
+  <div class="stage">
+    <img id="bg" src="event_e_moto/_shitae_chikoku_bg_kouritsu.png" alt="正門">
+    <canvas id="cv" width="1280" height="720"></canvas>
+  </div>
+  <div class="bar">
+    <button data-bg="event_e_moto/_shitae_chikoku_bg_kouritsu.png" class="on">公立</button>
+    <button data-bg="event_e_moto/_shitae_chikoku_bg_shiritsu.png">私立</button>
+    <span style="width:16px"></span>
+    <button data-v="a" class="on">A 走って来る（最初と最後の絵を指定）</button>
+    <button data-v="b">B 走って来る（娘の絵を手本だけに）</button>
+    <button data-v="c">C その場で息を切らす</button>
+    <span style="width:16px"></span>
+    <button id="mou">もう一度</button>
+    <button id="midori">緑のまま見る</button>
+  </div>
+  <div class="memo" id="memo">背景は止まった絵、娘だけが動画です（緑を抜いて重ねています）。</div>
+  <video id="v" muted playsinline preload="auto" style="display:none"></video>
+</div>
+<script>
+const v = document.getElementById('v'), cv = document.getElementById('cv'), cx = cv.getContext('2d', { willReadFrequently: true });
+let nuku = true;
+function e() {
+  if (v.readyState >= 2) {
+    cx.drawImage(v, 0, 0, cv.width, cv.height);
+    if (nuku) {
+      const d = cx.getImageData(0, 0, cv.width, cv.height), p = d.data;
+      for (let i = 0; i < p.length; i += 4) {
+        const r = p[i], g = p[i + 1], b = p[i + 2], m = Math.max(r, b), s = g - m;   // s：緑の強さ
+        if (s > 70) p[i + 3] = 0;
+        else if (s > 25) { p[i + 3] = Math.round(255 * (70 - s) / 45); p[i + 1] = m; }
+        else if (s > 0) p[i + 1] = m;   // ふちの緑のにじみを消す
+      }
+      cx.putImageData(d, 0, 0);
+    }
+  }
+  requestAnimationFrame(e);
+}
+// 動画は fetch して blob で渡す（このページを出している簡単なサーバーは、動画の途中から読む頼み方に答えないので、そのままだと巻き戻せない）
+async function yomu(k) {
+  try { const b = await (await fetch(`douga_e/chikoku_genki_${k}.mp4`)).blob(); v.src = URL.createObjectURL(b); v.play(); }
+  catch (_) { document.getElementById('memo').textContent = `動画がまだありません（douga_e/chikoku_genki_${k}.mp4）`; }
+}
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
+  yomu(b.dataset.v); document.querySelectorAll('[data-v]').forEach(x => x.classList.toggle('on', x === b));
+});
+yomu('a');
+document.querySelectorAll('[data-bg]').forEach(b => b.onclick = () => {
+  document.getElementById('bg').src = b.dataset.bg;
+  document.querySelectorAll('[data-bg]').forEach(x => x.classList.toggle('on', x === b));
+});
+document.getElementById('mou').onclick = () => { v.currentTime = 0; v.play(); };
+document.getElementById('midori').onclick = ev => { nuku = !nuku; ev.target.classList.toggle('on', !nuku); };
+requestAnimationFrame(e);
+</script>
+</body>
+</html>
