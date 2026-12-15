@@ -32,6 +32,7 @@ body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;background:#f4f5f7;
 @media (max-width:1100px){ .wrap{flex-direction:column-reverse} .side{width:100%;flex-direction:row;flex-wrap:wrap} .side .card{flex:1 1 240px} .stageBox{width:100%;box-sizing:border-box} }
 #stage img{position:absolute;user-select:none;-webkit-user-drag:none;pointer-events:none}
 #cv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:900}
+.mae{position:absolute;z-index:905;pointer-events:none}   /* 娘（900）の上、名札（950）の下 */
 #michi{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:890;display:none}
 .lab{position:absolute;z-index:950;transform:translate(-50%,-100%);font:bold clamp(9px,0.78cqw,14px) "Yu Gothic UI","Meiryo",sans-serif;white-space:nowrap;   /* 名札の字は絵の幅に合わせる */
      padding:.2em .7em;border-radius:999px;border:1.5px solid #2f6fd6;background:rgba(255,255,255,.93);color:#1d3f7a;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18)}
@@ -116,7 +117,10 @@ const N = {
   suna:   { x: 570,  y: 739,  name: '砂場', ground: true },
   // 「一階の教室は、突き抜けるから無くそう。」（2026-12-15）→ 1 階の教室（room1）と、その入り口の前（a1）の点を外した
   bt:     { x: 1150, y: 955,  ground: true },  // 木の橋の奥の端
-  ike:    { x: 1235, y: 1005, name: '鯉の池' },   // 橋の上
+  // 2026-12-15 隠れる直しを調べたら、橋へ手前の手すりの柱の上から乗っていた → 橋の両端とまん中を、両側の手すりの足元のまん中に置く
+  ikeL:   { x: 1183, y: 979 },          // 木の橋の奥の端のまん中
+  ike:    { x: 1236, y: 1013, name: '鯉の池' },   // 橋の上（前は 1235, 1005）
+  ikeR:   { x: 1289, y: 1047 },         // 木の橋の手前の端のまん中
   bl:     { x: 1340, y: 1080, ground: true },  // 木の橋の手前の端
   shiiku: { x: 1531, y: 1183, name: '飼育小屋', ground: true },   // 柵の外のいちばん近い所に立つ
   hatake: { x: 1047, y: 797,  name: '畑', ground: true },
@@ -156,15 +160,23 @@ const N = {
   gymD:   { x: 2040, y: 915,  name: '体育館', ground: true, lx: 2270, ly: 760 },
   souko:  { x: 1990, y: 1030, name: '倉庫', ground: true },
   sotoB:  { x: 1874, y: 749,  ground: true },  // 外の虹の階段の下
-  sotoM:  { x: 2214, y: 469 },          // 外の虹の階段の踊り場
+  // 2026-12-15「物の後ろを通ったら娘が隠れるようにして」を調べたら、外階段の道すじが段のまん中でなく手前の手すりの上を通っていた
+  //  → 3 つの段のそれぞれのまん中（下・上）と、2 つの踊り場のまん中を通す（前は 下 → 1874,749 → 2214,469 まで一直線）
+  s1:     { x: 1897, y: 746 },          // 1 つ目の段のいちばん下
+  s2:     { x: 1983, y: 622 },          // 1 つ目の段のいちばん上
+  s3:     { x: 2010, y: 592 },          // 1 つ目の踊り場
+  s4:     { x: 2063, y: 572 },          // 2 つ目の段のいちばん下
+  s5:     { x: 2142, y: 490 },          // 2 つ目の段のいちばん上
+  sotoM:  { x: 2190, y: 462 },          // 外の虹の階段の 2 つ目の踊り場（前は 2214, 469）
+  s6:     { x: 2135, y: 445 },          // 3 つ目の段（屋上へ）のいちばん下
   roof:   { x: 2099, y: 397 },
   pool:   { x: 2064, y: 351,  name: '屋上プール' },   // プールのわきの床
 };
 const EDGES = [   // 地面の地図の外（建物の中・階段・橋）だけ
-  ['bt', 'ike'], ['ike', 'bl'],
+  ['bt', 'ikeL'], ['ikeL', 'ike'], ['ike', 'ikeR'], ['ikeR', 'bl'],
   ['nijiB', 'nijiS'], ['nijiS', 'nijiM'], ['nijiM', 'nijiT'], ['nijiT', 'nijiF'], ['nijiF', 'g2'], ['g2', 'kB'], ['kB', 'k1'], ['k1', 'k2'], ['k2', 'kaiT'],
   ['kaiT', 'kyou3'], ['kaiT', 'deck'], ['deck', 'ongE'], ['ongE', 'ongaku'], ['deck', 'dF1'], ['dF1', 'dF2'], ['dF2', 'deckR'], ['deckR', 'watari'],
-  ['libO', 'libI'], ['libI', 'tosho'],['sotoB', 'sotoM'], ['sotoM', 'roof'], ['roof', 'pool'],
+  ['libO', 'libI'], ['libI', 'tosho'],['sotoB', 's1'], ['s1', 's2'], ['s2', 's3'], ['s3', 's4'], ['s4', 's5'], ['s5', 'sotoM'], ['sotoM', 's6'], ['s6', 'roof'], ['roof', 'pool'],
 ];
 const MAP = window.GAKKOU_MICHI, MC = MAP.cell, MW = MAP.w, MH = MAP.h, NCELL = MW * MH;
 const cellOf = (x, y) => Math.min(MH - 1, Math.max(0, Math.floor(y / MC))) * MW + Math.min(MW - 1, Math.max(0, Math.floor(x / MC)));
@@ -268,7 +280,18 @@ const KIDS_M7 = {
 };
 const KID_H = 62;            // 絵の上での娘の背（画素。仮）。平行投影で縮む分を割り戻してモデルの背にする
 const SPEED = 150;           // 歩く速さ（地面の上で 1 秒に進む量。仮）
-const ch = { at: 'gate', path: [], goal: null, pos: toWorld(N.gate.x, N.gate.y), root: null, mixer: null, act: {}, cur: null };
+const ch = { at: 'gate', last: { key: 'gate' }, path: [], goal: null, pos: toWorld(N.gate.x, N.gate.y), root: null, mixer: null, act: {}, cur: null };   // last：最後に通った点
+
+// ---- 娘より手前に来る物 ----
+// 2026-12-15「物の後ろを通ったら娘が隠れるようにして」→ 橋の手前の手すりを切り抜いた絵（gakkou_michi_data.js の GAKKOU_MAE）を、
+//  娘がその橋の点（keys）の間を歩いている時・そこにいる時だけ、娘の上に重ねる（絵と同じ色なので、娘がいない所は見た目が変わらない）
+const MAE = (window.GAKKOU_MAE || []).map(m => { const im = new Image(); im.src = m.src; im.className = 'mae';
+  Object.assign(im.style, { left: pct(m.x, W), top: pct(m.y, H), width: pct(m.w, W), height: pct(m.h, H), display: 'none' }); stage.appendChild(im); return { ...m, im }; });
+function showMae() {
+  const a = ch.last && ch.last.key, b = ch.path[0] && ch.path[0].key;
+  MAE.forEach(m => { const on = ch.path.length ? m.keys.includes(a) && m.keys.includes(b) : m.keys.includes(ch.at);
+    if (m.on !== on) { m.on = on; m.im.style.display = on ? '' : 'none'; } });
+}
 const M = KIDS_M7[KID.genre] || KIDS_M7['元気少女'];
 new GLTFLoader().load(CDN + M[0], g => {
   const root = g.scene, box = new THREE.Box3();
@@ -348,17 +371,17 @@ function step(dt) {
   if (ch.path.length) {
     const nx = ch.path[0], t = toWorld(nx.x, nx.y), d = t.clone().sub(ch.pos), len = d.length(), mv = SPEED * dt;
     anim('Walk_Child'); faceTo(d.x, d.z);
-    if (len <= mv) { ch.pos.copy(t); ch.path.shift(); if (!ch.path.length) arrive(); drawMichi(); }
+    if (len <= mv) { ch.pos.copy(t); ch.last = ch.path.shift(); if (!ch.path.length) arrive(); drawMichi(); }
     else ch.pos.add(d.multiplyScalar(mv / len));
   }
   if (ch.yawGoal !== undefined) { let a = ch.yawGoal - ch.root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); ch.root.rotation.y += a * Math.min(1, dt * 10); }
-  ch.root.position.set(ch.pos.x, -ch.footY, ch.pos.z);
+  ch.root.position.set(ch.pos.x, -ch.footY, ch.pos.z); showMae();
   ch.mixer.update(dt);
   if (fukiT > 0) { fukiT -= dt; const p = toPic(ch.pos); Object.assign($('fuki').style, { left: pct(p.x, W), top: pct(p.y - KID_H - 8, H) }); if (fukiT <= 0) $('fuki').style.display = 'none'; }
 }
 renderer.setAnimationLoop(() => { step(Math.min(0.05, clock.getDelta())); renderer.render(scene, cam); });
 
 // 確かめ用（画面なしで動かす時）
-window.ASOBI = { ready: () => !!ch.root && imgLeft === 0, ch, N, order, omakase, go, step, KID, route, PLACES };
+window.ASOBI = { ready: () => !!ch.root && imgLeft === 0, ch, N, order, omakase, go, step, KID, route, PLACES, scene, toWorld };
 </script>
 </body></html>
