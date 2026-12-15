@@ -54,6 +54,8 @@
   .chip{font-size:14.5px;font-weight:700;border-radius:5px;padding:1px 9px;white-space:nowrap;font-variant-numeric:tabular-nums}
   .chip.up{color:var(--up);background:var(--upbg)} .chip.down{color:var(--down);background:var(--downbg)}
   .chip.kari{font-size:11.5px;font-weight:400;color:var(--sub);background:none;padding:2px 0}
+  .chip.ura{color:#6d3fb0;background:#f3edfb;border:1px dashed #b79be0}   /* 2026-12-15 エンディングのフラグ（event.html と同じ色） */
+  .chip.ura small{font-size:11px;font-weight:400;margin-left:5px}
   .who{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
   .who button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:1px 8px;font:inherit;font-size:12.5px;cursor:pointer}
   .who button:hover{background:#eef3fb}
@@ -107,6 +109,9 @@ const CHARA = [['genki', '元気少女'], ['shusai', '秀才少女'], ['ojou', '
 
 // 学校の箱庭の名札の順（gakkou_asobi.html の PLACES と同じ）
 // yoi：true＝良い出来事、false＝悪い出来事。d：能力の上がり下がり（仮）。e：絵（遅刻だけ）
+// 2026-12-15 緑の背景で描かせた娘（・キーパー）の絵は、輪郭の線が緑寄りだった（茶色の線が暗い緑）。「うん、全部直して」で、ここの絵を全部直した：
+//   1 枚の絵から分けた物（池・ラブレター）は、色を元の絵から取り直した（dougu/iro_moto.mjs）。娘だけを緑の上に描いた物（遅刻・あいさつ・サッカー・飼育小屋）は、
+//   輪郭の近くの緑寄りの色だけ直した（dougu/fuchi_iro.mjs）。前の版は event_e_moto/_<名前>_midorisen.png。遅刻の元気少女だけは線が茶色のままだったので、透明な所に残っていた色を 0 にしただけ（前の版 _g_chikoku_genki_irozansa.png）
 const BASHO = [
   { basho: '正門', ev: [
     // 2026-12-15「正門の雨イベントとして、遅刻して怒られたを入れよう。ただし、私立公立で門は分けてて欲しい、入学式の門を参考にして。」
@@ -173,6 +178,7 @@ const BASHO = [
       // 2026-12-15「池に上履きを落としたの方も、学校の池を見て変更して」：学校のマップの池（shou_map_an/layer/ike.png）を手本に描き直し、1 枚で描いてから背景と緑の娘に分けた。
       //   娘のレイヤーは絵と同じ 16:9 の大きさのまま重ねる。手すりに隠れた足の所は娘のレイヤーでは透明（背景の手すりが見える）。
       //   前の、日本庭園ふうの版は _bg_g_ike_uwabaki_niwa.png・_g_uwabaki_genki_niwa.png（st は 'left:56%;bottom:4%;height:62%;transform:translateX(-50%)'）。前の背景のメモ：'鯉の池（橋の上から。左の池に上ばきが浮く）'
+      // 2026-12-15 池の 2 つの娘 12 枚は、線が緑寄りだったので、色を元の 1 枚の絵から取り直した（dougu/iro_moto.mjs。前の版は event_e_moto/_g_haneru_<キャラ>_midorisen.png・_g_uwabaki_<キャラ>_midorisen.png）
       e: { bg: 'bg_g_ike_uwabaki', ch: 'g_uwabaki', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },   // 2026-12-15「OK、池のイベント、全キャラ作成して」：前は who: ['genki']
   ] },
   { basho: '飼育小屋', ev: [
@@ -221,10 +227,24 @@ const BASHO = [
   ] },
   { basho: '奥の校舎', ev: [
     // 奥の校舎＝理科室・家庭科室・図工室・保健室など（名札が無いので、ここにまとめる）
-    { id: 'g_jikken', yoi: true, name: '理科の実験が、班でいちばんうまくいった', d: { 知性: 2, 感性: 1 }, fuku: '私服（白衣は無し）',
-      tx: 'ろうそくの火が消えるまでの時間を、ていねいに計った。先生が、黒板にみんなの答えとして書いた。', haikei: '理科室（実験台・ビーカー）' },
-    { id: 'g_mokei', yoi: false, name: '理科室の人体模型に、悲鳴をあげた', d: { 精神力: -2 }, fuku: '私服',
-      tx: '忘れ物を取りに、1 人で理科室へ。暗がりで、人体模型と目が合った。', haikei: '夕方の理科室（人体模型）' },
+    // 2026-12-15「奥の校舎の良いことで「男子にラブレターを渡される」そして、エンディングの結婚フラグをたてる。悪いことが「男子にラブレターを渡されたけど、友達に渡してだった」」で、下の 2 つに替えた。前の 2 つ：
+    //   { id: 'g_jikken', yoi: true, name: '理科の実験が、班でいちばんうまくいった', d: { 知性: 2, 感性: 1 }, fuku: '私服（白衣は無し）',
+    //     tx: 'ろうそくの火が消えるまでの時間を、ていねいに計った。先生が、黒板にみんなの答えとして書いた。', haikei: '理科室（実験台・ビーカー）' },
+    //   { id: 'g_mokei', yoi: false, name: '理科室の人体模型に、悲鳴をあげた', d: { 精神力: -2 }, fuku: '私服',
+    //     tx: '忘れ物を取りに、1 人で理科室へ。暗がりで、人体模型と目が合った。', haikei: '夕方の理科室（人体模型）' },
+    // unlocks：見た子が得る、エンディングのフラグ（event_kouho_shou.js・kansatsu.html の unlocks と同じ考え）
+    { id: 'g_loveletter', yoi: true, name: '男子に、ラブレターを渡された', d: { 魅力: 2, 精神力: 1 }, unlocks: ['結婚'], fuku: '私服',
+      tx: '放課後、奥の校舎の階段の下で呼び止められた。顔を真っ赤にした男子が、ふうとうを差し出した。', haikei: '奥の校舎の階段の下（夕方。手前に男子の後ろ姿、ふうとうを差し出す）',
+      // 2026-12-15「画像を参考にして、ラブレターの絵を元気だけで両方描いて。」（手前に男子の肩ごし、正面に娘の絵。手本は event_e_moto/_sanko_loveletter.webp）「ランドセルは無い方が良い」
+      //   1 枚で描いてから、娘を消した背景と、緑の娘に分けた。男子の手とふうとうは背景の方（娘のレイヤーでは、そこが透明）。前の背景のメモ：'奥の校舎の廊下（放課後。階段の下で、手紙を差し出す男子）'
+      //   緑の背景で描かせた娘は線が緑寄りになるので、透け方は緑の娘から、色は元の 1 枚の絵から取った（dougu/iro_moto.mjs）
+      e: { bg: 'bg_g_love_yoi', ch: 'g_love_yoi', st: 'left:0;top:0;width:100%;height:100%', who: ['genki'] } },
+    // 2026-12-15「友達に渡して欲しいと言った場合は、他のプレイヤーもしくはCPUの苗字にして欲しい。」：文の「△△」は、ほかのプレイヤーか CPU の子の名字（ゲームでは、いっしょに遊んでいる子からえらんで入れる。「○○」は娘の名前なので、別の印にした）
+    //   前の文：'どきどきしながら受け取ったら、「これ、いつもいっしょにいる子に渡して」。顔から火が出そうだった。'
+    { id: 'g_loveletter_tomodachi', yoi: false, name: '男子にラブレターを渡されたけど、友だちあてだった', d: { 精神力: -2 }, fuku: '私服', tomo: true,
+      tx: 'どきどきしながら受け取ったら、「これ、△△さんに渡して」。顔から火が出そうだった。', haikei: '奥の校舎の階段の下（夕方。手前で男子が頭をかく。娘はふうとうを持って涙目）',
+      // 2026-12-15「画像を参考にして、ラブレターの絵を元気だけで両方描いて。」「ランドセルは無い方が良い」：良い方と同じ作り方。ふうとうは娘が持つので、娘のレイヤーの方。前の背景のメモ：'奥の校舎の廊下（放課後。階段の下で、手紙を差し出す男子）'
+      e: { bg: 'bg_g_love_warui', ch: 'g_love_warui', st: 'left:0;top:0;width:100%;height:100%', who: ['genki'] } },
   ] },
   { basho: '体育館', ev: [
     { id: 'g_hyoushou', yoi: true, name: '全校集会で、表彰された', d: { 魅力: 2, 精神力: 1 }, fuku: '私服',
@@ -291,8 +311,8 @@ function card(e) {
   return `<div class="ev${e.e ? ' e' : ''}">${pic}<div class="body">
     <div class="name">${esc(e.name)}<span class="badge ${e.yoi ? 'yoi' : 'warui'}">${e.yoi ? '良い出来事' : '悪い出来事'}</span>${e.e ? '<span class="badge e">絵あり</span>' : ''}</div>
     <div class="tx">${esc(e.tx)}</div>
-    <div class="chips">${chips(e.d)}</div>${kirikae}
-    <div class="tags">背景：${esc(e.haikei)} ・ 服：${esc(e.fuku)}</div></div></div>`;
+    <div class="chips">${chips(e.d)}${(e.unlocks || []).map(j => `<span class="chip ura">${esc(j)}のフラグ<small>エンディング</small></span>`).join('')}</div>${kirikae}
+    <div class="tags">背景：${esc(e.haikei)} ・ 服：${esc(e.fuku)}${e.tomo ? ' ・ 「△△」は、ほかのプレイヤーか CPU の子の名字' : ''}</div></div></div>`;
 }
 $('toc').innerHTML = BASHO.map((b, i) => `<a href="#b${i}">${esc(b.basho)}<span class="n">${b.ev.length}</span></a>`).join('');
 $('list').innerHTML = BASHO.map((b, i) => `<h2 id="b${i}">${esc(b.basho)}<span class="lead">良い出来事 ${b.ev.filter(e => e.yoi || e.ks).length}・悪い出来事 ${b.ev.filter(e => !e.yoi).length}</span></h2><div class="cards">${b.ev.map(card).join('')}</div>`).join('');
