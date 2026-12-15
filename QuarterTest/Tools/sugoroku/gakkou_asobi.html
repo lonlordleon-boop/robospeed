@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>小学校で遊ぶ（試し）</title>
+<!-- 2026-12-15「まずはこのまま、これを使用してみたい。指示できる場所をラベリングして、それをクリックするとそこへ娘が移動。
+     もちろん娘に任せるもある。しかし、絆が低ければ違う場所に行くこともある。」
+     → レイヤー置き場（gakkou_layer.html）の並びのまま絵を重ね、行ける場所に名札を付ける。名札を押すと指示、「おまかせ」で娘が自分で決める。
+       指示を聞くかどうかは絆で決める（低いと、ほかの場所へ行ってしまう）。数はどれも仮。
+     娘は公園（koen_e.html）と同じ 3D のモデルを、絵と同じ向きのカメラで重ねて描く。今は幼稚園児の体のまま（小学生の体はまだ無い） -->
+<style>
+body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;background:#f4f5f7;color:#222}
+.wrap{display:flex;gap:12px;padding:12px 16px 16px;align-items:flex-start}
+.side{width:280px;flex:none;display:flex;flex-direction:column;gap:10px}
+.card{background:#fff;border-radius:8px;padding:10px 12px;box-shadow:0 1px 3px rgba(0,0,0,.1);font-size:13px}
+.card h1{font-size:16px;margin:0 0 6px}
+.card h2{font-size:13px;margin:0 0 6px;color:#444}
+.note{font-size:12px;color:#555;line-height:1.6;margin:0}
+.who{display:flex;align-items:center;gap:6px;font-weight:bold;font-size:14px}
+.who i{width:10px;height:10px;border-radius:50%;background:#e8618c;display:inline-block}
+.now{margin-top:4px;font-size:13px;color:#333;min-height:1.5em}
+.big{width:100%;margin-top:8px;font-size:15px;font-weight:bold;padding:10px;border:0;border-radius:8px;background:#2f6fd6;color:#fff;cursor:pointer}
+.big:hover{background:#2560c0}
+#log{list-style:none;margin:0;padding:0;font-size:12.5px;line-height:1.55;max-height:220px;overflow:auto}
+#log li{padding:3px 0;border-bottom:1px solid #f0f0f0}
+#log li.no{color:#b5482f}
+.test{border:1px dashed #c8c8c8;background:#fafafa}
+.test .row{display:flex;align-items:center;gap:6px;margin:4px 0}
+.test button{font-size:12px;padding:2px 9px;border:1px solid #bbb;background:#fff;border-radius:4px;cursor:pointer}
+.test b{min-width:2em;text-align:center;font-size:15px}
+.stageBox{flex:1;min-width:0;background:#fff;border-radius:8px;padding:8px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+#stage{position:relative;width:100%;aspect-ratio:2720/1530;overflow:hidden;border-radius:6px;background:#c6e4a4;container-type:inline-size}
+/* 画面が狭い時は、絵を上に大きく、説明と記録を下に並べる */
+@media (max-width:1100px){ .wrap{flex-direction:column-reverse} .side{width:100%;flex-direction:row;flex-wrap:wrap} .side .card{flex:1 1 240px} .stageBox{width:100%;box-sizing:border-box} }
+#stage img{position:absolute;user-select:none;-webkit-user-drag:none;pointer-events:none}
+#cv{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:900}
+#michi{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:890;display:none}
+.lab{position:absolute;z-index:950;transform:translate(-50%,-100%);font:bold clamp(9px,0.78cqw,14px) "Yu Gothic UI","Meiryo",sans-serif;white-space:nowrap;   /* 名札の字は絵の幅に合わせる */
+     padding:.2em .7em;border-radius:999px;border:1.5px solid #2f6fd6;background:rgba(255,255,255,.93);color:#1d3f7a;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.lab:hover{background:#2f6fd6;color:#fff}
+.lab.goal{background:#2f6fd6;color:#fff}
+.lab.here{border-color:#e8618c;color:#b02a5b}
+.lab.here:hover{background:#e8618c;color:#fff}
+#fuki{position:absolute;z-index:960;transform:translate(-50%,-100%);background:#fff;border:2px solid #e8618c;border-radius:12px;padding:4px 10px;
+      font:bold clamp(10px,0.85cqw,15px) "Yu Gothic UI","Meiryo",sans-serif;white-space:nowrap;display:none;pointer-events:none}
+#msg{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:970;background:rgba(30,30,30,.82);color:#fff;font-size:13px;padding:6px 14px;border-radius:6px;display:none}
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head><body>
+<div class="wrap">
+  <div class="side">
+    <div class="card">
+      <h1>小学校で遊ぶ（試し）</h1>
+      <p class="note">絵の上の名札を押すと、娘にその場所へ行くよう指示します。「おまかせ」を押すと、娘が自分で行き先を決めます。指示しても、言うことを聞かずに別の場所へ行くことがあります。</p>
+    </div>
+    <div class="card">
+      <div class="who"><i id="dot"></i><span id="nm">さくらちゃん</span></div>
+      <div class="now" id="now">読み込み中…</div>
+      <button class="big" id="bOmakase">おまかせ</button>
+    </div>
+    <div class="card">
+      <h2>記録</h2>
+      <ul id="log"></ul>
+    </div>
+    <div class="card test">
+      <h2>確かめ用（ゲームでは見せない）</h2>
+      <div class="row">絆 <button id="kMinus">−</button><b id="kNum">0</b><button id="kPlus">＋</button><span id="kPct" style="font-size:12px;color:#555"></span></div>
+      <label class="row"><input type="checkbox" id="cMichi"> 道すじを見る</label>
+      <div style="font-size:11.5px;color:#777;margin-top:4px">建物の並びは <a href="gakkou_layer.html">レイヤー置き場</a> と同じです（そこで動かした並びも、このブラウザーなら反映します）。</div>
+    </div>
+  </div>
+  <div class="stageBox"><div id="stage"><canvas id="cv"></canvas><svg id="michi" viewBox="0 0 2720 1530"></svg><div id="fuki"></div><div id="msg"></div></div></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const $ = id => document.getElementById(id);
+const W = 2720, H = 1530, DIR = 'shou_map_an/layer/';
+
+// ---- 絵（レイヤー置き場と同じ並び）----
+// 最初の並びは gakkou_layer.html の PARTS の写し。レイヤー置き場で並べ直した物がこのブラウザーに覚えてあれば、そちらを使う
+const PARTS = [
+  { id: 'hatake', x: 893, y: 683 }, { id: 'ike', x: 895, y: 846 }, { id: 'shiiku', x: 1354, y: 1025 },
+  { id: 'kouteinomono', x: 151, y: 558 }, { id: 'kousha_a3b', x: 669, y: 231 }, { id: 'niji_kaidan', x: 1006, y: 574 },
+  { id: 'kousha_b2', x: 1447, y: 89 }, { id: 'ki_b', x: 1365, y: 450 }, { id: 'watari', x: 1461, y: 395 },
+  { id: 'soto_kaidan', x: 1823, y: 346 }, { id: 'toshoshitsu2', x: 1351, y: 631 }, { id: 'taiikukan', x: 1988, y: 552 },
+  { id: 'souko', x: 1991, y: 947 }, { id: 'seimon2b', x: 125, y: 558 }, { id: 'ki4', x: 151, y: 266 },
+];
+let layers = PARTS.map(p => ({ ...p, on: true }));
+try { const s = JSON.parse(localStorage.getItem('gakkou_layer_v2')); if (s && Array.isArray(s.list) && s.list.length) layers = s.list.filter(q => PARTS.find(p => p.id === q.id)).map(q => ({ id: q.id, x: q.x, y: q.y, on: q.on !== false })); } catch (e) {}
+const stage = $('stage'), pct = (v, t) => (v / t * 100) + '%';
+let imgLeft = 0;
+const addImg = (src, x, y, z, on = true) => { const im = new Image(); imgLeft++; im.onload = im.onerror = () => { imgLeft--; if (im.naturalWidth) Object.assign(im.style, { width: pct(im.naturalWidth, W), height: pct(im.naturalHeight, H) }); };
+  im.src = src; Object.assign(im.style, { left: pct(x, W), top: pct(y, H), zIndex: z, display: on ? '' : 'none' }); stage.appendChild(im); return im; };
+const base = addImg(DIR + 'dodai_moto.png', 0, 0, 1); Object.assign(base.style, { width: '100%', height: '100%' });
+layers.forEach((p, i) => addImg(DIR + p.id + '.png', p.x, p.y, 10 + i, p.on));
+
+// ---- 行ける場所と道すじ（元の絵 2720×1530 の画素）----
+// 点（N）をつないだ線（EDGES）の上だけを歩く。名札の付いた点（name あり）が、指示できる場所。位置はどれも絵を見て置いた仮の物
+const N = {
+  gate:   { x: 834,  y: 1172, name: '正門' },
+  wa:     { x: 845,  y: 1019 },
+  wb:     { x: 760,  y: 792 },
+  field:  { x: 655,  y: 908,  name: '校庭' },
+  tetsu:  { x: 359,  y: 824,  name: '鉄棒・うんてい' },
+  suna:   { x: 570,  y: 739,  name: '砂場' },
+  a1:     { x: 818,  y: 676 },
+  room1:  { x: 940,  y: 676,  name: '1 階の教室' },
+  wc:     { x: 1056, y: 1241 },
+  wm0:    { x: 980,  y: 935 },          // 池の上（奥）の道
+  wm:     { x: 1100, y: 920 },
+  bt:     { x: 1150, y: 955 },          // 木の橋の奥の端
+  ike:    { x: 1235, y: 1005, name: '鯉の池' },   // 橋の上
+  bl:     { x: 1340, y: 1080 },         // 木の橋の手前の端
+  wd:     { x: 1362, y: 1119 },
+  shiiku: { x: 1531, y: 1183, name: '飼育小屋' },
+  we:     { x: 1500, y: 940 },
+  wf:     { x: 1341, y: 834 },
+  hatake: { x: 1047, y: 797,  name: '畑' },   // 4 つの畝のまん中のすき間
+  nijiB:  { x: 1257, y: 787 },          // 虹の階段の下
+  nijiT:  { x: 1077, y: 612 },          // 虹の階段の上（2 階の緑の床）
+  g2:     { x: 919,  y: 576 },
+  kaiT:   { x: 998,  y: 454 },          // 2 階から 3 階への階段の上
+  deck:   { x: 1119, y: 475 },
+  kyou3:  { x: 1045, y: 370,  name: '3 階の教室' },
+  ongaku: { x: 1320, y: 502,  name: '音楽室' },
+  deckR:  { x: 1468, y: 496 },
+  watari: { x: 1700, y: 417,  name: '渡り廊下' },
+  libO:   { x: 1430, y: 850 },          // 図書室の左の壁の戸の外
+  libI:   { x: 1500, y: 840 },          // 戸の内
+  tosho:  { x: 1605, y: 845,  name: '図書室' },
+  wg:     { x: 1531, y: 655 },
+  bEnt:   { x: 1700, y: 570,  name: '奥の校舎' },
+  wh:     { x: 1650, y: 990 },          // 図書室の手前の壁の下の道
+  wh2:    { x: 1820, y: 1085 },         // 図書室の手前の角の下
+  wi:     { x: 2030, y: 960 },
+  gymD:   { x: 2040, y: 915 },          // 体育館の入り口の階段の前
+  gym:    { x: 2270, y: 760,  name: '体育館' },
+  souko:  { x: 1990, y: 1030, name: '倉庫' },   // 倉庫の左の前
+  wk:     { x: 1920, y: 840 },          // 図書室の右の壁と体育館のあいだ
+  sotoB:  { x: 1850, y: 760 },          // 外の虹の階段の下
+  sotoM:  { x: 2190, y: 480 },          // 外の虹の階段の踊り場
+  roof:   { x: 2075, y: 408 },
+  pool:   { x: 2040, y: 362,  name: '屋上プール' },   // プールのわきの床
+};
+const EDGES = [
+  ['gate', 'wa'], ['gate', 'wc'], ['wa', 'field'], ['wa', 'wb'], ['wb', 'field'], ['field', 'tetsu'], ['field', 'suna'],
+  ['wb', 'a1'], ['a1', 'room1'], ['wc', 'wd'], ['wd', 'shiiku'], ['wd', 'we'],
+  ['wa', 'wm0'], ['wm0', 'wm'], ['wm', 'wf'], ['wm', 'bt'], ['bt', 'ike'], ['ike', 'bl'], ['bl', 'wd'],
+  ['we', 'wf'], ['wf', 'hatake'], ['wf', 'nijiB'], ['nijiB', 'nijiT'], ['nijiT', 'g2'], ['g2', 'kaiT'], ['kaiT', 'deck'],
+  ['deck', 'kyou3'], ['deck', 'ongaku'], ['ongaku', 'deckR'], ['deckR', 'watari'],
+  ['wf', 'libO'], ['we', 'libO'], ['libO', 'libI'], ['libI', 'tosho'], ['wf', 'wg'], ['wg', 'bEnt'],
+  ['we', 'wh'], ['wh', 'wh2'], ['wh2', 'wi'], ['wh2', 'souko'], ['wi', 'gymD'], ['gymD', 'gym'], ['wi', 'wk'], ['wk', 'sotoB'], ['sotoB', 'sotoM'], ['sotoM', 'roof'], ['roof', 'pool'],
+];
+const NB = {}; Object.keys(N).forEach(k => NB[k] = []);
+EDGES.forEach(([a, b]) => { NB[a].push(b); NB[b].push(a); });
+const dist2d = (a, b) => Math.hypot(N[a].x - N[b].x, N[a].y - N[b].y);
+function route(from, to) {                           // いちばん短い道（点の並び。from は入れない）
+  const d = { [from]: 0 }, prev = {}, todo = new Set(Object.keys(N));
+  while (todo.size) {
+    let u = null; todo.forEach(k => { if (d[k] !== undefined && (u === null || d[k] < d[u])) u = k; });
+    if (u === null || u === to) break; todo.delete(u);
+    NB[u].forEach(v => { const nd = d[u] + dist2d(u, v); if (d[v] === undefined || nd < d[v]) { d[v] = nd; prev[v] = u; } });
+  }
+  const path = []; for (let k = to; k && k !== from; k = prev[k]) path.unshift(k);
+  return path;
+}
+const PLACES = Object.keys(N).filter(k => N[k].name);
+
+// ---- 娘（受け取るデータ。単独で開いた時は仮の娘）----
+// 通しで来る時は ?name=・?genre=・?kizuna= で受け取る予定。単独の時も同じ道を通し、仮の数で代える
+const Q = new URLSearchParams(location.search);
+const KID = { name: Q.get('name') || 'さくら', genre: Q.get('genre') || '元気少女', color: 0, kizuna: Number.isFinite(+Q.get('kizuna')) && Q.get('kizuna') !== null ? +Q.get('kizuna') : 0 };
+const COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'];
+// 指示を聞く確率（仮）：絆 0 で半々、1 につき 8% ずつ上がる。下は 15%、上は 95%
+const KIZUNA_KIKU = k => Math.min(0.95, Math.max(0.15, 0.5 + 0.08 * k));
+const REACT = { kiku: 'はーい！', kikanai: 'やだ、こっちがいい！', omakase: 'どこに行こうかな〜' };
+
+// ---- 3D（娘だけ）：絵と同じ向きのカメラ ----
+// 絵の地面の線は、右下がり 1：1 と、右上がり 3：1。そうなる真上からでない（平行投影の）カメラは、向き 60 度・見下ろし 35.3 度
+const cv = $('cv');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-W / 2, W / 2, H / 2, -H / 2, 1, 20000);
+const AZ = THREE.MathUtils.degToRad(60), EL = Math.asin(1 / Math.sqrt(3)), CD = 6000;
+cam.position.set(CD * Math.cos(EL) * Math.sin(AZ), CD * Math.sin(EL), CD * Math.cos(EL) * Math.cos(AZ)); cam.lookAt(0, 0, 0); cam.updateMatrixWorld();
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8c8a0, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-800, 2000, 1200); scene.add(sun);
+const ray = new THREE.Raycaster(), GROUND = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function toWorld(x, y) {                             // 絵の 1 点 → 地面（高さ 0）の位置。平行投影なので、足もとがその点に描かれる
+  ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, 1 - y / H * 2), cam);
+  return ray.ray.intersectPlane(GROUND, new THREE.Vector3());
+}
+function toPic(v) { const p = v.clone().project(cam); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H }; }
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); }
+addEventListener('resize', resize); resize();
+
+// 公園（koen_e.html）と同じモデルと色違いの絵（CDN）。ジャンル名 → [モデル, 1〜4P の色の絵]
+const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
+const KIDS_M7 = {
+  '元気少女': ['dd7f5a33-0465-4541-bd62-943f79ee48c3.zip', ['4f258e40-0432-463b-9ec7-3dcfa1a7f084.jpg', '4f73fa66-88c5-42f9-be6c-84e3e4769529.jpg', 'd2f4dc56-5a7b-47fc-9420-bf3a936f8b65.jpg', '573ebf75-11d5-48e3-b045-199965c0d9c3.jpg']],
+  'お嬢様': ['cd9879f4-d9ab-443d-8131-cdc62176d3b5.zip', ['41269e65-6526-44e3-8adf-67e8549be27c.jpg', '4c0e4618-d63f-40ce-ae96-edfc9a4163c6.jpg', '44b2374e-c245-499b-bff7-3554f820e84f.jpg', '34018bf6-cca6-46d4-a479-0734855bfe3a.jpg']],
+  '秀才少女': ['c3aacf9a-a6b5-438a-abbc-f21d23820e16.zip', ['09ee78a4-49f5-45fd-8bb3-dfdae0e37b7d.jpg', 'f8e2d31b-5647-4e72-ba55-38c60e5bef72.jpg', 'b6579905-6729-4612-a3e5-d2f17bca569a.jpg', '9f20aefd-79f0-4889-b4a2-b13094a73cca.jpg']],
+  'ギャル少女': ['c26b1fb0-c327-4ca4-983c-c4842fcec0aa.zip', ['85dede86-8943-4649-be18-4b83a42341f9.jpg', '01a5fd79-dc14-4c49-9779-1c17c70a524c.jpg', 'b2c66b52-0055-492c-b661-0c020856a163.jpg', '038752d7-0157-408a-9298-c6a31e6092b1.jpg']],
+  '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef.zip', ['1611bbc0-8db9-43bb-af26-cdd9485b75cb.jpg', 'a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4.jpg', '1a7ccda4-77a7-4992-b936-9b8d7d7b1739.jpg', '8bd2d185-1cca-4ef3-810b-1d4a2a42c48b.jpg']],
+  'わんぱく少女': ['a0b675fb-d663-4b2c-aabb-e1d9b2f86f80.zip', ['a3847206-2c0f-41e4-a791-bb8cddc001cb.jpg', 'bdd98594-1704-42a7-8d89-a6b4547d0861.jpg', '3f8395f3-044c-4650-84b0-1c8fd8ae5814.jpg', 'f2796fbc-fabc-47c9-9064-2436c809a0d6.jpg']],
+};
+const KID_H = 62;            // 絵の上での娘の背（画素。仮）。平行投影で縮む分を割り戻してモデルの背にする
+const SPEED = 150;           // 歩く速さ（地面の上で 1 秒に進む量。仮）
+const ch = { at: 'gate', path: [], goal: null, pos: toWorld(N.gate.x, N.gate.y), root: null, mixer: null, act: {}, cur: null };
+const M = KIDS_M7[KID.genre] || KIDS_M7['元気少女'];
+new GLTFLoader().load(CDN + M[0], g => {
+  const root = g.scene, box = new THREE.Box3();
+  root.traverse(o => { if (o.isMesh) { if (/^Icosphere/.test(o.name)) o.visible = false; else { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); } o.frustumCulled = false; } });
+  const k = (KID_H / Math.cos(EL)) / (box.max.y - box.min.y);
+  root.scale.setScalar(k); ch.footY = box.min.y * k;
+  // 材質は公園と同じ（金属 0・ざらつき 1・光らせない）にして、その子の色の絵を貼る
+  root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.metalness = 0; m.roughness = 1; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive && m.emissive.setRGB(0, 0, 0); m.needsUpdate = true; }); });
+  new THREE.TextureLoader().load(CDN + M[1][KID.color], t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
+    root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.map = t; m.needsUpdate = true; }); }); });
+  ch.mixer = new THREE.AnimationMixer(root);
+  g.animations.forEach(c => { ch.act[c.name] = ch.mixer.clipAction(c); });
+  if (!ch.act.Walk_Child && ch.act.Walk) ch.act.Walk_Child = ch.act.Walk;
+  ch.root = root; scene.add(root); faceTo(1, 1); anim('Idle');
+  setNow(); log(`${KID.name}ちゃんが${N.gate.name}に来た`);
+}, undefined, () => { $('now').textContent = '娘のモデルが読み込めませんでした（ネット接続が要ります）'; });
+function anim(name) {
+  const a = ch.act[name] || ch.act.Idle; if (!a || ch.cur === a) return;
+  if (ch.cur) ch.cur.fadeOut(0.2); a.reset().fadeIn(0.2).play(); ch.cur = a;
+}
+function faceTo(dx, dz) { if (ch.root && (dx || dz)) ch.yawGoal = Math.atan2(dx, dz); }
+
+// ---- 名札 ----
+const labs = {};
+PLACES.forEach(k => {
+  const b = document.createElement('button'); b.className = 'lab'; b.textContent = N[k].name;
+  Object.assign(b.style, { left: pct(N[k].x, W), top: pct(N[k].y - KID_H - 14, H) });
+  b.onclick = () => order(k); stage.appendChild(b); labs[k] = b;
+});
+function markLabs() { PLACES.forEach(k => { labs[k].classList.toggle('goal', k === ch.goal); labs[k].classList.toggle('here', k === ch.at && !ch.goal); }); }
+
+// ---- 指示・おまかせ ----
+const pickOther = (...not) => { const c = PLACES.filter(k => !not.includes(k)); return c[Math.floor(Math.random() * c.length)]; };
+function order(k) {
+  if (!ch.root) return;
+  if (k === ch.at && !ch.goal) return flash(`もう${N[k].name}にいます`);
+  if (k === ch.goal) return flash(`今、${N[k].name}へ向かっています`);
+  if (Math.random() < KIZUNA_KIKU(KID.kizuna)) { say(REACT.kiku); log(`「${N[k].name}」を指示した → はーい！`); go(k); }
+  else { const o = pickOther(k, ch.at, ch.goal); say(REACT.kikanai); log(`「${N[k].name}」を指示した → 聞かずに${N[o].name}へ行った`, true); go(o); }
+}
+function omakase() {
+  if (!ch.root) return;
+  const o = pickOther(ch.at, ch.goal); say(REACT.omakase); log(`任せた → ${N[o].name}へ行った`); go(o);
+}
+function go(k) {
+  // 歩いている途中なら、今向かっている点まで行ってから、新しい道へ
+  const from = ch.path.length ? ch.path[0] : ch.at;
+  ch.path = ch.path.length ? [ch.path[0], ...route(from, k)] : route(from, k);
+  ch.goal = k; markLabs(); setNow();
+}
+function arrive() { ch.at = ch.goal; ch.goal = null; anim('Idle'); markLabs(); setNow(); log(`${N[ch.at].name}に着いた`); }
+$('bOmakase').onclick = omakase;
+
+// ---- 表示 ----
+function setNow() { $('nm').textContent = KID.name + 'ちゃん'; $('dot').style.background = COLORS[KID.color];
+  $('now').textContent = ch.goal ? `${N[ch.goal].name}へ向かっています` : `${N[ch.at].name || ''}にいます`; }
+function log(t, no) { const li = document.createElement('li'); li.textContent = t; if (no) li.className = 'no'; $('log').prepend(li); while ($('log').children.length > 30) $('log').lastChild.remove(); }
+let fukiT = 0; function say(t) { $('fuki').textContent = t; $('fuki').style.display = 'block'; fukiT = 2.4; }
+let msgT = null; function flash(t) { $('msg').textContent = t; $('msg').style.display = 'block'; clearTimeout(msgT); msgT = setTimeout(() => $('msg').style.display = 'none', 1800); }
+function showKizuna() { $('kNum').textContent = KID.kizuna; $('kPct').textContent = `指示を聞く ${Math.round(KIZUNA_KIKU(KID.kizuna) * 100)}%`; }
+$('kMinus').onclick = () => { KID.kizuna--; showKizuna(); }; $('kPlus').onclick = () => { KID.kizuna++; showKizuna(); }; showKizuna();
+// 道すじ（確かめ用）
+$('michi').innerHTML = EDGES.map(([a, b]) => `<line x1="${N[a].x}" y1="${N[a].y}" x2="${N[b].x}" y2="${N[b].y}" stroke="#2f6fd6" stroke-width="5" stroke-dasharray="14 8" opacity=".8"/>`).join('')
+  + Object.entries(N).map(([k, p]) => `<circle cx="${p.x}" cy="${p.y}" r="${p.name ? 11 : 7}" fill="${p.name ? '#e8618c' : '#2f6fd6'}" stroke="#fff" stroke-width="3"/>`).join('');
+$('cMichi').onchange = e => { $('michi').style.display = e.target.checked ? 'block' : 'none'; };
+
+// ---- 毎こま ----
+const clock = new THREE.Clock();
+function step(dt) {
+  if (!ch.root) return;
+  if (ch.path.length) {
+    const nx = ch.path[0], t = toWorld(N[nx].x, N[nx].y), d = t.clone().sub(ch.pos), len = d.length(), mv = SPEED * dt;
+    anim('Walk_Child'); faceTo(d.x, d.z);
+    if (len <= mv) { ch.pos.copy(t); ch.path.shift(); if (!ch.path.length) arrive(); }
+    else ch.pos.add(d.multiplyScalar(mv / len));
+  }
+  if (ch.yawGoal !== undefined) { let a = ch.yawGoal - ch.root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); ch.root.rotation.y += a * Math.min(1, dt * 10); }
+  ch.root.position.set(ch.pos.x, -ch.footY, ch.pos.z);
+  ch.mixer.update(dt);
+  if (fukiT > 0) { fukiT -= dt; const p = toPic(ch.pos); Object.assign($('fuki').style, { left: pct(p.x, W), top: pct(p.y - KID_H - 8, H) }); if (fukiT <= 0) $('fuki').style.display = 'none'; }
+}
+renderer.setAnimationLoop(() => { step(Math.min(0.05, clock.getDelta())); renderer.render(scene, cam); });
+
+// 確かめ用（画面なしで動かす時）
+window.ASOBI = { ready: () => !!ch.root && imgLeft === 0, ch, N, order, omakase, go, step, KID };
+</script>
+</body></html>
