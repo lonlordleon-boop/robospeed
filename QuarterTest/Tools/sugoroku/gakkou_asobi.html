@@ -43,6 +43,7 @@ body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;background:#f4f5f7;
       font:bold clamp(10px,0.85cqw,15px) "Yu Gothic UI","Meiryo",sans-serif;white-space:nowrap;display:none;pointer-events:none}
 #msg{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:970;background:rgba(30,30,30,.82);color:#fff;font-size:13px;padding:6px 14px;border-radius:6px;display:none}
 </style>
+<script src="gakkou_michi_data.js"></script><!-- 地面の通れる所の地図（dougu/gakkou_michi.mjs で作る） -->
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -85,12 +86,15 @@ const W = 2720, H = 1530, DIR = 'shou_map_an/layer/';
 const PARTS = [
   { id: 'hatake', x: 893, y: 683 }, { id: 'ike', x: 895, y: 846 }, { id: 'shiiku', x: 1354, y: 1025 },
   { id: 'kouteinomono', x: 151, y: 558 }, { id: 'kousha_a3b', x: 669, y: 231 }, { id: 'niji_kaidan', x: 1006, y: 574 },
-  { id: 'kousha_b2', x: 1447, y: 89 }, { id: 'ki_b', x: 1365, y: 450 }, { id: 'watari', x: 1461, y: 395 },
-  { id: 'soto_kaidan', x: 1823, y: 346 }, { id: 'toshoshitsu2', x: 1351, y: 631 }, { id: 'taiikukan', x: 1988, y: 552 },
+  // 2026-12-15 奥の校舎を下げ、渡り廊下を伸ばした（レイヤー置き場と同じ。前は 1447,89 ／ 1365,450 ／ watari 1461,395 ／ 1823,346）
+  { id: 'kousha_b2', x: 1471, y: 78 }, { id: 'ki_b', x: 1389, y: 439 }, { id: 'watari3', x: 1461, y: 384 },
+  { id: 'soto_kaidan', x: 1847, y: 335 }, { id: 'toshoshitsu2', x: 1351, y: 631 }, { id: 'taiikukan', x: 1988, y: 552 },
   { id: 'souko', x: 1991, y: 947 }, { id: 'seimon2b', x: 125, y: 558 }, { id: 'ki4', x: 151, y: 266 },
 ];
 let layers = PARTS.map(p => ({ ...p, on: true }));
-try { const s = JSON.parse(localStorage.getItem('gakkou_layer_v2')); if (s && Array.isArray(s.list) && s.list.length) layers = s.list.filter(q => PARTS.find(p => p.id === q.id)).map(q => ({ id: q.id, x: q.x, y: q.y, on: q.on !== false })); } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('gakkou_layer_v3')); if (s && Array.isArray(s.list) && s.list.length) {   // レイヤー置き場の覚え方（v3）と同じ物を読む
+  layers = s.list.filter(q => PARTS.find(p => p.id === q.id)).map(q => ({ id: q.id, x: q.x, y: q.y, on: q.on !== false }));
+  PARTS.forEach(p => { if (!layers.find(q => q.id === p.id)) layers.push({ ...p, on: true }); }); } } catch (e) {}   // 覚えた並びに無い絵は、いちばん上に足す
 const stage = $('stage'), pct = (v, t) => (v / t * 100) + '%';
 let imgLeft = 0;
 const addImg = (src, x, y, z, on = true) => { const im = new Image(); imgLeft++; im.onload = im.onerror = () => { imgLeft--; if (im.naturalWidth) Object.assign(im.style, { width: pct(im.naturalWidth, W), height: pct(im.naturalHeight, H) }); };
@@ -99,76 +103,129 @@ const base = addImg(DIR + 'dodai_moto.png', 0, 0, 1); Object.assign(base.style, 
 layers.forEach((p, i) => addImg(DIR + p.id + '.png', p.x, p.y, 10 + i, p.on));
 
 // ---- 行ける場所と道すじ（元の絵 2720×1530 の画素）----
-// 点（N）をつないだ線（EDGES）の上だけを歩く。名札の付いた点（name あり）が、指示できる場所。位置はどれも絵を見て置いた仮の物
+// 2026-12-15「娘の動きが惜しい。配置物を避けて移動して欲しいし、通路を歩く感じが望ましい。」
+//  → 地面は「通れる所の地図」（gakkou_michi_data.js。dougu/gakkou_michi.mjs で作る）の上で道を探す。通路のまん中ほど歩きやすく、
+//    グラウンドの砂は少し、芝生はかなり歩きにくい。建物・木・遊具・池などの絵が載っている所は通れない。
+//  → 建物の中・階段・橋の上は、地面の地図では通れないので、今までどおり点（N）と線（EDGES）でつなぐ。
+//  点のうち ground: true の物は地面の点（地図の上にある。通れない所に置いた時は、いちばん近い通れる所へ寄せる）。
+//  名札の付いた点（name あり）が、指示できる場所。位置はどれも絵を見て置いた仮の物
 const N = {
-  gate:   { x: 834,  y: 1172, name: '正門' },
-  wa:     { x: 845,  y: 1019 },
-  wb:     { x: 760,  y: 792 },
-  field:  { x: 655,  y: 908,  name: '校庭' },
-  tetsu:  { x: 359,  y: 824,  name: '鉄棒・うんてい' },
-  suna:   { x: 570,  y: 739,  name: '砂場' },
-  a1:     { x: 818,  y: 676 },
-  room1:  { x: 940,  y: 676,  name: '1 階の教室' },
-  wc:     { x: 1056, y: 1241 },
-  wm0:    { x: 980,  y: 935 },          // 池の上（奥）の道
-  wm:     { x: 1100, y: 920 },
-  bt:     { x: 1150, y: 955 },          // 木の橋の奥の端
+  gate:   { x: 834,  y: 1172, name: '正門', ground: true },
+  field:  { x: 655,  y: 908,  name: '校庭', ground: true },
+  tetsu:  { x: 359,  y: 824,  name: '鉄棒・うんてい', ground: true },
+  suna:   { x: 570,  y: 739,  name: '砂場', ground: true },
+  // 「一階の教室は、突き抜けるから無くそう。」（2026-12-15）→ 1 階の教室（room1）と、その入り口の前（a1）の点を外した
+  bt:     { x: 1150, y: 955,  ground: true },  // 木の橋の奥の端
   ike:    { x: 1235, y: 1005, name: '鯉の池' },   // 橋の上
-  bl:     { x: 1340, y: 1080 },         // 木の橋の手前の端
-  wd:     { x: 1362, y: 1119 },
-  shiiku: { x: 1531, y: 1183, name: '飼育小屋' },
-  we:     { x: 1500, y: 940 },
-  wf:     { x: 1341, y: 834 },
-  hatake: { x: 1047, y: 797,  name: '畑' },   // 4 つの畝のまん中のすき間
-  nijiB:  { x: 1257, y: 787 },          // 虹の階段の下
-  nijiT:  { x: 1077, y: 612 },          // 虹の階段の上（2 階の緑の床）
-  g2:     { x: 919,  y: 576 },
-  kaiT:   { x: 998,  y: 454 },          // 2 階から 3 階への階段の上
-  deck:   { x: 1119, y: 475 },
+  bl:     { x: 1340, y: 1080, ground: true },  // 木の橋の手前の端
+  shiiku: { x: 1531, y: 1183, name: '飼育小屋', ground: true },   // 柵の外のいちばん近い所に立つ
+  hatake: { x: 1047, y: 797,  name: '畑', ground: true },
+  nijiB:  { x: 1257, y: 787,  ground: true },  // 虹の階段の下
+  // 「手前の校舎の階段をのぼる際、階段の中心を歩くようにして欲しい。」（2026-12-15）
+  // 続けて「この赤いラインのようにたどって欲しい」（赤い線を引いた絵）→ 線の折れ目をそのまま点にした（絵の丸窓と虹の階段の手すりの端で位置を合わせた）
+  //  虹の階段を上り → 2 階の床を左へ → 3 階への階段のいちばん下 → 踊り場 → 3 階 → 3 階の床を右下へ → 音楽室の入り口
+  nijiS:  { x: 1192, y: 699 },          // 虹の階段の途中
+  nijiM:  { x: 1164, y: 674 },
+  nijiT:  { x: 1123, y: 620 },          // 虹の階段の上
+  nijiF:  { x: 1033, y: 547 },          // 2 階の床（線の山）
+  g2:     { x: 871,  y: 620 },          // 2 階の床の左
+  kB:     { x: 830,  y: 595 },          // 3 階への階段のいちばん下
+  k1:     { x: 909,  y: 512 },          // 3 階への階段の踊り場
+  k2:     { x: 942,  y: 506 },
+  kaiT:   { x: 1015, y: 421 },          // 3 階への階段の上
+  deck:   { x: 1187, y: 527 },          // 3 階の床（線の折れ目）
+  ongE:   { x: 1266, y: 494 },          // 音楽室の入り口（線の終わり）
   kyou3:  { x: 1045, y: 370,  name: '3 階の教室' },
   ongaku: { x: 1320, y: 502,  name: '音楽室' },
-  deckR:  { x: 1468, y: 496 },
-  watari: { x: 1700, y: 417,  name: '渡り廊下' },
-  libO:   { x: 1430, y: 850 },          // 図書室の左の壁の戸の外
+  // 「渡り廊下へ行く際、音楽室を斜めにショートカットしてるのをやめて」（2026-12-15）
+  //  → 前の 1250,575 からまっすぐ dF2 へ行くと、音楽室の前の壁の左下の角（足元 1352,570）を斜めに横切っていた。
+  //    角の手前まで出てから、前の壁に沿って（壁から 18 ほど離れて）右上へ進む
+  dF1:    { x: 1357, y: 588 },          // 音楽室の前の壁の左下の角の手前の床
+  // 「渡り廊下は真ん中を歩いて、あと音楽室を少しショートカットしてるのもやめて」（2026-12-15）
+  //  → 音楽室の右の角（1460,507 あたり）をかすめないよう、角の手前の床から、橋のまん中の線（両側の手すりの足元のまん中）に乗る
+  dF2:    { x: 1466, y: 538 },          // 橋のまん中の線を後ろへ伸ばした床（前は 1485, 560）
+  deckR:  { x: 1494, y: 523 },          // 渡り廊下の付け根のまん中（前は 1480, 505 で、音楽室の角の上だった）
+  // 「渡り廊下は、真ん中で停まって欲しい」（2026-12-15）→ 付け根（1480,505）と奥の校舎の入り口（1724,406）のまん中あたりの床に（前は入り口の 1724, 406）
+  watari: { x: 1610, y: 475,  name: '渡り廊下' },  // 橋のまん中の線の上（前は 1602, 462 で、奥の手すり寄りだった）
+  libO:   { x: 1430, y: 850,  ground: true },  // 図書室の左の壁の戸の外
   libI:   { x: 1500, y: 840 },          // 戸の内
   tosho:  { x: 1605, y: 845,  name: '図書室' },
-  wg:     { x: 1531, y: 655 },
-  bEnt:   { x: 1700, y: 570,  name: '奥の校舎' },
-  wh:     { x: 1650, y: 990 },          // 図書室の手前の壁の下の道
-  wh2:    { x: 1820, y: 1085 },         // 図書室の手前の角の下
-  wi:     { x: 2030, y: 960 },
-  gymD:   { x: 2040, y: 915 },          // 体育館の入り口の階段の前
-  gym:    { x: 2270, y: 760,  name: '体育館' },
-  souko:  { x: 1990, y: 1030, name: '倉庫' },   // 倉庫の左の前
-  wk:     { x: 1920, y: 840 },          // 図書室の右の壁と体育館のあいだ
-  sotoB:  { x: 1850, y: 760 },          // 外の虹の階段の下
-  sotoM:  { x: 2190, y: 480 },          // 外の虹の階段の踊り場
-  roof:   { x: 2075, y: 408 },
-  pool:   { x: 2040, y: 362,  name: '屋上プール' },   // プールのわきの床
+  bEnt:   { x: 1724, y: 559,  name: '奥の校舎', ground: true },
+  // 「体育館は入り口まででいい。」（2026-12-15）→ 入り口の階段の前で止まる（中の点 gym 2270,760 は外した）
+  // 「体育館のラベルは、元の位置でいい」（2026-12-15）→ 名札だけ前の中の点（2270,760）の上に出す
+  gymD:   { x: 2040, y: 915,  name: '体育館', ground: true, lx: 2270, ly: 760 },
+  souko:  { x: 1990, y: 1030, name: '倉庫', ground: true },
+  sotoB:  { x: 1874, y: 749,  ground: true },  // 外の虹の階段の下
+  sotoM:  { x: 2214, y: 469 },          // 外の虹の階段の踊り場
+  roof:   { x: 2099, y: 397 },
+  pool:   { x: 2064, y: 351,  name: '屋上プール' },   // プールのわきの床
 };
-const EDGES = [
-  ['gate', 'wa'], ['gate', 'wc'], ['wa', 'field'], ['wa', 'wb'], ['wb', 'field'], ['field', 'tetsu'], ['field', 'suna'],
-  ['wb', 'a1'], ['a1', 'room1'], ['wc', 'wd'], ['wd', 'shiiku'], ['wd', 'we'],
-  ['wa', 'wm0'], ['wm0', 'wm'], ['wm', 'wf'], ['wm', 'bt'], ['bt', 'ike'], ['ike', 'bl'], ['bl', 'wd'],
-  ['we', 'wf'], ['wf', 'hatake'], ['wf', 'nijiB'], ['nijiB', 'nijiT'], ['nijiT', 'g2'], ['g2', 'kaiT'], ['kaiT', 'deck'],
-  ['deck', 'kyou3'], ['deck', 'ongaku'], ['ongaku', 'deckR'], ['deckR', 'watari'],
-  ['wf', 'libO'], ['we', 'libO'], ['libO', 'libI'], ['libI', 'tosho'], ['wf', 'wg'], ['wg', 'bEnt'],
-  ['we', 'wh'], ['wh', 'wh2'], ['wh2', 'wi'], ['wh2', 'souko'], ['wi', 'gymD'], ['gymD', 'gym'], ['wi', 'wk'], ['wk', 'sotoB'], ['sotoB', 'sotoM'], ['sotoM', 'roof'], ['roof', 'pool'],
+const EDGES = [   // 地面の地図の外（建物の中・階段・橋）だけ
+  ['bt', 'ike'], ['ike', 'bl'],
+  ['nijiB', 'nijiS'], ['nijiS', 'nijiM'], ['nijiM', 'nijiT'], ['nijiT', 'nijiF'], ['nijiF', 'g2'], ['g2', 'kB'], ['kB', 'k1'], ['k1', 'k2'], ['k2', 'kaiT'],
+  ['kaiT', 'kyou3'], ['kaiT', 'deck'], ['deck', 'ongE'], ['ongE', 'ongaku'], ['deck', 'dF1'], ['dF1', 'dF2'], ['dF2', 'deckR'], ['deckR', 'watari'],
+  ['libO', 'libI'], ['libI', 'tosho'],['sotoB', 'sotoM'], ['sotoM', 'roof'], ['roof', 'pool'],
 ];
-const NB = {}; Object.keys(N).forEach(k => NB[k] = []);
-EDGES.forEach(([a, b]) => { NB[a].push(b); NB[b].push(a); });
-const dist2d = (a, b) => Math.hypot(N[a].x - N[b].x, N[a].y - N[b].y);
-function route(from, to) {                           // いちばん短い道（点の並び。from は入れない）
-  const d = { [from]: 0 }, prev = {}, todo = new Set(Object.keys(N));
-  while (todo.size) {
-    let u = null; todo.forEach(k => { if (d[k] !== undefined && (u === null || d[k] < d[u])) u = k; });
-    if (u === null || u === to) break; todo.delete(u);
-    NB[u].forEach(v => { const nd = d[u] + dist2d(u, v); if (d[v] === undefined || nd < d[v]) { d[v] = nd; prev[v] = u; } });
+const MAP = window.GAKKOU_MICHI, MC = MAP.cell, MW = MAP.w, MH = MAP.h, NCELL = MW * MH;
+const cellOf = (x, y) => Math.min(MH - 1, Math.max(0, Math.floor(y / MC))) * MW + Math.min(MW - 1, Math.max(0, Math.floor(x / MC)));
+const cellXY = c => ({ x: (c % MW + 0.5) * MC, y: (Math.floor(c / MW) + 0.5) * MC });
+// 通路のふちからの近さ（マス）。まん中ほど大きい
+const EDGE_D = new Uint8Array(NCELL); { const q = []; for (let c = 0; c < NCELL; c++) if (MAP.g[c] !== 'w') { EDGE_D[c] = 0; q.push(c); } else EDGE_D[c] = 255;
+  for (let h = 0; h < q.length; h++) { const c = q[h], x = c % MW, y = (c / MW) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const n = ny * MW + nx; if (EDGE_D[n] > EDGE_D[c] + 1) { EDGE_D[n] = EDGE_D[c] + 1; q.push(n); } } } }
+// 1 マス歩く重さ（仮）：通路はまん中ほど軽い（ふち 2.2 → まん中 1.2）・砂 1.6・芝生 6・通れない Infinity
+const CELL_COST = c => { const k = MAP.g[c]; return k === 'w' ? 1 + 1.2 / EDGE_D[c] : k === 's' ? 1.6 : k === 'g' ? 6 : Infinity; };
+const COST = new Float32Array(NCELL); for (let c = 0; c < NCELL; c++) COST[c] = CELL_COST(c);
+// 地面の点を、通れるマスへ寄せる（置いた所が通れない・正門からつながっていない時は、つながっている中でいちばん近いマスのまん中へ）
+const STEPS8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+const LINK = new Uint8Array(NCELL); { const q = [cellOf(N.gate.x, N.gate.y)]; LINK[q[0]] = 1;
+  for (let h = 0; h < q.length; h++) { const c = q[h], x = c % MW, y = (c / MW) | 0; for (const [dx, dy] of STEPS8) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const v = ny * MW + nx; if (LINK[v] || COST[v] === Infinity) continue; LINK[v] = 1; q.push(v); } } }
+Object.values(N).forEach(p => { if (!p.ground) return; const c0 = cellOf(p.x, p.y); if (LINK[c0]) return;
+  let best = null, bd = Infinity; for (let c = 0; c < NCELL; c++) { if (!LINK[c]) continue; const q = cellXY(c), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = q; } }
+  if (best) { p.x0 = p.x; p.y0 = p.y; p.x = best.x; p.y = best.y; } });
+const KEYS = Object.keys(N), KI = {}; KEYS.forEach((k, i) => KI[k] = NCELL + i);   // 点は、マスの後ろの番号
+const NB = {}; KEYS.forEach(k => NB[k] = []); EDGES.forEach(([a, b]) => { NB[a].push(b); NB[b].push(a); });
+const AT = new Map(); KEYS.forEach(k => { if (!N[k].ground) return; const c = cellOf(N[k].x, N[k].y); AT.set(c, [...(AT.get(c) || []), k]); });   // マス → そこにある地面の点
+const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1], [2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]];   // 桂馬とびも入れて、斜めの道をなめらかに
+// 道を探す（マスと点をまとめたダイクストラ）。from・to は { key } か { cell }。戻りは歩く点の並び（{x,y,key?}）。from の点は入れない
+function route(from, to) {
+  const n = NCELL + KEYS.length, d = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1);   // Float32 だと丸めで候補が捨てられ、道が見つからなかった
+  const s = from.key ? KI[from.key] : from.cell, g = KI[to.key];
+  const heap = []; const push = (v, w) => { heap.push([w, v]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  d[s] = 0; push(s, 0);
+  const relax = (u, v, w) => { const nd = d[u] + w; if (nd < d[v]) { d[v] = nd; prev[v] = u; push(v, nd); } };
+  while (heap.length) {
+    const [du, u] = pop(); if (du > d[u]) continue; if (u === g) break;
+    if (u < NCELL) {
+      const x = u % MW, y = (u / MW) | 0;
+      for (const [dx, dy] of STEPS) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= MW || ny >= MH) continue; const v = ny * MW + nx; if (COST[v] === Infinity) continue;
+        if (Math.abs(dx) + Math.abs(dy) > 1) { const a = y * MW + nx, b = ny * MW + x; if (Math.abs(dx) === 2) { if (COST[y * MW + x + Math.sign(dx)] === Infinity || COST[ny * MW + x + Math.sign(dx)] === Infinity) continue; }
+          else if (Math.abs(dy) === 2) { if (COST[(y + Math.sign(dy)) * MW + x] === Infinity || COST[(y + Math.sign(dy)) * MW + nx] === Infinity) continue; }
+          else if (COST[a] === Infinity || COST[b] === Infinity) continue; }   // 角をすり抜けない
+        relax(u, v, Math.hypot(dx, dy) * (COST[u] + COST[v]) / 2); }
+      (AT.get(u) || []).forEach(k => relax(u, KI[k], 0));                                      // 地面の点に入る
+    } else {
+      const k = KEYS[u - NCELL], p = N[k];
+      if (p.ground) relax(u, cellOf(p.x, p.y), 0);                                              // 地面の点から地図へ出る
+      NB[k].forEach(o => relax(u, KI[o], Math.hypot(N[o].x - p.x, N[o].y - p.y) / MC));        // 建物の中・階段・橋
+    }
   }
-  const path = []; for (let k = to; k && k !== from; k = prev[k]) path.unshift(k);
-  return path;
+  if (prev[g] < 0 && g !== s) return [];
+  const ids = []; for (let v = g; v !== s && v >= 0; v = prev[v]) ids.unshift(v);
+  // 点の並びにする。地図の上を歩く所は、角を丸めてなめらかにする（切った所の端はそのまま）
+  const out = []; let run = [];
+  const flush = () => { if (!run.length) return; out.push(...smooth(run)); run = []; };
+  ids.forEach(v => { if (v < NCELL) run.push(cellXY(v)); else { flush(); const k = KEYS[v - NCELL]; out.push({ x: N[k].x, y: N[k].y, key: k }); } });
+  flush();
+  return out;
 }
-const PLACES = Object.keys(N).filter(k => N[k].name);
+function smooth(pts) {                               // まっすぐ並んだ点を間引き、角を 2 回けずる（チャイキン）
+  let p = pts.filter((q, i) => i === 0 || i === pts.length - 1 || Math.abs((q.x - pts[i - 1].x) * (pts[i + 1].y - q.y) - (q.y - pts[i - 1].y) * (pts[i + 1].x - q.x)) > 1e-6);
+  for (let r = 0; r < 2 && p.length > 2; r++) { const o = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1];
+    o.push({ x: a.x * 0.75 + b.x * 0.25, y: a.y * 0.75 + b.y * 0.25 }, { x: a.x * 0.25 + b.x * 0.75, y: a.y * 0.25 + b.y * 0.75 }); } o.push(p[p.length - 1]); p = o; }
+  return p;
+}
+const PLACES = KEYS.filter(k => N[k].name);
 
 // ---- 娘（受け取るデータ。単独で開いた時は仮の娘）----
 // 通しで来る時は ?name=・?genre=・?kizuna= で受け取る予定。単独の時も同じ道を通し、仮の数で代える
@@ -238,7 +295,8 @@ function faceTo(dx, dz) { if (ch.root && (dx || dz)) ch.yawGoal = Math.atan2(dx,
 const labs = {};
 PLACES.forEach(k => {
   const b = document.createElement('button'); b.className = 'lab'; b.textContent = N[k].name;
-  Object.assign(b.style, { left: pct(N[k].x, W), top: pct(N[k].y - KID_H - 14, H) });
+  const lx = N[k].lx ?? N[k].x, ly = N[k].ly ?? N[k].y;   // 名札だけ別の所に出したい時は lx, ly
+  Object.assign(b.style, { left: pct(lx, W), top: pct(ly - KID_H - 14, H) });
   b.onclick = () => order(k); stage.appendChild(b); labs[k] = b;
 });
 function markLabs() { PLACES.forEach(k => { labs[k].classList.toggle('goal', k === ch.goal); labs[k].classList.toggle('here', k === ch.at && !ch.goal); }); }
@@ -258,9 +316,10 @@ function omakase() {
 }
 function go(k) {
   // 歩いている途中なら、今向かっている点まで行ってから、新しい道へ
-  const from = ch.path.length ? ch.path[0] : ch.at;
-  ch.path = ch.path.length ? [ch.path[0], ...route(from, k)] : route(from, k);
-  ch.goal = k; markLabs(); setNow();
+  const nx = ch.path[0], from = !nx ? { key: ch.at } : nx.key ? { key: nx.key } : { cell: cellOf(nx.x, nx.y) };
+  const r = route(from, { key: k }); if (!r.length) return flash(`${N[k].name}へ行く道が見つかりません`);
+  ch.path = nx ? [nx, ...r] : r;
+  ch.goal = k; markLabs(); setNow(); drawMichi();
 }
 function arrive() { ch.at = ch.goal; ch.goal = null; anim('Idle'); markLabs(); setNow(); log(`${N[ch.at].name}に着いた`); }
 $('bOmakase').onclick = omakase;
@@ -273,19 +332,23 @@ let fukiT = 0; function say(t) { $('fuki').textContent = t; $('fuki').style.disp
 let msgT = null; function flash(t) { $('msg').textContent = t; $('msg').style.display = 'block'; clearTimeout(msgT); msgT = setTimeout(() => $('msg').style.display = 'none', 1800); }
 function showKizuna() { $('kNum').textContent = KID.kizuna; $('kPct').textContent = `指示を聞く ${Math.round(KIZUNA_KIKU(KID.kizuna) * 100)}%`; }
 $('kMinus').onclick = () => { KID.kizuna--; showKizuna(); }; $('kPlus').onclick = () => { KID.kizuna++; showKizuna(); }; showKizuna();
-// 道すじ（確かめ用）
-$('michi').innerHTML = EDGES.map(([a, b]) => `<line x1="${N[a].x}" y1="${N[a].y}" x2="${N[b].x}" y2="${N[b].y}" stroke="#2f6fd6" stroke-width="5" stroke-dasharray="14 8" opacity=".8"/>`).join('')
-  + Object.entries(N).map(([k, p]) => `<circle cx="${p.x}" cy="${p.y}" r="${p.name ? 11 : 7}" fill="${p.name ? '#e8618c' : '#2f6fd6'}" stroke="#fff" stroke-width="3"/>`).join('');
-$('cMichi').onchange = e => { $('michi').style.display = e.target.checked ? 'block' : 'none'; };
+// 道すじ（確かめ用）：建物の中・階段・橋の線（点線）、点、今歩いている道（太い線）
+function drawMichi() {
+  if ($('michi').style.display !== 'block') return;
+  const cur = ch.path.length ? `<polyline points="${[toPic(ch.pos), ...ch.path].map(p => p.x.toFixed(0) + ',' + p.y.toFixed(0)).join(' ')}" fill="none" stroke="#e8618c" stroke-width="7" stroke-linejoin="round" opacity=".85"/>` : '';
+  $('michi').innerHTML = EDGES.map(([a, b]) => `<line x1="${N[a].x}" y1="${N[a].y}" x2="${N[b].x}" y2="${N[b].y}" stroke="#2f6fd6" stroke-width="5" stroke-dasharray="14 8" opacity=".8"/>`).join('') + cur
+    + Object.entries(N).map(([k, p]) => `<circle cx="${p.x}" cy="${p.y}" r="${p.name ? 11 : 7}" fill="${p.name ? '#e8618c' : '#2f6fd6'}" stroke="#fff" stroke-width="3"/>`).join('');
+}
+$('cMichi').onchange = e => { $('michi').style.display = e.target.checked ? 'block' : 'none'; drawMichi(); };
 
 // ---- 毎こま ----
 const clock = new THREE.Clock();
 function step(dt) {
   if (!ch.root) return;
   if (ch.path.length) {
-    const nx = ch.path[0], t = toWorld(N[nx].x, N[nx].y), d = t.clone().sub(ch.pos), len = d.length(), mv = SPEED * dt;
+    const nx = ch.path[0], t = toWorld(nx.x, nx.y), d = t.clone().sub(ch.pos), len = d.length(), mv = SPEED * dt;
     anim('Walk_Child'); faceTo(d.x, d.z);
-    if (len <= mv) { ch.pos.copy(t); ch.path.shift(); if (!ch.path.length) arrive(); }
+    if (len <= mv) { ch.pos.copy(t); ch.path.shift(); if (!ch.path.length) arrive(); drawMichi(); }
     else ch.pos.add(d.multiplyScalar(mv / len));
   }
   if (ch.yawGoal !== undefined) { let a = ch.yawGoal - ch.root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); ch.root.rotation.y += a * Math.min(1, dt * 10); }
@@ -296,6 +359,6 @@ function step(dt) {
 renderer.setAnimationLoop(() => { step(Math.min(0.05, clock.getDelta())); renderer.render(scene, cam); });
 
 // 確かめ用（画面なしで動かす時）
-window.ASOBI = { ready: () => !!ch.root && imgLeft === 0, ch, N, order, omakase, go, step, KID };
+window.ASOBI = { ready: () => !!ch.root && imgLeft === 0, ch, N, order, omakase, go, step, KID, route, PLACES };
 </script>
 </body></html>
