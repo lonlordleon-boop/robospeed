@@ -86,7 +86,9 @@
       <li>学校の箱庭（<a href="gakkou_asobi.html">gakkou_asobi.html</a>）の名札 15 か所ごとに、良い出来事と悪い出来事の案を並べました（2026-12-15）。まだ案で、どれを使うかは決まっていません。</li>
       <li>天候マス（晴れ・雨）にある出来事とは、かぶらないようにしてあります。天候マスの札は動かしていません。</li>
       <li>能力の上がり下がりは仮です（天候マスと同じ幅：良い出来事は合わせて +3、悪い出来事は −2）。</li>
-      <li>絵があるのは「遅刻して怒られた」「あいさつ運動で、校長先生にほめられた」（どちらも公立・私立で門と先生が違います。校長先生は卒業式と同じ人）と、校庭の「サッカー勝負」（紙芝居 3 コマ。3 コマ目は入った／止められたの 2 通り）だけです。どれも 6 人とも。絵を押すと大きく見られます。</li>
+      <li>絵があるのは「遅刻して怒られた」「あいさつ運動で、校長先生にほめられた」（どちらも公立・私立で門と先生が違います。校長先生は卒業式と同じ人）と、校庭の「サッカー勝負」（紙芝居 3 コマ。3 コマ目は入った／止められたの 2 通り）と、飼育小屋の 2 つ（うさぎの赤ちゃん／指をかまれた）です。どれも 6 人とも。絵を押すと大きく見られます。</li>
+      <!-- 2026-12-15 その前の文の終わり：「…で、ここまでは 6 人とも。飼育小屋の 2 つ（うさぎの赤ちゃん／指をかまれた）は、まだ元気少女だけです。絵を押すと大きく見られます。」 -->
+      <!-- 2026-12-15 その前の文の終わり：「…（紙芝居 3 コマ。3 コマ目は入った／止められたの 2 通り）だけです。どれも 6 人とも。絵を押すと大きく見られます。」 -->
       <!-- 2026-12-15 その前の文の終わり：「…だけです。遅刻は元気少女だけ、あいさつとサッカーは 6 人とも。絵を押すと大きく見られます。」 -->
       <!-- 2026-12-15 その前の文の終わり：「…だけです。どちらも元気少女だけ。絵を押すと大きく見られます。」 -->
       <!-- 2026-12-15 前の文：「絵があるのは「遅刻して怒られた」だけです（元気少女。公立・私立で門と先生が違います）。絵を押すと大きく見られます。」 -->
@@ -160,11 +162,16 @@ const BASHO = [
   ] },
   { basho: '飼育小屋', ev: [
     { id: 'g_usagi', yoi: true, name: 'うさぎの赤ちゃんが生まれた', d: { 感性: 2, 品格: 1 }, fuku: '私服',
-      tx: '生き物係の朝、わらの中に小さな赤ちゃん。クラスのみんなを呼びに走った。', haikei: '飼育小屋の中（うさぎ）' },
+      tx: '生き物係の朝、わらの中に小さな赤ちゃん。クラスのみんなを呼びに走った。', haikei: '飼育小屋の中（わらの巣で、白い親うさぎと赤ちゃん 5 ひき）',
+      // 2026-12-15「飼育小屋のイベント、とりあえず、元気だけで、どっちも描いて」。前の背景のメモ：'飼育小屋の中（うさぎ）'
+      e: { bg: 'bg_g_shiiku_akachan', ch: 'g_usagi', st: 'left:27%;bottom:3%;height:78%;transform:translateX(-50%)', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },   // 2026-12-15「OK,全キャラつくって」：前は who: ['genki']
     // 2026-12-15「飼育当番を忘れて帰ったを兎にかまれたに変更して」。前の案：
     //   { id: 'g_touban', yoi: false, name: '飼育当番を忘れて帰った', d: { 品格: -2 }, fuku: '私服＋ランドセル', tx: '家に帰ってから思い出した。次の朝、うさぎがお皿の前で待っていた。', haikei: '飼育小屋（からのえさ皿）' },
     { id: 'g_kamareta', yoi: false, name: 'うさぎに、指をかまれた', d: { 体力: -2 }, fuku: '私服',
-      tx: 'にんじんをあげようとしたら、がぶっ。保健室でばんそうこうをはってもらった。', haikei: '飼育小屋の中（うさぎ）' },
+      tx: 'にんじんをあげようとしたら、がぶっ。保健室でばんそうこうをはってもらった。', haikei: '飼育小屋の中（白いうさぎ。かんだ茶色のうさぎは娘の絵の方に入れた）',
+      // 2026-12-15「飼育小屋のイベント、とりあえず、元気だけで、どっちも描いて」。前の背景のメモ：'飼育小屋の中（うさぎ）'
+      // 2026-12-15「飛びつかれて噛まれるはおかしく見える。だっこしてエサを与えてて、噛まれるにしてほしい。」：だっこしてにんじんをあげていて、指先をかまれる絵にした（前の、指にぶら下がる絵は _g_kamareta_genki_tobitsuki.png に残した）
+      e: { bg: 'bg_g_shiiku_kamareta', ch: 'g_kamareta', st: 'left:30%;bottom:3%;height:78%;transform:translateX(-50%)', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },   // 2026-12-15「OK,全キャラつくって」：前は who: ['genki']
   ] },
   { basho: '畑', ev: [
     { id: 'g_imohori', yoi: true, name: 'サツマイモを、まるごとほり出した', d: { 体力: 2, 感性: 1 }, fuku: '体操服（軍手）',
@@ -260,9 +267,10 @@ function card(e) {
   let pic = `<div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.haikei)}</span></div>`, kirikae = '';
   if (e.e) {
     const k = e.e, list = CHARA.filter(c => k.who.includes(c[0]));
-    pic = `<div class="pic has"><div class="stage"><img class="bg" id="bg_${e.id}" src="event_e/${k.bg.kouritsu}.webp" alt="">`
+    const hitotsu = typeof k.bg === 'string';   // 2026-12-15 背景が 1 枚だけの絵（飼育小屋など。公立・私立で同じ）は、bg に名前を 1 つ書く。公立／私立のボタンは出さない
+    pic = `<div class="pic has"><div class="stage"><img class="bg" id="bg_${e.id}" src="event_e/${hitotsu ? k.bg : k.bg.kouritsu}.webp" alt="">`
         + `<img id="ch_${e.id}" src="event_e/${k.ch}_${list[0][0]}.webp" style="${k.st}" alt="${esc(e.name)}の絵"></div></div>`;
-    kirikae = `<div class="who">${[['kouritsu', '公立'], ['shiritsu', '私立']].map(([s, n], i) => `<button data-bg="bg_${e.id}" data-src="event_e/${k.bg[s]}.webp" class="${i ? '' : 'on'}">${n}</button>`).join('')}</div>`
+    kirikae = (hitotsu ? '' : `<div class="who">${[['kouritsu', '公立'], ['shiritsu', '私立']].map(([s, n], i) => `<button data-bg="bg_${e.id}" data-src="event_e/${k.bg[s]}.webp" class="${i ? '' : 'on'}">${n}</button>`).join('')}</div>`)
             + `<div class="who">${list.map(([key, n], i) => `<button data-ch="ch_${e.id}" data-src="event_e/${k.ch}_${key}.webp" class="${i ? '' : 'on'}">${n}</button>`).join('')}${list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>`;
   }
   return `<div class="ev${e.e ? ' e' : ''}">${pic}<div class="body">
