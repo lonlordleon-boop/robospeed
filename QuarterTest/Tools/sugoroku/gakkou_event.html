@@ -327,8 +327,17 @@ const BASHO = [
   { basho: '渡り廊下', ev: [
     { id: 'g_annai', yoi: true, name: '迷子の 1 年生を、教室まで送った', d: { 品格: 2, 魅力: 1 }, fuku: '私服',
       tx: '渡り廊下で、泣きそうな 1 年生。手をつないで、1 年生の教室まで歩いた。', haikei: '渡り廊下（手をつなぐ 1 年生）' },
-    { id: 'g_suberu', yoi: false, name: 'ぬれた渡り廊下で、すべって転んだ', d: { 体力: -2 }, fuku: '私服',
-      tx: '雨の日、走らないと決めていたのに。すべって、ひざに大きなあざ。', haikei: '雨の日の渡り廊下' },
+    // 2026-12-16「天候の廊下を走って怒られたを学校イベントの渡り廊下へ移動して、背景を渡り廊下に変えて」：小学期の天候マスの雨（event_kouho_shou.js の s_rouka）を、ここの悪い出来事に移した。
+    //   名前・文・能力・娘の絵は天候マスの時のまま（娘 s_rouka_<キャラ>。id は絵のファイル名なので s_rouka のまま）。背景だけ、ろうか（bg_shou_rouka）から渡り廊下（bg_shou_watari）に替えた。
+    //   背景は、マップの渡り廊下を見て描いた 2 案のうち B（「Bで」。音楽室側の端から、奥の校舎の 2 階の入り口へ向いた、屋根の無い橋。元：event_e_moto/_shitae_watari_b.png。A は _shitae_watari_a.png）
+    //   置き方は、天候マスの kasane: { x: 45, y: 5, h: 66 } を dougu/st_keisan.mjs で計算した物（天候マスと同じ位置・大きさ）
+    //   前の悪い出来事（Claude の案。ほかの場所と同じく良い・悪い 1 つずつにするため入れ替えた）：{ id: 'g_suberu', yoi: false, name: 'ぬれた渡り廊下で、すべって転んだ', d: { 体力: -2 }, fuku: '私服',
+    //     tx: '雨の日、走らないと決めていたのに。すべって、ひざに大きなあざ。', haikei: '雨の日の渡り廊下' }
+    { id: 's_rouka', yoi: false, name: 'ろうかを走ってしかられた', d: { 品格: -2 }, fuku: '私服',
+      tx: '休み時間のチャイムで、ダッシュ。角で、先生とぶつかりそうになった。', haikei: '渡り廊下（天候マスの時の娘の絵）',
+      e: { bg: 'bg_shou_watari', ch: 's_rouka', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'],
+           st: { genki: 'left:27.79%;bottom:1.73%;height:73.96%', shusai: 'left:27.49%;bottom:1.67%;height:75.28%', ojou: 'left:27.54%;bottom:1.74%;height:75.06%',
+                 gal: 'left:27.54%;bottom:1.68%;height:75.06%', art: 'left:28.02%;bottom:1.83%;height:72.97%', wanpaku: 'left:28.28%;bottom:1.88%;height:71.86%' } } },
   ] },
   { basho: '図書室', ev: [
     // 2026-12-16「図書室の本を 100 冊読んだを移動させて」：小学期の天候マスの晴れ（event_kouho_shou.js の s_dokusho）を、ここの良い出来事に移した。
