@@ -268,8 +268,30 @@ const BASHO = [
       e: { bg: 'bg_g_hatake_kareta', ch: 'g_kareta', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },   // 前は who: ['genki']
   ] },
   { basho: '3 階の教室', ev: [
-    { id: 'g_gakkyuukai', yoi: true, name: '学級会で、出した案が決まった', d: { 知性: 2, 精神力: 1 }, fuku: '私服',
-      tx: 'お楽しみ会の出し物。手をあげて話したら、多数決でいちばんになった。', haikei: '教室（黒板に多数決の正の字）' },
+    // 2026-12-16「天候イベント漢字テストで１００点を移して」：小学期の天候マスの晴れ（event_kouho_shou.js の s_kanji）を、ここの良い出来事に移した。
+    //   名前・文・能力・絵は天候マスの時のまま（背景 bg_shou_kyoushitsu ＋ 娘 s_kanji_<キャラ>。id は絵のファイル名なので s_kanji のまま）。
+    //   置き方は、天候マスの kasane: { x: 50, y: 5, h: 66 } を、キャラごとの絵の中身の大きさ（event_e_data.js）で計算した物（天候マスと同じ位置・大きさ。dougu/st_keisan.mjs）
+    //   前の良い出来事（Claude の案。ほかの場所と同じく良い・悪い 1 つずつにするため入れ替えた）：{ id: 'g_gakkyuukai', yoi: true, name: '学級会で、出した案が決まった', d: { 知性: 2, 精神力: 1 }, fuku: '私服',
+    //     tx: 'お楽しみ会の出し物。手をあげて話したら、多数決でいちばんになった。', haikei: '教室（黒板に多数決の正の字）' }
+    { id: 's_kanji', yoi: true, name: '漢字テストで 100 点', d: { 知性: 3 }, fuku: '私服',
+      tx: 'はねも、はらいも、ばっちり。大きな花丸をもらった。', haikei: '教室（天候マスの時の背景）',
+      e: { bg: 'bg_shou_kyoushitsu', ch: 's_kanji', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'],
+           st: { genki: 'left:23.71%;bottom:3.18%;height:72.41%', shusai: 'left:23.42%;bottom:3.14%;height:70.98%', ojou: 'left:22.61%;bottom:3.16%;height:73.09%',
+                 gal: 'left:23.05%;bottom:3.11%;height:71.96%', art: 'left:22.93%;bottom:3.04%;height:72.91%', wanpaku: 'left:23.25%;bottom:3.13%;height:71.33%' } } },
+    // 2026-12-16「自己紹介と給食当番も移して、教室の良いことはこのどれかにする」：小学期の天候マスの晴れ（event_kouho_shou.js の s_jikoshoukai・s_kyuushoku）も、ここの良い出来事に移した。
+    //   3 階の教室の良い出来事は、漢字テスト・自己紹介・給食当番の 3 つのうち、どれか 1 つが出る（ほかの場所は良い・悪い 1 つずつのまま）。
+    //   名前・文・能力・絵は天候マスの時のまま。自己紹介は、アップの背景 bg_shou_kyoushitsu_up に、枠いっぱいの娘の絵 s_jikoshoukai_<キャラ>（天候マスの kasane: { up: true } と同じ置き方）。
+    //   自己紹介の unlocks（お笑い芸人のフラグ）も、そのまま持ってきた。給食当番の置き方は、天候マスの kasane: { x: 50, y: 5, h: 66 } を dougu/st_keisan.mjs で計算した物
+    // 2026-12-16「自己紹介だと一度きりになるから、クラスで笑わせただけにしよう」→ 名前と文から「自己紹介」を外した（何度出てもおかしくないように）。絵と id（絵のファイル名 s_jikoshoukai）はそのまま。
+    //   前：name: '自己紹介で、クラスを笑わせた'、tx: '新しいクラスの自己紹介。ひと言で、教室じゅうが笑った。'
+    { id: 's_jikoshoukai', yoi: true, name: 'クラスを笑わせた', d: { 魅力: 3 }, unlocks: ['お笑い芸人'], fuku: '私服',
+      tx: 'ひと言で、教室じゅうが笑った。', haikei: '教室（天候マスの時のアップの背景）',
+      e: { bg: 'bg_shou_kyoushitsu_up', ch: 's_jikoshoukai', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
+    { id: 's_kyuushoku', yoi: true, name: '給食当番をきちんとやった', d: { 品格: 3 }, fuku: '給食の白衣',
+      tx: 'こぼさずに、みんな同じ量。おかわりの列も、じゅんばんに。', haikei: '教室（天候マスの時の背景）',
+      e: { bg: 'bg_shou_kyoushitsu', ch: 's_kyuushoku', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'],
+           st: { genki: 'left:21.16%;bottom:3.47%;height:72.27%', shusai: 'left:24.37%;bottom:3.34%;height:72.86%', ojou: 'left:23.27%;bottom:3.45%;height:71.60%',
+                 gal: 'left:24.56%;bottom:3.42%;height:71.07%', art: 'left:21.29%;bottom:2.60%;height:72.59%', wanpaku: 'left:23.96%;bottom:3.73%;height:71.73%' } } },
     // けんかは入れない（曇りに「友だちとけんかして帰ってきた」がある）
     // 2026-12-16「天候マス掃除をサボったを３階の教室へ移動して」：小学期の天候マスの雨（event_kouho_shou.js の s_sabori）を、ここの悪い出来事に移した。
     //   名前・文・能力・絵は天候マスの時のまま（背景 bg_shou_kyoushitsu ＋ 開いた扉と先生 bg_shou_kyoushitsu_doa3 ＋ 娘 s_sabori7_<キャラ>）。
