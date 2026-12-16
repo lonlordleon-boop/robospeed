@@ -402,6 +402,26 @@
       o.material.opacity += ((on ? SUKE.opacity : 1) - o.material.opacity) * Math.min(1, dt * SUKE.hayasa);
     });
   }
+  // ---- ゴールした赤ちゃんへ寄る（2026-12-17「各ブロックでゴールした時、娘にズームが寄る演出が欲しい」）----
+  //   盤の goalIn から MAP3D.zoom(i, hold) を呼ぶ。背景が 1 枚絵なので、カメラは動かさない（動かすと絵と 3D がずれる）。
+  //   代わりに、絵とキャンバスを重ねた枠（view）ごと ZOOM_S 倍に拡大し、その赤ちゃんが画面のまん中に来るように寄せる（端に空きが出ないところで止める）。
+  //   拡大でぼやけないよう、寄る間はキャンバスの細かさも ZOOM_S 倍にする。寄る・もどるは ZOOM_IN・ZOOM_OUT ミリ秒（Claude の仮）。手は振らない（幼児期から）
+  const ZOOM = { on: false }, ZOOM_S = 2.4, ZOOM_IN = 900, ZOOM_OUT = 900, PR = () => Math.min(devicePixelRatio, 1.5), ZOOM_MUKI = 6;
+  const zoomEl = HAIKEI ? view : renderer.domElement;   // 絵が無い時（?e=0）は、キャンバスだけを拡大する
+  function zoom(i, hold = 2000) {
+    const K = KIDS[i], w = view.clientWidth, h = view.clientHeight; if (!K || !w) return Promise.resolve();
+    const p = K.obj.position.clone(); p.y += 0.35; p.project(cam);   // 赤ちゃんの体のまん中あたりの、画面の上の位置
+    const bx = (p.x + 1) / 2 * w, by = (1 - p.y) / 2 * h, s = ZOOM_S;
+    const tx = Math.min(0, Math.max(w - s * w, w / 2 - s * bx)), ty = Math.min(0, Math.max(h - s * h, h / 2 - s * by));
+    ZOOM.on = true; renderer.setPixelRatio(PR() * s); resize();
+    // 2026-12-17「寄る間だけ赤ちゃんをこちらへ向かせて」：寄る間は、カメラの方へ向きを変え、もどる時に元の向きへもどす（向きを変える速さは ZOOM_MUKI。下の frame）
+    ZOOM.K = K; ZOOM.yaw0 = K.obj.rotation.y; ZOOM.want = Math.atan2(cam.position.x - K.obj.position.x, cam.position.z - K.obj.position.z);   // glTF の赤ちゃんは +Z が前
+    zoomEl.style.transformOrigin = '0 0'; zoomEl.style.transition = `transform ${ZOOM_IN}ms ease-in-out`; zoomEl.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
+    return new Promise(res => setTimeout(() => {
+      zoomEl.style.transition = `transform ${ZOOM_OUT}ms ease-in-out`; zoomEl.style.transform = ''; ZOOM.want = ZOOM.yaw0;
+      setTimeout(() => { ZOOM.on = false; if (ZOOM.K) ZOOM.K.obj.rotation.y = ZOOM.yaw0; ZOOM.K = null; renderer.setPixelRatio(PR()); resize(); res(); }, ZOOM_OUT);
+    }, ZOOM_IN + hold));
+  }
   const clock = new THREE.Clock();
   function frame() {
     requestAnimationFrame(frame);
@@ -409,14 +429,16 @@
     KIDS.forEach((K, i) => {
       if (K.move) { const m = K.move; m.t += dt; const u = Math.min(1, m.t / m.dur); K.obj.position.lerpVectors(m.from, m.to, u); K.mixer.update(dt);
         if (u >= 1) { K.move = null; K.action.paused = true; } }
-      if (K.tag) { K.tag.visible = K.obj.visible; K.tag.position.copy(K.obj.position).add(new THREE.Vector3(0, 1.25, 0)); }
+      // if (K.tag) { K.tag.visible = K.obj.visible; …   前（2026-12-17 まで）。寄っている間は、名札を隠す（顔に重なるので）
+      if (K.tag) { K.tag.visible = K.obj.visible && !ZOOM.on; K.tag.position.copy(K.obj.position).add(new THREE.Vector3(0, 1.25, 0)); }
     });
     if (ring.visible && typeof S !== 'undefined' && KIDS[S.turn]) { ring.position.copy(KIDS[S.turn].obj.position); ring.position.y = TILE_H + 0.02; }
+    if (ZOOM.K) { const o = ZOOM.K.obj.rotation, d = Math.atan2(Math.sin(ZOOM.want - o.y), Math.cos(ZOOM.want - o.y)); o.y += d * Math.min(1, dt * ZOOM_MUKI); }   // 寄る間：赤ちゃんの向きを、近い回り方でなめらかに変える（2026-12-17）
     raceUpdate(dt); henUpdate(dt);
     sukasu(dt);
     if (view.clientWidth) renderer.render(scene, cam);
   }
-  window.MAP3D = { ready: true, sync, step, race: { start: raceStart, go: raceGo, clap: raceClap, end: raceEnd, get t() { return RACE.t; }, state: RACE }, henshin: { open: henOpen, loadGirl, go: henGo, close: henClose, state: HEN }, KIDS, cam, plates, room, saku, mono, SAKU, haikei: HAIKEI, scene, THREE };   // cam より後ろは確かめ用
+  window.MAP3D = { ready: true, sync, step, zoom, race: { start: raceStart, go: raceGo, clap: raceClap, end: raceEnd, get t() { return RACE.t; }, state: RACE }, henshin: { open: henOpen, loadGirl, go: henGo, close: henClose, state: HEN }, KIDS, cam, plates, room, saku, mono, SAKU, haikei: HAIKEI, scene, THREE };   // cam より後ろは確かめ用
   wrap.dataset.ready = '1';
   sync(); frame();
   if (typeof takujiReady === 'function') takujiReady();

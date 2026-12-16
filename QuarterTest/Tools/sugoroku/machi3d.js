@@ -616,7 +616,15 @@
   ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
 
   // ---- 盤とのやりとり ----
-  const VIEW = { mode: 'near', at: new THREE.Vector3(0, 0, 0), pos: new THREE.Vector3(0, 12, 11.5), yaw: Math.PI, camYaw: Math.PI, mix: 0, c: null, first: true };   // yaw：カメラが見ている向き（π＝北が上）
+  const VIEW = { mode: 'near', at: new THREE.Vector3(0, 0, 0), pos: new THREE.Vector3(0, 12, 11.5), yaw: Math.PI, camYaw: Math.PI, mix: 0, c: null, first: true };
+  // ---- ゴールした子へ寄る（2026-12-17「各ブロックでゴールした時、娘にズームが寄る演出が欲しい」）----
+  //   盤の goalIn から M.zoom(i, hold) を呼ぶ。近くのカメラ（ななめ前から）と同じ向きのまま、遠さを ZOOM_K 倍まで縮め、見る点を子どもの少し先の足もと（高さ 0.5）から、
+  //   その子の顔の高さ（ZOOM_Y）へ移す。寄る間は、全体の見え方を選んでいても近くにする。寄る・もどるは ZOOM_IN・ZOOM_OUT ミリ秒くらいで、なめらかに（Claude の仮）
+  const ZOOM = { i: -1, want: 0, k: 0 }, ZOOM_K = 0.45, ZOOM_Y = 1.15, ZOOM_IN = 900, ZOOM_OUT = 900;
+  // 2026-12-17「グッと真正面に寄る感じ」：上から見下ろしたまま遠さを縮めるだけ（ZOOM_K）だったのを、顔の高さまでカメラを下ろし、顔のすぐ前（ZOOM_NEAR）まで寄せるようにした。
+  //   ZOOM_NEAR＝寄りきった時の、見る点（顔）からのずれ（横・上・うしろ）。上は少しだけ（ほぼ目の高さから）。子どもは止まるとカメラの方を向くので、顔が正面に映る。
+  //   寄る間は、名札を隠す（顔に重なるので）。ZOOM_K は、今は使っていない
+  const ZOOM_NEAR = [0, 0.15, 2.0];   // yaw：カメラが見ている向き（π＝北が上）
   const M = window.MAP3D = {
     ready: true, paused: false, CAM, VIEW, cam, plates, BUILDS, DOG, PARK_SPOTS, KIDS, setMasu, masu: () => masuNow,   // setMasu('b'｜'c'｜'ji')：マスの絵の組を替える（2026-12-11）／ VIEW・cam・plates は確かめ用（カメラの向きを数字で見る）
                      // CAM：カメラの決めごと（確かめる時に、寄りの絵を撮るために外から変えられる）
@@ -631,6 +639,13 @@
     //   → 続きがある時は、着いても動きを切り替えず、次のマスが届くのを待つ（KID_HOLD 秒まで。届かなければ止まる姿にする）
     step(i, sq, ms, more, run) { const K = KIDS[i]; if (!K) return; K.sq = sq; K.queue.push({ p: standPos(sq, i), ms: Math.max(60, ms), more: !!more, run: !!run }); },   // run：走る（目が 5 以上。2026-12-12）
     view(mode) { VIEW.mode = mode; },
+    // ゴールした子へ寄る（2026-12-17）：i 番の子へカメラを寄せ、hold ミリ秒そのまま止めてから、元の遠さへもどす。もどり終えたら解決する（下の「ゴールした子へ寄る」）
+    // 前（2026-12-17 の 1 番目・2 番目）：
+    // zoom(i, hold = 2000) { ZOOM.i = i; ZOOM.want = 1;
+    //   return new Promise(res => setTimeout(() => { ZOOM.want = 0; setTimeout(() => { ZOOM.i = -1; res(); }, ZOOM_OUT); }, ZOOM_IN + hold)); },
+    // 2026-12-17「乳児以外は手を振って欲しい」：寄り始めたら、その子が手を振る（Wave）。もどり始めたら、止まる姿（Idle）にもどす
+    zoom(i, hold = 2000) { ZOOM.i = i; ZOOM.want = 1; const K = KIDS[i]; if (K) play(K, 'Wave');
+      return new Promise(res => setTimeout(() => { ZOOM.want = 0; if (K && !K.queue.length) play(K, 'Idle'); setTimeout(() => { ZOOM.i = -1; res(); }, ZOOM_OUT); }, ZOOM_IN + hold)); },
     pause(on) { M.paused = on; },
   };
   // ---- 手で動かすカメラ（マップだけを見るページ）----
@@ -702,10 +717,13 @@
       if (K.model && K.haneOf) { const sk = K.actions.Skip; K.hane = K.cur === sk ? K.haneOf() * sk.getEffectiveWeight() : K.hane * Math.max(0, 1 - dt * 12); K.model.position.y = K.baseY + K.hane; }
     });
     // カメラ：近く＝いまの番の子を追いかける／全体＝街ぜんぶ
-    const cur = KIDS[S.phase === 'end' && S.scene ? S.scene.host : S.turn];
+    // const cur = KIDS[S.phase === 'end' && S.scene ? S.scene.host : S.turn];   // 前（2026-12-17 まで）
+    const cur = KIDS[ZOOM.i >= 0 ? ZOOM.i : S.phase === 'end' && S.scene ? S.scene.host : S.turn];   // ゴールした子へ寄っている間は、その子
+    ZOOM.k += (ZOOM.want - ZOOM.k) * Math.min(1, dt * 4); const zs = ZOOM.k * ZOOM.k * (3 - 2 * ZOOM.k), zf = 1 - (1 - ZOOM_K) * zs;
+    KIDS.forEach(K => K.root.children.forEach(o => { if (o.isSprite) o.visible = zs < 0.15; }));   // 寄る間は、名札を隠す（2026-12-17）   // zs：寄り具合（0〜1、なめらかに）／zf：遠さの倍率
     ring.visible = !!cur && S.phase !== 'end';
     if (cur) { ring.position.set(cur.root.position.x, cur.root.position.y + 0.03, cur.root.position.z); ring.material.color.set(S.kids[KIDS.indexOf(cur)].color); ring.scale.setScalar(KID_K * (1 + 0.08 * Math.sin(clock.elapsedTime * 5))); }
-    const wantAt = tmp, wantPos = new THREE.Vector3(), near = VIEW.mode !== 'all' && !!cur; let wantYaw = Math.PI;
+    const wantAt = tmp, wantPos = new THREE.Vector3(), near = (VIEW.mode !== 'all' || ZOOM.i >= 0) && !!cur; let wantYaw = Math.PI;   // 前：near = VIEW.mode !== 'all' && !!cur
     // 近く：番の子のうしろから、進む向きを見る（歩いている間は歩く向き、止まっている間はこれから進む道の向き）。向きはゆっくり変えるので、角ではその子を中心に街が回って見える
     if (near) wantYaw = cur.queue.length && cur.dir !== undefined ? cur.dir : headYaw(S.kids[KIDS.indexOf(cur)].pos);
     { let dy = wantYaw - VIEW.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); VIEW.yaw += dy * (VIEW.first ? 1 : Math.min(1, dt * CAM.turn)); }
@@ -715,7 +733,10 @@
     // 2026-12-11 から：カメラは、進む向きから CAM.mawari だけ回った所に置く（顔が見えるよう、ななめ前から）。見る点は今までどおり、子どもの少し先
     //   前の置き方（うしろから）：wantPos.set(wantAt.x - fx * CAM.near[2] + fz * CAM.near[0], wantAt.y + CAM.near[1], wantAt.z - fz * CAM.near[2] - fx * CAM.near[0]);
     if (VIEW.c) { const c = VIEW.c, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), bx = Math.sin(VIEW.yaw + (CAM.mawari || 0)), bz = Math.cos(VIEW.yaw + (CAM.mawari || 0));
-      wantAt.set(c.x + fx * CAM.fwd, 0.5, c.z + fz * CAM.fwd); wantPos.set(wantAt.x - bx * CAM.near[2] + bz * CAM.near[0], wantAt.y + CAM.near[1], wantAt.z - bz * CAM.near[2] - bx * CAM.near[0]); }
+      // 前（2026-12-17 まで）：wantAt.set(c.x + fx * CAM.fwd, 0.5, c.z + fz * CAM.fwd); wantPos.set(wantAt.x - bx * CAM.near[2] + bz * CAM.near[0], wantAt.y + CAM.near[1], wantAt.z - bz * CAM.near[2] - bx * CAM.near[0]); }
+      // const fw = CAM.fwd * (1 - zs), ny = CAM.near[1] * zf, nz = CAM.near[2] * zf, nx = CAM.near[0] * zf;   // 1 番目（2026-12-17）：遠さを縮めるだけ
+      const fw = CAM.fwd * (1 - zs), nx = CAM.near[0] + (ZOOM_NEAR[0] - CAM.near[0]) * zs, ny = CAM.near[1] + (ZOOM_NEAR[1] - CAM.near[1]) * zs, nz = CAM.near[2] + (ZOOM_NEAR[2] - CAM.near[2]) * zs;   // ゴールした子へ寄る時：見る点を子どもの上へ寄せ、遠さを縮める（寄っていない時は前と同じ）
+      wantAt.set(c.x + fx * fw, 0.5 + (ZOOM_Y - 0.5) * zs, c.z + fz * fw); wantPos.set(wantAt.x - bx * nz + bz * nx, wantAt.y + ny, wantAt.z - bz * nz - bx * nx); }
     else { wantAt.set(...CAM.all.at); wantPos.set(...CAM.all.pos); }
     /* 前の決め（北が上のまま、番の子と ahead マス先のまん中を見る）：
     else { const ci = KIDS.indexOf(cur), far = NODES[Math.min(NODES.length - 1, S.kids[ci].pos + CAM.ahead)].pos;

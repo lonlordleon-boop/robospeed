@@ -545,8 +545,13 @@ function goalIn(n) {                                 // ゴールに着いた：
   S.last = `<i class="dot" style="background:${k.color}"></i><span><b>${k.name}ちゃん</b>：ゴール！　${nokori ? `この周の残り ${nokori} 人が振り終えたら、おわりです（同じ周で着けば、同じ 1 位）` : 'この周はこれでおわりです'}</span>`;
   log(`${k.name}ちゃん：ゴール（${S.round} 周目）`);
   S.phase = 'event'; draw();
-  setTimeout(tsugiNoBan, ms(WAIT.event, k.cpu));
+  // setTimeout(tsugiNoBan, ms(WAIT.event, k.cpu));   // 前（2026-12-17 まで）
+  // 2026-12-17「各ブロックでゴールした時、娘にズームが寄る演出が欲しい」：3D の街では、ゴールした子へカメラを寄せ、ZOOM_HOLD ミリ秒止めて、もどってから次の番へ。
+  //   一覧で見ている時・街が読めない時は、前と同じ。「速く」の時は、止める長さも縮める
+  if (map3dOn() && MAP3D.zoom) MAP3D.zoom(n, ms(ZOOM_HOLD, k.cpu)).then(tsugiNoBan);
+  else setTimeout(tsugiNoBan, ms(WAIT.event, k.cpu));
 }
+const ZOOM_HOLD = 2000;                              // ゴールした子へ寄ったまま止める長さ（ミリ秒。2026-12-17、Claude の仮）
 function tsugiNoBan() {                              // 次の子の番へ。周の終わりで、だれかがゴールしていたら、おわり
   if (S.turn + 1 >= S.kids.length) {
     if (S.goals.length) {
