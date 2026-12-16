@@ -153,8 +153,14 @@ const BASHO = [
     // 逆上がりは入れない（2026-12-13「逆上がりが出来たは、公園で高度な逆上がりを見せてるので…」で天候マスから外した物）
     { id: 'g_untei', yoi: true, name: 'うんていを、1 本とばしで渡りきった', d: { 体力: 2, 精神力: 1 }, fuku: '体操服',
       tx: 'はじめは 1 本ずつでも落ちていた。今日は、はしまで 1 本とばし。下で友だちが数えてくれた。', haikei: 'うんてい（下は砂）' },
-    { id: 'g_mame', yoi: false, name: '鉄棒で手のまめがつぶれて、見学になった', d: { 体力: -2 }, fuku: '体操服',
-      tx: 'がんばり過ぎて、手のひらがひりひり。ばんそうこうをはって、鉄棒の横で見ていた。', haikei: '鉄棒（校庭）' },
+    // 2026-12-16「天候マスイベントで、鉄棒から落ちてねんざがあるから、それを移動させよう」：小学期の天候マスの雨（event_kouho_shou.js の s_nenza）を、ここの悪い出来事に移した。
+    //   名前・文・能力・絵は天候マスの時のまま（絵は event_e/s_nenza_<キャラ>.webp を、保健室のアップの背景 bg_shou_hoken_up の上に重ねる。id は絵のファイル名なので s_nenza のまま）。
+    //   置き方は、天候マスの kasane: { x: 40, y: -3, h: 92 } を、元気少女の絵の中身の大きさ（event_e_data.js）で計算した物。ほかの 5 人も同じ枠で置く（天候マスでは中身の高さを 92% にそろえていた）
+    //   前の悪い出来事（Claude の案。鉄棒でけがをして見学、で中身が重なるので入れ替えた）：{ id: 'g_mame', yoi: false, name: '鉄棒で手のまめがつぶれて、見学になった', d: { 体力: -2 }, fuku: '体操服',
+    //     tx: 'がんばり過ぎて、手のひらがひりひり。ばんそうこうをはって、鉄棒の横で見ていた。', haikei: '鉄棒（校庭）' }
+    { id: 's_nenza', yoi: false, name: '鉄棒から落ちてねんざ', d: { 体力: -2 }, fuku: '体操服',
+      tx: 'いい所を見せようとして、手がすべった。足首に、ほうたい。', haikei: '保健室（アップ。天候マスの時の背景）',
+      e: { bg: 'bg_shou_hoken_up', ch: 's_nenza', st: 'left:20.00%;bottom:-6.03%;height:99.80%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
   ] },
   { basho: '砂場', ev: [
     { id: 'g_tonneru', yoi: true, name: '1 年生と、大きなトンネルを掘った', d: { 品格: 2, 感性: 1 }, fuku: '私服',
@@ -222,8 +228,16 @@ const BASHO = [
     { id: 'g_gakkyuukai', yoi: true, name: '学級会で、出した案が決まった', d: { 知性: 2, 精神力: 1 }, fuku: '私服',
       tx: 'お楽しみ会の出し物。手をあげて話したら、多数決でいちばんになった。', haikei: '教室（黒板に多数決の正の字）' },
     // けんかは入れない（曇りに「友だちとけんかして帰ってきた」がある）
-    { id: 'g_nicchoku', yoi: false, name: '日直の号令で、声が裏返った', d: { 精神力: -2 }, fuku: '私服',
-      tx: '「起立！」のつもりが、へんな高い声。クラスじゅうが笑って、1 日はずかしかった。', haikei: '教室（前に立つ日直）' },
+    // 2026-12-16「天候マス掃除をサボったを３階の教室へ移動して」：小学期の天候マスの雨（event_kouho_shou.js の s_sabori）を、ここの悪い出来事に移した。
+    //   名前・文・能力・絵は天候マスの時のまま（背景 bg_shou_kyoushitsu ＋ 開いた扉と先生 bg_shou_kyoushitsu_doa3 ＋ 娘 s_sabori7_<キャラ>）。
+    //   置き方は、天候マスの kasane: { x: 55, y: 5, h: 60, chosei: 秀才・お嬢・芸術は dx: 9 } を、キャラごとの絵の中身の大きさ（event_e_data.js）で計算した物（天候マスと同じ位置・大きさ）
+    //   前の悪い出来事（Claude の案。ほかの場所と同じく良い・悪い 1 つずつにするため入れ替えた）：{ id: 'g_nicchoku', yoi: false, name: '日直の号令で、声が裏返った', d: { 精神力: -2 }, fuku: '私服',
+    //     tx: '「起立！」のつもりが、へんな高い声。クラスじゅうが笑って、1 日はずかしかった。', haikei: '教室（前に立つ日直）' }
+    { id: 's_sabori', yoi: false, name: 'そうじをサボった', d: { 品格: -2 }, fuku: '私服',
+      tx: 'ほうきをギターにして、歌っていた。先生が、うしろに立っていた。', haikei: '教室（天候マスの時の背景。うしろの開いた扉で、男の先生が腕を組んでにらむ）',
+      e: { bg: 'bg_shou_kyoushitsu', naka: 'bg_shou_kyoushitsu_doa3', ch: 's_sabori7', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'],
+           st: { genki: 'left:32.92%;bottom:5.00%;height:60.00%', shusai: 'left:50.12%;bottom:2.31%;height:65.89%', ojou: 'left:49.68%;bottom:2.17%;height:67.96%',
+                 gal: 'left:32.92%;bottom:5.00%;height:60.00%', art: 'left:49.98%;bottom:2.17%;height:66.53%', wanpaku: 'left:32.92%;bottom:5.00%;height:60.00%' } } },
   ] },
   { basho: '音楽室', ev: [
     { id: 'g_daidaiko', yoi: true, name: '合奏で、大太鼓をまかされた', d: { 感性: 2, 体力: 1 }, fuku: '私服',
@@ -238,10 +252,29 @@ const BASHO = [
       tx: '雨の日、走らないと決めていたのに。すべって、ひざに大きなあざ。', haikei: '雨の日の渡り廊下' },
   ] },
   { basho: '図書室', ev: [
-    { id: 'g_pop', yoi: true, name: '図書委員の紹介カードで、本が人気になった', d: { 知性: 2, 感性: 1 }, fuku: '私服',
-      tx: 'お気に入りの本に、絵つきの紹介カード。次の週、貸し出し待ちの列ができた。', haikei: '図書室（カウンターと本だな）' },
+    // 2026-12-16「図書室の本を 100 冊読んだを移動させて」：小学期の天候マスの晴れ（event_kouho_shou.js の s_dokusho）を、ここの良い出来事に移した。
+    //   名前・文・能力・絵は天候マスの時のまま（背景 bg_shou_toshoshitsu ＋ 娘 s_dokusho_<キャラ>。id は絵のファイル名なので s_dokusho のまま）。
+    //   置き方は、天候マスの kasane: { x: 50, y: 5, h: 66 } を、キャラごとの絵の中身の大きさ（event_e_data.js）で計算した物（天候マスと同じ位置・大きさ）
+    //   前の良い出来事（Claude の案。ほかの場所と同じく良い・悪い 1 つずつにするため入れ替えた）：{ id: 'g_pop', yoi: true, name: '図書委員の紹介カードで、本が人気になった', d: { 知性: 2, 感性: 1 }, fuku: '私服',
+    //     tx: 'お気に入りの本に、絵つきの紹介カード。次の週、貸し出し待ちの列ができた。', haikei: '図書室（カウンターと本だな）' }
+    { id: 's_dokusho', yoi: true, name: '図書室の本を 100 冊読んだ', d: { 知性: 3 }, fuku: '私服',
+      tx: '読書カードが、いっぱいになった。次は 200 冊。', haikei: '図書室（天候マスの時の背景）',
+      e: { bg: 'bg_shou_toshoshitsu', ch: 's_dokusho', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'],
+           st: { genki: 'left:24.52%;bottom:3.47%;height:70.59%', shusai: 'left:23.68%;bottom:3.40%;height:71.96%', ojou: 'left:23.20%;bottom:3.29%;height:71.47%',
+                 gal: 'left:22.36%;bottom:2.77%;height:72.22%', art: 'left:22.93%;bottom:3.05%;height:72.72%', wanpaku: 'left:22.66%;bottom:2.92%;height:72.91%' } } },
+    // 2026-12-16「借りた本を忘れて、呼び出されたを作成して欲しい。マップを見た上で、入り口で６年生の図書委員に注意を受けてる感じにして欲しい。」
+    //   → はじめの 2 案（_shitae_henkyaku_a/b）はマップを見ずに描かせていて、入り口の横に本だな・外に高い校舎があった（「マップ見ろって言ったのに見てないのはなんでや？」）。
+    //   → マップ（event_e_moto/_shiji_tosho_map.png に入り口・見る向きの印）どおりに描き直し、外を鯉の池・木の橋・正門、左の窓の外を飼育小屋にした。
+    //     「扉の横に扉付けてどうすんねん！直角の扉も、増えてるし！」→ 戸は入り口の 1 つだけ（_shitae_henkyaku5.png）。マップ側の戸①は消した（gakkou_layer.html にメモ）
+    //   同日「OK、レイヤーに分けてページに入れて」：背景 bg_g_henkyaku（娘を消した物。6 年生の図書委員は背景の側）＋ 娘 g_henkyaku_<キャラ>（緑で描かせて抜き、色は 1 枚絵から。
+    //     足もとの影とつやのある床の映りこみは kage_tasu で 1 枚絵から写した）。まず元気少女だけ
+    //   前：haikei: '図書室（返却カウンター）'
+    //   同日「借りた本の説明、図書の先生から図書委員に変えといてね」→ 前の tx：'2 週間のはずが、気づけば 1 か月。図書の先生から、名前入りのお知らせが来た。'
     { id: 'g_henkyaku', yoi: false, name: '借りた本を返し忘れて、呼び出された', d: { 品格: -2 }, fuku: '私服',
-      tx: '2 週間のはずが、気づけば 1 か月。図書の先生から、名前入りのお知らせが来た。', haikei: '図書室（返却カウンター）' },
+      tx: '2 週間のはずが、気づけば 1 か月。図書委員から、名前入りのお知らせが来た。', haikei: '図書室の入り口（6 年生の図書委員に注意される。外は鯉の池と正門）',
+      // 同日「OK、ほかの 5 人も作って」→ 元気少女の緑のレイヤーを手本に、娘だけ各キャラの私服に入れ替えて 1 回ずつ。影は kage_utsusu で元気少女から写した。
+      //   ギャルの巻き髪の陰が黄緑になったので、髪の所だけ dougu/kami_kiiro.mjs で直した。前：who: ['genki']
+      e: { bg: 'bg_g_henkyaku', ch: 'g_henkyaku', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
   ] },
   { basho: '奥の校舎', ev: [
     // 奥の校舎＝理科室・家庭科室・図工室・保健室など（名札が無いので、ここにまとめる）
@@ -367,10 +400,15 @@ function card(e) {
   if (e.e) {
     const k = e.e, list = CHARA.filter(c => k.who.includes(c[0]));
     const hitotsu = typeof k.bg === 'string';   // 2026-12-15 背景が 1 枚だけの絵（飼育小屋など。公立・私立で同じ）は、bg に名前を 1 つ書く。公立／私立のボタンは出さない
+    // 2026-12-16「天候マス掃除をサボったを３階の教室へ移動して」：天候マスの絵をそのまま使うため、2 つ足した。
+    //   k.naka：背景と娘の間に重ねる、背景と同じ大きさの透明の絵（掃除の、開いた扉と先生）。
+    //   k.st がキャラごとの物（{ genki: '…', … }）なら、キャラを替えた時に置き方も替える（チャンバラとエアギターで絵の形が違うため）
+    const st = key => typeof k.st === 'string' ? k.st : k.st[key];
     pic = `<div class="pic has"><div class="stage"><img class="bg" id="bg_${e.id}" src="event_e/${hitotsu ? k.bg : k.bg.kouritsu}.webp" alt="">`
-        + `<img id="ch_${e.id}" src="event_e/${k.ch}_${list[0][0]}.webp" style="${k.st}" alt="${esc(e.name)}の絵"></div></div>`;
+        + (k.naka ? `<img src="event_e/${k.naka}.webp" style="left:0;top:0;width:100%;height:100%" alt="">` : '')
+        + `<img id="ch_${e.id}" src="event_e/${k.ch}_${list[0][0]}.webp" style="${st(list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`;
     kirikae = (hitotsu ? '' : `<div class="who">${[['kouritsu', '公立'], ['shiritsu', '私立']].map(([s, n], i) => `<button data-bg="bg_${e.id}" data-src="event_e/${k.bg[s]}.webp" class="${i ? '' : 'on'}">${n}</button>`).join('')}</div>`)
-            + `<div class="who">${list.map(([key, n], i) => `<button data-ch="ch_${e.id}" data-src="event_e/${k.ch}_${key}.webp" class="${i ? '' : 'on'}">${n}</button>`).join('')}${list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>`;
+            + `<div class="who">${list.map(([key, n], i) => `<button data-ch="ch_${e.id}" data-src="event_e/${k.ch}_${key}.webp"${typeof k.st === 'string' ? '' : ` data-st="${st(key)}"`} class="${i ? '' : 'on'}">${n}</button>`).join('')}${list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>`;
   }
   return `<div class="ev${e.e ? ' e' : ''}">${pic}<div class="body">
     <div class="name">${esc(e.name)}<span class="badge ${e.yoi ? 'yoi' : 'warui'}">${e.yoi ? '良い出来事' : '悪い出来事'}</span>${e.e ? '<span class="badge e">絵あり</span>' : ''}</div>
@@ -393,6 +431,7 @@ $('list').addEventListener('click', ev => {
     b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); return;
   }
   $(b.dataset.bg || b.dataset.ch).src = b.dataset.src;
+  if (b.dataset.st) $(b.dataset.ch).style.cssText = b.dataset.st;   // 2026-12-16 キャラごとの置き方（掃除をサボった）
   b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
 });
 </script>
