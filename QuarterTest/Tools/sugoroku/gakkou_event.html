@@ -305,8 +305,13 @@ const BASHO = [
                  gal: 'left:32.92%;bottom:5.00%;height:60.00%', art: 'left:49.98%;bottom:2.17%;height:66.53%', wanpaku: 'left:32.92%;bottom:5.00%;height:60.00%' } } },
   ] },
   { basho: '音楽室', ev: [
-    { id: 'g_daidaiko', yoi: true, name: '合奏で、大太鼓をまかされた', d: { 感性: 2, 体力: 1 }, fuku: '私服',
-      tx: 'みんなの音をまとめる、いちばん大事な所。ドン、と鳴らすと、音楽室がふるえた。', haikei: '音楽室（打楽器の前）' },
+    // 2026-12-16「天候イベントの合唱の伴奏を移動させて」：小学期の天候マスの晴れ（event_kouho_shou.js の s_bansou）を、ここの良い出来事に移した。
+    //   名前・文・能力・絵は天候マスの時のまま（アップの背景 bg_shou_ongaku_up に、枠いっぱいの娘の絵 s_bansou_<キャラ>。天候マスの kasane: { up: true } と同じ置き方。id は絵のファイル名なので s_bansou のまま）。
+    //   前の良い出来事（Claude の案。ほかの場所と同じく良い・悪い 1 つずつにするため入れ替えた）：{ id: 'g_daidaiko', yoi: true, name: '合奏で、大太鼓をまかされた', d: { 感性: 2, 体力: 1 }, fuku: '私服',
+    //     tx: 'みんなの音をまとめる、いちばん大事な所。ドン、と鳴らすと、音楽室がふるえた。', haikei: '音楽室（打楽器の前）' }
+    { id: 's_bansou', yoi: true, name: '合唱の伴奏をまかされた', d: { 感性: 2, 精神力: 1 }, fuku: '私服',
+      tx: '毎日、練習した。みんなの歌声が、ピアノにぴったり乗った。', haikei: '音楽室（天候マスの時のアップの背景。ピアノをひく）',
+      e: { bg: 'bg_shou_ongaku_up', ch: 's_bansou', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
     { id: 'g_shouzouga', yoi: false, name: '音楽室の肖像画が、こわくて入れない', d: { 精神力: -2 }, fuku: '私服',
       tx: '「夜になると目が動くんだって」。聞いてしまってから、うしろの壁が見られない。', haikei: '音楽室（壁の肖像画。人物は架空）' },
   ] },
