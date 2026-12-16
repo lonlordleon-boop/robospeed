@@ -91,6 +91,8 @@ const PARTS = [
   { id: 'kousha_b2', x: 1471, y: 78 }, { id: 'ki_b', x: 1389, y: 439 }, { id: 'watari3', x: 1461, y: 384 },
   { id: 'soto_kaidan', x: 1847, y: 335 }, { id: 'toshoshitsu2', x: 1351, y: 631 }, { id: 'taiikukan', x: 1988, y: 552 },
   { id: 'souko', x: 1991, y: 947 }, { id: 'seimon2b', x: 125, y: 558 }, { id: 'ki4', x: 151, y: 266 },
+  // 2026-12-16「マップの倉庫の方を直して欲しい。戸は反対側の方が良い。外側の戸を消して」：倉庫の絵（layer/souko.png）の、見えている妻壁の戸を消して壁にした（反対側はこの向きでは見えない）。
+  //   同じ壁の左の所を、壁の横の線の傾きに沿ってずらして写した（dougu/souko_to_kesu.mjs）。前の絵：shou_map_an/_souko_to_ari.png
 ];
 let layers = PARTS.map(p => ({ ...p, on: true }));
 try { const s = JSON.parse(localStorage.getItem('gakkou_layer_v3')); if (s && Array.isArray(s.list) && s.list.length) {   // レイヤー置き場の覚え方（v3）と同じ物を読む
