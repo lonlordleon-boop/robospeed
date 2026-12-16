@@ -325,8 +325,16 @@ const BASHO = [
       e: { bg: 'bg_g_shouzouga', ch: 'g_shouzouga', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
   ] },
   { basho: '渡り廊下', ev: [
-    { id: 'g_annai', yoi: true, name: '迷子の 1 年生を、教室まで送った', d: { 品格: 2, 魅力: 1 }, fuku: '私服',
-      tx: '渡り廊下で、泣きそうな 1 年生。手をつないで、1 年生の教室まで歩いた。', haikei: '渡り廊下（手をつなぐ 1 年生）' },
+    // 2026-12-16「渡り廊下、の良い出来事。渡り廊下の真ん中が娘のお気に入りの場所で、風を浴びている感じのイベントを描いて欲しい」→ 2 案のうち B（「Bで」。真ん中あたりで右の手すりに両手をのせ、目を閉じて風に顔を向ける）。
+    //   背景は悪い出来事と同じ渡り廊下（bg_shou_watari。そのまま）＋ 娘 g_kaze_<キャラ>（枠いっぱいの透明の絵。足もとの影は、元の 1 枚絵から kage_tasu.mjs で写した）。
+    //   元の 1 枚絵：event_e_moto/_an_g_kaze_genki_b.png（A は橋のまん中で正面を向き、両手を少し広げる _an_g_kaze_genki_a.png）。
+    // 2026-12-16「OK、ほかの 5 人も作って」→ 元気少女の緑の絵（_g_kaze_genki_midori.png）を手本に、娘だけを入れ替えて 1 回ずつ生成した（服は各キャラの s_rouka_<キャラ> の私服）。
+    //   作り方は midori.mjs → fuchi_iro.mjs 10 → kage_utsusu.mjs（足もとの影は元気少女のレイヤーの影を写した）。who を 6 人にした。前：who: ['genki']
+    //   前の良い出来事（Claude の案。絵は無かった）：{ id: 'g_annai', yoi: true, name: '迷子の 1 年生を、教室まで送った', d: { 品格: 2, 魅力: 1 }, fuku: '私服',
+    //     tx: '渡り廊下で、泣きそうな 1 年生。手をつないで、1 年生の教室まで歩いた。', haikei: '渡り廊下（手をつなぐ 1 年生）' }
+    { id: 'g_kaze', yoi: true, name: '渡り廊下のまん中で、風をあびた', d: { 精神力: 2 }, fuku: '私服',
+      tx: '渡り廊下のまん中は、わたしのお気に入りの場所。目をとじると、風が気持ちいい。', haikei: '渡り廊下（手すりに手をのせて、風をあびる）',
+      e: { bg: 'bg_shou_watari', ch: 'g_kaze', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
     // 2026-12-16「天候の廊下を走って怒られたを学校イベントの渡り廊下へ移動して、背景を渡り廊下に変えて」：小学期の天候マスの雨（event_kouho_shou.js の s_rouka）を、ここの悪い出来事に移した。
     //   名前・文・能力・娘の絵は天候マスの時のまま（娘 s_rouka_<キャラ>。id は絵のファイル名なので s_rouka のまま）。背景だけ、ろうか（bg_shou_rouka）から渡り廊下（bg_shou_watari）に替えた。
     //   背景は、マップの渡り廊下を見て描いた 2 案のうち B（「Bで」。音楽室側の端から、奥の校舎の 2 階の入り口へ向いた、屋根の無い橋。元：event_e_moto/_shitae_watari_b.png。A は _shitae_watari_a.png）
