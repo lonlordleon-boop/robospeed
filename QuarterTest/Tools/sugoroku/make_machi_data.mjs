@@ -22,6 +22,7 @@ const JOBS = [
   { src: 'hei_glb', alt: 'hei_karui_glb', out: 'machi_hei_data.js', name: 'MACHI_HEI_GLB', size: 512, title: '塀の部品のモデル', unit: '個' },
   { src: 'kuruma_glb', out: 'machi_kuruma_data.js', name: 'MACHI_KURUMA_GLB', size: 512, title: '車のモデル', unit: '台' },   // 2026-12-11 駐車場の車（Meshy-7、1 台 三角 3,000）
   { src: 'gate_glb', out: 'machi_gate_data.js', name: 'MACHI_GATE_GLB', size: 1024, title: 'ゴールのゲートのモデル', unit: '個' },   // 2026-12-11「ゴールに通過ゲートのようなものがほしい」（Meshy-7、三角 4,000）
+  { src: 'tatemono_shou_glb', alt: 'tatemono_shou_karui_glb', out: 'machi_shou_data.js', name: 'MACHI_SHOU_GLB', size: 1024, title: '小学期の街の建物のモデル', unit: '軒' },   // 2026-12-17 小学期の街の建物（Meshy 7.5 → make_tatemono_karui.py を TATE_KI=shou で軽くした物）
   { src: 'norimono_glb', out: 'machi_norimono_data.js', name: 'MACHI_NORIMONO_GLB', size: 1024, title: '乗り物カードの乗り物のモデル', unit: '台' },   // 2026-12-12 乗り物カードのタクシー（Meshy 7.5 を Meshy のサイトで三角 10,000 に減らした物）。乗っている間は近くで映るので絵は 1024
 ];
 // 2026-12-12 名前（例：norimono_glb）を渡すと、その組だけ作る（ほかの組のファイルは書き換えない）。渡さなければ全部
