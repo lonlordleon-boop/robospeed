@@ -141,10 +141,25 @@ TAXI_KIRI = [((-0.97, 0.97, -0.46, 0.46, -0.73, 0.73), 4000)]
 # 前（1 回目）：DENSHA_HAKO = []、DENSHA_KIRI = [((-0.97, 0.97, -0.22, 0.22, -0.35, 0.35), 6000)] → 車体の横に黒っぽいしみが出た。横の壁は箱にして、運転台・後ろのはし・屋根・床下だけ切り出す
 DENSHA_HAKO = [(-0.80, 0.90, -0.188, 0.188, -0.20, 0.14)]
 DENSHA_KIRI = [((-0.97, -0.80, -0.22, 0.22, -0.20, 0.14), 2000), ((0.90, 0.97, -0.22, 0.22, -0.20, 0.14), 500), ((-0.97, 0.97, -0.22, 0.22, 0.14, 0.35), 3000), ((-0.97, 0.97, -0.22, 0.22, -0.35, -0.20), 2500)]   # 運転台・後ろのはし・屋根（パンタグラフ・エアコン）・床下（台車）
+# 1 回目（ホームが両はしだけのモデル。元は tatemono_shou_glb/moto/27_eki_1ban_hoomu_nashi.glb）も、下の 2 行で全体を間引いた
+EKI_HAKO = []          # 駅（2026-12-18「駅を作って欲しい。JRの新しい駅を参考にして」→「OK、駅をMeshy７へ」。正面は -y、ホームは +y）：まず全体を間引く
+# 3 回目（同じ日「自動ドアをなくして、改札が表からでも裏からでも見えるようにしよう」）：元の glb は dougu/_eki_kiri.py で表と裏のガラスを切り抜いた物（切る前は tatemono_shou_glb/moto/27_eki_2ban_garasu.glb）
+EKI_KIRI = [((-0.97, 0.97, -0.35, 0.35, -0.24, 0.24), 8000)]   # 2 回目（2026-12-18「庇は途切れないようにして」→ 背面・正面の 2 枚のマルチビュー）。モデルの幅 0.684 に合わせて y を広げた
 # 郵便局（2026-12-17「OK、看板ありの郵便局でMeshy７へ」。2 マス）：本体は箱。入口のひさし・看板・ATM の小部屋と、屋上（ふち・機械）は元の形を間引く
 YUUBIN_HAKO = [(-0.938, 0.938, -0.217, 0.408, -0.482, 0.37)]
 YUUBIN_KIRI = [((-0.96, 0.96, -0.44, -0.217, -0.49, 0.37), 2500), ((-0.96, 0.96, -0.44, 0.44, 0.37, 0.49), 1500)]   # 店先・屋上
-HAKO = {'DENSHA_HAKO': DENSHA_HAKO, 'TAXI_HAKO': TAXI_HAKO, 'KOBAN_HAKO': KOBAN_HAKO, 'BUS_HAKO': BUS_HAKO, 'BASUTEI_HAKO': BASUTEI_HAKO, 'YUUBIN_HAKO': YUUBIN_HAKO, 'CAFE_HAKO': CAFE_HAKO, 'BIKE_HAKO': BIKE_HAKO, 'NIKUYA_HAKO': NIKUYA_HAKO, 'SAKANAYA_HAKO': SAKANAYA_HAKO, 'DAGASHI_HAKO': DAGASHI_HAKO, 'BUNBOUGU_HAKO': BUNBOUGU_HAKO, 'HANAYA_HAKO': HANAYA_HAKO, 'HAISHA_HAKO': HAISHA_HAKO, 'SENTOU_HAKO': SENTOU_HAKO, 'KEIHOU_HAKO': KEIHOU_HAKO, 'TOUROU_HAKO': TOUROU_HAKO, 'AKAMON_HAKO': AKAMON_HAKO, 'POSUTO_HAKO': POSUTO_HAKO, 'DANCHI_HAKO': _danchi_hako(), 'SUPER_HAKO': SUPER_HAKO, 'PACHINKO_HAKO': PACHINKO_HAKO, 'TOSHOKAN_HAKO': TOSHOKAN_HAKO, 'SHIYAKUSHO_HAKO': SHIYAKUSHO_HAKO, 'SHOUBOU_HAKO': SHOUBOU_HAKO, 'JINJA_HAKO': JINJA_HAKO}
+# 商業ビル（2026-12-18「商業ビルとタワマンに着手して」→「OK、商業ビルとタワマンをMeshy７へ」。Meshy 7.5、横 1.90・奥行き 1.03・高さ 0.70。正面は -y）：
+#   本体は測った寸法の箱（正面の壁 y −0.392・背面 0.49・横 ±0.928・屋上の面の下 0.20）。店先のひさし・看板の帯（壁より前）と、屋上（ふち・看板）は元の形を切り出す
+SHOUGYOU_HAKO = [(-0.928, 0.928, -0.392, 0.49, -0.351, 0.20)]
+SHOUGYOU_KIRI = [((-0.96, 0.96, -0.53, -0.396, -0.36, 0.20), 3000), ((-0.96, 0.96, -0.53, 0.53, 0.20, 0.36), 1500)]   # 壁より前（ひさし・帯・窓わく）・屋上
+# タワマン（同じ日。Meshy 7.5、横 0.85・奥行き 0.91・高さ 1.90。正面は -y）：基壇・塔・屋上のふちと、各階のバルコニー（床と手すりを 1 つの箱。12 階ぶん）を、測った寸法の箱にする。
+#   バルコニーの床の上 S（高さ 0.12 ごと。床の厚み 0.02・ガラスの手すり 0.04）は、右の面の点の数の山から測った（dougu の外：scratchpad/tawa_kai.py）。正面の入口（ひさし・ガラス・植木）と屋上の面は元の形
+TAWA_S = [-0.607, -0.484, -0.362, -0.242, -0.127, -0.012, 0.103, 0.218, 0.338, 0.458, 0.573, 0.693]
+TAWA_HAKO = [(-0.424, 0.424, -0.36, 0.456, -0.952, -0.725),          # 基壇
+             (-0.337, 0.337, -0.275, 0.369, -0.725, 0.905)] + \
+            [(-0.357, 0.357, -0.295, 0.389, s - 0.02, s + 0.04) for s in TAWA_S]   # 塔・各階のバルコニー
+TAWA_KIRI = [((-0.43, 0.43, -0.47, -0.364, -0.952, -0.72), 2000), ((-0.37, 0.37, -0.31, 0.40, 0.905, 0.96), 800)]   # 入口（ひさし・ガラス・植木）・屋上
+HAKO = {'SHOUGYOU_HAKO': SHOUGYOU_HAKO, 'TAWA_HAKO': TAWA_HAKO, 'EKI_HAKO': EKI_HAKO, 'DENSHA_HAKO': DENSHA_HAKO, 'TAXI_HAKO': TAXI_HAKO, 'KOBAN_HAKO': KOBAN_HAKO, 'BUS_HAKO': BUS_HAKO, 'BASUTEI_HAKO': BASUTEI_HAKO, 'YUUBIN_HAKO': YUUBIN_HAKO, 'CAFE_HAKO': CAFE_HAKO, 'BIKE_HAKO': BIKE_HAKO, 'NIKUYA_HAKO': NIKUYA_HAKO, 'SAKANAYA_HAKO': SAKANAYA_HAKO, 'DAGASHI_HAKO': DAGASHI_HAKO, 'BUNBOUGU_HAKO': BUNBOUGU_HAKO, 'HANAYA_HAKO': HANAYA_HAKO, 'HAISHA_HAKO': HAISHA_HAKO, 'SENTOU_HAKO': SENTOU_HAKO, 'KEIHOU_HAKO': KEIHOU_HAKO, 'TOUROU_HAKO': TOUROU_HAKO, 'AKAMON_HAKO': AKAMON_HAKO, 'POSUTO_HAKO': POSUTO_HAKO, 'DANCHI_HAKO': _danchi_hako(), 'SUPER_HAKO': SUPER_HAKO, 'PACHINKO_HAKO': PACHINKO_HAKO, 'TOSHOKAN_HAKO': TOSHOKAN_HAKO, 'SHIYAKUSHO_HAKO': SHIYAKUSHO_HAKO, 'SHOUBOU_HAKO': SHOUBOU_HAKO, 'JINJA_HAKO': JINJA_HAKO}
 KIME = {
     # 八百屋：ふつうの厚み（out 0.032）では、角の木の柱が途中だけ壁へ押しつけられて波打った。柱は形のまま残し、壁の細かいでこぼこだけ平らにする。
     #   木箱・ひさし・丸い看板と細かい物が多く、3,000・4,500 では看板が八角形になった
@@ -229,6 +244,9 @@ KIME = {
     '22_koban': dict(hako='KOBAN_HAKO', kiri=KOBAN_KIRI, out=0.015),   # 交番（2026-12-18）
     '24_bus': dict(hako='BUS_HAKO', kiri=BUS_KIRI, out=0.01),   # バス（2026-12-18）
     '25_densha': dict(hako='DENSHA_HAKO', kiri=DENSHA_KIRI, out=0.01),   # 電車の先頭車（2026-12-18）
+    '27_eki': dict(hako='EKI_HAKO', kiri=EKI_KIRI, out=0.01),   # 駅（2026-12-18）
+    '28_shougyou': dict(hako='SHOUGYOU_HAKO', kiri=SHOUGYOU_KIRI, out=0.01),   # 商業ビル（2026-12-18）
+    '29_tawaman': dict(hako='TAWA_HAKO', kiri=TAWA_KIRI, out=0.01),   # タワマン（2026-12-18）
     '26_taxi_noriba': dict(hako='TAXI_HAKO', kiri=TAXI_KIRI, out=0.01),   # タクシー乗り場（2026-12-18）
     '12_sentou': dict(hako='SENTOU_HAKO', kiri=SENTOU_KIRI, out=0.015),   # 銭湯：本体は箱、屋根・煙突・玄関は元の形から切り出して間引く
     '11_keihouki': dict(hako='KEIHOU_HAKO', kiri=KEIHOU_KIRI, out=0.01),   # 踏切の警報機：下と上を、元の形から切り出して間引く   # 神社の石灯籠：台と竿から上を、元の形から切り出して間引く   # 神社の朱の門：柱まわりと屋根を、元の形から切り出して間引く   # 神社：石垣の台は箱、石段と社殿は元の形を間引く

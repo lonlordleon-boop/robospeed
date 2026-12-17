@@ -141,11 +141,17 @@
   // ---- 線路（地上。町のまん中を、手前から奥へ）----
   // const SEN = { x: SEN_X * SP, z0: 5 * SP, z1: -17 * SP };   ← はじめ。電車が手前から現れて奥へ消えるので、両はしを街の外まで延ばした（2026-12-17）
   const SEN = { x: SEN_X * SP, z0: 12 * SP, z1: -24 * SP };   // 線路の位置と、手前のはし・奥のはし
+  const KIKI = 0.4;                                            // 線路のまん中から左右のレールまで（2026-12-18 に 0.5 → 0.4。電車の車輪に合わせた）
   {
     const len = SEN.z0 - SEN.z1, zc = (SEN.z0 + SEN.z1) / 2;
     box(scene, 2.0, 0.1, len, C.jari, SEN.x, 0.05, zc, false);                                // 砂利
-    for (let z = SEN.z0 - 0.3; z > SEN.z1; z -= 0.65) box(scene, 1.5, 0.05, 0.2, C.makura, SEN.x, 0.125, z, false);   // まくら木
-    for (const dx of [-0.5, 0.5]) box(scene, 0.08, 0.1, len, C.rail, SEN.x + dx, 0.2, zc, false);   // レール
+    // 前（2026-12-18 まで）：レールは SEN.x ± 0.5、まくら木の長さ 1.5
+    //   for (let z = SEN.z0 - 0.3; z > SEN.z1; z -= 0.65) box(scene, 1.5, 0.05, 0.2, C.makura, SEN.x, 0.125, z, false);   // まくら木
+    //   for (const dx of [-0.5, 0.5]) box(scene, 0.08, 0.1, len, C.rail, SEN.x + dx, 0.2, zc, false);   // レール
+    // → 2026-12-18「電車の車輪がレールに乗っていない」「OK、レールを作り変えて。踏切もそれに合わせてね」：電車のモデルの左右の車輪の間隔（約 0.79）に合わせ、
+    //   レールを SEN.x ± KIKI（0.4）に寄せ、まくら木を 1.3 に詰めた。電車は、車輪の下がレールの上の面（0.25）に来るよう 0.05 上げた（下の「電車のモデル」）
+    for (let z = SEN.z0 - 0.3; z > SEN.z1; z -= 0.65) box(scene, 1.3, 0.05, 0.2, C.makura, SEN.x, 0.125, z, false);   // まくら木
+    for (const dx of [-KIKI, KIKI]) box(scene, 0.08, 0.1, len, C.rail, SEN.x + dx, 0.2, zc, false);   // レール
   }
   // 踏切（近道が、線路を渡る）：道の板・警報機・遮断機。電車が近づくと、遮断機が下りる
   const kan = [], KAN_AGE = 1.35;                      // 遮断機の棒（2 本）／上げた時の角度
@@ -182,15 +188,22 @@
       const shiku = async (src, x0, x1, nz, nx) => { if (!src) return; const tx = await new THREE.TextureLoader().loadAsync(src); tx.colorSpace = THREE.SRGBColorSpace; tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8; tx.repeat.set(nz, nx);
         const m = new THREE.Mesh(new THREE.PlaneGeometry(SP, x1 - x0), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.95 }));
         m.rotation.set(-Math.PI / 2, 0, Math.PI / 2); m.position.set(fx + (x0 + x1) / 2, 0.162, fz); m.receiveShadow = true; scene.add(m); };
-      await shiku(T.fumikiri_ita, -0.39, 0.39, 5 / 4, 1 / 4);                                          // レールのあいだ：ブロック 1 列（1 個が 0.78 × 0.52。絵は 4 × 4 個）
+      // 前（2026-12-18 まで。レールが ± 0.5 の時）：
+      //   await shiku(T.fumikiri_ita, -0.39, 0.39, 5 / 4, 1 / 4);                                          // レールのあいだ：ブロック 1 列（1 個が 0.78 × 0.52。絵は 4 × 4 個）
+      //   await shiku(T.fumikiri_ita, k < 0 ? -0.95 : 0.55, k < 0 ? -0.55 : 0.95, 6 / 4, 1 / 4);       // レールの外：ブロック 1 列（1 個が 0.4 × 0.43）
+      //   await shiku(T.fumikiri_con, k < 0 ? -1.55 : 0.95, k < 0 ? -0.95 : 1.55, 3, 1);                // その外：ざらざらの板
+      // → 2026-12-18「踏切もそれに合わせてね」：レールが ± 0.4 に寄ったので、あいだのブロックを ± 0.31 に、外のブロック（幅 0.4 のまま）を 0.45〜0.85 に寄せ、
+      //   ざらざらの板を 0.85〜1.55 に広げた（道の幅 ± 1.55 は変えない）
+      await shiku(T.fumikiri_ita, -0.31, 0.31, 5 / 4, 1 / 4);                                          // レールのあいだ：ブロック 1 列（1 個が 0.62 × 0.52）
       for (const k of [-1, 1]) {
-        await shiku(T.fumikiri_ita, k < 0 ? -0.95 : 0.55, k < 0 ? -0.55 : 0.95, 6 / 4, 1 / 4);       // レールの外：ブロック 1 列（1 個が 0.4 × 0.43）
-        await shiku(T.fumikiri_con, k < 0 ? -1.55 : 0.95, k < 0 ? -0.95 : 1.55, 3, 1);                // その外：ざらざらの板（道の幅を 3 枚。絵の左の端の目地が、板の継ぎ目）
+        await shiku(T.fumikiri_ita, k < 0 ? -0.85 : 0.45, k < 0 ? -0.45 : 0.85, 6 / 4, 1 / 4);       // レールの外：ブロック 1 列（1 個が 0.4 × 0.43）
+        await shiku(T.fumikiri_con, k < 0 ? -1.55 : 0.85, k < 0 ? -0.85 : 1.55, 3, 1);                // その外：ざらざらの板（道の幅を 3 枚。絵の左の端の目地が、板の継ぎ目）
       }
     })();
-    for (const k of [-1, 1]) { box(scene, 0.06, 0.01, SP, '#3b3d40', fx + k * 0.42, 0.164, fz, false);       // 車輪の通る溝（レールの内がわ）
-      for (const e of [-1, 1]) box(scene, 0.6, 0.012, 0.04, '#b0703a', fx + k * 1.25, 0.164, fz + e * (SP / 2 - 0.02), false); }   // ざらざらの板の、道の両わきの端の錆色の縁
-    for (const dx of [-0.5, 0.5]) box(scene, 0.1, 0.02, SP, C.rail, fx + dx, 0.165, fz, false);
+    // 前（2026-12-18 まで）：溝は fx ± 0.42、錆色の縁は幅 0.6 で fx ± 1.25、踏切の上のレールは fx ± 0.5
+    for (const k of [-1, 1]) { box(scene, 0.06, 0.01, SP, '#3b3d40', fx + k * (KIKI - 0.07), 0.164, fz, false);       // 車輪の通る溝（レールの内がわ）
+      for (const e of [-1, 1]) box(scene, 0.7, 0.012, 0.04, '#b0703a', fx + k * 1.2, 0.164, fz + e * (SP / 2 - 0.02), false); }   // ざらざらの板の、道の両わきの端の錆色の縁
+    for (const dx of [-KIKI, KIKI]) box(scene, 0.1, 0.02, SP, C.rail, fx + dx, 0.165, fz, false);
     [[fx - 1.25, fz + 1.45, 0], [fx + 1.25, fz - 1.45, Math.PI]].forEach(([x, z, ry]) => {
       const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
       // 前（仮の箱。下の kari に残し、警報機のモデルを置いたら隠す）：
@@ -222,12 +235,14 @@
   const ekiG = new THREE.Group(); { const p = W(EKI.x, EKI.z); ekiG.position.set(p.x, 0, p.z); scene.add(ekiG); }
   {
     const w = EKI.w * SP, d = EKI.d * SP;
-    box(ekiG, w + 0.5, 0.35, d + 1.0, C.stone, -0.1, 0.175, 0);                               // ホーム
-    box(ekiG, w - 0.5, 2.6, d, '#f4f6f8', 0.25, 0.35 + 1.3, 0);                               // 駅舎
-    box(ekiG, w - 0.44, 1.0, d - 0.8, '#9fd0e8', 0.25, 0.35 + 1.5, 0, false);                 // ガラスの帯
-    box(ekiG, w + 0.5, 0.18, d + 0.8, '#e9edf1', 0.1, 0.35 + 2.7, 0);                         // 平らな屋根（白。はじめは濃い灰色で、上から見ると古い駅に見えた）
-    box(ekiG, 1.1, 0.1, d - 0.6, '#9fd0e8', 0.1, 0.35 + 2.84, 0, false);                      // 屋根のまん中の、ガラスの明かり取り
-    box(ekiG, 1.7, 0.14, 3.4, '#9fd0e8', w / 2 + 0.55, 2.3, 0); for (const k of [-1, 1]) box(ekiG, 0.12, 2.3, 0.12, '#c9d3d8', w / 2 + 1.2, 1.15, k * 1.5);   // 入口のひさし（駅前の側）
+    // 2026-12-18「駅を作って欲しい。JRの新しい駅を参考にして」：下の仮の箱（ホーム・駅舎・屋根・ひさし）は kariE にまとめ、駅のモデル（下の「駅のモデル」）を置いたら隠す（前は box(ekiG, …)）。駅前ひろばは残す
+    const kariE = new THREE.Group(); ekiG.add(kariE); ekiG.userData.kari = kariE;
+    box(kariE, w + 0.5, 0.35, d + 1.0, C.stone, -0.1, 0.175, 0);                               // ホーム
+    box(kariE, w - 0.5, 2.6, d, '#f4f6f8', 0.25, 0.35 + 1.3, 0);                               // 駅舎
+    box(kariE, w - 0.44, 1.0, d - 0.8, '#9fd0e8', 0.25, 0.35 + 1.5, 0, false);                 // ガラスの帯
+    box(kariE, w + 0.5, 0.18, d + 0.8, '#e9edf1', 0.1, 0.35 + 2.7, 0);                         // 平らな屋根（白。はじめは濃い灰色で、上から見ると古い駅に見えた）
+    box(kariE, 1.1, 0.1, d - 0.6, '#9fd0e8', 0.1, 0.35 + 2.84, 0, false);                      // 屋根のまん中の、ガラスの明かり取り
+    box(kariE, 1.7, 0.14, 3.4, '#9fd0e8', w / 2 + 0.55, 2.3, 0); for (const k of [-1, 1]) box(kariE, 0.12, 2.3, 0.12, '#c9d3d8', w / 2 + 1.2, 1.15, k * 1.5);   // 入口のひさし（駅前の側）
     box(ekiG, 12.5 * SP - (EKI.x * SP + w / 2), 0.06, 4 * SP, '#d9d4c8', (12.5 * SP - (EKI.x * SP + w / 2)) / 2 + w / 2, 0.03, 0, false);   // 駅前ひろば（石畳。ゴールの列まで）
   }
   // 電車（仮の箱）：線路を行ったり来たりする。駅で止まる
@@ -604,8 +619,12 @@
     // 2026-12-17「近代的な駅にしてもう少し長くする。駅前（ゴールの近辺）はバスのロータリーに。道の向こう側にタワマン、郵便局、コンビニ、交番などを並べたい。団地の向こう側にはスーパーが欲しい。」
     eki:      { name: '駅',       lot: [1, 5], h: 3.0 },                                  // 形は上の「駅」で組む（ここは、名前と高さだけ）
     rotary:   { name: 'バスのロータリー', lot: [4, 4], h: 1.7, draw(g, w, d) {
-      box(g, w, 0.06, d, '#a3a8ae', 0, 0.03, 0, false);                                                     // アスファルト
-      for (const r of [0, 1, 2, 3]) { const s = box(g, 3.1, 0.24, 3.1, '#9ccf8a', 0, 0.12, 0, false); s.rotation.y = r * Math.PI / 8; }   // まん中の島（四角を少しずつ回して重ね、丸く見せる）
+      box(g, w, 0.06, d, '#a3a8ae', 0, 0.03, 0, false);                                                     // アスファルト（路面の絵が読めた時は、下の「ロータリーの路面」で上に絵を貼る）
+      // 前（2026-12-18 まで）：for (const r of [0, 1, 2, 3]) { const s = box(g, 3.1, 0.24, 3.1, '#9ccf8a', 0, 0.12, 0, false); s.rotation.y = r * Math.PI / 8; }   // まん中の島（四角を少しずつ回して重ね、丸く見せる）
+      //   → 2026-12-18「バスのロータリーの路面をちゃんと描いて欲しい」：路面の絵の、まん中の丸（半径 1.6）に合わせた丸い島。外が縁石、中が芝生（まん中のオブジェはまだ）
+      { const sh = THREE.MeshStandardMaterial, en = (r, h, c) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48), new sh({ color: c, roughness: 0.9 })); m.position.y = h / 2; m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+        en(1.6, 0.2, '#cdc8be'); en(1.45, 0.215, '#9ccf8a'); }
+      g.userData.romen = [w, d];                                                                            // 路面の絵を貼る大きさ
       // 前（2026-12-17 まで）：バスのりば 3 つは駅の側（左の辺）、バスはオレンジと青
       //   for (const z of [-3.1, 0, 3.1]) { const x = -w / 2 + 0.75;                                            // バスのりば 3 つ（駅の側。屋根とベンチ）
       //     for (const k of [-1, 1]) box(g, 0.1, 1.5, 0.1, '#8a93a0', x - 0.35, 0.75, z + k * 0.8); box(g, 1.0, 0.1, 2.1, '#7fa8c9', x, 1.55, z); box(g, 0.35, 0.12, 1.4, '#b98b5e', x - 0.2, 0.42, z); }
@@ -633,7 +652,8 @@
       //   バス（Meshy。モデルは前が -x・扉が +z。右側の扉の形は塗りつぶした）は長さ 2.7（前の箱と同じ）。左側通行で時計回りに回るので、手前の 1 台は前を -x（扉がのりばの側）、右の 1 台は前を +z
       //   タクシー乗り場（Meshy。モデルは長い辺が x・ベンチとチェーンの正面が +z）は、正面をタクシーの列（+x）へ向ける。高さ 1.8（立て札の上まで。屋根は約 1.1）
       komono: [['basutei', -3.1, 6.3, 180, 1.3], ['basutei', 0, 6.3, 180, 1.3], ['basutei', 3.1, 6.3, 180, 1.3], ['bus', -1.3, 4.25, 0, 1.17], ['bus', 3.65, -0.9, 90, 1.17], ['taxi_noriba', -4.2, -2.4, 90, 1.8]] },   // 立て札が奥（-z）の端に来るので、奥の道にかからないよう、前の箱（z -3.0）より手前へ
-    tawaman:  { name: 'タワマン', lot: [2, 2], h: 9.5, draw(g, w, d) {
+    // 2026-12-18「OK、商業ビルとタワマンをMeshy７へ」：glb を足した（モデルの正面は -y → +z。下の箱は、データが読めない時のため残す）
+    tawaman:  { name: 'タワマン', lot: [2, 2], h: 9.5, glb: 'tawaman', draw(g, w, d) {
       box(g, w, 1.2, d, '#cfd6dd', 0, 0.6, 0); box(g, w - 0.9, 9.5, d - 0.9, '#eef1f4', 0, 4.75, 0); box(g, w - 0.86, 8.0, d - 1.6, '#a9d3ea', 0, 5.2, 0, false); box(g, w - 1.6, 8.0, d - 0.86, '#a9d3ea', 0, 5.2, 0, false); box(g, w - 0.6, 0.25, d - 0.6, '#5f6b7a', 0, 9.62, 0); } },   // 低い土台 ＋ 高い棟（窓の帯）
     // 2026-12-17「更に手前の道が曲がることになった理由としての建物として、商業ビルが欲しい」：近道が回りこむ、横に長いビル（5×2 マス）。入口は手前（近道の側）
     // 前（5×2 マス。近道が回りこむ所に置いていた時）：
@@ -645,7 +665,8 @@
     // 2026-12-17「商業ビルをタワマンの横に置いて、郵便局を商業ビルの位置へ。」「商業施設の１階にコンビニとブティックを」：
     //   タワマンの左（郵便局とコンビニの空いた所）へ移し、3×2 マスにした。1 階の手前（道の側）は、左にコンビニ・右にブティック。2〜3 階は窓の帯
     //   → 同じ日「商業ビルをもう一マス長く」：3×2 → 4×2 マス（交番が動いて空いた左の 1 マスへ伸ばした）
-    shougyou: { name: '商業ビル', lot: [4, 2], h: 3.0, draw(g, w, d) {
+    // 2026-12-18「OK、商業ビルとタワマンをMeshy７へ」：glb を足した
+    shougyou: { name: '商業ビル', lot: [4, 2], h: 3.0, glb: 'shougyou', draw(g, w, d) {
       box(g, w, 3.0, d, '#ece7de', 0, 1.5, 0); box(g, w + 0.24, 0.22, d + 0.24, '#8d99a8', 0, 3.11, 0);     // 3 階ほどの箱
       for (const y of [1.75, 2.5]) box(g, w - 0.8, 0.42, 0.08, '#a9d3ea', 0, y, d / 2 + 0.02, false);         // 2・3 階の、窓の帯
       const hw = w / 2 - 0.25;                                                                              // 1 階の店の幅（左右で半分ずつ）
@@ -807,10 +828,89 @@
       if (G.densha) { const bin = Uint8Array.from(atob(G.densha), ch => ch.charCodeAt(0)), mo = (await new GLTFLoader().parseAsync(bin.buffer, '')).scene;
         const bb = new THREE.Box3().setFromObject(mo), s = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), L = 5.2;
         const ryou = k => { const o = mo.clone(true); o.traverse(q => { if (q.isMesh) { q.castShadow = q.receiveShadow = true; if (q.material) { q.material.metalness = 0; q.material.roughness = 0.7; } } });
-          o.position.set(-c.x, -bb.min.y, -c.z); const m = new THREE.Group(); m.add(o); m.scale.setScalar(L / s.x); m.rotation.y = k * Math.PI / 2; m.position.set(0, 0.2, k * 2.75); return m; };
+          o.position.set(-c.x, -bb.min.y, -c.z); const m = new THREE.Group(); m.add(o); m.scale.setScalar(L / s.x); m.rotation.y = k * Math.PI / 2; m.position.set(0, 0.25, k * 2.75); return m; };   // 2026-12-18：高さ 0.2 → 0.25（車輪の下を、レールの上の面に乗せる）
         const hensei = g => { g.add(ryou(1), ryou(-1)); return g; };
         for (const g of [densha, densha2]) { g.children.forEach(ch => { ch.visible = false; }); hensei(g); }
         denshaMihon = hensei(new THREE.Group()); denshaMihon.position.set(SEN.x, 0, -3 * SP); scene.add(denshaMihon); }   // 確かめ用：銭湯（x 11・z 4〜5）の手前、z 3 のあたりの線路に止めておく
+      // 駅のモデル（2026-12-18「駅を作って欲しい。JRの新しい駅を参考にして」→「OK、駅をMeshy７へ」）：正面（ガラスとひさし）を駅前ひろば（+x）へ、ホームを線路（-x）へ向ける。
+      //   長さは仮の駅舎と同じ d（5 マス）。ホームのふちは、仮の箱のホームのふちと同じ所（電車にふれない）にそろえる
+      if (G.eki) { const bin = Uint8Array.from(atob(G.eki), ch => ch.charCodeAt(0)), mo = (await new GLTFLoader().parseAsync(bin.buffer, '')).scene;
+        mo.traverse(q => { if (q.isMesh) { q.castShadow = q.receiveShadow = true; if (q.material) { q.material.metalness = 0; q.material.roughness = 0.7; } } });
+        // 2026-12-18「白い三角のかけらを消して」：裏の口（ホームの側）の上の壁は、軽くした時に下のふちがぎざぎざになり（x 0.13 で 0.054 まで三角にえぐれた）、奥がのぞいていた。
+        //   壁の面（モデルの y 0.185。読み込んだ後の z −0.185）にある、口の上のふちの点を、まっすぐ 0.013 の高さにそろえる（表の口のふちは 0.025 でまっすぐなので触らない）
+        mo.traverse(q => { if (!q.isMesh) return; const p = q.geometry.attributes.position; let n = 0;
+          for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (Math.abs(p.getX(i)) < 0.36 && Math.abs(p.getZ(i) + 0.185) < 0.003 && y > -0.01 && y < 0.06) { p.setY(i, 0.013); n++; }
+            if (Math.abs(p.getX(i)) < 0.36 && p.getZ(i) < -0.17 && p.getZ(i) > -0.25 && y > -0.18 && y < -0.10) { p.setY(i, -0.19); n++; } }   // 同じ日：口の足もとに残った壁の切れはし（ホームの上の面 −0.184 より上）は、床の下へ押し下げる
+          if (n) { p.needsUpdate = true; q.geometry.computeBoundingBox(); q.geometry.computeBoundingSphere(); } });
+        const s0 = new THREE.Box3().setFromObject(mo).getSize(new THREE.Vector3()), m = new THREE.Group(); m.add(mo);
+        m.scale.setScalar(EKI.d * SP / s0.x); m.rotation.y = Math.PI / 2; m.updateMatrixWorld(true);   // ekiG に入れる前に測る（入れてから測ると、ekiG の位置がまだ反映されずにずれた）
+        const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3());
+        const fuchi = -0.1 - (EKI.w * SP + 0.5) / 2;                                              // 仮の箱のホームのふち（ekiG の中の x）
+        // m.position.set(fuchi - bb.min.x, -bb.min.y, -c.z); ekiG.add(m); ekiG.userData.kari.visible = false; }   ← 1 番目。ホームが両はしだけで、まん中は建物の壁が線路の前まで来ていた
+        // 2026-12-18「ホームの背面がおかしい電車を待つスペースが建物で塞がってる」：線路の側に、長さいっぱいのホーム（HW の幅）をコードで敷き、駅のモデルをその幅だけ駅前ひろばの側へずらす。
+        //   高さはモデルの両はしのホームの上の面（元のモデルで、長さ 1.904 に対して 0.077）にそろえる。駅前ひろばのひさしの先は、ゴールの列の手前に収まる
+        // const HW = 1.15, HH = 0.077 / 1.904 * EKI.d * SP;
+        // m.position.set(fuchi + HW - bb.min.x, -bb.min.y, -c.z); ekiG.add(m); ekiG.userData.kari.visible = false;
+        // box(ekiG, HW + 0.05, HH, EKI.d * SP, '#cfccc6', fuchi + HW / 2 + 0.025, HH / 2, 0);                  // ホーム
+        // box(ekiG, 0.14, 0.01, EKI.d * SP, '#e8c22a', fuchi + 0.3, HH + 0.005, 0, false); }                   // 点字ブロックの黄色い線
+        //   ↑ 2 番目。同じ日「違う、背面は改札が見える感じなっていないといけない」「庇は途切れないようにして」で、背面（改札・長いホーム・途切れない庇）と正面の 2 枚から作り直した。
+        //   新しいモデルには長さいっぱいのホームがあるので、コードのホームは外し、モデルのホームのふちを仮の箱のホームのふちにそろえる（1 番目と同じ置き方）
+        // m.position.set(fuchi - bb.min.x, -bb.min.y, -c.z); ekiG.add(m); ekiG.userData.kari.visible = false; }
+        //   ↑ 3 番目。改札の口がガラスの戸になり（改札機は小さくて Meshy が拾えなかった）、ホームも幅 0.7 と細かった
+        // 2026-12-18「OK、改札をコードで作って」：駅舎を SH だけ駅前ひろばの側へずらし、線路の側をコードのホームで広げ、まん中のガラスの戸の前に自動改札機を 7 台（通路 6 つ）並べる。
+        //   寸法は元のモデル（長さ 1.902）で測った：ホームの上の面は地面から 0.0485、背面のガラスの壁はいちばん外（庇の先）から 0.158
+        // const SH = 0.8, k = EKI.d * SP / 1.902, HH = 0.0485 * k, KABE = fuchi + SH + 0.158 * k;
+        // m.position.set(fuchi + SH - bb.min.x, -bb.min.y, -c.z); ekiG.add(m); ekiG.userData.kari.visible = false;
+        // box(ekiG, KABE - fuchi - 0.02, HH + 0.012, EKI.d * SP, '#cfccc6', (fuchi + KABE - 0.02) / 2, (HH + 0.012) / 2, 0);   // 広げたホーム（モデルのホームの上に薄く重ね、元の黄色い線を隠す）
+        // box(ekiG, 0.12, 0.01, EKI.d * SP, '#e8c22a', fuchi + 0.35, HH + 0.017, 0, false);                                     // 点字ブロックの黄色い線
+        // for (let i = 0; i < 7; i++) { const z = (i - 3) * 0.45;                                                                 // 自動改札機：白い箱に灰色の天板（字・印なし）。長い向きは壁から線路へ
+        //   box(ekiG, 0.6, 0.48, 0.1, '#eceff2', KABE - 0.32, HH + 0.012 + 0.24, z);
+        //   box(ekiG, 0.26, 0.02, 0.11, '#6c7a89', KABE - 0.48, HH + 0.012 + 0.49, z, false); } }
+        //   ↑ 4 番目。同じ日「違う！　変なことになってる！」：改札がガラスの戸の前のホームに立っているだけで、駅舎をずらしたため庇の柱がホームのまん中に来ていた
+        // 2026-12-18「自動ドアをなくして、改札が表からでも裏からでも見えるようにしよう」：モデルの表の自動ドアと裏のガラスの戸を切り抜き（dougu/_eki_kiri.py）、
+        //   駅舎のまん中を、駅前ひろばからホームまで見通せる通路にする。モデルは 3 番目と同じ置き方にもどし、通路の床・左右の壁・天井と改札機をコードで組む。
+        //   寸法は元のモデル（長さ 1.902）で測った：口は長さの向きに ±0.352、裏の口（ホームの側）は庇の先から 0.158、表の口は 0.495、ホームの上の面は地面から 0.049、口の上は 0.247
+        // const k = EKI.d * SP / 1.902, HH = 0.049 * k, URA = fuchi + 0.158 * k, OMOTE = fuchi + 0.495 * k, HABA = 0.352 * k, TEN = 0.247 * k;
+        // const NAGA = OMOTE - URA, MAN = (URA + OMOTE) / 2;
+        // m.position.set(fuchi - bb.min.x, -bb.min.y, -c.z); ekiG.add(m); ekiG.userData.kari.visible = false;
+        // box(ekiG, NAGA, HH, HABA * 2 + 0.1, '#d6d3cd', MAN, HH / 2, 0);                                                     // 通路の床（ホームと同じ高さ）
+        // box(ekiG, 0.3, HH / 2, HABA * 2, '#d6d3cd', OMOTE + 0.15, HH / 4, 0);                                               // 表の口の段（駅前ひろばから上がる 1 段）
+        // for (const s of [-1, 1]) box(ekiG, NAGA, TEN - HH, 0.1, '#ebe8e2', MAN, (HH + TEN) / 2, s * (HABA + 0.05));         // 通路の左右の壁
+        // box(ekiG, NAGA, 0.06, HABA * 2 + 0.2, '#f3f2ef', MAN, TEN + 0.03, 0, false);                                        // 通路の天井
+        // for (let i = 0; i < 7; i++) { const z = (i - 3) * 0.6;                                                              // 自動改札機 7 台（通路 6 つ）：白い箱に紺の天板（字・印なし）。長い向きは表から裏へ
+        //   box(ekiG, 0.8, 0.5, 0.12, '#eceff2', MAN, HH + 0.25, z);
+        //   box(ekiG, 0.22, 0.02, 0.13, '#4a5a70', MAN + 0.26, HH + 0.51, z, false);
+        //   box(ekiG, 0.22, 0.02, 0.13, '#4a5a70', MAN - 0.26, HH + 0.51, z, false); } }
+        //   ↑ 5 番目。口のまわりに枠のかけら・中の柱・壁の切れはしが残り、口の前に庇の柱が 4 本立っていた
+        // 2026-12-18「入り口の枠も消して、写真の感じで、右側に駅員室を付けて」「間の支柱は要らない」：
+        //   モデルは通路の箱ごと切り、口の前の庇の柱 4 本も切った（dougu/_eki_kiri.py の 2 番目）。切り口がぎざぎざになるので、通路の壁と天井は口の少し内側まで出して隠し、
+        //   ホームの上にも長さいっぱいの薄い床を重ねて、柱の根もとの穴を隠す（黄色い線は引き直す）。
+        //   改札機は写真のような、銀の胴・黒い両はし・上に青い読み取り・通路へ出た緑の扉（字・印・数字なし）。駅員室は、駅前ひろばから見て右（-z）のはし
+        const k = EKI.d * SP / 1.902, HH = 0.049 * k, URA = fuchi + 0.158 * k, OMOTE = fuchi + 0.495 * k, HABA = 0.36 * k, TEN = 0.25 * k;
+        const NAGA = OMOTE - URA, MAN = (URA + OMOTE) / 2;
+        m.position.set(fuchi - bb.min.x, -bb.min.y, -c.z); ekiG.add(m); ekiG.userData.kari.visible = false;
+        box(ekiG, URA - fuchi + 0.02, HH + 0.05, EKI.d * SP - 0.02, '#cfccc6', (fuchi + URA + 0.02) / 2, (HH + 0.05) / 2, 0);   // ホームの上に重ねた薄い床
+        box(ekiG, 0.12, 0.01, EKI.d * SP - 0.02, '#e8c22a', fuchi + 0.28, HH + 0.055, 0, false);                                 // 点字ブロックの黄色い線
+        box(ekiG, NAGA + 0.2, HH + 0.05, HABA * 2 + 0.2, '#d6d3cd', MAN - 0.08, (HH + 0.05) / 2, 0);                                                    // 通路の床（ホームと同じ高さ）
+        box(ekiG, 0.3, HH / 2, HABA * 2, '#d6d3cd', OMOTE + 0.17, HH / 4, 0);                                                    // 表の口の段（駅前ひろばから上がる 1 段）
+        for (const s of [-1, 1]) box(ekiG, NAGA + 0.04, TEN - HH + 0.1, 0.18, '#ebe8e2', MAN, (HH + TEN + 0.1) / 2, s * HABA);   // 通路の左右の壁（切り口を隠す）
+        // box(ekiG, NAGA + 0.04, 0.14, HABA * 2 + 0.2, '#f3f2ef', MAN, TEN + 0.05, 0, false);                                      // 通路の天井（切り口を隠す）→ 2026-12-18「白い三角のかけらを消して」：裏の口の上の壁のふちが三角にえぐれ、天井の明るい端がのぞいていた
+        box(ekiG, NAGA - 0.06, 0.5, HABA * 2 + 0.2, '#f3f2ef', MAN, TEN + 0.25, 0, false);                                        // 通路の天井：表と裏の壁の面より 0.03 奥へ引っ込め、厚くして、えぐれた所の奥も天井にする
+        const cyl = (r, h, color, x, y, z) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20), mat(color)); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; ekiG.add(q); return q; };
+        const KL = 0.8, KW = 0.13, KH = 0.5, YU = HH + 0.05;                                                                                      // 改札機の長さ（表から裏へ）・幅・高さ
+        const kaisatsu = z => {
+          box(ekiG, KL - 0.14, KH - 0.03, KW, '#c3c7cc', MAN, YU + (KH - 0.03) / 2, z);                                           // 銀の胴
+          for (const s of [-1, 1]) { box(ekiG, 0.07, KH, KW + 0.02, '#26282c', MAN + s * (KL / 2 - 0.07), YU + KH / 2, z);       // 黒い両はし（角を丸く）
+            cyl((KW + 0.02) / 2, KH, '#26282c', MAN + s * (KL / 2 - 0.035), YU + KH / 2, z);
+            cyl(0.035, 0.012, '#2f6fe8', MAN + s * (KL / 2 - 0.2), YU + KH + 0.006, z); }                                         // 青い読み取り
+          box(ekiG, KL - 0.2, 0.012, KW + 0.005, '#3a3d42', MAN, YU + KH - 0.02, z, false);                                       // 上の黒い板
+          for (const s of [-1, 1]) box(ekiG, 0.03, 0.2, 0.16, '#2e9e4a', MAN, YU + 0.3, z + s * (KW / 2 + 0.08), false); };      // 通路へ出た緑の扉
+        const HEYA = 1.3, ZH = -HABA + 0.09 + HEYA;                                                                               // 駅員室の幅と、その通路の側の面
+        for (let i = 1; i <= 5; i++) kaisatsu(ZH + i * 0.62);                                                                     // 改札機 5 台（通路 6 つ）
+        box(ekiG, 1.6, TEN - HH, HEYA, '#e7e3db', MAN, (YU + TEN) / 2, ZH - HEYA / 2);                                            // 駅員室
+        box(ekiG, 1.3, 0.55, 0.02, '#a9cbe0', MAN, YU + 0.8, ZH + 0.01, false);                                                   // 通路の側の窓
+        box(ekiG, 1.3, 0.04, 0.14, '#9a8a74', MAN, YU + 0.5, ZH + 0.07);                                                          // 窓の下の台
+        for (const s of [-1, 1]) box(ekiG, 0.02, 0.55, 0.8, '#a9cbe0', MAN + s * 0.81, YU + 0.8, ZH - HEYA / 2 + 0.15, false); }  // 表と裏の窓
     } catch (e) { console.warn('[小学期の街] 建物のモデルを読めなかった（箱のまま）', e); }
   }
   // ---- 駐車場の車（2026-12-17「駐車場と車と植木を幼児期のものに替えて」）----
@@ -853,6 +953,17 @@
     const trees = [part('out_tree_b5_'), part('out_tree_b0_'), part('tree_0_2_')].filter(g => g.children.length); if (!trees.length) return;
     kiT.forEach((t, n) => { const tr = trees[n % trees.length].clone(true); tr.scale.setScalar(PS * [0.95, 1.0, 0.9][n % 3]); tr.rotation.y = n * 1.3; t.g.clear(); t.g.add(tr); t.g.userData.parkTree = true; });
   })().catch(e => console.warn('[小学期の街] 木のモデルを置けなかった（箱の木のまま）', e));
+  // ---- ロータリーの路面（2026-12-18「バスのロータリーの路面をちゃんと描いて欲しい」）----
+  //   Higgsfield で真上から描いた路面の絵（machi_shou_tex_data.js の rotary。のりば・バス・タクシーの置き場に合わせた白・黄色の線と、時計回りの矢印）を、
+  //   アスファルトの上に 1 枚そのまま貼る（くり返さない）。絵が読めない時は、灰色のアスファルトのまま
+  (async () => {
+    const t = TATE.find(t => t.key === 'rotary'); if (!t || !t.g.userData.romen) return;
+    if (!window.MACHI_SHOU_TEX) await new Promise(done => { const s = document.createElement('script'); s.src = 'machi_shou_tex_data.js'; s.onload = done; s.onerror = done; document.head.appendChild(s); });
+    const src = (window.MACHI_SHOU_TEX || {}).rotary; if (!src) return;
+    const tx = await new THREE.TextureLoader().loadAsync(src); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
+    const [w, d] = t.g.userData.romen, m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.95 }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.062; m.receiveShadow = true; t.g.add(m);
+  })().catch(e => console.warn('[小学期の街] ロータリーの路面の絵を貼れなかった', e));
   // ---- 石畳と植え込み（2026-12-17「図書館の敷地は石畳にして、低木の植木で囲って」「石畳は画像で良いかなと思う」）----
   //   ishidatami のある建物の敷地に、石畳の画像（machi_shou_tex_data.js。作り方は dougu/_tex_shou_data.py）を貼った地面を敷き、
   //   まわりを幼児期の公園と同じ植え込み（park12_data.js の hedge_f。大きさも公園と同じ PS 倍）で囲む。正面（+z）のまん中は入口として 1.7 ほど空ける
