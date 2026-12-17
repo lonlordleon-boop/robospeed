@@ -25,6 +25,7 @@
   .seg button:first-child{border-left:0}
   .seg button:hover{background:#eef3fb}
   .seg button:active{background:#dfe9f8}
+  .seg button.on{background:var(--accent);color:#fff}
   a.back{color:var(--accent);font-size:13.5px;text-decoration:none}
   a.back:hover{text-decoration:underline}
   #view{flex:1;min-height:0;position:relative}
@@ -33,20 +34,33 @@
   #map3d canvas{display:block;width:100%!important;height:100%!important}
   #msg{position:absolute;left:16px;top:12px;font-size:14px;color:var(--sub);background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:8px;padding:5px 12px;pointer-events:none}
   #msg:empty{display:none}
+  /* 盤面の紹介（2026-12-17）：盤（board.html）と同じ見た目 */
+  #mapShoukai{position:absolute;left:16px;right:16px;bottom:16px;display:none;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
+  #mapShoukai.on{display:flex}
+  #mapShoukai .cap{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:10px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.14);line-height:1.45}
+  #mapShoukai .cap b{display:block;font-size:19px}
+  #mapShoukai .cap span{display:block;font-size:14.5px;color:#333}
+  #mapShoukai #shMasu{font-weight:700;color:var(--accent);min-height:1.45em}
+  #shSkip{pointer-events:auto;font:inherit;font-size:14px;padding:7px 16px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.92);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+  #shSkip:hover{background:#fff}
 </style>
 </head>
 <body>
 <header>
   <h1>街のマップ（見るだけ）</h1>
+  <!-- 2026-12-17「幼児期、小学期の切り替えもして欲しい」：小学期は ?ki=shou（街は machi3d_shou.js。今は道だけ） -->
+  <span class="seg" id="kiSeg"><button data-ki="you">幼児期</button><button data-ki="shou">小学期（道だけ）</button></span>
   <span class="hint">ドラッグで回す ・ ホイールで拡大縮小 ・ 右ドラッグで見る場所を動かす</span>
   <div class="tools">
+    <span class="seg" id="fumiSeg" style="display:none"><button id="bFumi" title="近道へ入った最初の 1 人が、踏切の手前で止められる時の見せ方（遮断機が下りて、電車が通る）">▶ 踏切の演出を見る</button></span>
+    <span class="seg"><button id="bShoukai" title="双六の盤で、はじめに流れる紹介（スタートからゴールまで）">▶ 盤面の紹介を見る</button></span>
     <span class="seg"><button id="bNaname" title="はじめの向きに戻す">ななめから</button><button id="bUe">真上から</button></span>
     <span class="seg"><button id="bOut" title="キーボードの −">− 縮小</button><button id="bIn" title="キーボードの ＋">＋ 拡大</button></span>
     <span class="seg"><button id="bL" title="キーボードの ←">↺ 左へ回す</button><button id="bR" title="キーボードの →">↻ 右へ回す</button></span>
     <a class="back" href="index.html">← 双六案ハブへ</a>
   </div>
 </header>
-<div id="view"><div id="map3d" data-jiyuu="1"></div><div id="msg">読み込み中…</div></div>
+<div id="view"><div id="map3d" data-jiyuu="1"></div><div id="msg">読み込み中…</div><div id="mapShoukai"><div class="cap"><b id="shTitle"></b><span id="shSub"></span><span id="shMasu"></span></div><button id="shSkip">とばす</button></div></div>
 
 <script src="masu.js"></script>
 <script>
@@ -68,6 +82,16 @@ addEventListener('keydown', ev => {
   else if (k === 'ArrowLeft') free().turn(-TURN); else if (k === 'ArrowRight') free().turn(TURN); else return;
   ev.preventDefault();
 });
+// 2026-12-17「演出が出来たら、街マップ（見るだけ）で演出が見れるようにして欲しい」：双六の盤（board.html）の、はじめの盤面の紹介と同じ物を流す（カメラも字も machi3d.js の同じ物）。終わると、紹介の前の向きへもどる
+const SHOUKAI_KIDS = [{ name: 'さくら', genre: '元気少女', color: '#e8618c' }, { name: 'ひなた', genre: '秀才少女', color: '#3f9b5a' }, { name: 'みお', genre: 'お嬢様', color: '#3a7bd5' }, { name: 'りん', genre: 'ギャル少女', color: '#8d5bd6' }];   // 盤（board.html）の最初の 4 人と同じ名前・キャラ・色
+$('bShoukai').onclick = () => {
+  if (!window.MAP3D || !MAP3D.shoukai || MAP3D.TOUR.on) return;
+  const ji = MAP3D.shoukaiJi();
+  $('shTitle').textContent = MAP3D.namae || '幼児期の街'; $('shSub').textContent = ji.zen; $('shMasu').textContent = ''; $('mapShoukai').classList.add('on');
+  if (!S.kids.length) S.kids = SHOUKAI_KIDS.map(k => ({ ...k, pos: 0 }));   // 紹介の最後が「スタートに立つ娘たちのアップ」なので、紹介の間だけ、盤の最初の 4 人をスタートに立たせる
+  $('shSkip').onclick = () => MAP3D.shoukaiSkip();
+  MAP3D.shoukai({ onDan(dan, sq) { const t = dan === 'masu' && ji.masu(sq); if (t) $('shMasu').textContent = t; if (dan === 'modoru') $('mapShoukai').classList.remove('on'); } }).then(() => $('mapShoukai').classList.remove('on'));
+};
 $('map3d').addEventListener('contextmenu', ev => ev.preventDefault());   // 右ドラッグで動かすので、右クリックのメニューは出さない
 // 建物まで置き終わったら、「読み込み中」を消す。three.js が読めない時（ネットが無い等）は、その事を伝える
 const t0 = Date.now();
@@ -76,6 +100,15 @@ const tick = setInterval(() => {
   else if (!window.MAP3D && Date.now() - t0 > 12000) { $('msg').textContent = '街を読み込めませんでした（ネットにつながっているか確かめてください）'; clearInterval(tick); }
 }, 300);
 </script>
-<script src="machi3d.js"></script>
+<!-- <script src="machi3d.js"></script>   ← 幼児期だけだった時（2026-12-17 まで） -->
+<script>
+// 時期の切り替え（2026-12-17）：幼児期＝machi3d.js／小学期＝machi3d_shou.js。ページを読み直して切り替える
+const KI = new URLSearchParams(location.search).get('ki') === 'shou' ? 'shou' : 'you';
+$('kiSeg').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.ki === KI); b.onclick = () => { if (b.dataset.ki !== KI) location.search = b.dataset.ki === 'shou' ? '?ki=shou' : ''; }; });
+// 2026-12-17：小学期の踏切の演出（遮断機が下りる → 電車が手前から現れて通りすぎる → 遮断機が上がる）を見るボタン。小学期の時だけ出す。押すと、踏切の見える所へカメラが動く
+if (KI === 'shou') $('fumiSeg').style.display = '';
+$('bFumi').onclick = () => { if (!window.MAP3D || !MAP3D.fumikiriTomeru || MAP3D.TOUR.on) return; free().look('fumikiri'); MAP3D.fumikiriTomeru(); };
+{ const s = document.createElement('script'); s.src = KI === 'shou' ? 'machi3d_shou.js' : 'machi3d.js'; document.body.appendChild(s); }
+</script>
 </body>
 </html>

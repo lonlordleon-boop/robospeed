@@ -625,6 +625,70 @@
   //   ZOOM_NEAR＝寄りきった時の、見る点（顔）からのずれ（横・上・うしろ）。上は少しだけ（ほぼ目の高さから）。子どもは止まるとカメラの方を向くので、顔が正面に映る。
   //   寄る間は、名札を隠す（顔に重なるので）。ZOOM_K は、今は使っていない
   const ZOOM_NEAR = [0, 0.15, 2.0];   // yaw：カメラが見ている向き（π＝北が上）
+  // ---- 盤面の紹介（2026-12-17「幼児期からスタート時に、…コース説明のような感じで、双六の盤面を紹介して欲しい」）----
+  //   盤の「はじめる」→ 入園式のあと、最初のサイコロの前に M.shoukai() を呼ぶ。
+  //   街の全体を上から見せる（TOUR_T.zen 秒）→ スタートの上へ下りる（oriru）→ 道をなぞってゴールまで飛ぶ（tobu）→ ゴールで止まる（tomaru）→ 番の子のいつものカメラへもどる（modoru）。もどり終えたら解決する。
+  //   飛ぶ間のカメラは、北（奥）を向いたまま、進む向きへ TOUR_CAM.furi だけ首を振る（道が折り返すたびに、ぐるっと回ると目が回るので）。高さ（h）は、いちばん高い建物（病院 4.6）より上。
+  //   TOUR_CAM：h＝見る点からの高さ／back＝うしろへの遠さ／fwd＝見る点を、道の点より何歩ぶん先に置くか／furi＝首を振る角度／mado＝進む向きをならす長さ（道の上の前後）。数は、どれも Claude の仮
+  // const TOUR_T = { hairu: 0.9, zen: 1.8, oriru: 1.6, tobu: 7.5, tomaru: 1.2, modoru: 1.4 }   ← 1 番目（スタートからゴールへ）
+  const TOUR_T = { hairu: 0.9, zen: 1.8, goal: 1.4, tobu: 7.5, yoru: 1.4, up: 1.8, modoru: 1.4 }, TOUR_CAM = { h: 14, back: 12, fwd: 1.5, furi: 0.6, mado: 4 };   // はじめは h 7.5・back 10.5：低くて、手前の建物が道を隠した（撮って確かめて、高く・遠くした）
+  const TOUR = { on: false, dan: '', t: 0, k: 0, k0: 1, sq: -1, short: false, cb: null, res: null, pos: new THREE.Vector3(), at: new THREE.Vector3(), mp: new THREE.Vector3(), ma: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() };
+  const TOUR_LEN = (NODES.length - 1) * SP;             // 道の長さ（マスの間隔は、どこも SP）
+  const tourPoint = (s, out) => { const x = Math.max(0, Math.min(NODES.length - 1 - 1e-6, s / SP)), i = Math.floor(x); return out.copy(NODES[i].pos).lerp(NODES[i + 1].pos, x - i); };   // スタートから道のり s の所
+  function tourFly(u, pos, at, gyaku) {                 // 道の u（0＝スタート〜1＝ゴール）の所を見るカメラ。gyaku：ゴールからスタートへさかのぼる時（手前を向き、進む方へ首を振る）
+    const s = u * TOUR_LEN, c = tourPoint(s, TOUR.c), a = tourPoint(s - TOUR_CAM.mado, TOUR.a), b = tourPoint(s + TOUR_CAM.mado, TOUR.b);
+    const dx = (b.x - a.x) / Math.max(1e-6, Math.hypot(b.x - a.x, b.z - a.z)), yaw = (gyaku ? 0 : Math.PI) - TOUR_CAM.furi * dx, fx = Math.sin(yaw), fz = Math.cos(yaw);
+    at.set(c.x + fx * TOUR_CAM.fwd, 0.5, c.z + fz * TOUR_CAM.fwd); pos.set(at.x - fx * TOUR_CAM.back, at.y + TOUR_CAM.h, at.z - fz * TOUR_CAM.back);
+  }
+  const tourEnd = () => { TOUR.on = false; TOUR.k = 0; TOUR.dan = ''; TOUR.kao = false; if (FREE) KIDS.forEach(K => { K.root.visible = false; });   // マップだけのページ：紹介の間だけ立たせた子どもを、隠す
+    if (FREE && TOUR.fp) { cam.position.copy(TOUR.fp); FREE.target.copy(TOUR.fa); FREE.enabled = true; FREE.update(); }   // マップだけのページ：手で動かすカメラを、紹介の前の所へ返す
+    const r = TOUR.res; TOUR.res = null; if (TOUR.cb) TOUR.cb('owari', -1); if (r) r(); };
+  /* 前（2026-12-17 の 1 番目）：街の全体 → スタートの上へ下りる → ゴールまで飛ぶ → ゴールで止まる → もどる
+  function tourTick(dt) {
+    const T = TOUR_T, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    const ez = (x, a = 0.15) => { const v = 1 / (1 - a); return x < a ? v * x * x / (2 * a) : x > 1 - a ? 1 - v * (1 - x) * (1 - x) / (2 * a) : v * (x - a / 2); };   // 出だしと終わりだけ、ゆっくり
+    const dan = d => { if (TOUR.dan !== d) { TOUR.dan = d; if (TOUR.cb) TOUR.cb(d, TOUR.sq); } };
+    TOUR.t += dt;
+    if (TOUR.dan === 'modoru') { TOUR.k = TOUR.k0 * (1 - sm(TOUR.t / T.modoru)); if (TOUR.t >= T.modoru) tourEnd(); return; }
+    let t = TOUR.t; TOUR.k = sm(t / T.hairu);
+    if (t < T.zen) { dan('zen'); TOUR.pos.copy(ALL_POS); TOUR.at.copy(ALL_AT); return; }
+    t -= T.zen;
+    if (TOUR.short) { TOUR.k0 = TOUR.k; TOUR.t = 0; dan('modoru'); return; }                    // 短く：全体を見せるだけ
+    if (t < T.oriru) { dan('oriru'); tourFly(0, TOUR.mp, TOUR.ma); const k = sm(t / T.oriru); TOUR.pos.copy(ALL_POS).lerp(TOUR.mp, k); TOUR.at.copy(ALL_AT).lerp(TOUR.ma, k); return; }
+    t -= T.oriru;
+    if (t < T.tobu) { const u = ez(t / T.tobu), sq = Math.round(u * (NODES.length - 1)); tourFly(u, TOUR.pos, TOUR.at); dan('tobu'); if (sq !== TOUR.sq) { TOUR.sq = sq; if (TOUR.cb) TOUR.cb('masu', sq); } return; }
+    t -= T.tobu;
+    if (t < T.tomaru) { tourFly(1, TOUR.pos, TOUR.at); dan('tomaru'); return; }
+    TOUR.k0 = TOUR.k; TOUR.t = 0; dan('modoru');
+  }
+  */
+  // 2026-12-17「演出はゴールから始めて、スタートに立つ娘たちのアップ終わる方が良い」：
+  //   ゴールを見せる（TOUR_T.goal 秒。いきなり切り替える）→ 道をさかのぼってスタートまで飛ぶ（tobu。進む向き＝手前を向く）→ スタートに立つ子どもたちへ寄る（yoru）→ 寄ったまま止まる（up）→ 番の子のいつものカメラへもどる（modoru）。
+  //   寄った時のカメラ（TOUR_UP）は、いつものカメラと同じ向き（子どもの顔が見える、ななめ前）から、低く・近く。y＝見る高さ／dist＝遠さ／h＝見る点からの高さ。寄っている間は、名札を隠す（顔に重なるので）。
+  //   短い版（short。全員が CPU で「速く」の時）は、前と同じく、街の全体を見せるだけ。数は、どれも Claude の仮
+  const TOUR_UP = { y: 1.0, dist: 5.3, h: 1.5 };
+  function tourUp(pos, at) {                            // スタートに立つ子どもたちへ寄ったカメラ
+    const c = TOUR.c.set(0, 0, 0); if (KIDS.length) { KIDS.forEach(K => c.add(K.root.position)); c.multiplyScalar(1 / KIDS.length); } else c.copy(NODES[0].pos);
+    const yaw = headYaw(0) + (CAM.mawari || 0), bx = Math.sin(yaw), bz = Math.cos(yaw);
+    at.set(c.x, TOUR_UP.y, c.z); pos.set(at.x - bx * TOUR_UP.dist, at.y + TOUR_UP.h, at.z - bz * TOUR_UP.dist);
+  }
+  function tourTick(dt) {
+    const T = TOUR_T, last = NODES.length - 1, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    const ez = (x, a = 0.15) => { const v = 1 / (1 - a); return x < a ? v * x * x / (2 * a) : x > 1 - a ? 1 - v * (1 - x) * (1 - x) / (2 * a) : v * (x - a / 2); };   // 出だしと終わりだけ、ゆっくり
+    const dan = d => { if (TOUR.dan !== d) { TOUR.dan = d; if (TOUR.cb) TOUR.cb(d, TOUR.sq); } };
+    const masu = sq => { if (sq !== TOUR.sq) { TOUR.sq = sq; if (TOUR.cb) TOUR.cb('masu', sq); } };
+    TOUR.t += dt;
+    if (TOUR.dan === 'modoru') { TOUR.k = TOUR.k0 * (1 - sm(TOUR.t / T.modoru)); if (TOUR.t >= T.modoru) tourEnd(); return; }
+    let t = TOUR.t;
+    if (TOUR.short) { TOUR.k = sm(t / T.hairu); if (t < T.zen) { dan('zen'); TOUR.pos.copy(ALL_POS); TOUR.at.copy(ALL_AT); return; } TOUR.k0 = TOUR.k; TOUR.t = 0; dan('modoru'); return; }   // 短く：全体を見せるだけ
+    TOUR.k = 1;
+    if (t < T.goal) { tourFly(1, TOUR.pos, TOUR.at, true); dan('goal'); masu(last); return; }
+    t -= T.goal;
+    if (t < T.tobu) { const u = 1 - ez(t / T.tobu); tourFly(u, TOUR.pos, TOUR.at, true); dan('tobu'); masu(Math.round(u * last)); return; }
+    t -= T.tobu;
+    if (t < T.yoru + T.up) { TOUR.kao = true; tourFly(0, TOUR.pos, TOUR.at, true); tourUp(TOUR.mp, TOUR.ma); const k = sm(t / T.yoru); TOUR.pos.lerp(TOUR.mp, k); TOUR.at.lerp(TOUR.ma, k); masu(0); dan(t < T.yoru ? 'yoru' : 'up'); return; }
+    TOUR.k0 = 1; TOUR.t = 0; TOUR.kao = false; dan('modoru');
+  }
   const M = window.MAP3D = {
     ready: true, paused: false, CAM, VIEW, cam, plates, BUILDS, DOG, PARK_SPOTS, KIDS, setMasu, masu: () => masuNow,   // setMasu('b'｜'c'｜'ji')：マスの絵の組を替える（2026-12-11）／ VIEW・cam・plates は確かめ用（カメラの向きを数字で見る）
                      // CAM：カメラの決めごと（確かめる時に、寄りの絵を撮るために外から変えられる）
@@ -647,6 +711,21 @@
     zoom(i, hold = 2000) { ZOOM.i = i; ZOOM.want = 1; const K = KIDS[i]; if (K) play(K, 'Wave');
       return new Promise(res => setTimeout(() => { ZOOM.want = 0; if (K && !K.queue.length) play(K, 'Idle'); setTimeout(() => { ZOOM.i = -1; res(); }, ZOOM_OUT); }, ZOOM_IN + hold)); },
     pause(on) { M.paused = on; },
+    // 盤面の紹介（2026-12-17。上の「盤面の紹介」）。opt.short：全体を見せるだけ／opt.onDan(段, マス)：段が変わった時・飛んでいてマスの上を通った時（段 'masu'）に呼ぶ。もどり終えたら解決する
+    // 2026-12-17「演出が出来たら、街マップ（見るだけ）で演出が見れるようにして欲しい」：マップだけのページ（手で動かすカメラ）でも見られる。紹介の間は手で動かせず、終わると紹介の前の向きへもどる
+    //   マップだけのページには子どもが居ないので、S.kids に入っていれば、紹介の間だけスタートに立たせる（最後が「娘たちのアップ」なので）
+    shoukai(opt = {}) { if (TOUR.on) return Promise.resolve(); if (FREE) { freeGoal = null; FREE.enabled = false; TOUR.fp = cam.position.clone(); TOUR.fa = FREE.target.clone();
+        if (!KIDS.length && S.kids.length) makeKids(); KIDS.forEach(K => { K.root.visible = true; }); }
+      Object.assign(TOUR, { on: true, dan: '', t: 0, k: 0, k0: 1, sq: -1, kao: false, short: !!opt.short, cb: opt.onDan || null }); return new Promise(res => { TOUR.res = res; }); },
+    shoukaiSkip() { if (TOUR.on && TOUR.dan !== 'modoru') { TOUR.k0 = TOUR.k; TOUR.t = 0; TOUR.kao = false; TOUR.dan = 'modoru'; if (TOUR.cb) TOUR.cb('modoru', TOUR.sq); } },   // とばす：いまの所から、いつものカメラへもどる
+    shoukaiYame() { if (TOUR.on) tourEnd(); },           // すぐやめる（街を描いていない時は、もどる動きが進まないので）
+    // 紹介の間に、街の下へ出す字（盤と、マップだけのページで同じ物を出す）。返ってきた関数に（段, マス）を渡すと、出す字が返る（変えない時は null）。字は Claude の仮
+    //   はじめは、ゴールまでのマスの数と、公園・対決の数。公園・対決・ゴールの上を通る時に、その名前（次の名前が出るまで、そのまま。はじめは「2 マス過ぎたら、はじめの字へもどす」にしたが、0.4 秒しか出ず読めなかった）
+    //   2026-12-17（ゴールから始める形にした時）：マスの数の字は出したままにし、通りかかったマスの名前は、その下の別の行に出す。{ zen：マスの数の字, masu(マス)：その行に出す字（変えない時は null） }
+    shoukaiJi() { const n = f => SQUARES.filter(f).length;
+      return { zen: `ゴールまで ${SQUARES.length - 1} マス（公園 ${n(q => q.park)} か所・対決 ${n(q => q.duel)} か所）`,
+               masu(sq) { const q = SQUARES[sq]; return q.start ? 'スタート' : q.park || q.duel || q.goal ? `${sq} マス目　${q.tx}` : null; } }; },
+    TOUR, TOUR_T, TOUR_CAM,                              // 確かめ用
   };
   // ---- 手で動かすカメラ（マップだけを見るページ）----
   // ドラッグで回す・ホイール（2 本指のつまみ）で拡大縮小・右ドラッグ（2 本指）で見る場所を動かす。ボタンからも同じ事ができる（M.free）。
@@ -697,6 +776,11 @@
     if (FREE) {                                          // マップだけを見るページ：カメラは手で動かす（子どもは居ない）
       if (freeGoal) { const k = Math.min(1, dt * 9); cam.position.lerp(freeGoal.pos, k); FREE.target.lerp(freeGoal.at, k);
         if (cam.position.distanceTo(freeGoal.pos) < 0.02) { cam.position.copy(freeGoal.pos); FREE.target.copy(freeGoal.at); freeGoal = null; } }
+      if (TOUR.on) tourTick(raw);                       // 盤面の紹介（2026-12-17）：紹介の前のカメラ（TOUR.fp・fa）へ、紹介のカメラを TOUR.k だけ混ぜる
+      if (TOUR.on) KIDS.forEach(K => { K.yaw = VIEW.camYaw + Math.PI; if (K.model) { let dy = K.yaw - K.model.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); K.model.rotation.y += dy * Math.min(1, dt * 12); } if (K.mixer) K.mixer.update(dt);
+        K.root.children.forEach(o => { if (o.isSprite) o.visible = !TOUR.kao; }); });   // 紹介の間だけ立たせた子ども：止まる姿のまま、カメラの方を向く
+      if (TOUR.on) { cam.position.copy(TOUR.fp).lerp(TOUR.pos, TOUR.k); TOUR.ma.copy(TOUR.fa).lerp(TOUR.at, TOUR.k); cam.lookAt(TOUR.ma);
+        VIEW.camYaw = Math.atan2(TOUR.ma.x - cam.position.x, TOUR.ma.z - cam.position.z); plates.forEach(p => { p.rotation.z = VIEW.camYaw - Math.PI; }); renderer.render(scene, cam); return; }
       FREE.update();
       VIEW.camYaw = Math.atan2(FREE.target.x - cam.position.x, FREE.target.z - cam.position.z); plates.forEach(p => { p.rotation.z = VIEW.camYaw - Math.PI; });   // マスの札の字を、カメラから見て立てる
       renderer.render(scene, cam); return;
@@ -720,7 +804,7 @@
     // const cur = KIDS[S.phase === 'end' && S.scene ? S.scene.host : S.turn];   // 前（2026-12-17 まで）
     const cur = KIDS[ZOOM.i >= 0 ? ZOOM.i : S.phase === 'end' && S.scene ? S.scene.host : S.turn];   // ゴールした子へ寄っている間は、その子
     ZOOM.k += (ZOOM.want - ZOOM.k) * Math.min(1, dt * 4); const zs = ZOOM.k * ZOOM.k * (3 - 2 * ZOOM.k), zf = 1 - (1 - ZOOM_K) * zs;
-    KIDS.forEach(K => K.root.children.forEach(o => { if (o.isSprite) o.visible = zs < 0.15; }));   // 寄る間は、名札を隠す（2026-12-17）   // zs：寄り具合（0〜1、なめらかに）／zf：遠さの倍率
+    KIDS.forEach(K => K.root.children.forEach(o => { if (o.isSprite) o.visible = zs < 0.15 && !TOUR.kao; }));   // 前：zs < 0.15 だけ。盤面の紹介で子どもたちへ寄っている間（TOUR.kao）も隠す   // 寄る間は、名札を隠す（2026-12-17）   // zs：寄り具合（0〜1、なめらかに）／zf：遠さの倍率
     ring.visible = !!cur && S.phase !== 'end';
     if (cur) { ring.position.set(cur.root.position.x, cur.root.position.y + 0.03, cur.root.position.z); ring.material.color.set(S.kids[KIDS.indexOf(cur)].color); ring.scale.setScalar(KID_K * (1 + 0.08 * Math.sin(clock.elapsedTime * 5))); }
     const wantAt = tmp, wantPos = new THREE.Vector3(), near = (VIEW.mode !== 'all' || ZOOM.i >= 0) && !!cur; let wantYaw = Math.PI;   // 前：near = VIEW.mode !== 'all' && !!cur
@@ -745,12 +829,16 @@
       wantAt.x = Math.max(me.x - CAM.keep[0], Math.min(me.x + CAM.keep[0], wantAt.x)); wantAt.z = Math.max(me.z - CAM.keep[1], Math.min(me.z + CAM.keep[2], wantAt.z)); wantPos.copy(wantAt).add(new THREE.Vector3(...CAM.near)); } */
     VIEW.first = false;
     VIEW.at.copy(wantAt).lerp(ALL_AT, VIEW.mix); VIEW.pos.copy(wantPos).lerp(ALL_POS, VIEW.mix); cam.position.copy(VIEW.pos); cam.lookAt(VIEW.at);
-    VIEW.camYaw = Math.atan2(VIEW.at.x - VIEW.pos.x, VIEW.at.z - VIEW.pos.z);   // カメラが本当に見ている向き
+    // VIEW.camYaw = Math.atan2(VIEW.at.x - VIEW.pos.x, VIEW.at.z - VIEW.pos.z);   // カメラが本当に見ている向き   ← 前（2026-12-17 まで）
+    // 盤面の紹介の間は、紹介のカメラ（TOUR.pos・TOUR.at）へ、TOUR.k だけ混ぜる（2026-12-17）
+    let kp = VIEW.pos, ka = VIEW.at;
+    if (TOUR.on) { tourTick(raw); if (TOUR.on) { kp = TOUR.mp.copy(VIEW.pos).lerp(TOUR.pos, TOUR.k); ka = TOUR.ma.copy(VIEW.at).lerp(TOUR.at, TOUR.k); cam.position.copy(kp); cam.lookAt(ka); } }
+    VIEW.camYaw = Math.atan2(ka.x - kp.x, ka.z - kp.z);   // カメラが本当に見ている向き
     plates.forEach(p => { p.rotation.z = VIEW.camYaw - Math.PI; });              // マスの札の字を、カメラから見て立てる
     // 子どもを隠している建物を透かす：カメラから子どもへ線を引き、途中で建物の箱に当たったら、その建物をうすくする
     if (BUILDS.length) {
       BUILDS.forEach(B => { B.hide = false; });
-      KIDS.forEach(K => SEE.heights.forEach(h => {
+      if (!TOUR.on) KIDS.forEach(K => SEE.heights.forEach(h => {   // 盤面の紹介の間は、透かさない（カメラが子どもから遠く離れるので。2026-12-17）
         seeTo.copy(K.root.position); seeTo.y += h; seeDir.copy(seeTo).sub(cam.position); const len = seeDir.length(); seeRay.set(cam.position, seeDir.divideScalar(len));
         BUILDS.forEach(B => { if (!B.hide && (!B.near || Math.hypot(K.root.position.x - B.at.x, K.root.position.z - B.at.z) < B.near) && (B.boxes || [B.box]).some(bx => seeRay.intersectBox(bx, seeHit) && seeHit.distanceTo(cam.position) < len - 0.05)) B.hide = true; });   // boxes：箱がいくつかある物（ゴールのゲート。2026-12-11）
       }));

@@ -63,6 +63,15 @@
   #mapWrap.on{display:block}
   #map3d{width:100%;aspect-ratio:16/10;max-height:calc(100vh - 210px);border-radius:8px;overflow:hidden;background:#e4f1fa}
   #map3d canvas{display:block;width:100%!important;height:100%!important}
+  /* 盤面の紹介（2026-12-17）：街の下に出す字と「とばす」 */
+  #mapShoukai{position:absolute;left:12px;right:12px;bottom:12px;display:none;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
+  #mapShoukai.on{display:flex}
+  #mapShoukai .cap{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:10px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.14);line-height:1.45}
+  #mapShoukai .cap b{display:block;font-size:19px}
+  #mapShoukai .cap span{display:block;font-size:14.5px;color:#333}
+  #mapShoukai #shMasu{font-weight:700;color:var(--accent);min-height:1.45em}
+  #shSkip{pointer-events:auto;font:inherit;font-size:14px;padding:7px 16px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.92);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+  #shSkip:hover{background:#fff}
   #mapTip{position:absolute;display:none;max-width:240px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.16);pointer-events:none}
   #board.off{display:none}
   #last{margin-top:10px;font-size:15px;min-height:52px;display:flex;align-items:center;gap:10px}
@@ -257,7 +266,7 @@
     <div>
       <div class="panel">
         <div id="mapBar"><span class="seg" id="mapSeg"><button data-v="near" class="on">近くを見る</button><button data-v="all">街の全体</button><button data-v="list">マスの一覧</button></span><span class="hint">マスに矢印を乗せると、出来事が読めます</span></div>
-        <div id="mapWrap"><div id="map3d"></div><div id="mapTip"></div></div>
+        <div id="mapWrap"><div id="map3d"></div><div id="mapTip"></div><div id="mapShoukai"><div class="cap"><b id="shTitle"></b><span id="shSub"></span><span id="shMasu"></span></div><button id="shSkip">とばす</button></div></div>
         <div id="board"></div>
         <div id="last"></div>
       </div>
@@ -442,8 +451,26 @@ $('startBtn').onclick = () => {
   buildBoard(); loadWatch(); log('スタート！　誰かがゴールしたら、その周の残りの子が振ってから、全員で最終の公園へ行きます。');
   S.turn = 0; S.goals = []; S.round = 1;                // goals：ゴールした子の番号／round：何周目か（2026-12-12）
   S.phase = 'shiki'; draw();
-  shikiAll('nyuen', S.kids.map((k, i) => i)).then(startTurn);   // 前：すぐ startTurn()。サイコロを振る前に、入園式を見せる（2026-12-13）
+  // shikiAll('nyuen', S.kids.map((k, i) => i)).then(startTurn);   // 前：すぐ startTurn()。サイコロを振る前に、入園式を見せる（2026-12-13）
+  shikiAll('nyuen', S.kids.map((k, i) => i)).then(shoukai).then(startTurn);   // 入園式のあと、盤面の紹介を見せてから、最初の番へ（2026-12-17）
 };
+
+// ---- 盤面の紹介（2026-12-17「幼児期からスタート時に、…コース説明のような感じで、双六の盤面を紹介して欲しい」）----
+//   3D の街（machi3d.js の shoukai）で、ゴール → 道をさかのぼってスタートまで飛ぶ → スタートに立つ子どもたちへ寄る → 1P の子のいつものカメラへもどる。街の下に、盤の名前とマスの数、通りかかったゴール・公園・対決・スタートのマスを出す。
+//   （1 番目は、街の全体 → スタートからゴールまで。「演出はゴールから始めて、スタートに立つ娘たちのアップ終わる方が良い」で、逆にした）
+//   「とばす」で、いつものカメラへもどる。マスの一覧を見ている時・?auto（全員 CPU で通す確かめ）の時は、見せない。全員が CPU で「速く」の時は、街の全体を見せるだけ。字は Claude の仮
+const SHOUKAI = { title: '幼児期の街' };
+function shoukai() {
+  if (!map3dOn() || !MAP3D.shoukai || new URLSearchParams(location.search).has('auto')) return Promise.resolve();
+  const ji = MAP3D.shoukaiJi();                         // 出す字は、マップだけのページ（machi.html）と同じ物（machi3d.js の shoukaiJi）
+  $('shTitle').textContent = SHOUKAI.title; $('shSub').textContent = ji.zen; $('shMasu').textContent = ''; $('mapShoukai').classList.add('on');
+  turnText('盤面の紹介', 'スタートからゴールまでを見ています'); $('rollBtn').disabled = true;
+  $('shSkip').onclick = () => MAP3D.shoukaiSkip();
+  return MAP3D.shoukai({ short: $('optFast').checked && S.kids.every(k => k.cpu), onDan(dan, sq) {
+    const t = dan === 'masu' && ji.masu(sq); if (t) $('shMasu').textContent = t;   // ゴール・公園・対決・スタートの上を通る時に、その名前
+    if (dan === 'modoru') $('mapShoukai').classList.remove('on');
+  } }).then(() => { $('mapShoukai').classList.remove('on'); });
+}
 
 // ---- 盤 ----
 function buildBoard() {
@@ -1038,6 +1065,7 @@ function setMapView(v) {
   $('mapWrap').classList.toggle('on', v !== 'list'); $('board').classList.toggle('off', v !== 'list');
   $('mapBar').querySelector('.hint').style.visibility = v === 'list' ? 'hidden' : '';
   if (window.MAP3D && v !== 'list') MAP3D.view(v);
+  if (window.MAP3D && v === 'list' && MAP3D.shoukaiYame) MAP3D.shoukaiYame();   // 一覧へ替えたら、盤面の紹介はやめる（街を描かないので、もどる動きが進まない。2026-12-17）
 }
 function map3dReady() { $('mapBar').classList.add('on'); setMapView('near'); }   // machi3d.js が、街を作り終えた時に呼ぶ
 $('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView(b.dataset.v));

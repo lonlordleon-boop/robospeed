@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>小学期の盤 道の形の候補</title>
+<!-- 2026-12-17「小学期のマップを改めて考えないといけない。立体交差、分岐ありで、そこそこ長めのマップにしたい。候補を作って」
+     道の形だけの図（上から見た 1 マス 1 枠）。建物・景色はまだ描かない。数・置き方はどれも Claude の仮。
+     道は折れ目の点 [x, z, 高さ] の列で書き、間のマスは自動で埋める（高さもなめらかに）。分かれ道は、区間ごとに next で次の区間を書く。
+     幼児期の街（machi3d.js）の道の点 NODES は、高さと next を持てる作りなので、決まったらそちらへ写せる -->
+<style>
+  body{margin:0;background:#f5f6f8;color:#222;font:14px/1.6 system-ui,"Yu Gothic UI",sans-serif}
+  .wrap{max-width:1500px;margin:0 auto;padding:18px 20px 30px}
+  h1{font-size:20px;margin:0 0 4px}
+  .note{color:#555;margin:0 0 14px;font-size:13px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .card{background:#fff;border:1px solid #dde1e7;border-radius:10px;padding:12px 14px}
+  .card h2{font-size:16px;margin:0 0 2px}
+  .card .sub{color:#666;font-size:12.5px;margin:0 0 8px;min-height:40px}
+  .stats{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+  .stat{background:#f1f4f9;border-radius:6px;padding:3px 8px;font-size:12.5px}
+  .stat b{font-size:15px}
+  ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:#333}
+  li{margin:2px 0}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:#444;margin:0 0 12px}
+  .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid #0002}
+  svg{width:100%;height:auto;display:block;background:#eef3e6;border-radius:8px}
+  .grid2{grid-template-columns:repeat(2,1fr);margin-bottom:26px}
+  h3{font-size:16px;margin:0 0 8px;padding-left:8px;border-left:5px solid #2f6fd0}
+  h3 small{font-weight:400;color:#666;font-size:12.5px;margin-left:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>小学期の盤　道の形の候補</h1>
+  <p class="note">上から見た道の形だけの図です（1 枠 ＝ 1 マス。建物・景色はまだ描いていません）。分かれ道では、止まった子が行き先を選びます。マスの数・置き方はどれも仮です。</p>
+  <div class="legend">
+    <span><i style="background:#f3dfb4"></i>地面の道</span>
+    <span><i style="background:#f6b26b"></i>上を通る道（橋・駅の中）</span>
+    <span><i style="background:#9fb7c9"></i>下を通る道（河川敷）</span>
+    <span><i style="background:#2f6fd0"></i>分かれ道</span>
+    <span><i style="background:#3a9a5b"></i>スタート</span>
+    <span><i style="background:#d94c4c"></i>ゴール</span>
+  </div>
+  <!-- 2026-12-17「双六の地図的にはＡ案が良い、Bは電車があるのが良い（電車が行ったり来たりする演出ができるから）、Cには魅力を感じないが、マス目的には妥当な気がする。これを踏まえて、地図の案を再考して欲しい」 -->
+  <h3>再考した案<small>A の道の形 ＋ 行き来する電車 ＋ C のマスの数（近道 46・遠回り 60）</small></h3>
+  <div class="grid grid2" id="grid2"></div>
+  <h3>前の候補<small>1 回目の 3 つ</small></h3>
+  <div class="grid" id="grid"></div>
+</div>
+<script>
+// ---- 候補（x：左→右、z：手前→奥。高さ 0 が地面、1 が橋の上、-1 が河川敷）----
+const KOUHO = [
+  { name: 'A　歩道橋の 8 の字（通学路の町）',
+    kousa: 1, sub: '住宅街をぐるっと回る長い道が、歩道橋で自分の通った道の上を渡ります。もう一方は、商店街を抜ける近道。',
+    deco: [{ t: 'label', x: 7, z: 6.6, s: '歩道橋' }, { t: 'label', x: 4.5, z: 10.2, s: '公園通り' }, { t: 'label', x: 12, z: 1.2, s: '商店街' }],
+    segs: {
+      S:  { p: [[0,0,0],[7,0,0]], next: ['L','R'] },
+      L:  { p: [[7,1,0],[7,12,0],[2,12,0],[2,6,0],[3,6,0],[5,6,1],[9,6,1],[11,6,0],[12,6,0]], next: ['M'], label: '遠回り（住宅街）' },
+      R:  { p: [[8,0,0],[16,0,0],[16,3,0],[13,3,0],[13,5,0]], next: ['M'], label: '近道（商店街）' },
+      M:  { p: [[13,6,0],[16,6,0],[16,12,0],[10,12,0]], next: [] },
+    },
+    tokucho: ['立体交差 1 か所（歩道橋。下を通るのも上を通るのも同じ道）', '分かれ道 1 か所：遠回りは長いが、歩道橋の上で景色が開ける', '近道は短いぶん、雨・対決のマスを多めに置く案']
+  },
+  { name: 'B　高架の線路と駅（駅前の町）',
+    kousa: 3, sub: '町をまっすぐ横切る高架の線路を、ガード下で 2 回くぐり、帰りは駅の中を通って線路の上を越えます。',
+    deco: [{ t: 'rail', z: 7 }, { t: 'eki', x: 12, z: 7 }, { t: 'label', x: 6.2, z: 9.0, s: '公園通り' }, { t: 'label', x: 6, z: 12.0, s: '住宅街' }],
+    segs: {
+      S:  { p: [[0,0,0],[3,0,0],[3,10,0]], next: ['L','R'] },
+      L:  { p: [[3,11,0],[3,13,0],[9,13,0],[9,11,0],[12,11,0]], next: ['M'], label: '遠回り（住宅街）' },
+      R:  { p: [[4,10,0],[11,10,0]], next: ['M'], label: '近道（公園通り）' },
+      M:  { p: [[12,10,0],[12,9,0],[12,7,1],[12,5,0],[12,1,0],[17,1,0],[17,13,0],[14,13,0]], next: [] },
+    },
+    tokucho: ['立体交差 3 か所（ガード下を 2 回くぐる・駅の中で線路の上を越える）', '分かれ道 1 か所：駅の手前で、住宅街か公園通りか', '駅の中のマスは、ほかの子とすれ違う出来事にも使える']
+  },
+  { name: 'C　川と河川敷（川の町）',
+    kousa: 1, sub: '堤防の上を行く近道と、川べりへ下りて河川敷を歩く遠回り。河川敷の道は、あとで渡る橋の下をくぐります。',
+    deco: [{ t: 'river', z0: 5.6, z1: 7.4 }, { t: 'label', x: 7, z: 2.2, s: '堤防の上' }, { t: 'label', x: 7.5, z: 4.4, s: '河川敷' }, { t: 'label', x: 11.2, z: 8.6, s: '橋' }],
+    segs: {
+      S:  { p: [[0,0,0],[0,3,0],[4,3,0]], next: ['L','R'] },
+      L:  { p: [[4,4,-0.5],[4,5,-1],[15,5,-1],[15,4,-0.5],[15,3,0],[11,3,0]], next: ['M'], label: '遠回り（河川敷）' },
+      R:  { p: [[5,3,0],[9,3,0]], next: ['M'], label: '近道（堤防の上）' },
+      M:  { p: [[10,3,0],[10,10,0],[2,10,0],[2,13,0],[16,13,0]], next: [] },
+    },
+    tokucho: ['立体交差 1 か所（河川敷の道の上を、橋が渡る。橋を渡るのは同じ子があとで）', '分かれ道 1 か所：河川敷は長いが、晴れのマス多め', '橋の上は川が見えるので、天気のマスを置くと映える']
+  },
+];
+
+// ---- 再考した案（2026-12-17）：道は 2 つとも同じ（A の 8 の字を、C のマスの数まで延ばした物）。違うのは線路の通し方だけ ----
+const MICHI2 = hashi => ({
+  S:  { p: [[0,0,0],[8,0,0]], next: ['L','R'] },
+  L:  { p: [[8,1,0],[8,12,0],[3,12,0],[3,6,0],[4,6,0],[6,6,1],[hashi,6,1],[hashi + 2,6,0],[13,6,0]].filter((c, i, a) => !i || c[0] !== a[i - 1][0] || c[1] !== a[i - 1][1]), next: ['M'], label: '遠回り（住宅街）' },
+  R:  { p: [[9,0,0],[18,0,0],[18,4,0],[14,4,0],[14,5,0]], next: ['M'], label: '近道（商店街）', lp: [13,0,0] },
+  M:  { p: [[14,6,0],[18,6,0],[18,12,0],[11,12,0]], next: [] },
+});
+const KOUHO2 = [
+  { name: 'D　8 の字 ＋ 地上の線路（跨線橋と踏切）',
+    kousa: 1, hoka: '踏切 <b>1</b> か所', sub: 'A の道の形のまま、町のまん中に線路を通します。遠回りは線路ぞいを歩いて、跨線橋で「線路」と「自分の通った道」をまとめて越えます。近道は踏切を渡ります。',
+    deco: [{ t: 'sen', x: 10, chijou: true, densha: [3], ji: '電車（止められた時だけ）', katamichi: true }, { t: 'eki2', x: 11.1, z: 9.5, w: 1.3, h: 2.6 }, { t: 'fumi', x: 10, z: 0 },
+           { t: 'label', x: 9, z: 5.05, s: '跨線橋' }, { t: 'label', x: 10, z: -0.82, s: '踏切' }, { t: 'label', x: 13, z: 9.05, s: 'ゴール（駅前）' }],
+    // 2026-12-17「Dの案で、絵のようにゴールを駅前にしよう」：ゴールを、上の道の左はし (11,12) から、駅の前 (13,10) へ（上の道を (13,12) で折れて 2 マス下りる。マスの数は同じ 18）
+    // 前：segs: MICHI2(11),
+    // 2026-12-17「全員にする。で、線路上のマスは無くして欲しい」：踏切の所 (10,0) はマスにしない（nashi。道は通るが、止まるマスではない。マスの数にも入れない）。近道へ入った子は全員、出目が何でも踏切の直前のマスで止められる
+    kimari: '決定（2026-12-17）', segs: { ...MICHI2(11), R: { ...MICHI2(11).R, nashi: [[10, 0]] }, M: { p: [[14,6,0],[18,6,0],[18,12,0],[13,12,0],[13,10,0]], next: [] } },
+    tokucho: ['道の形は A の 8 の字のまま。マスの数は、近道 45・遠回り 60（踏切の所はマスにしないので、近道は 46 から 1 つ減った）',
+              // 前：'電車は地上を行き来。遠回りは線路ぞいを 12 マス歩くので、横を走る電車がよく見える'
+              // 2026-12-17「踏切で止められた時だけ出す形にするが、仮に１人目が出した電車は駅で停まっており、２人目が来た際は、駅に停車中の電車は北上して消え、下から新しく電車が現れる」
+              '電車は、誰かが踏切で止められた時だけ出る。手前から現れて踏切を通り、駅で停まって、そのまま居る。次の子が止められると、停まっていた電車は奥へ走り去って消え、手前から新しい電車が現れる',
+              '跨線橋（立体交差）：橋の上にいる時に、下を電車がくぐる',
+              '踏切：線路の上はマスにしない。近道へ入った子は全員、出目が何でも踏切の直前のマス（近道の 1 マス目）で止められる。はじめ遮断機は上がっていて、止められた時に下り、電車が手前から現れて通りすぎる。止められたマスの出来事を見て、番が終わる',
+              'ゴールは駅前（駅のすぐ右）']
+  },
+  { name: 'E　8 の字 ＋ 高架の線路（ガード下）',
+    kousa: 4, sub: 'A の道の形のまま、町を横切る高架の線路を通します。歩道橋で自分の通った道を渡り、ガード下を、近道は 1 回・遠回りは 3 回くぐります。',
+    deco: [{ t: 'sen', z: 9, densha: [5.5] }, { t: 'eki2', x: 13, z: 9, w: 3.2, h: 1.5 },
+           { t: 'label', x: 9.5, z: 5.05, s: '歩道橋' }, { t: 'label', x: 9.5, z: 8.1, s: 'ガード下' }, { t: 'label', x: 4.5, z: 8.1, s: 'ガード下' }, { t: 'label', x: 16.5, z: 8.1, s: 'ガード下' }],
+    segs: MICHI2(10),
+    tokucho: ['道の形は A の 8 の字のまま。マスの数は C に合わせて、近道 46・遠回り 60',
+              '電車は高架の上を行き来。高い所を走るので、町のどこからでも見える',
+              '立体交差 4 か所（歩道橋 1 ＋ ガード下 3）。ガード下にいる時に、頭の上を電車が通る',
+              '高架は大きいので、子どもが向こう側にいる時に透かす所が増える']
+  },
+];
+// 線路（x：たて ／ z：よこ。chijou：地上）と、行き来する電車
+function sen(d, W, H, px, pz) {
+  const tate = d.x != null, c = tate ? px(d.x) : pz(d.z), w = U * 0.9, col = d.chijou ? '#cfc6b6' : '#9a9da3', op = d.chijou ? 1 : 0.62;
+  const R = (x, y, ww, hh, etc) => `<rect x="${x}" y="${y}" width="${ww}" height="${hh}" ${etc}/>`;
+  let s = '';
+  if (!d.chijou) s += tate ? R(c - w / 2 + 4, 0, w, H, 'fill="#0002"') : R(0, c - w / 2 + 6, W, w, 'fill="#0002"');
+  s += tate ? R(c - w / 2, 0, w, H, `fill="${col}" opacity="${op}"`) : R(0, c - w / 2, W, w, `fill="${col}" opacity="${op}"`);
+  s += tate ? `<path d="M${c - 6} 0 V${H} M${c + 6} 0 V${H}" stroke="#6d7075" stroke-width="2"/>` : `<path d="M0 ${c - 6} H${W} M0 ${c + 6} H${W}" stroke="#6d7075" stroke-width="2"/>`;
+  (d.densha || []).forEach(p => {
+    const L = U * 2.6, B = U * 0.62, cx = tate ? c : px(p), cy = tate ? pz(p) : c, ww = tate ? B : L, hh = tate ? L : B;
+    s += R(cx - ww / 2, cy - hh / 2, ww, hh, 'rx="6" fill="#3f8fd6" stroke="#245e96" stroke-width="1.5"');
+    for (let k = -1; k <= 1; k++) s += tate ? R(cx - 5, cy + k * L * 0.3 - 5, 10, 10, 'rx="2" fill="#dff0ff"') : R(cx + k * L * 0.3 - 5, cy - 5, 10, 10, 'rx="2" fill="#dff0ff"');
+    const a = tate ? [[cx, cy - hh / 2 - 6, -90], [cx, cy + hh / 2 + 6, 90]] : [[cx - ww / 2 - 6, cy, 180], [cx + ww / 2 + 6, cy, 0]];
+    (d.katamichi ? a.slice(0, 1) : a).forEach(([ax, ay, r]) => {   /* katamichi：行ったり来たりしない電車（奥へ向かう矢印だけ） */ s += `<path d="M-5 -6 L5 0 L-5 6 Z" fill="#245e96" transform="translate(${ax},${ay}) rotate(${r})"/>`; });
+    s += tate ? `<text x="${cx + ww / 2 + 8}" y="${cy + 4}" font-size="12" fill="#245e96" font-weight="700" paint-order="stroke" stroke="#eef3e6" stroke-width="3">${d.ji || '電車が行き来'}</text>`
+              : `<text x="${cx}" y="${cy - hh / 2 - 14}" font-size="12" fill="#245e96" font-weight="700" text-anchor="middle" paint-order="stroke" stroke="#eef3e6" stroke-width="3">${d.ji || '電車が行き来'}</text>`;
+  });
+  s += tate ? `<text x="${c + w / 2 + 5}" y="${H - 8}" font-size="12" fill="#555">${d.chijou ? '地上の線路' : '高架の線路'}</text>` : `<text x="6" y="${c - w / 2 - 5}" font-size="12" fill="#555">${d.chijou ? '地上の線路' : '高架の線路'}</text>`;
+  return s;
+}
+
+// ---- 折れ目の点から、1 マスずつに埋める ----
+function cells(p) {
+  const out = [];
+  for (let k = 0; k < p.length; k++) {
+    if (k === 0) { out.push(p[0].slice()); continue; }
+    const [x0, z0, h0] = p[k - 1], [x1, z1, h1] = p[k], n = Math.abs(x1 - x0) + Math.abs(z1 - z0);
+    if (x0 !== x1 && z0 !== z1) throw new Error('ななめの折れ目: ' + p[k - 1] + ' → ' + p[k]);
+    for (let s = 1; s <= n; s++) out.push([x0 + Math.sign(x1 - x0) * s, z0 + Math.sign(z1 - z0) * s, h0 + (h1 - h0) * s / n]);
+  }
+  return out;
+}
+// 区間を並べて、スタートからゴールまでの道筋を全部数える
+function routes(K) {
+  const res = [];
+  const walk = (id, len, path) => { const g = K.segs[id], n = len + g.c.length - (g.nashi || []).length;   /* nashi：マスにしない所（踏切）は数えない */ if (!g.next.length) return res.push({ n, path: path.concat(id) }); g.next.forEach(nx => walk(nx, n, path.concat(id))); };
+  walk('S', 0, []); return res.sort((a, b) => a.n - b.n);
+}
+// 確かめ：同じ所に同じ高さのマスが 2 つ無いか・つながりがとなりか
+function check(K) {
+  const err = [], seen = new Map();
+  Object.entries(K.segs).forEach(([id, g]) => g.c.forEach(([x, z, h]) => { const key = x + ',' + z; (seen.get(key) || seen.set(key, []).get(key)).forEach(o => { if (Math.abs(o.h - h) < 1) err.push(`重なり ${key}（${o.id} と ${id}）`); }); seen.get(key).push({ id, h }); }));
+  Object.entries(K.segs).forEach(([id, g]) => { const a = g.c[g.c.length - 1]; g.next.forEach(nx => { const b = K.segs[nx].c[0]; if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) !== 1) err.push(`${id}→${nx} がとなりでない`); }); });
+  return err;
+}
+const crossings = K => { const seen = new Map(); let n = 0; Object.values(K.segs).forEach(g => g.c.forEach(([x, z]) => { const k = x + ',' + z; if (seen.has(k)) n++; seen.set(k, 1); })); return n; };
+
+// ---- 描く ----
+const U = 30;   // 1 マスの大きさ（画素）
+function draw(K) {
+  Object.values(K.segs).forEach(g => { g.c = cells(g.p); });
+  const all = Object.values(K.segs).flatMap(g => g.c);
+  const X0 = -1, X1 = Math.max(...all.map(c => c[0])) + 1, Z0 = -1, Z1 = Math.max(...all.map(c => c[1])) + 1;
+  const W = (X1 - X0 + 1) * U, H = (Z1 - Z0 + 1) * U;
+  const px = x => (x - X0 + 0.5) * U, pz = z => (Z1 - z + 0.5) * U;
+  let s = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  // 景色（線路・駅・川）
+  (K.deco || []).forEach(d => {
+    if (d.t === 'river') s += `<rect x="0" y="${pz(d.z1)}" width="${W}" height="${(d.z1 - d.z0) * U}" fill="#8fc3e6"/><path d="M0 ${pz((d.z0 + d.z1) / 2)} H${W}" stroke="#b9dcf2" stroke-width="2" stroke-dasharray="10 8"/>`;
+    if (d.t === 'rail') s += `<rect x="0" y="${pz(d.z) - U * 0.45}" width="${W}" height="${U * 0.9}" fill="#a7a9ad" opacity=".55"/><path d="M0 ${pz(d.z) - 6} H${W} M0 ${pz(d.z) + 6} H${W}" stroke="#6d7075" stroke-width="2"/><text x="6" y="${pz(d.z) - U * 0.55}" font-size="12" fill="#555">高架の線路</text>`;
+    if (d.t === 'sen' && d.chijou) s += sen(d, W, H, px, pz);
+    if (d.t === 'eki') s += `<rect x="${px(d.x) - U * 1.6}" y="${pz(d.z) - U * 0.8}" width="${U * 3.2}" height="${U * 1.6}" rx="6" fill="#d6dbe3" stroke="#8a93a0" stroke-width="1.5" opacity=".9"/><text x="${px(d.x) + U * 1.75}" y="${pz(d.z) + 4}" font-size="12" fill="#444">駅</text>`;
+  });
+  // マス（低い物から順に。高い物は少し上へずらし、影を付けて「上を通る」と分かるように）
+  const list = [];
+  Object.entries(K.segs).forEach(([id, g]) => g.c.forEach((c, i) => list.push({ id, i, c, g })));
+  list.sort((a, b) => a.c[2] - b.c[2]);
+  const nashi = (g, x, z) => (g.nashi || []).some(([nx, nz]) => nx === x && nz === z);
+  list.forEach(({ id, i, c: [x, z, h], g }) => {
+    if (nashi(g, x, z)) { const yoko = g.c[Math.max(0, i - 1)][0] !== g.c[Math.min(g.c.length - 1, i + 1)][0], w = yoko ? U : 0.5 * U, hh = yoko ? 0.5 * U : U;   // マスにしない所（踏切）：道の帯だけ
+      s += `<rect x="${px(x) - w / 2}" y="${pz(z) - hh / 2}" width="${w}" height="${hh}" fill="#f3dfb4"/>`; return; }
+    const lift = Math.max(0, h) * 7, r = 0.42 * U;
+    const fill = h >= 0.99 ? '#f6b26b' : h > 0.01 ? '#f8c98f' : h <= -0.99 ? '#9fb7c9' : h < -0.01 ? '#c4d3dc' : '#f3dfb4';
+    let col = fill, stroke = '#c9ae7d';
+    if (id === 'S' && i === 0) { col = '#3a9a5b'; stroke = '#2a7444'; }
+    if (!g.next.length && i === g.c.length - 1) { col = '#d94c4c'; stroke = '#a83434'; }
+    if (g.next.length > 1 && i === g.c.length - 1) { col = '#2f6fd0'; stroke = '#24549e'; }
+    if (h > 0.01) s += `<rect x="${px(x) - r + 3}" y="${pz(z) - r + 4}" width="${2 * r}" height="${2 * r}" rx="5" fill="#0003"/>`;
+    s += `<rect x="${px(x) - r}" y="${pz(z) - r - lift}" width="${2 * r}" height="${2 * r}" rx="5" fill="${col}" stroke="${stroke}" stroke-width="1.5"/>`;
+  });
+  // 高架の線路（下をくぐるマスが透けて見えるように、マスの後に半透明で）・駅・踏切（2026-12-17 再考案）
+  (K.deco || []).forEach(d => {
+    if (d.t === 'sen' && !d.chijou) s += sen(d, W, H, px, pz);
+    if (d.t === 'eki2') s += `<rect x="${px(d.x) - U * d.w / 2}" y="${pz(d.z) - U * d.h / 2}" width="${U * d.w}" height="${U * d.h}" rx="6" fill="#e4e8ee" stroke="#8a93a0" stroke-width="1.5" opacity=".92"/><text x="${px(d.x)}" y="${pz(d.z) + 5}" font-size="13" font-weight="700" fill="#444" text-anchor="middle">駅</text>`;
+    if (d.t === 'fumi') [-1, 1].forEach(k => { s += `<rect x="${px(d.x) + k * U * 0.5 - 2.5}" y="${pz(d.z) - U * 0.46}" width="5" height="${U * 0.92}" fill="#f2c200" stroke="#333" stroke-width="1" stroke-dasharray="4 3"/>`; });
+  });
+  // 進む向きの矢印（区間ごとに、3 マスおき）
+  Object.values(K.segs).forEach(g => g.c.forEach((c, i) => {
+    if (i % 3 !== 1 || i + 1 >= g.c.length || (g.nashi || []).some(([nx, nz]) => nx === c[0] && nz === c[1])) return;
+    const n = g.c[i + 1], dx = n[0] - c[0], dz = n[1] - c[1], lift = Math.max(0, c[2]) * 7, cx = px(c[0]), cy = pz(c[1]) - lift;
+    const a = Math.atan2(-dz, dx) * 180 / Math.PI;
+    s += `<path d="M-5 -5 L4 0 L-5 5" fill="none" stroke="#8a6a3a" stroke-width="2" transform="translate(${cx},${cy}) rotate(${a})"/>`;
+  }));
+  // 区間の名前（分かれ道の先）
+  Object.values(K.segs).forEach(g => { if (!g.label) return; const m = g.lp || g.c[Math.floor(g.c.length / 2)]; s += `<text x="${px(m[0]) + 14}" y="${pz(m[1]) - 14 - Math.max(0, m[2]) * 7}" font-size="12.5" font-weight="700" fill="#24549e" paint-order="stroke" stroke="#fff" stroke-width="3">${g.label}</text>`; });
+  (K.deco || []).filter(d => d.t === 'label').forEach(d => { s += `<text x="${px(d.x)}" y="${pz(d.z)}" font-size="12" fill="#555" text-anchor="middle" paint-order="stroke" stroke="#eef3e6" stroke-width="3">${d.s}</text>`; });
+  return s + '</svg>';
+}
+
+// const grid = document.getElementById('grid'); KOUHO.forEach(K => {   ← 再考案の段を足すまでの書き方（2026-12-17）
+const narabe = (list, grid) => list.forEach(K => {
+  const svg = draw(K), r = routes(K), err = check(K);
+  if (err.length) console.error(K.name, err);
+  const el = document.createElement('div'); el.className = 'card';
+  el.innerHTML = `<h2>${K.name}</h2><p class="sub">${K.sub}</p>${svg}
+    <div class="stats"><span class="stat">近道で <b>${r[0].n}</b> マス</span><span class="stat">遠回りで <b>${r[r.length - 1].n}</b> マス</span><span class="stat">立体交差 <b>${K.kousa}</b> か所</span>${K.hoka ? `<span class="stat">${K.hoka}</span>` : ''}${K.kimari ? `<span class="stat" style="background:#dff3e4;font-weight:700">${K.kimari}</span>` : ''}${err.length ? `<span class="stat" style="background:#fde2e2">確かめ ${err.length} 件</span>` : ''}</div>
+    <ul>${K.tokucho.map(t => `<li>${t}</li>`).join('')}</ul>`;
+  grid.appendChild(el);
+});
+narabe(KOUHO2, document.getElementById('grid2'));
+narabe(KOUHO, document.getElementById('grid'));
+</script>
+</body>
+</html>
