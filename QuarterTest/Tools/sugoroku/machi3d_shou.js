@@ -168,6 +168,24 @@
       const m = new THREE.Mesh(new THREE.PlaneGeometry(2.0, len), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.95 }));
       m.rotation.x = -Math.PI / 2; m.position.set(SEN.x, 0.101, zc); m.receiveShadow = true; scene.add(m); makuraG.visible = false;
     })().catch(e => console.warn('[小学期の街] 線路の絵を貼れなかった（箱のまくら木のまま）', e));
+    // 2026-12-18「線路の両側に柵を付けて」：砂利のふち（線路のまん中 ± 1.0）のすぐ外に、幼児期の家の囲いと同じ金網の部品（machi_hei_data.js の kanaami_kabe・kanaami_hashira）を並べる。
+    //   町の中（踏切の奥から、町の奥のはしまで）だけ。踏切の道の所と、駅のホームの側（東。EKI の奥行きの間）は空ける。跨線橋の柱は x 9・11 マスなので当たらない
+    //   部品は長さに合う数だけ並べ、すき間が出ないよう少し伸び縮みさせる（machi_tatemono.js の makeHei と同じやり方）。両はしに柱
+    (async () => { if (!window.MACHI_HEI_GLB) await new Promise(done => { const s = document.createElement('script'); s.src = 'machi_hei_data.js'; s.onload = done; s.onerror = done; document.head.appendChild(s); });
+      const hd = window.MACHI_HEI_GLB || {}; if (!hd.kanaami_kabe || !hd.kanaami_hashira) return;
+      const SAKU_H = 0.55, SAKU_X = 1.08;                                                    // 高さ（幼児期の金網と同じ）／線路のまん中から柵まで
+      const yomu = async (src, h) => { const bin = Uint8Array.from(atob(src), ch => ch.charCodeAt(0)), sc = (await new GLTFLoader().parseAsync(bin.buffer, '')).scene;
+        sc.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.material.roughness = 1; o.material.metalness = 0; });
+        sc.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(sc), s = b.getSize(new THREE.Vector3()), f = h / s.y;
+        sc.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); const r = new THREE.Group(); r.add(sc); r.scale.setScalar(f); return { r, len: s.x * f }; };
+      const kabe = await yomu(hd.kanaami_kabe, SAKU_H), hashira = await yomu(hd.kanaami_hashira, SAKU_H * 1.2), sakuG = new THREE.Group(); scene.add(sakuG);
+      const oku = (tp, x, z, sx = 1) => { const o = tp.r.clone(); o.scale.x *= sx; const t = new THREE.Group(); t.add(o); t.position.set(x, 0.1, z); t.rotation.y = Math.PI / 2; sakuG.add(t); };
+      const retsu = (x, za, zb) => { const len = za - zb, n = Math.max(1, Math.round(len / kabe.len)), one = len / n;   // za（手前）から zb（奥）まで
+        for (let i = 0; i < n; i++) oku(kabe, x, za - one * (i + 0.5), one / kabe.len); oku(hashira, x, za); oku(hashira, x, zb); };
+      const TE = -0.5 * SP - 0.25, OKU = -15.5 * SP, HOME = [-(EKI.z - EKI.d / 2) * SP + 0.3, -(EKI.z + EKI.d / 2) * SP - 0.3];   // 踏切の道の奥のふち／町の奥のはし／ホームの手前・奥
+      retsu(SEN.x - SAKU_X, TE, OKU);                                                          // 西の側
+      retsu(SEN.x + SAKU_X, TE, HOME[0]); retsu(SEN.x + SAKU_X, HOME[1], OKU);                 // 東の側（ホームの所は空ける）
+    })().catch(e => console.warn('[小学期の街] 線路の柵を置けなかった', e));
   }
   // 踏切（近道が、線路を渡る）：道の板・警報機・遮断機。電車が近づくと、遮断機が下りる
   const kan = [], KAN_AGE = 1.35;                      // 遮断機の棒（2 本）／上げた時の角度
