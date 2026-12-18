@@ -178,7 +178,7 @@
         sc.traverse(o => { if (!o.isMesh) return; o.castShadow = true; o.receiveShadow = true; o.material.roughness = 1; o.material.metalness = 0; });
         sc.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(sc), s = b.getSize(new THREE.Vector3()), f = h / s.y;
         sc.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); const r = new THREE.Group(); r.add(sc); r.scale.setScalar(f); return { r, len: s.x * f }; };
-      const kabe = await yomu(hd.kanaami_kabe, SAKU_H), hashira = await yomu(hd.kanaami_hashira, SAKU_H * 1.2), sakuG = new THREE.Group(); scene.add(sakuG);
+      const kabe = await yomu(hd.kanaami_kabe, SAKU_H), hashira = await yomu(hd.kanaami_hashira, SAKU_H * 1.2), sakuG = new THREE.Group();   // 前：sakuG = new THREE.Group(); scene.add(sakuG);（→ まとめた物だけを置く。下の「柵を1つにまとめて」）
       const oku = (tp, x, z, sx = 1) => { const o = tp.r.clone(); o.scale.x *= sx; const t = new THREE.Group(); t.add(o); t.position.set(x, 0.1, z); t.rotation.y = Math.PI / 2; sakuG.add(t); };
       const retsu = (x, za, zb) => { const len = za - zb, n = Math.max(1, Math.round(len / kabe.len)), one = len / n;   // za（手前）から zb（奥）まで
         for (let i = 0; i < n; i++) oku(kabe, x, za - one * (i + 0.5), one / kabe.len); oku(hashira, x, za); oku(hashira, x, zb); };
@@ -191,6 +191,13 @@
       for (const x of [SEN.x - SAKU_X, SEN.x + SAKU_X]) retsu(x, SEN.z0, MAE);                  // 踏切の手前（町の外）
       retsu(SEN.x - SAKU_X, TE, SEN.z1);                                                       // 西の側（踏切の奥から線路の奥のはしまで）
       retsu(SEN.x + SAKU_X, TE, HOME[0]); retsu(SEN.x + SAKU_X, HOME[1], SEN.z1);              // 東の側（ホームの所は空ける）
+      // 同じ日「OK、柵を1つにまとめて」：柵は 174 枚・338 部品で、街の部品の 3 分の 1 を占めていた（描く回数が多いと、スマホで重くなる）。
+      //   幼児期の塀（machi3d.js の mergeHei）と同じく、材質ごとに 1 つの形へまとめてから置く。透ける網の目の板は、影を落とさない（幼児期と同じ）
+      const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
+      sakuG.updateMatrixWorld(true); const by = new Map();
+      sakuG.traverse(o => { if (!o.isMesh) return; const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(g); });
+      const sakuM = new THREE.Group(); by.forEach((gs, m) => { const mesh = new THREE.Mesh(mergeGeometries(gs, false), m); mesh.castShadow = !m.transparent; mesh.receiveShadow = true; sakuM.add(mesh); });
+      scene.add(sakuM);
     })().catch(e => console.warn('[小学期の街] 線路の柵を置けなかった', e));
   }
   // 踏切（近道が、線路を渡る）：道の板・警報機・遮断機。電車が近づくと、遮断機が下りる
