@@ -1041,9 +1041,10 @@
       car.position.set(x + dx, 0.06, z + dz); car.rotation.y = yaw; t.g.add(car); n++; }));
     wrap.dataset.cars = n;
   }
+  const ATO = [];                                      // 2026-12-18：あとから読み込む物（木・ロータリーの路面・石畳と植え込み）。全部終わってから建物をまとめる
   // ---- 植木（2026-12-17 同じ）：仮の箱の木（TATEMONO_SHOU.ki）を、幼児期の街と同じ公園のモデルの木（../preview/park12_data.js の部品）に替える ----
   //   大きさも幼児期の街と同じ（公園の倍率 PS に、木ごとの 0.85〜1.05）。読めない時は、箱の木のまま
-  (async () => {
+  ATO.push((async () => {   // 2026-12-18：あとで建物をまとめるため、終わるのを待てるよう ATO に入れる（前：  (async () => {）
     const kiT = TATE.filter(t => t.key === 'ki'); if (!kiT.length) return;
     if (!window.PARKMAP_GLB) await new Promise(done => { const s = document.createElement('script'); s.src = '../preview/park12_data.js'; s.onload = done; s.onerror = done; document.head.appendChild(s); });
     if (!window.PARKMAP_GLB) return;
@@ -1053,22 +1054,22 @@
       const b = new THREE.Box3().setFromObject(g); g.children.forEach(m => m.position.sub(new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y, (b.min.z + b.max.z) / 2))); return g; };
     const trees = [part('out_tree_b5_'), part('out_tree_b0_'), part('tree_0_2_')].filter(g => g.children.length); if (!trees.length) return;
     kiT.forEach((t, n) => { const tr = trees[n % trees.length].clone(true); tr.scale.setScalar(PS * [0.95, 1.0, 0.9][n % 3]); tr.rotation.y = n * 1.3; t.g.clear(); t.g.add(tr); t.g.userData.parkTree = true; });
-  })().catch(e => console.warn('[小学期の街] 木のモデルを置けなかった（箱の木のまま）', e));
+  })().catch(e => console.warn('[小学期の街] 木のモデルを置けなかった（箱の木のまま）', e)));
   // ---- ロータリーの路面（2026-12-18「バスのロータリーの路面をちゃんと描いて欲しい」）----
   //   Higgsfield で真上から描いた路面の絵（machi_shou_tex_data.js の rotary。のりば・バス・タクシーの置き場に合わせた白・黄色の線と、時計回りの矢印）を、
   //   アスファルトの上に 1 枚そのまま貼る（くり返さない）。絵が読めない時は、灰色のアスファルトのまま
-  (async () => {
+  ATO.push((async () => {   // 2026-12-18：あとで建物をまとめるため、終わるのを待てるよう ATO に入れる（前：  (async () => {）
     const t = TATE.find(t => t.key === 'rotary'); if (!t || !t.g.userData.romen) return;
     if (!window.MACHI_SHOU_TEX) await new Promise(done => { const s = document.createElement('script'); s.src = 'machi_shou_tex_data.js'; s.onload = done; s.onerror = done; document.head.appendChild(s); });
     const src = (window.MACHI_SHOU_TEX || {}).rotary; if (!src) return;
     const tx = await new THREE.TextureLoader().loadAsync(src); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8;
     const [w, d] = t.g.userData.romen, m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: tx, roughness: 0.95 }));
     m.rotation.x = -Math.PI / 2; m.position.y = 0.062; m.receiveShadow = true; t.g.add(m);
-  })().catch(e => console.warn('[小学期の街] ロータリーの路面の絵を貼れなかった', e));
+  })().catch(e => console.warn('[小学期の街] ロータリーの路面の絵を貼れなかった', e)));
   // ---- 石畳と植え込み（2026-12-17「図書館の敷地は石畳にして、低木の植木で囲って」「石畳は画像で良いかなと思う」）----
   //   ishidatami のある建物の敷地に、石畳の画像（machi_shou_tex_data.js。作り方は dougu/_tex_shou_data.py）を貼った地面を敷き、
   //   まわりを幼児期の公園と同じ植え込み（park12_data.js の hedge_f。大きさも公園と同じ PS 倍）で囲む。正面（+z）のまん中は入口として 1.7 ほど空ける
-  (async () => {
+  ATO.push((async () => {   // 2026-12-18：あとで建物をまとめるため、終わるのを待てるよう ATO に入れる（前：  (async () => {）
     const isT = TATE.filter(t => TATEMONO_SHOU[t.key] && TATEMONO_SHOU[t.key].ishidatami); if (!isT.length) return;
     const load = (src, ok) => ok() ? null : new Promise(done => { const s = document.createElement('script'); s.src = src; s.onload = done; s.onerror = done; document.head.appendChild(s); });
     await load('machi_shou_tex_data.js', () => window.MACHI_SHOU_TEX); await load('../preview/park12_data.js', () => window.PARKMAP_GLB);
@@ -1156,8 +1157,31 @@
       ue(-ix, -mon, iz, iz, 'x'); ue(mon, ix, iz, iz, 'x');                   // 正面（まん中を入口に空ける）
       ue(-ix, -ix, -iz + HD, iz - HD, 'z'); ue(ix, ix, -iz + HD, iz - HD, 'z');   // 左右
     }
-  })().catch(e => console.warn('[小学期の街] 石畳・植え込みを置けなかった', e));
+  })().catch(e => console.warn('[小学期の街] 石畳・植え込みを置けなかった', e)));
   TATE.push({ key: 'eki', name: '駅', x: EKI.x, z: EKI.z, lot: TATEMONO_SHOU.eki.lot, g: ekiG });   // 駅も、建物の 1 つとして数える（Blender へ書き出す時の、まとまりの名前になる）
+  // 2026-12-18「建物も同じようにまとめて」：建物（敷地ごとの TATE の g。駅も含む）の中の部品を、材質ごとに 1 つの形へまとめて、描く回数を減らす（線路の柵と同じやり方）。
+  //   あとから読み込む物（ATO：木・ロータリーの路面・石畳と植え込み）が全部終わってから行う。建物の中で動く物や、あとで表示を切り替える物は無い
+  //   （電車・遮断機・子ども・札は建物の外）。隠れている物（モデルが読めた時に隠した仮の箱など）は、まとめずにそのまま残す。
+  //   形の作りが違う物（絵の座標の有無・番号つきかどうか）と、影の付け方が違う物は、別々にまとめる。裏返しに置いた物（倍率が負）は、面の向きが変わるのでまとめない
+  Promise.all(ATO).then(async () => {
+    const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
+    let mae = 0, ato = 0;
+    for (const t of TATE) {
+      const g = t.g; g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map();
+      g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material)) return;
+        for (let p = o; p && p !== g; p = p.parent) if (!p.visible) return;
+        const geo = o.geometry; if (Object.keys(geo.morphAttributes || {}).length) return;
+        const m4 = inv.clone().multiply(o.matrixWorld); if (m4.determinant() < 0) return;
+        const kagi = [o.material.uuid, o.castShadow, o.receiveShadow, !!geo.index, Object.keys(geo.attributes).sort().join(',')].join('|');
+        (by.get(kagi) || by.set(kagi, []).get(kagi)).push([o, m4]); });
+      by.forEach(list => { mae += list.length; if (list.length < 2) { ato++; return; }
+        const geos = list.map(([o, m4]) => { const c = o.geometry.clone(); c.applyMatrix4(m4); return c; }), all = mergeGeometries(geos, false);
+        if (!all) { ato += list.length; return; }
+        const o0 = list[0][0], m = new THREE.Mesh(all, o0.material); m.castShadow = o0.castShadow; m.receiveShadow = o0.receiveShadow; g.add(m); ato++;
+        list.forEach(([o]) => o.parent.remove(o)); });
+    }
+    wrap.dataset.matome = mae + '→' + ato;                                                     // 確かめ用：まとめる前と後の、建物の中の部品の数
+  }).catch(e => console.warn('[小学期の街] 建物をまとめられなかった（まとめないまま）', e));
 
   // ---- 子ども（盤面の紹介の最後に、スタートへ立たせる。今は幼稚園児の体のまま）----
   const KIDS = [];
