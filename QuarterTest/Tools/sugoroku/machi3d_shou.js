@@ -1181,6 +1181,23 @@
         list.forEach(([o]) => o.parent.remove(o)); });
     }
     wrap.dataset.matome = mae + '→' + ato;                                                     // 確かめ用：まとめる前と後の、建物の中の部品の数
+    // 同じ日「道のマスやセメントも同じようにまとめて」：建物の外で、街にじかに置いた部品（道の板・セメント・線路のレール・芝生の地面など）と、
+    //   矢印のマスの札も、材質ごとにまとめる。スタート・ゴール・分かれ道の札は、カメラに合わせて毎こま回すので、まとめない。
+    //   電車・遮断機・警報機・跨線橋・柵などの入れ物（Group）の中の物は触らない（街にじかに置いた部品と、矢印の札だけが対象）
+    scene.updateMatrixWorld(true);
+    const nokosu = new Set([START, GOAL, WAKARE].map(c => c && c.plate).filter(Boolean)), michi = [];
+    scene.children.forEach(o => { if (o.isMesh && o.visible && !o.isInstancedMesh && !Array.isArray(o.material)) michi.push(o); });
+    plates.forEach(p => { if (nokosu.has(p) || !p.visible) return; p.children.forEach(o => { if (o.isMesh && o.visible && !Array.isArray(o.material)) michi.push(o); }); });
+    const by2 = new Map(); let mae2 = 0, ato2 = 0;
+    michi.forEach(o => { const geo = o.geometry; if (Object.keys(geo.morphAttributes || {}).length || o.matrixWorld.determinant() < 0) return;
+      const kagi = [o.material.uuid, o.castShadow, o.receiveShadow, !!geo.index, Object.keys(geo.attributes).sort().join(',')].join('|');
+      (by2.get(kagi) || by2.set(kagi, []).get(kagi)).push(o); });
+    by2.forEach(list => { mae2 += list.length; if (list.length < 2) { ato2++; return; }
+      const all = mergeGeometries(list.map(o => { const c = o.geometry.clone(); c.applyMatrix4(o.matrixWorld); return c; }), false);
+      if (!all) { ato2 += list.length; return; }
+      const m = new THREE.Mesh(all, list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; scene.add(m); ato2++;
+      list.forEach(o => o.parent.remove(o)); });
+    wrap.dataset.matomeMichi = mae2 + '→' + ato2;                                              // 確かめ用：道のマス・セメントなどの、まとめる前と後の部品の数
   }).catch(e => console.warn('[小学期の街] 建物をまとめられなかった（まとめないまま）', e));
 
   // ---- 子ども（盤面の紹介の最後に、スタートへ立たせる。今は幼稚園児の体のまま）----
