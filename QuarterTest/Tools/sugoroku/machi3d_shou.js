@@ -183,8 +183,14 @@
       const retsu = (x, za, zb) => { const len = za - zb, n = Math.max(1, Math.round(len / kabe.len)), one = len / n;   // za（手前）から zb（奥）まで
         for (let i = 0; i < n; i++) oku(kabe, x, za - one * (i + 0.5), one / kabe.len); oku(hashira, x, za); oku(hashira, x, zb); };
       const TE = -0.5 * SP - 0.25, OKU = -15.5 * SP, HOME = [-(EKI.z - EKI.d / 2) * SP + 0.3, -(EKI.z + EKI.d / 2) * SP - 0.3];   // 踏切の道の奥のふち／町の奥のはし／ホームの手前・奥
-      retsu(SEN.x - SAKU_X, TE, OKU);                                                          // 西の側
-      retsu(SEN.x + SAKU_X, TE, HOME[0]); retsu(SEN.x + SAKU_X, HOME[1], OKU);                 // 東の側（ホームの所は空ける）
+      // 前（町の中だけ）：
+      // retsu(SEN.x - SAKU_X, TE, OKU);                                                          // 西の側
+      // retsu(SEN.x + SAKU_X, TE, HOME[0]); retsu(SEN.x + SAKU_X, HOME[1], OKU);                 // 東の側（ホームの所は空ける）
+      // 同じ日「町の外の線路にも柵を延ばして」：踏切の手前（踏切の道の手前のふちから線路の手前のはし SEN.z0 まで）と、町の奥のはしから線路の奥のはし（SEN.z1）までも付ける
+      const MAE = 0.5 * SP + 0.25;                                                             // 踏切の道の手前のふち
+      for (const x of [SEN.x - SAKU_X, SEN.x + SAKU_X]) retsu(x, SEN.z0, MAE);                  // 踏切の手前（町の外）
+      retsu(SEN.x - SAKU_X, TE, SEN.z1);                                                       // 西の側（踏切の奥から線路の奥のはしまで）
+      retsu(SEN.x + SAKU_X, TE, HOME[0]); retsu(SEN.x + SAKU_X, HOME[1], SEN.z1);              // 東の側（ホームの所は空ける）
     })().catch(e => console.warn('[小学期の街] 線路の柵を置けなかった', e));
   }
   // 踏切（近道が、線路を渡る）：道の板・警報機・遮断機。電車が近づくと、遮断機が下りる
