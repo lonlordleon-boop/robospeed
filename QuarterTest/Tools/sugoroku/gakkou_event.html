@@ -88,7 +88,8 @@
       <li>学校の箱庭（<a href="gakkou_asobi.html">gakkou_asobi.html</a>）の名札 15 か所ごとに、良い出来事と悪い出来事の案を並べました（2026-12-15）。まだ案で、どれを使うかは決まっていません。</li>
       <li>天候マス（晴れ・雨）にある出来事とは、かぶらないようにしてあります。天候マスの札は動かしていません。</li>
       <li>能力の上がり下がりは仮です（天候マスと同じ幅：良い出来事は合わせて +3、悪い出来事は −2）。</li>
-      <li>絵があるのは「遅刻して怒られた」「あいさつ運動で、校長先生にほめられた」（どちらも公立・私立で門と先生が違います。校長先生は卒業式と同じ人）と、校庭の「サッカー勝負」（紙芝居 3 コマ。3 コマ目は入った／止められたの 2 通り）と、飼育小屋の 2 つ（うさぎの赤ちゃん／指をかまれた）と、池の 2 つ（鯉が跳ねた／上ばきを落とした）と、奥の校舎の 2 つ（ラブレターを渡された／友だちあてだった）と、屋上プールの「長い距離を泳げるようになった」（天候マスの晴れから移した物）です。どれも 6 人とも。屋上プールの「水着を忘れて、見学になった」は、まだ元気少女だけです。絵を押すと大きく見られます。</li>
+      <li>絵があるのは「遅刻して怒られた」「あいさつ運動で、校長先生にほめられた」（どちらも公立・私立で門と先生が違います。校長先生は卒業式と同じ人）と、校庭の「サッカー勝負」（紙芝居 3 コマ。3 コマ目は入った／止められたの 2 通り）と、飼育小屋の 2 つ（うさぎの赤ちゃん／指をかまれた）と、池の 2 つ（鯉が跳ねた／上ばきを落とした）と、奥の校舎の 2 つ（ラブレターを渡された／友だちあてだった）と、屋上プールの「長い距離を泳げるようになった」（天候マスの晴れから移した物）と、校庭のドッジボール・二重とび・運動会のアンカー、3 階の教室の自由研究・そろばん検定、音楽室のリコーダー（どれも 2026-12-18 に天候マスの晴れから移した物）です。どれも 6 人とも。屋上プールの「水着を忘れて、見学になった」は、まだ元気少女だけです。絵を押すと大きく見られます。</li>
+      <!-- 2026-12-18 その前の文の終わり：「…と、屋上プールの「長い距離を泳げるようになった」（天候マスの晴れから移した物）です。どれも 6 人とも。…」 -->
       <!-- 2026-12-15 その前の文の終わり：「…（天候マスの晴れから移した物）です。どれも 6 人とも。絵を押すと大きく見られます。」 -->
       <!-- 2026-12-15 その前の文の終わり：「…と、奥の校舎の 2 つ（ラブレターを渡された／友だちあてだった）です。どれも 6 人とも。絵を押すと大きく見られます。」 -->
       <!-- 2026-12-15 その前の文の終わり：「…と、池の 2 つ（鯉が跳ねた／上ばきを落とした）です。どれも 6 人とも。絵を押すと大きく見られます。」 -->
@@ -148,6 +149,24 @@ const BASHO = [
         { na: '3 入った', bg: 'bg_g_soccer_goal', naka: 'g_soccer3_yoi_kp', ch: 'g_soccer3_yoi', sen: [81, 36, 0.6], kekka: 'yoi' },
         { na: '3 止められた', bg: 'bg_g_soccer_goal', naka: 'g_soccer3_warui_kp', ch: 'g_soccer3_warui', sen: [67, 38, 0.45], kekka: 'warui' },
       ], who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] },   // 2026-12-15「サッカーとあいさつ、他のキャラも描いて」：前は who: ['genki']。わんぱく少女はいつもの半ズボンのまま（スパッツなし）
+    // 2026-12-18「天候イベントのドッジボール、二重飛び、アンカーを学校イベントの校庭へ」：小学期の天候マスの晴れ（event_kouho_shou.js の s_dodge・s_nijuutobi・s_relay）を、ここの良い出来事に移した。
+    //   名前・文・能力・絵は天候マスの時のまま（id は絵のファイル名なので、そのまま）。
+    //   ドッジボール：アップの背景 bg_shou_koutei_up_ki に、枠いっぱいの娘の絵 s_dodgeup_<キャラ>（天候マスの kasane: { up: true, e: 's_dodgeup' }）。
+    //   二重とび：背景 bg_shou_koutei_ki ＋ なわとびの生徒 5 人の透明の絵 bg_shou_nawa_kodomo（naka）＋ 娘 s_nijuutobi_<キャラ>。
+    //     置き方は、天候マスの kasane: { x: 50, y: 8, h: 62 } を dougu/st_keisan.mjs で計算した物（天候マスと同じ位置・大きさ）
+    //   アンカー：アップの背景 bg_shou_track_up_sora ＋ 集中線の透明の絵 bg_shou_shuuchuusen（naka）＋ 枠いっぱいの娘 s_relay_<キャラ>。
+    //     天候マスの「同じプレイヤーには 1 回だけ」（deru）も、そのまま持ってきた（このページでは、まだ表示しない）
+    { id: 's_dodge', yoi: true, name: 'ドッジボールで活躍した', d: { 体力: 3 }, fuku: '体操服',
+      tx: '速いボールを、胸でがっちり。投げ返して、1 人当てた。さいごまでコートに残った。', haikei: '校庭のドッジボールのコート（アップ。天候マスの時の背景）',
+      e: { bg: 'bg_shou_koutei_up_ki', ch: 's_dodgeup', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
+    { id: 's_nijuutobi', yoi: true, name: '二重とびができた', d: { 体力: 2, 精神力: 1 }, fuku: '体操服',
+      tx: 'ひゅんひゅん。なわが 2 回、足の下を通った。', haikei: '校庭（なわとびを練習する生徒 5 人。天候マスの時の背景）',
+      e: { bg: 'bg_shou_koutei_ki', naka: 'bg_shou_nawa_kodomo', ch: 's_nijuutobi', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'],
+           st: { genki: 'left:25.73%;bottom:6.07%;height:66.36%', shusai: 'left:22.87%;bottom:5.85%;height:67.26%', ojou: 'left:24.99%;bottom:5.87%;height:66.56%',
+                 gal: 'left:24.76%;bottom:5.43%;height:67.30%', art: 'left:24.05%;bottom:5.80%;height:66.48%', wanpaku: 'left:24.82%;bottom:5.87%;height:66.76%' } } },
+    { id: 's_relay', yoi: true, name: '運動会のリレーでアンカー', deru: '同じプレイヤーには 1 回だけ。', d: { 体力: 2, 魅力: 1 }, fuku: '体操服',
+      tx: 'バトンを受けて、1 人ぬいた。ゴールテープを切った。', haikei: '運動会のトラック（アップ。天候マスの時の背景）',
+      e: { bg: 'bg_shou_track_up_sora', naka: 'bg_shou_shuuchuusen', ch: 's_relay', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
   ] },
   { basho: '鉄棒・うんてい', ev: [
     // 逆上がりは入れない（2026-12-13「逆上がりが出来たは、公園で高度な逆上がりを見せてるので…」で天候マスから外した物）
@@ -292,6 +311,20 @@ const BASHO = [
       e: { bg: 'bg_shou_kyoushitsu', ch: 's_kyuushoku', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'],
            st: { genki: 'left:21.16%;bottom:3.47%;height:72.27%', shusai: 'left:24.37%;bottom:3.34%;height:72.86%', ojou: 'left:23.27%;bottom:3.45%;height:71.60%',
                  gal: 'left:24.56%;bottom:3.42%;height:71.07%', art: 'left:21.29%;bottom:2.60%;height:72.59%', wanpaku: 'left:23.96%;bottom:3.73%;height:71.73%' } } },
+    // 2026-12-18「自由研究、そろばん検定も移動して」：小学期の天候マスの晴れ（event_kouho_shou.js の s_jiyuu・s_soroban）を、ここの良い出来事に移した（行き先の場所は言われていないが、
+    //   どちらも天候マスの時の背景が教室 bg_shou_kyoushitsu なので、漢字テストと同じ 3 階の教室にした）。3 階の教室の良い出来事の候補は、これで 5 つになる。
+    //   名前・文・能力・絵は天候マスの時のまま（id は絵のファイル名なので、そのまま）。「同じプレイヤーには 1 回だけ」（deru）も、そのまま持ってきた（このページでは、まだ表示しない）。
+    //   置き方は、どちらも天候マスの kasane: { x: 50, y: 5, h: 66 } を dougu/st_keisan.mjs で計算した物（天候マスと同じ位置・大きさ）
+    { id: 's_jiyuu', yoi: true, name: '自由研究で賞をもらった', deru: '同じプレイヤーには 1 回だけ。', d: { 知性: 2, 感性: 1 }, fuku: '私服',
+      tx: '夏休みに、毎日調べた。みんなの前で発表もした。', haikei: '教室（天候マスの時の背景）',
+      e: { bg: 'bg_shou_kyoushitsu', ch: 's_jiyuu', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'],
+           st: { genki: 'left:22.62%;bottom:3.15%;height:71.87%', shusai: 'left:22.61%;bottom:3.51%;height:70.51%', ojou: 'left:23.83%;bottom:3.40%;height:69.91%',
+                 gal: 'left:23.19%;bottom:3.48%;height:70.00%', art: 'left:22.74%;bottom:3.06%;height:70.72%', wanpaku: 'left:25.09%;bottom:3.03%;height:71.73%' } } },
+    { id: 's_soroban', yoi: true, name: '学校のそろばん検定に受かった', deru: '同じプレイヤーには 1 回だけ。', d: { 知性: 2, 精神力: 1 }, fuku: '私服',
+      tx: 'ぱちぱち、ぱち。時間内に、ぜんぶとけた。先生が、合格の紙を手わたしてくれた。', haikei: '教室（天候マスの時の背景）',
+      e: { bg: 'bg_shou_kyoushitsu', ch: 's_soroban', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'],
+           st: { genki: 'left:22.86%;bottom:3.08%;height:73.09%', shusai: 'left:22.08%;bottom:3.08%;height:74.75%', ojou: 'left:21.86%;bottom:3.19%;height:73.74%',
+                 gal: 'left:22.45%;bottom:2.85%;height:75.23%', art: 'left:22.61%;bottom:3.04%;height:73.00%', wanpaku: 'left:24.54%;bottom:3.00%;height:71.51%' } } },
     // けんかは入れない（曇りに「友だちとけんかして帰ってきた」がある）
     // 2026-12-16「天候マス掃除をサボったを３階の教室へ移動して」：小学期の天候マスの雨（event_kouho_shou.js の s_sabori）を、ここの悪い出来事に移した。
     //   名前・文・能力・絵は天候マスの時のまま（背景 bg_shou_kyoushitsu ＋ 開いた扉と先生 bg_shou_kyoushitsu_doa3 ＋ 娘 s_sabori7_<キャラ>）。
@@ -312,6 +345,12 @@ const BASHO = [
     { id: 's_bansou', yoi: true, name: '合唱の伴奏をまかされた', d: { 感性: 2, 精神力: 1 }, fuku: '私服',
       tx: '毎日、練習した。みんなの歌声が、ピアノにぴったり乗った。', haikei: '音楽室（天候マスの時のアップの背景。ピアノをひく）',
       e: { bg: 'bg_shou_ongaku_up', ch: 's_bansou', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
+    // 2026-12-18「リコーダーも移動して」：小学期の天候マスの晴れ（event_kouho_shou.js の s_recorder）を、ここの良い出来事に移した。音楽室の良い出来事の候補は、合唱の伴奏とあわせて 2 つになる。
+    //   名前・文・能力・絵は天候マスの時のまま（アップの背景 bg_shou_ongaku_up_recorder（うしろの 12 人もリコーダーを吹いている）に、枠いっぱいの娘の絵 s_recorder_<キャラ>。
+    //   天候マスの kasane: { up: true } と同じ置き方。id は絵のファイル名なので s_recorder のまま）
+    { id: 's_recorder', yoi: true, name: 'リコーダーを 1 曲ふけた', d: { 感性: 3 }, fuku: '私服',
+      tx: '高い音も、ひっくり返らなかった。さいごまで、まちがえずにふけた。', haikei: '音楽室（天候マスの時のアップの背景。うしろの 12 人もリコーダーを吹く）',
+      e: { bg: 'bg_shou_ongaku_up_recorder', ch: 's_recorder', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
     // 2026-12-16「音楽室の肖像画、モーツアルトの目が動いたように見えて怖かったにして」→ 名前・文・背景の説明を直した（能力は前のまま）。表記は、ふつうの書き方の「モーツァルト」にした。
     //   前：name: '音楽室の肖像画が、こわくて入れない'、tx: '「夜になると目が動くんだって」。聞いてしまってから、うしろの壁が見られない。'、haikei: '音楽室（壁の肖像画。人物は架空）'
     // 2026-12-16「やっぱ、ベートーヴェンにしよう。で、ベートーヴェンの目をギロリって感じで娘を見ている感じの絵を描いて」→ モーツァルトをベートーヴェンに替えた。
@@ -407,8 +446,35 @@ const BASHO = [
       e: { bg: 'bg_g_love_warui', ch: 'g_love_warui', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
   ] },
   { basho: '体育館', ev: [
-    { id: 'g_hyoushou', yoi: true, name: '全校集会で、表彰された', d: { 魅力: 2, 精神力: 1 }, fuku: '私服',
-      tx: '名前を呼ばれて、ステージへ。全校のみんなの前で、賞状を受け取った。', haikei: '体育館のステージ（集会）' },
+    // 2026-12-18「体育館のいいこと。バスケで活躍した、バレーボールで活躍したの２つを描いて」：良い出来事を、バスケとバレーの 2 つにした（どちらか 1 つが出る。能力は仮）。
+    //   前の良い出来事（Claude の案）：{ id: 'g_hyoushou', yoi: true, name: '全校集会で、表彰された', d: { 魅力: 2, 精神力: 1 }, fuku: '私服',
+    //     tx: '名前を呼ばれて、ステージへ。全校のみんなの前で、賞状を受け取った。', haikei: '体育館のステージ（集会）' }
+    //   体育館は 2 面に分けて使う（「体育館いっぱい使ってバスケやバレーボールはしない。その広さなら、2面だ」）。生徒は自分の面の中だけ。服は体操服とビブス（娘は赤チーム）
+    // バスケ：前の下図と案（event_e_moto/_shitae_g_basket_*.png・dougu/_taiikukan_shitae.py、_an_g_basket_genki_*.png）は使わなかった。
+    //   同じ日「構図はこれだが青い選手が一人足りない。バレー同様に体操服に青チーム赤チームに分け、娘がシュートを放っている。バスケにサポーターは要らない。」
+    //   → ユーザーが見せた手本の絵を、体操服とビブス（娘は赤）に直し、背番号と横断幕を消した。「元の絵のように、娘の視線というか、顔はゴールを見て欲しい」で顔を直した案のうち、
+    //   「幾つか前のこれを採用する」で _an_g_basket2_genki_c.png に決めた（= _an_g_basket_genki_kettei.png）。
+    //   背景 bg_g_basket：元の 1 枚絵を使い、娘のいた所だけ娘を消した絵（_g_basket_bg_nama.png）で埋めた（dougu/_volley_bg.py）。
+    //   娘 g_basket_<キャラ>：元気少女は緑で描かせた娘から緑を抜き、色は元の絵から（ボールに添えた手も娘のレイヤー）。ほかの 5 人は首から上だけ入れ替えた
+    //   （dougu/_souko_kubi.py。KUBI 795・ZONE 870・XR 985〜1320。上げた腕は元気少女のまま）
+    { id: 'g_basket', yoi: true, name: '体育のバスケで、シュートを決めた', d: { 体力: 2, 精神力: 1 }, fuku: '体操服（赤のビブス）',
+      tx: 'ゴールの下へ走りこんで、ジャンプ。ボールがリングに吸いこまれた。', haikei: '体育館（壁のゴールを見上げる。赤と青のビブスの授業の試合）',
+      e: { bg: 'bg_g_basket', ch: 'g_basket', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
+    // バレー：手本の絵（ユーザーが見せた構図。アタッカーの姿勢とボールの位置はそのまま）を、体操服とビブスの授業に直して描いた。手前の面は娘の赤と相手の青、
+    //   奥の面は 6 人制で左が青・右が赤（赤のひとりがアタック、青の 2 人がブロック）。決めた 1 枚絵：event_e_moto/_an_g_volley_genki_kettei.png（= _q）
+    //   背景 bg_g_volley：元の 1 枚絵を使い、娘のいた所だけ AI に娘を消させた絵（_g_volley_bg_nama.png）で埋めた（dougu/_volley_bg.py）。
+    //   娘 g_volley_<キャラ>：元気少女は、緑の上に娘だけ描かせた絵から緑を抜き（midori.mjs）、色は元の絵から（iro_moto.mjs。手前のネットの網も娘のレイヤーが持つ）。
+    //   ほかの 5 人は、体操服とビブスは同じなので、首から上だけ入れ替えた（dougu/_souko_kubi.py。KUBI 680・ZONE 745・XR 600〜1120。ボールへのばした腕は元気少女のまま）
+    { id: 'g_volley', yoi: true, name: '体育のバレーで、アタックを決めた', d: { 体力: 2, 魅力: 1 }, fuku: '体操服（赤のビブス・腕のサポーター）',
+      tx: 'トスが上がった。思いきりジャンプして、ネットの上から打ちこんだ。', haikei: '体育館（2 面。手前の面でアタック、奥の面でもう 1 組が試合）',
+      e: { bg: 'bg_g_volley', ch: 'g_volley', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
+    // 2026-12-18「学芸会で主役を学校イベントの体育館へ」：小学期の天候マスの晴れ（event_kouho_shou.js の s_shuyaku）を、ここの良い出来事に移した。
+    //   名前・文・能力・絵は天候マスの時のまま（id は絵のファイル名なので s_shuyaku のまま）。体育館の良い出来事は、バスケ・バレーと合わせて 3 つになった。
+    //   絵：舞台のアップの背景 bg_shou_butai_up ＋ 枠いっぱいの娘 s_shuyaku_<キャラ>（天候マスの kasane: { bg: 'shou_butai_up', up: true }）。
+    //   天候マスの「同じプレイヤーには 1 回だけ」（deru）も、そのまま持ってきた（このページでは、まだ表示しない）
+    { id: 's_shuyaku', yoi: true, name: '学芸会で主役をやった', deru: '同じプレイヤーには 1 回だけ。', d: { 魅力: 3 }, fuku: '劇の衣装',
+      tx: '長いセリフも、ぜんぶ言えた。体育館が、はく手でいっぱいになった。', haikei: '体育館の舞台（アップ。天候マスの時の背景）',
+      e: { bg: 'bg_shou_butai_up', ch: 's_shuyaku', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
     // 2026-12-16「跳び箱が怖くてを学校イベントへ」：小学期の天候マスの雨（event_kouho_shou.js の s_tobibako）を、ここの悪い出来事に移した。
     //   名前・文・能力・絵は天候マスの時のまま（背景 bg_shou_taiikukan_jugyou ＋ 娘 s_tobibako_<キャラ>。id は絵のファイル名なので s_tobibako のまま）。
     //   置き方は、天候マスの kasane: { x: 65, y: 6, h: 62 } を dougu/st_keisan.mjs で計算した物（天候マスと同じ位置・大きさ）
@@ -426,8 +492,22 @@ const BASHO = [
       e: { bg: 'bg_g_tobibako', ch: 'g_tobibako', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
   ] },
   { basho: '倉庫', ev: [
-    { id: 'g_dougu', yoi: true, name: '運動会の道具係を、さいごまでやりきった', d: { 体力: 2, 品格: 1 }, fuku: '体操服',
-      tx: '玉入れのかごに、つな引きのつな。重い物も、先生と何往復も運んだ。', haikei: '体育倉庫の前（運動会の道具）' },
+    // 2026-12-18「体育倉庫、体育倉庫の整理を手伝ったら先生に褒められたにして、絵を作成して」「体育教師はジャージ姿が良い」：良い出来事を替えた（能力は前のまま。仮）。
+    //   前の良い出来事（Claude の案）：{ id: 'g_dougu', yoi: true, name: '運動会の道具係を、さいごまでやりきった', d: { 体力: 2, 品格: 1 }, fuku: '体操服',
+    //     tx: '玉入れのかごに、つな引きのつな。重い物も、先生と何往復も運んだ。', haikei: '体育倉庫の前（運動会の道具）' }
+    //   絵は、閉じこめられたと同じ体育倉庫（元の 1 枚絵 _an_g_tojikome_genki_a2.png を手本）で、戸を開けて明るくした物。元気少女の 2 案（event_e_moto/_an_g_souko_seiri_genki_a.png・_b.png）を描いた（B に決めた。下の e の所）
+    { id: 'g_souko_seiri', yoi: true, name: '体育倉庫の整理を手伝ったら、先生にほめられた', d: { 体力: 2, 品格: 1 }, fuku: '体操服',
+      tx: 'ちらばったボールを、かごへ。マットもまっすぐ。ジャージの体育の先生が「助かったよ」と、にっこりした。', haikei: '体育倉庫の中（閉じこめられたと同じ倉庫。戸が開いて明るい。ジャージの体育の先生が、戸口から娘の頭をなでる）',
+      // 2026-12-18「Ｂにしよう」：2 案のうち B（戸口から入ってきたジャージの体育の先生が、娘の頭をなでる。娘は目を閉じててれ笑い）に決定。A は先生がグッドサインの案。
+      //   背景 bg_g_souko_seiri（娘なし）＋ 娘 g_souko_seiri_<キャラ>（枠いっぱいの透明の絵）。元の 1 枚絵：event_e_moto/_an_g_souko_seiri_genki_b.png。
+      //   背景は、AI に娘を消させた絵（_g_souko_seiri_bg_nama.png）だと、先生の頭に乗せた手が下がって宙に浮いたので、先生の腕と手のまわりだけ元の絵から写した（dougu/_souko_bg_te.py）。
+      //   娘は、緑の上に娘だけを描かせた絵（_g_souko_seiri_genki_midori.png）から緑を抜き（midori.mjs）、色は元の絵から取った（iro_moto.mjs。髪に重なった先生の手も、娘のレイヤーが持つ）。
+      //   足もとの影は、元の絵と背景を比べて足した（kage_tasu.mjs）。（ほかの 5 人は、下のとおり作った）
+      // 同じ日「他の5人も作って欲しいけど、体操服だから、首だけでいけそうな感じがする」→ 体は元気少女のレイヤーのまま、首から上だけを入れ替えた（dougu/_souko_kubi.py）。
+      //   頭は、元気少女の緑の絵の頭だけを各キャラ（二重とびの絵 s_nijuutobi_<キャラ> を手本）に描き替えさせた物（_g_souko_seiri_<キャラ>_atama.png → midori.mjs → fuchi_iro.mjs 10）。
+      //   首の線（上から 725）より上は新しい頭、そこから胸（1000）までは新しい頭と元気少女を比べて組み立てた（長い髪は肩にかかり、元気少女のポニーテールの先は消す）。
+      //   先生の手は、AI に手だけを描かせると形が変わったので、元の 1 枚絵から手とそで口を多角形（dougu/_souko_te_poly.txt）で切り出して、6 人ともいちばん上に重ねた。前は who: ['genki']
+      e: { bg: 'bg_g_souko_seiri', ch: 'g_souko_seiri', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
     // 2026-12-16「体育に倉庫に閉じ込められたの絵を作って」「マップは見る必要はない、倉庫の中を描けばいい、外の景色は要らない。当然だが戸はしまってないといけない。」
     //   「窓はあるが高い位置にあって、外が見えないようになっていたら良い」→ 前の haikei: '体育倉庫の中（暗い。戸のすき間の光）'
     { id: 'g_tojikome', yoi: false, name: '体育倉庫に、閉じこめられた', d: { 精神力: -2 }, fuku: '体操服',
