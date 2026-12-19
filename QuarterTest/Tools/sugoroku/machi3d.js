@@ -41,7 +41,7 @@
   const CAM = { fov: 32, near: [0, 5.6, 8.8], fwd: 1.2, mawari: 150 * Math.PI / 180, turn: 2.6, all: { pos: [9.1, 55, 4.1], at: [9.1, 0, -9.7] } };   // 2026-12-11 から：all は、通りの両側に建物を並べたので真上に近い角度にした（前は pos [9.1, 45, 17.5]・at [9.1, 0, -12.6]）。near＝見る点からのずれ（横・上・うしろ。番の子の進む向きに合わせて回す）／fwd＝見る点を、子より何歩ぶん先に置くか（これから進む道が画面に入る）／turn＝向きを変える速さ。↓は前の決め（北が上のまま動かないカメラ）の説明
   // 前の決め：{ fov: 32, near: [0, 13.6, 12.2], ahead: 6, back: 1.6, keep: [4.6, 3.6, 0.6], … }   // 近く：見る点からのずれ（48 度で見下ろす。手前の家が奥の道を隠さない角度）。見る点は、番の子と ahead マス先のまん中（サイコロで行ける先が画面に入る）から、back だけ奥（手前の何も無い芝生を映さず、これから進む街を映す）。ただし番の子が画面から出ないよう、子からのずれは keep（横・奥・手前）まで／全体：街ぜんぶ
   const PARK_AT = [10.63, -23.0];                      // 最終の公園の真ん中（門が 24 マス目の公園マスの正面に来る）※2026-12-11 から公園は街に置かないので、今は使っていない
-  const C = { grass: '#b2d494', road: '#e8d6b0', stone: '#ccc7bd', hedge: '#6ba861', wood: '#b88557', red: '#e65c54', blue: '#5c99e0', yellow: '#facc4c', green: '#59ad73',
+  const C = { grass: '#9cc173', /* 前：'#b2d494'（2026-12-18 ジオラマの芝生の色に。小学期と同じ） */ road: '#e8d6b0', stone: '#ccc7bd', hedge: '#6ba861', wood: '#b88557', red: '#e65c54', blue: '#5c99e0', yellow: '#facc4c', green: '#59ad73',
               brick: '#cc856b', white: '#f2f2ed', glass: '#cfe6f5', door: '#8c6647', iron: '#b2b8bf', water: '#85c2ed' };   // 公園の材質の色
   const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
   // 子どものモデルと、1P〜4P の色の絵（公園のページ・観察のページと同じ物。歩きを直した版）
@@ -75,15 +75,22 @@
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   wrap.appendChild(renderer.domElement);
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#e4f1fa');
+  // 2026-12-18「幼児期マップも同様にして」：小学期の街（machi3d_shou.js）と同じく、模型を部屋の明かりで撮ったように見せる。
+  //   まっすぐな明るさの整え（LinearToneMapping。ACES は暗い色の絵をまっ黒に沈めたので使わない）を入れ、空からの白い光を弱めて、少し暖かい太陽を強める。
+  //   背景は空の水色をやめ、模型を置いた部屋のような、落ち着いた灰色。前の明かりは下に残す
+  renderer.toneMapping = THREE.LinearToneMapping; renderer.toneMappingExposure = 0.85;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfccc6');   // 前：const scene = new THREE.Scene(); scene.background = new THREE.Color('#e4f1fa');
   const cam = new THREE.PerspectiveCamera(CAM.fov, 16 / 10, 0.5, 200);
-  // 明かりは公園のページと同じ
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xe6ddd4, 2.2));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(9 + 13, 26, -12 + 17); sun.target.position.set(9, 0, -12); scene.add(sun, sun.target);
+  // 明かりは公園のページと同じ（← 2026-12-18 まで）
+  // scene.add(new THREE.HemisphereLight(0xffffff, 0xe6ddd4, 2.2));
+  // const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(9 + 13, 26, -12 + 17); sun.target.position.set(9, 0, -12); scene.add(sun, sun.target);
+  scene.add(new THREE.HemisphereLight(0xeef3f8, 0xcfc4b6, 1.6));
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.8); sun.position.set(9 + 13, 26, -12 + 17); sun.target.position.set(9, 0, -12); scene.add(sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 });
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
-  const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-12, 6, -9); scene.add(fill);
+  // 前：const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-12, 6, -9); scene.add(fill);
+  const fill = new THREE.DirectionalLight(0xdfe8f2, 0.5); fill.position.set(-12, 6, -9); scene.add(fill);   // 2026-12-18：影の側を、少し青みのある弱い光で起こす（小学期と同じ）
 
   const MATS = new Map();
   const mat = c => MATS.get(c) || MATS.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 1, metalness: 0 })).get(c);
@@ -100,8 +107,81 @@
 
   // ---- 地面と道 ----
   const town = new THREE.Group(); scene.add(town);
-  { const g = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), mat(C.grass)); g.rotation.x = -Math.PI / 2; g.position.set(9, -0.02, -12); g.receiveShadow = true; town.add(g); }
-  NODES.forEach(n => { box(town, SP + 0.2, 0.04, SP + 0.2, C.stone, n.pos.x, n.pos.y, n.pos.z, false); box(town, SP - 0.14, 0.04, SP - 0.14, C.road, n.pos.x, n.pos.y + 0.02, n.pos.z, false); });
+  // { const g = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), mat(C.grass)); g.rotation.x = -Math.PI / 2; g.position.set(9, -0.02, -12); g.receiveShadow = true; town.add(g); }
+  // 2026-12-18「幼児期マップも同様にして」：小学期の街と同じく、町を 1 枚のジオラマの台に載せる（前は上の、どこまでも続く芝生）。
+  //   台は、町の物の広がり（x -4.2〜26.8・z -25.0〜4.7。2026-12-18 に測った）のまわりに少し足した四角。上の面は芝生（高さは前の芝生と同じ -0.02）、
+  //   ふちは土の断面（上の明るい土と下の暗い土）、いちばん下は木の台。台の横の面は影を受けない（白い点々が出る）。下の暗い土は、上下の箱と横の面が重ならないよう、ほんの少し小さくする
+  const BAN = { x0: -6, x1: 28.5, z0: 6.5, z1: -27, tsuchi: 0.9, ki: 0.7, y: -0.02 };
+  { const w = BAN.x1 - BAN.x0, d = BAN.z0 - BAN.z1, cx = (BAN.x0 + BAN.x1) / 2, cz = (BAN.z0 + BAN.z1) / 2, y = BAN.y;
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(C.grass)); g.rotation.x = -Math.PI / 2; g.position.set(cx, y, cz); g.receiveShadow = true; g.userData.dio = true; town.add(g);   // 芝生（dio：下の「動かない街をまとめる」から外す。絵を貼るので、絵の位置を消されないように）
+    box(town, w, 0.27, d, '#7a5e42', cx, y - 0.145, cz, false).receiveShadow = false;                                               // 土の断面（上の明るい土）
+    box(town, w - 0.004, BAN.tsuchi - 0.2, d - 0.004, '#4e3c2c', cx, y - 0.26 - (BAN.tsuchi - 0.25) / 2, cz, false).receiveShadow = false;   // 土の断面（下の暗い土）
+    box(town, w, BAN.ki, d, '#9a7650', cx, y - 0.01 - BAN.tsuchi - BAN.ki / 2, cz, false).receiveShadow = false; }                   // 木の台
+  // 2026-12-18「１と２を進めて」：ジオラマの台の芝生と横（土の断面・木の台）に、Higgsfield で描いた絵を貼る（小学期の街と同じ絵。machi_dio_tex_data.js の window.MACHI_DIO_TEX）。
+  //   絵は、ふちで鏡のように折り返してくり返す。芝生は絵 1 枚が 7 m 四方。台の横は、台のまわり 4 面に板を貼る（上の箱より 0.003 外）。読めない時は、今までの色のまま
+  (async () => { if (!window.MACHI_DIO_TEX) await new Promise(done => { const s = document.createElement('script'); s.src = 'machi_dio_tex_data.js'; s.onload = done; s.onerror = done; document.head.appendChild(s); });
+    const T = window.MACHI_DIO_TEX; if (!T) return;
+    const yomu = async src => { const t = await new THREE.TextureLoader().loadAsync(src); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = 8; return t; };
+    const W = BAN.x1 - BAN.x0, D = BAN.z0 - BAN.z1, cx = (BAN.x0 + BAN.x1) / 2, cz = (BAN.z0 + BAN.z1) / 2, e = 0.003, y = BAN.y;
+    const m = mat(C.grass); m.map = await yomu(T.shiba); m.map.repeat.set(W / 7, D / 7); m.color.set('#ffffff'); m.needsUpdate = true;
+    const tsuchi = new THREE.MeshStandardMaterial({ map: await yomu(T.tsuchi), roughness: 1, metalness: 0 }), ki = new THREE.MeshStandardMaterial({ map: await yomu(T.ki), roughness: 0.7, metalness: 0 });
+    const obi = (mt, h, yc) => [[W, cx, BAN.z0 + e, 0], [W, cx, BAN.z1 - e, Math.PI], [D, BAN.x1 + e, cz, Math.PI / 2], [D, BAN.x0 - e, cz, -Math.PI / 2]].forEach(([len, x, z, ry]) => {
+      const g = new THREE.PlaneGeometry(len, h), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len / (h * 16 / 9));
+      const p = new THREE.Mesh(g, mt); p.position.set(x, yc, z); p.rotation.y = ry; town.add(p); });
+    obi(tsuchi, BAN.tsuchi + 0.01, y - (BAN.tsuchi + 0.01) / 2); obi(ki, BAN.ki, y - 0.01 - BAN.tsuchi - BAN.ki / 2);
+    // 2026-12-19「幼児期のマップも、小学期のマップように縁石と道にレンガを。」：道の板（C.road の材質）に、小学期と同じ赤茶のブロック敷きの絵（hodou）を貼る。
+    //   ブロックの目地がずれないよう、折り返さずにくり返す。絵の位置は、道の板を作る所で、街の x・z から決めてある（HODOU）
+    if (T.hodou) { const r = mat(C.road); r.map = await yomu(T.hodou); r.map.wrapS = r.map.wrapT = THREE.RepeatWrapping; r.color.set('#ffffff'); r.needsUpdate = true; }
+  })().catch(e => console.warn('[街] ジオラマの絵を貼れなかった（色のまま）', e));
+  // 前：NODES.forEach(n => { box(town, SP + 0.2, 0.04, SP + 0.2, C.stone, n.pos.x, n.pos.y, n.pos.z, false); box(town, SP - 0.14, 0.04, SP - 0.14, C.road, n.pos.x, n.pos.y + 0.02, n.pos.z, false); });
+  // 2026-12-19「幼児期のマップも、小学期のマップように縁石と道にレンガを。」：小学期の街（machi3d_shou.js）と同じ作りにする。
+  //   道の板は、マスどうしすき間なくつなぐ（前は、灰色の石の板の上に少し小さい道の板を載せ、マスの境目に灰色の筋が出ていた）。板には、下の絵の読み込みで、赤茶のブロック敷きの絵（hodou）を貼る。
+  //   道のマスの 4 辺のうち、となりが道でない辺に、明るい灰色の縁石（幅 0.14・高さ 0.1）を通す。道が曲がる所・行き止まりの外側の角は半径 0.6 で丸め（板も縁石も）、
+  //   内側の角（道が L 字に回りこむ角）は、2 本の縁石を手前で止めて 4 分の 1 の輪でつなぐ。形の決めは小学期と同じ。
+  //   道の板の上の面は、前と同じ高さ 0.04（マスの絵は 0.05、子どもは 0.06）。板と縁石の下は、台の芝生の高さ（-0.02）まで下ろす。
+  //   道の板は 1 つの形にまとめ、絵の位置を街の x・z から決める（下の「動かない街をまとめる」は絵の位置を消すので、dio を付けて外す）
+  const HODOU = 3.2;                                     // ブロック敷きの絵 1 枚が、街の何 m 四方になるか（小学期と同じ）
+  { const MICHI_JI = new Set(CELLS.map(([x, z]) => x + ',' + z)), michiAru = (x, z) => MICHI_JI.has(x + ',' + z);
+    const KADO_R = 0.6, HABA = 0.14, TAKA = 0.1, UCHI_R = 0.4, ENSEKI = '#cfccc4', Y0 = -0.02, ITA = 0.06, SOTO = 0.005, oita = new Set(), ita = [];   // Y0：板と縁石の下／ITA：板の厚み（上の面が 0.04）
+    const maruKado = (x, z) => [[1, 1], [1, -1], [-1, 1], [-1, -1]].filter(([sx, sz]) => !michiAru(x + sx, z) && !michiAru(x, z + sz));   // 丸める角（マスの向きの x・z の符号）
+    const KADO_A = { '1,-1': -Math.PI / 2, '1,1': 0, '-1,1': Math.PI / 2, '-1,-1': Math.PI };   // 角ごとの、丸めの始まりの角度（反時計回り）
+    const katachi = (sh, h) => { const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 12 }); g.rotateX(-Math.PI / 2); return g; };   // 形の y が、マスの +z（街の -z）になる
+    const enseki = (g, x, z) => { const m = new THREE.Mesh(g, mat(ENSEKI)); m.position.set(x, Y0, z); m.castShadow = false; m.receiveShadow = true; town.add(m); };
+    const kadoMaruIta = (hh, r, maru) => { const s = new THREE.Shape(); let hajime = true;              // 角の丸い四角（maru の角だけ丸める）
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const p = maru.some(([a, b]) => a === sx && b === sy) ? null : [sx * hh, sy * hh];
+        if (p) { if (hajime) s.moveTo(...p); else s.lineTo(...p); hajime = false; continue; }
+        const cx = sx * (hh - r), cy = sy * (hh - r), a = KADO_A[sx + ',' + sy], p0 = [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+        if (hajime) s.moveTo(...p0); else s.lineTo(...p0); hajime = false; s.absarc(cx, cy, r, a, a + Math.PI / 2, false); }
+      s.closePath(); return s; };
+    CELLS.forEach(([x, z], i) => { const P = NODES[i].pos, maru = maruKado(x, z);
+      const g = maru.length ? katachi(kadoMaruIta(SP / 2, KADO_R, maru), ITA) : new THREE.BoxGeometry(SP, ITA, SP).translate(0, ITA / 2, 0);   // 道の板
+      g.translate(P.x, Y0, P.z); ita.push(g.index ? g.toNonIndexed() : g);
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (michiAru(x + dx, z + dz)) continue;   // 縁石：となりが道でない辺
+        const m = (sx, sz) => maru.some(([a, b]) => a === sx && b === sz) ? KADO_R : 0;
+        const uchi = (ex, ez) => michiAru(x + ex, z + ez) && michiAru(x + ex + dx, z + ez + dz);          // 辺のはしの先で、道が L 字に回りこむか
+        const ue = UCHI_R - HABA, e0 = dx ? [0, -1] : [-1, 0], e1 = dx ? [0, 1] : [1, 0];
+        for (const [ex, ez] of [e0, e1]) { if (!uchi(ex, ez)) continue;                                   // 内側の角：4 分の 1 の輪（外の半径 UCHI_R、幅 HABA）
+          const k = (x * 2 + dx + ex) + ',' + (z * 2 + dz + ez); if (oita.has(k)) continue; oita.add(k);   // 同じ角を、もう 1 本の縁石の側から 2 度作らない
+          const vx = (dx + ex) * SP / 2, vy = (dz + ez) * SP / 2, cx = vx + (dx - ex) * ue, cy = vy + (dz - ez) * ue;
+          const aF = Math.atan2(-dz, -dx), aT = Math.atan2(ez, ex), cw = !((-dx) * ez - (-dz) * ex > 0), sh = new THREE.Shape();
+          sh.moveTo(cx + UCHI_R * Math.cos(aF), cy + UCHI_R * Math.sin(aF)); sh.absarc(cx, cy, UCHI_R, aF, aT, cw);
+          sh.lineTo(cx + ue * Math.cos(aT), cy + ue * Math.sin(aT)); sh.absarc(cx, cy, ue, aT, aF, !cw); sh.closePath();
+          enseki(katachi(sh, TAKA - Y0), P.x, P.z); }
+        const a0 = Math.max(dx ? m(dx, -1) : m(-1, dz), uchi(...e0) ? ue : 0), a1 = Math.max(dx ? m(dx, 1) : m(1, dz), uchi(...e1) ? ue : 0), L = SP - a0 - a1, s = (a0 - a1) / 2;   // 丸めた角・内側の角の側は手前で止める
+        const bg = new THREE.BoxGeometry(dx ? HABA + SOTO : L, TAKA - Y0, dx ? L : HABA + SOTO);         // 外の面を、道の板の横の面より少し外へ（同じ所だと面がちらつく）
+        enseki(bg.translate(0, (TAKA - Y0) / 2, 0), P.x + (dx ? dx * (SP / 2 - HABA / 2 + SOTO / 2) : s), P.z - (dx ? s : dz * (SP / 2 - HABA / 2 + SOTO / 2)));   // マスの z は、街の -z
+      }
+      for (const [sx, sz] of maru) {                                                                      // 丸めた角の縁石：4 分の 1 の輪（外の半径 KADO_R、幅 HABA）
+        const cx = sx * (SP / 2 - KADO_R), cy = sz * (SP / 2 - KADO_R), a = KADO_A[sx + ',' + sz], r0 = KADO_R - HABA, R1 = KADO_R + SOTO, sh = new THREE.Shape();
+        sh.moveTo(cx + R1 * Math.cos(a), cy + R1 * Math.sin(a)); sh.absarc(cx, cy, R1, a, a + Math.PI / 2, false);
+        sh.lineTo(cx + r0 * Math.cos(a + Math.PI / 2), cy + r0 * Math.sin(a + Math.PI / 2)); sh.absarc(cx, cy, r0, a + Math.PI / 2, a, true); sh.closePath();
+        enseki(katachi(sh, TAKA - Y0), P.x, P.z); }
+    });
+    const all = mergeGeometries(ita, false), pos = all.attributes.position, uv = new Float32Array(pos.count * 2);   // 道の板を 1 つにまとめ、絵の位置を街の x・z から決める（板の境目で模様がずれない）
+    for (let k = 0; k < pos.count; k++) { uv[k * 2] = pos.getX(k) / HODOU; uv[k * 2 + 1] = -pos.getZ(k) / HODOU; }
+    all.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    const michi = new THREE.Mesh(all, mat(C.road)); michi.receiveShadow = true; michi.userData.dio = true; town.add(michi); }
 
   // マスの札：種類で色を分け、能力の動く数を大きく書く（出来事の文は、マスに矢印を乗せると出る）
   // 2026-12-11 kumori：曇りのマス（masu.js の kumori。上がるか下がるか半々）
@@ -111,7 +191,8 @@
   SQUARES.forEach((q, i) => {
     const kind = KIND(q), [bg, fg] = KCOL[kind];
     const tex = textTex(256, 256, (g, w, h) => {
-      g.fillStyle = C.road; g.fillRect(0, 0, w, h);    // 角の丸みの外は、道の色（塗らないと黒くなる）
+      // 前：g.fillStyle = C.road; g.fillRect(0, 0, w, h);    // 角の丸みの外は、道の色（塗らないと黒くなる）
+      // 2026-12-19「幼児期のマップも、小学期のマップように縁石と道にレンガを。」：道にブロック敷きの絵を貼ったので、角の丸みの外は塗らずに透かす（下の札の材質を transparent に。小学期の矢印の札と同じ）
       g.fillStyle = bg; rrect(g, 6, 6, w - 12, h - 12, 26); g.fill(); g.lineWidth = 12; g.strokeStyle = fg; g.stroke();
       g.fillStyle = '#6b7280'; g.font = `700 40px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'top'; if (!q.start) g.fillText(i, 26, 22);
       g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -119,7 +200,8 @@
       const big = lines.length === 1 && lines[0].length <= 2 ? 96 : lines.length === 1 && lines[0].length <= 4 ? 60 : 52;
       lines.forEach((t, k) => { g.font = `700 ${big}px ${FONT}`; g.fillText(t, w / 2, h / 2 + 18 + (k - (lines.length - 1) / 2) * (big + 10), w - 40); });
     });
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.95), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
+    // 前：const p = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.95), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0 }));
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.95), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, metalness: 0, transparent: true }));   // 2026-12-19：角の丸みの外を透かす（上）
     p.rotation.x = -Math.PI / 2; p.position.copy(NODES[i].pos).add(new THREE.Vector3(0, 0.05, 0)); p.receiveShadow = true; p.userData.sq = i; p.userData.kind = kind; p.userData.fuda = tex; town.add(p); plates.push(p);
   });
 
@@ -134,7 +216,8 @@
   const MASU_PX = 512, PIC = {};
   function picTex(set, key) {
     const id = set + '/' + key; if (PIC[id]) return PIC[id];
-    const t = PIC[id] = textTex(MASU_PX, MASU_PX, (g, w, h) => { g.fillStyle = C.road; g.fillRect(0, 0, w, h); });
+    // 前：const t = PIC[id] = textTex(MASU_PX, MASU_PX, (g, w, h) => { g.fillStyle = C.road; g.fillRect(0, 0, w, h); });
+    const t = PIC[id] = textTex(MASU_PX, MASU_PX, () => {});   // 2026-12-19「…縁石と道にレンガを。」：角の丸みの外は、道の色で塗らずに透かす（道のブロック敷きの絵が見える）
     const im = new Image();
     im.onload = () => { const g = t.image.getContext('2d'), w = MASU_PX; g.save(); rrect(g, 3, 3, w - 6, w - 6, MASU_SET[set].r * w); g.clip(); g.drawImage(im, 0, 0, w, w); g.restore(); t.needsUpdate = true; };
     im.src = window.MASU_E[set][key];
@@ -239,7 +322,8 @@
     g.add(p); g.position.set(x, 0, z); town.add(g);
   }
   parking(8, 0, 2, 6, 'hidari');                       // 病院の横（病院は、この奥の 8〜9・1〜2 に移した）
-  parking(6, 4, 1, 3, 'mae'); parking(0, 7, 1, 3, 'mae');   // 前は「ひろば」だった所（対決マス 11・20 の奥）
+  // 前（2026-12-20 の入れ替えの前）：parking(6, 4, 1, 3, 'mae'); parking(0, 7, 1, 3, 'mae');   // 前は「ひろば」だった所（対決マス 11・20 の奥）
+  parking(7.05, 4, 1, 3, 'mae'); parking(0, 7, 1, 3, 'mae');   // 2026-12-20「真ん中の駐車場と右側の家を入れ替えて、ゴール傍の日本家屋から歩道まで道を繋げて、木を左側に、街灯を右の角へ移動させて」：真ん中の駐車場を、右どなりの片流れ屋根の家と入れ替えた（10 マス目の角の奥）
   // ---- 公園マスの奥の、小さな公園 ----
   // 2026-12-11「マス目用の公園があるけど、看板が入り口側を向いてないのが気になるのと、そんな門みたいな看板は実在しないと思うので、もう少し、それっぽく作って欲しい」
   //   街の小さな公園らしく：生け垣で囲い、通り側に入口（車止めの輪 2 つ）、入口の横に低い石の園名板（通りの方を向く）、中に遊具・ベンチ・花だん・木。
@@ -268,13 +352,17 @@
     box(g, 0.3, 0.12, 0.9, C.brick, -E + 0.4, 0.11, 0.25, false); ['#f59eb8', '#facc4c', '#f2f2ed', '#bf8ce6'].forEach((c, k) => box(g, 0.14, 0.14, 0.14, c, -E + 0.4, 0.22, -0.08 + k * 0.22, false));
     g.position.set(cx * SP, 0, -cz * SP); town.add(g); MINI.push({ x: cx * SP, z: -cz * SP, kind });
   }
-  miniPark(6, 1, 'swing'); miniPark(2, 4, 'jungle'); miniPark(4, 7, 'seesaw');   // 6・15・24 マス目（公園マス）の奥
+  // 前（2026-12-20 の作り直しの前）：miniPark(6, 1, 'swing'); miniPark(2, 4, 'jungle'); miniPark(4, 7, 'seesaw');   // 6・15・24 マス目（公園マス）の奥
+  miniPark(6, 1.02, 'swing'); miniPark(2.1, 4.02, 'jungle'); miniPark(4, 7.02, 'seesaw');   // 2026-12-20：洋服屋と八百屋の間の公園は、店に合わせて少し右へ
   // 生け垣（街の手前のふち・家の裏庭）
   const hedge = (x0, x1, z) => box(town, (x1 - x0) * SP, 0.22, 0.2, C.hedge, (x0 + x1) / 2 * SP, 0.11, z);
   // 前の置き方（建物が通りの奥側だけだった時）：hedge(-0.5, 7.5, 1.75); hedge(-0.5, 6.4, -4.7); hedge(0.6, 7.5, -3 * SP - 4.7);
   // 2026-12-11 通りの両側に建物を並べたので、生け垣は背中合わせの敷地の境目（区画の真ん中の線）と、街の手前のふちへ
   // 2026-12-11 手前の通りの手前側に塀つきの家を並べたので、街の手前のふちの生け垣は、塀の無い左はしだけに（前は hedge(-0.5, 6.5, 1.5 * SP + 0.1) で端から端まで）
-  hedge(-0.5, 0.5, 1.5 * SP + 0.1); hedge(-0.5, 0.5, -1.5 * SP); hedge(2.5, 6.5, -1.5 * SP); hedge(0.5, 6.5, -4.5 * SP);
+  // 前（2026-12-20 まで）：hedge(-0.5, 0.5, 1.5 * SP + 0.1); hedge(-0.5, 0.5, -1.5 * SP); hedge(2.5, 6.5, -1.5 * SP); hedge(0.5, 6.5, -4.5 * SP);
+  // 2026-12-20：内側のブロックで空けた敷地（6,2・2,5・6,5）の所は、境目の生け垣を切る（公園・駐車場から、向こうの通りまで見通せるように）
+  // 前（2026-12-20 の作り直しの前）：hedge(-0.5, 0.5, 1.5 * SP + 0.1); hedge(-0.5, 0.5, -1.5 * SP); hedge(2.5, 5.5, -1.5 * SP); hedge(0.5, 1.5, -4.5 * SP); hedge(2.5, 5.5, -4.5 * SP);
+  // 2026-12-20：街の並びを組み直した。背中合わせの敷地をやめたので、その境目の生け垣も、スタートのわきの生け垣も置かない
 
   // ---- 公園のモデルから、木・街灯・最終の公園を作る ----
   function bake(meshes, recenter, cast = true) {                    // メッシュの集まりを、材質ごとに 1 つへまとめる（描く回数を減らす）
@@ -305,18 +393,41 @@
     [[0.6, -4.2, 0.8], [2.4, -4.3, 0.9], [3.7, -4.2, 0.8], [5.6, -4.3, 0.9], [6.3, -4.1, 0.75],
      [1.9, -3 * SP - 4.2, 0.85], [3.6, -3 * SP - 4.3, 0.9], [6.1, -3 * SP - 4.2, 0.8], [7.3, -3 * SP - 4.3, 0.85]].forEach(([x, z, k], n) => put(trees[n % 3], x, z, k, n * 1.3)); */
     // 2026-12-11 通りの両側に建物を並べたので、木は建物の無い所へ：角のマスの手前の空き地（0,2・7,5・7,-1）と、幼稚園の庭
-    [[-0.2, -4.7, 0.85], [0.25, -5.7, 0.9], [1.0, -5.6, 0.85], [2.25, -5.3, 0.9], [6.8, -12.4, 0.85], [7.25, -13.5, 0.9], [6.9, 3.0, 0.85], [7.35, 2.2, 0.8]].forEach(([x, z, k], n) => put(trees[n % 3], x, z, k, n * 1.3));
-    [[-1.2, 0.4], [-1.3, -5.2], [10.1, -4.6], [8.9, -10.6], [-1.2, -11.5], [-1.4, -14.6], [-1.1, -18.6], [8.6, -19.5], [8.7, -24.5], [0.2, -19.8], [1.3, -21.4], [0.7, -23.4]].forEach(([x, z], n) => put(trees[(n + 1) % 3], x, z, 1.05, n * 0.9));
+    // 前（2026-12-20 の作り直しの前）：[[-0.2, -4.7, 0.85], [0.25, -5.7, 0.9], [1.0, -5.6, 0.85], [2.25, -5.3, 0.9], [6.8, -12.4, 0.85], [7.25, -13.5, 0.9], [6.9, 3.0, 0.85], [7.35, 2.2, 0.8]].forEach(([x, z, k], n) => put(trees[n % 3], x, z, k, n * 1.3));
+    // 2026-12-20：家を外側へ移した間、ふちの木を何本か動かしたが、外側へ置くのをやめたので、元の位置に戻した
+    // 前（2026-12-20 の作り直しの前）：[[-1.2, 0.4], [-1.3, -5.2], [10.1, -4.6], [8.9, -10.6], [-1.2, -11.5], [-1.4, -14.6], [-1.1, -18.6], [8.6, -19.5], [8.7, -24.5], [0.2, -19.8], [1.3, -21.4], [0.7, -23.4]].forEach(([x, z], n) => put(trees[(n + 1) % 3], x, z, 1.05, n * 0.9));
+    // 2026-12-20：街の並びを組み直したので、木も植え直す。[x（マス）, 奥行き（マス。奥が＋）, 大きさ]
+    //   並木：真ん中の通りの手前側・奥の通りの手前側（建物を置かない側）に、同じ間で並べる。木立ち：店のうしろ・家のかたまりの間・街のふち
+    [[3.0, 2.13, 0.85], [3.9, 2.13, 0.85], [4.8, 2.13, 0.85], [5.7, 2.13, 0.85],                                   // 真ん中の通りの手前側の並木
+     [1.4, 5.08, 0.85], [2.7, 5.08, 0.85], [3.75, 5.08, 0.85], [5.45, 5.08, 0.85], [6.55, 5.08, 0.85],          // 奥の通りの手前側の並木
+     [1.25, 2.15, 0.85], [2.45, 2.05, 0.9],                                                                    // 幼稚園の庭
+     [3.7, 1.8, 0.9], [5.05, 1.05, 0.95], [3.8, 4.3, 0.9],                                                     // 店のうしろ・店と公園の間・八百屋と家の間
+     // 前（2026-12-20 の釣り合いの直しの前）：[-1.3, 0.2, 1.05], [-1.45, 1.9, 1.0], [-0.75, -1.35, 1.0], [6.95, -1.2, 0.9], [7.4, -0.9, 0.8],            // スタートの左・手前の左右の角
+     [-1.3, 0.2, 1.05], [-1.45, 1.9, 1.0], [-0.75, -1.35, 1.0],                                               // スタートの左・手前の左の角
+     // 前（2026-12-20 の釣り合いの直しの前）：[2.9, -2.05, 0.9], [4.2, -2.1, 0.85],                                                                   // 手前の家の間
+     [2.9, -2.2, 0.9], [4.2, -2.2, 0.85], [6.5, -2.15, 0.8], [8.35, -1.3, 0.9],                                // 手前の家の間（2026-12-20：右の角に家を置いたので、角の 2 本をこちらへ）
+     [-1.55, 3.8, 1.0], [-1.5, 5.4, 1.0], [-1.45, 7.1, 1.05], [-1.3, 8.6, 1.0],                                // 左の家の間
+     // 前（2026-12-20 の釣り合いの直しの前）：[1.0, 9.05, 1.0], [2.35, 8.75, 0.95], [3.55, 8.6, 0.9], [4.9, 7.95, 0.9],                                  // 奥の家並みの間
+     // 前（2026-12-20 の入れ替えの前）：[1.2, 9.35, 1.0], [3.2, 9.35, 0.95], [3.55, 8.6, 0.9], [4.9, 7.95, 0.9],                                  // 奥の家並みの間（2026-12-20：ミント色の家を寄せたので、2 本を植え直した）
+     [1.2, 9.35, 1.0], [3.2, 9.35, 0.95], [3.55, 8.6, 0.9], [4.25, 8.05, 0.9],                                 // 奥の家並みの間（2026-12-20「真ん中の駐車場と右側の家を入れ替えて、ゴール傍の日本家屋から歩道まで道を繋げて、木を左側に、街灯を右の角へ移動させて」：小道にかかる木を、小道の左へ）
+     [10.1, 1.77, 1.05], [9.2, 3.4, 1.0], [8.95, 5.4, 1.0], [10.45, 5.6, 1.05], [9.1, 7.7, 1.0], [8.2, 8.2, 0.95], [10.5, 7.9, 1.0]]   // 右の家の間
+      .forEach(([x, n, k], i) => put(trees[i % 3], x, -n * SP, k, i * 1.3));
     // 小さな公園（MINI）：左奥に木、真ん中に遊具（公園のモデルの部品。敷地に収まるよう、街の倍率からさらに縮める）
     //   前の置き方：put(trees[2], 5.95, rowZ(0) + 0.5, 0.95); put(trees[0], 2.05, rowZ(3) + 0.5, 0.95); put(trees[1], 4.05, rowZ(6) + 0.5, 0.95);
     const toy = { swing: [[part('swing_'), 0.3, 0.08, 0.66, 0]], jungle: [[part('jg_'), 0.35, 0.1, 0.72, 0]], seesaw: [[part('seesaw_'), 0.3, 0.42, 0.5, 0], [part('bar_'), 0.62, -0.25, 0.62, 0]] };
     MINI.forEach((m, n) => { put(trees[n % 3], (m.x - 0.66) / SP, m.z - 0.62, 0.8, n * 1.9); (toy[m.kind] || []).forEach(([tpl, u, v, k, yaw]) => put(tpl, (m.x + u) / SP, m.z + v, k, yaw)); });
-    put(trees[0], 5.9, -8 * SP - 0.3, 0.95, 0.7); put(trees[2], 6.05, -9 * SP + 0.2, 1.0, 2.1); put(trees[1], 4.6, -8 * SP - 1.2, 1.05, 3.3);   // ゴールへの道の左（前は公園があった所）
+    // 前（2026-12-20 の作り直しの前）：put(trees[0], 5.9, -8 * SP - 0.3, 0.95, 0.7); put(trees[2], 6.05, -9 * SP + 0.2, 1.0, 2.1); put(trees[1], 4.6, -8 * SP - 1.2, 1.05, 3.3);   // ゴールへの道の左（前は公園があった所）
+    put(trees[0], 6.1, -8.25 * SP, 0.95, 0.7); put(trees[2], 6.05, -9.3 * SP, 1.0, 2.1);   // ゴールへの道の左
     // 街灯：通りの奥側（建物のすき間）と角。手前側に立てると、マスの数字に柱が重なった
-    [[2.5, -1.62], [5.5, -1.62], [7.62, -1.3], [5.5, -3 * SP - 1.62], [2.52, -3 * SP - 1.62], [-0.62, -3 * SP - 3.9], [1.5, -6 * SP - 1.62], [4.5, -6 * SP - 1.62], [7.62, -6 * SP - 3.9]].forEach(([x, z]) => put(lamp, x, z));
+    // 前（2026-12-20 の作り直しの前）：[[2.5, -1.62], [5.5, -1.62], [7.62, -1.3], [5.5, -3 * SP - 1.62], [2.52, -3 * SP - 1.62], [-0.62, -3 * SP - 3.9], [1.5, -6 * SP - 1.62], [4.5, -6 * SP - 1.62], [7.62, -6 * SP - 3.9]].forEach(([x, z]) => put(lamp, x, z));
+    // 2026-12-20：街の並びを組み直したので、街灯も建物のすき間へ立て直す（数は同じ 9 本）
+    // 前（2026-12-20 の入れ替えの前）：[[2.76, -1.62], [5.3, -1.62], [7.62, -1.3], [5.25, -3 * SP - 1.62], [2.62, -3 * SP - 1.62], [-0.62, -3 * SP - 3.9], [1.58, -6 * SP - 1.62], [4.72, -6 * SP - 1.62], [7.62, -6 * SP - 3.9]].forEach(([x, z]) => put(lamp, x, z));
+    // 2026-12-20「真ん中の駐車場と右側の家を入れ替えて、ゴール傍の日本家屋から歩道まで道を繋げて、木を左側に、街灯を右の角へ移動させて」：日本家屋の小道を通したので、そのはしの街灯（前は x 4.72）を、小道と通りの右の角へ
+    [[2.76, -1.62], [5.3, -1.62], [7.62, -1.3], [5.25, -3 * SP - 1.62], [2.62, -3 * SP - 1.62], [-0.62, -3 * SP - 3.9], [1.58, -6 * SP - 1.62], [5.0, -6 * SP - 1.62], [7.62, -6 * SP - 3.9]].forEach(([x, z]) => put(lamp, x, z));
     // 塀つきの家の庭の木（LOTS の trees：[敷地の真ん中からの横, 通りからの距離, 大きさ]）
     LOTS.forEach(([kind, cx, cz, face = 0, o = null]) => { if (!o || !o.trees) return; const R = heiRect(cx, cz, face, o.lot);
-      o.trees.forEach(([u, v, k], n) => put(trees[(n + cx) % 3], (R.x + u) / SP, R.street + R.dir * (0.15 + v), k, cx + n * 1.7)); });
+      // 前（2026-12-20 まで）：o.trees.forEach(([u, v, k], n) => put(trees[(n + cx) % 3], …  ← cx が小数だと、木の種類を選べずに止まった
+      o.trees.forEach(([u, v, k], n) => put(trees[(n + Math.abs(Math.round(cx))) % 3], (R.x + u) / SP, R.street + R.dir * (0.15 + v), k, cx + n * 1.7)); });
     set.updateMatrixWorld(true); const ms = []; set.traverse(o => { if (o.isMesh) ms.push(o); }); town.add(bake(ms, false));
   }
   /* 前の公園マスの奥（2 本の柱に渡した「こうえん」の立て札と花。立て札は、歩いて来る子の方を向けていた）→ 2026-12-11 から、上の miniPark に替えた
@@ -333,7 +444,8 @@
   /* { const g = new THREE.Group(), n = NODES[NODES.length - 1].pos; box(g, 0.08, 2.0, 0.08, C.iron, 0, 1.0, 0); box(g, 0.8, 0.5, 0.04, C.red, 0.44, 1.7, 0);
     const s = sign('ゴール', 0.9, 0.3); s.position.set(0.44, 1.7, 0.03); g.add(s); g.position.set(n.x + 1.0, 0, n.z - 1.0); town.add(g); } */
   // 動かない街（地面・道・建物・生け垣）を、材質ごとに 1 つへまとめる（描く回数を減らす。絵を貼った札と看板はそのまま）
-  { town.updateMatrixWorld(true); const solid = []; town.traverse(o => { if (o.isMesh && !o.material.map) solid.push(o); });
+  // 前：{ town.updateMatrixWorld(true); const solid = []; town.traverse(o => { if (o.isMesh && !o.material.map) solid.push(o); });
+  { town.updateMatrixWorld(true); const solid = []; town.traverse(o => { if (o.isMesh && !o.material.map && !o.userData.dio) solid.push(o); });   // 2026-12-18：ジオラマの台の芝生（dio）は外す
     const a = bake(solid.filter(o => o.castShadow), false, true), b = bake(solid.filter(o => !o.castShadow), false, false);
     solid.forEach(o => o.parent.remove(o)); town.add(a, b); }
   // ---- 建物（Meshy-7 のモデル。2026-12-11）----
@@ -343,20 +455,76 @@
     // 2026-12-11「通常の家の種類を増やしたい」「家の囲い（塀）も欲しい」「新しい家は、全て採用する」：家は 20 種類。となり同士が違う家になるよう置く。
     //   5 つ目は塀つきの敷地：{ lot：敷地（横×奥、マス）, hei：塀の種類, gate：門の位置（0〜1）, side：家を寄せる側（-1 左・1 右・0 真ん中）, yori：'mae' で家を通り側に寄せる, tsuchi：地面を土にする, trees：庭の木 [横, 通りからの距離, 大きさ] }
     //   塀つきの家は敷地を 2 マスに広げる（1 マスの敷地は家でほぼ埋まり、塀が壁にくっつくので）。奥行き 1.3〜1.5 の敷地は、うしろが空いている街のふちの列だけ。
-    ['ie_ao', 0, 1], ['youchien', 1, 1, 0, { lot: [2, 2], hei: 'kanaami', gate: 0.5, yori: 'mae', tsuchi: true }], ['honya', 3, 1], ['ie_hako', 4, 1], ['panya', 5, 1],   // 手前の通り（6 は公園）。幼稚園は金網で囲う
-    ['byouin', 8, 1, 270],   // 2026-12-11「病院の入り口は道側の方が良い」：左の道（8〜9 マス目）を向ける（4 つ目の 270 が向き）。横の駐車場を道とつなげるため、1 マス奥へ動かした（前は ['byouin', 8, 0]、正面は手前）
-    ['ie_katanagare', 7, 4], ['ie_lji', 5, 4], ['mansion', 4, 4], ['yaoya', 3, 4], ['fukuya', 1, 4], ['ie_wafu', -1, 3],        // 真ん中の通り（6 はひろば、2 は公園マスの立て札）
-    ['ongaku', 1, 7],                                                                                                           // 奥の通り（0 はひろば、4 は公園マスの立て札）
-    ['ie_geya', 2, 7, 0, { lot: [2, 1.5], hei: 'renga', gate: 0.72, side: 1, trees: [[-1.45, 1.0, 0.62], [-1.7, 2.6, 0.5]] }],
-    ['ie_hako_kasane', 5, 7, 0, { lot: [2, 1.5], hei: 'concrete', gate: 0.5, side: 0 }],
-    ['ie_pink', 8, 3], ['ie_sankaku', 8, 6],                                                                                    // 右のふち
+    // 前（2026-12-20 の作り直しの前）：['ie_ao', 0, 1], ['youchien', 1, 1, 0, { lot: [2, 2], hei: 'kanaami', gate: 0.5, yori: 'mae', tsuchi: true }], ['honya', 3, 1], ['ie_hako', 4, 1], ['panya', 5, 1],   // 手前の通り（6 は公園）。幼稚園は金網で囲う
+    // 前（2026-12-20 の作り直しの前）：['byouin', 8, 1, 270],   // 2026-12-11「病院の入り口は道側の方が良い」：左の道（8〜9 マス目）を向ける（4 つ目の 270 が向き）。横の駐車場を道とつなげるため、1 マス奥へ動かした（前は ['byouin', 8, 0]、正面は手前）
+    // 前（2026-12-20 の作り直しの前）：['ie_katanagare', 7, 4], ['ie_lji', 5, 4], ['mansion', 4, 4], ['yaoya', 3, 4], ['fukuya', 1, 4], ['ie_wafu', -1, 3],        // 真ん中の通り（6 はひろば、2 は公園マスの立て札）
+    // 前（2026-12-20 の作り直しの前）：['ongaku', 1, 7],                                                                                                           // 奥の通り（0 はひろば、4 は公園マスの立て札）
+    // 前（2026-12-20 の作り直しの前）：['ie_geya', 2, 7, 0, { lot: [2, 1.5], hei: 'renga', gate: 0.72, side: 1, trees: [[-1.45, 1.0, 0.62], [-1.7, 2.6, 0.5]] }],
+    // 前（2026-12-20 の作り直しの前）：['ie_hako_kasane', 5, 7, 0, { lot: [2, 1.5], hei: 'concrete', gate: 0.5, side: 0 }],
+    // 前（2026-12-20 の作り直しの前）：['ie_pink', 8, 3], ['ie_sankaku', 8, 6],                                                                                    // 右のふち
     //   通りの手前側（z = -1・2・5 の列）：通りの方（奥＝北）を向く。4 つ目の 180 が向き。角のマスのすぐ手前（7,-1・0,2・7,5）は空ける
-    ['ie_aka', 0, -1, 180],                                                                                                     // 手前の通りの手前側：塀つきの家が 3 軒並ぶ
-    ['ie_hiraya_loft', 1, -1, 180, { lot: [2, 1.3], hei: 'ki', gate: 0.7, side: -1, trees: [[1.7, 2.1, 0.6]] }],
-    ['ie_wafu_dan', 3, -1, 180, { lot: [2, 1.3], hei: 'block', gate: 0.5, side: 0 }],
-    ['ie_ishibari', 5, -1, 180, { lot: [2, 1.3], hei: 'renga', gate: 0.25, side: 1, trees: [[-1.2, 1.9, 0.66], [-1.9, 0.9, 0.5]], inu: true }],   // inu：庭に犬
-    ['ie_mizuiro', 3, 2, 180], ['ie_mint', 4, 2, 180], ['ie_hiraya', 5, 2, 180], ['ie_kon', 6, 2, 180],                         // 真ん中の通りの手前側（1〜2 は幼稚園の庭）
-    ['ie_midori', 1, 5, 180], ['ie_kuro', 2, 5, 180], ['ie_cube', 3, 5, 180], ['ie_pink', 4, 5, 180], ['ie_wafu', 5, 5, 180], ['ie_ao', 6, 5, 180],   // 奥の通りの手前側
+    // 前（2026-12-20 の作り直しの前）：['ie_aka', 0, -1, 180],                                                                                                     // 手前の通りの手前側：塀つきの家が 3 軒並ぶ
+    // 前（2026-12-20 の作り直しの前）：['ie_hiraya_loft', 1, -1, 180, { lot: [2, 1.3], hei: 'ki', gate: 0.7, side: -1, trees: [[1.7, 2.1, 0.6]] }],
+    // 前（2026-12-20 の作り直しの前）：['ie_wafu_dan', 3, -1, 180, { lot: [2, 1.3], hei: 'block', gate: 0.5, side: 0 }],
+    // 前（2026-12-20 の作り直しの前）：['ie_ishibari', 5, -1, 180, { lot: [2, 1.3], hei: 'renga', gate: 0.25, side: 1, trees: [[-1.2, 1.9, 0.66], [-1.9, 0.9, 0.5]], inu: true }],   // inu：庭に犬
+    // 前（2026-12-20 まで）：['ie_mizuiro', 3, 2, 180], ['ie_mint', 4, 2, 180], ['ie_hiraya', 5, 2, 180], ['ie_kon', 6, 2, 180],                         // 真ん中の通りの手前側（1〜2 は幼稚園の庭）
+    // 前（2026-12-20 まで）：['ie_midori', 1, 5, 180], ['ie_kuro', 2, 5, 180], ['ie_cube', 3, 5, 180], ['ie_pink', 4, 5, 180], ['ie_wafu', 5, 5, 180], ['ie_ao', 6, 5, 180],   // 奥の通りの手前側
+    // 2026-12-20「幼児期のマップが詰まった感じなのなんとかできないだろうか？」：通りの間（内側の 2 つのブロック）は、敷地が全部埋まって、家の壁どうしがくっついていた。
+    //   はじめは「１で直してみて欲しい」「手前も広げてみて」で、内側の家 5 軒を街の外側（左の道の左・ゴールへの道の右・スタートの左・右のふち）へ移した。
+    //   →「スタートが囲まれてるのは息が詰まりそう。植木との配置なんかを考えて、」「開いてる所へ置く感じになってる。そうじゃなくて、空間を広く見せるために、の配置替えで詰まった感じを無くしたい」
+    //   → 外側へは置かない（まわりの芝生は、元どおり開けたまま）。内側の空きを、ばらばらにせず、公園・駐車場・角の空き地とつなげて、通りから通りへ見通せるまとまった空きにする：
+    //      ・2 軒ずつあった家（ie_pink・ie_wafu・ie_ao）は、内側の 1 軒を外す（ふち・スタートの奥の 1 軒は残る。家の種類は減らない）。紺の屋根の家（ie_kon）を、手前側のブロックから奥側のブロックへ
+    //      ・手前側のブロック：6,2 を空ける（小さな公園 6,1 の裏。右の道 8〜9 マス目のとなり）
+    //      ・奥側のブロック：2,5 を空ける（小さな公園 2,4 の裏）／6,5 を空ける（駐車場 6,4 の裏。角の空き地 7,5 とつながる）
+    //      ・空けた敷地は芝生のまま（何も足さない）。背中合わせの境目の生け垣は、空けた所では切る（上の hedge）
+    // 前（2026-12-20 の作り直しの前）：['ie_mizuiro', 3, 2, 180], ['ie_mint', 4, 2, 180], ['ie_hiraya', 5, 2, 180],                                                // 真ん中の通りの手前側（1〜2 は幼稚園の庭。6 は空ける）
+    // 前（2026-12-20 の作り直しの前）：['ie_midori', 1, 5, 180], ['ie_cube', 3, 5, 180], ['ie_kon', 4, 5, 180], ['ie_kuro', 5, 5, 180],                            // 奥の通りの手前側（2・6 は空ける）
+    // ================= 2026-12-20：街の並びを、はじめから組み直した =================
+    // 「幼児期のマップが詰まった感じなのなんとかできないだろうか？」→ 家を外の空いた所へ移す直しを重ねたら
+    // 「開いてる所へ置く感じになってる。そうじゃなくて、空間を広く見せるために、の配置替えで詰まった感じを無くしたい」
+    // 「配置を変えたらあかん病気にでも掛かってるのか？　ゴールゲート以外、全てを見直して、広く見せる工夫をして欲しい」
+    // 「あと、家などの配置物をマス目にピッタリ置かないといけないルールはない」
+    // 広く見せるための決め：
+    //   1) 通りの間（内側の 2 つのブロック）は、建物を 1 列だけにする。背中合わせの 2 列をやめ、通りの片側（手前の通り＝奥側、真ん中の通り＝奥側）にだけ建物、反対側は芝生と並木
+    //   2) 建物を道から下げる。店は道のそば、家は 1 歩ぶん下げて、玄関から道へ小道を出す。敷地の白い板は建物のまわりだけにして、芝生を広く見せる
+    //   3) 手前（見下ろす時の手前側）は、低い家を少しだけ。スタートのまわりは家を置かない。背の高い建物（マンション・音楽教室・病院）は奥と右へ
+    //   4) 家はひとかたまりごとに間を空ける（並木・木立ちが見通しになる）。マス目にそろえず、少しずつ向きも振る
+    //   5) マスの出来事に合う建物（幼稚園・本屋・病院・八百屋・洋服屋・音楽教室・公園・駐車場）は、今までどおり、そのマスのそばに置く
+    //   建物は 28 種類を 1 軒ずつ（2 軒ずつあったピンクの家・和風の家・青い屋根の家は 1 軒に）
+    // --- 手前の通りの奥側：おうち・幼稚園・本屋とパン屋（その先は公園まで空ける）---
+    ['ie_ao', -0.05, 1.3, 0, { free: true, path: 0.8 }],
+    ['youchien', 1.15, 1, 0, { lot: [2, 2], hei: 'kanaami', gate: 0.5, yori: 'mae', tsuchi: true }],
+    ['honya', 3.3, 1.15, 0, { free: true, path: 0.36, pw: 1.87 }], ['panya', 4.2, 1.07, 0, { free: true, path: 0.37, pw: 2.1 }],
+    // --- 真ん中の通りの奥側：洋服屋・（公園）・八百屋、家、（駐車場）、家 ---
+    ['fukuya', 1.1, 4.15, 0, { free: true, path: 0.37, pw: 2.1 }], ['yaoya', 3.1, 4.07, 0, { free: true, path: 0.38, pw: 2.1 }],
+    // 前（2026-12-20 の入れ替えの前）：['ie_lji', 4.55, 4.5, 0, { free: true, path: 1.27 }], ['ie_katanagare', 7.3, 4.5, 0, { free: true, path: 1.33 }],
+    ['ie_lji', 4.55, 4.5, 0, { free: true, path: 1.27 }], ['ie_katanagare', 5.75, 4.5, 0, { free: true, path: 1.33 }],   // 2026-12-20「真ん中の駐車場と右側の家を入れ替えて、ゴール傍の日本家屋から歩道まで道を繋げて、木を左側に、街灯を右の角へ移動させて」：片流れ屋根の家と駐車場を入れ替えた
+    // --- 右：病院（今までどおり）と、その奥の家並み ---
+    ['byouin', 8, 1, 270],
+    ['ie_pink', 8.35, 3.2, 270, { free: true, path: 1.04 }], ['ie_sankaku', 8.4, 6.05, 270, { free: true, path: 1.0 }], ['ie_kuro', 8.45, 7.25, 270, { free: true, path: 1.14 }],
+    // 前（2026-12-20 の釣り合いの直しの前）：['ie_kon', 9.65, 4.7, 270, { free: true }], ['ie_cube', 9.75, 6.6, 270, { free: true }],
+    // 2026-12-20「手前のすき具合と、奥の詰まりぐわいのバランスを考えて欲しい」：四角い家は、右奥のかたまり（黒い家・三角屋根・箱を重ねた家と並んで詰まっていた）から、手前の右の角（駐車場のうしろ）へ
+    ['ie_kon', 9.65, 4.7, 270, { free: true }],
+    // 手前の右の角：水色の家（道を向いて小道つき）と、駐車場のうしろの四角い家
+    ['ie_mizuiro', 7.15, -1.4, 180, { free: true, path: 1.07 }], ['ie_cube', 9.6, -1.45, 180, { free: true }],
+    // --- 左：道のはしを向いた 3 軒 ---
+    ['ie_wafu', -1.25, 3.0, 90, { free: true, path: 0.62 }], ['ie_aka', -1.3, 4.6, 90, { free: true, path: 0.79 }], ['ie_midori', -1.3, 6.15, 90, { free: true, path: 0.75 }],
+    // --- 手前：庭つきの低い家を 2 軒と、その間に平屋（スタートの手前と、右の角は空ける）---
+    ['ie_hiraya_loft', 1.2, -1.12, 180, { lot: [2, 1.3], hei: 'ki', gate: 0.7, side: -1, trees: [[1.7, 2.1, 0.6]] }],
+    ['ie_hiraya', 3.55, -1.4, 180, { free: true, path: 1.2 }],
+    ['ie_ishibari', 4.85, -1.12, 180, { lot: [2, 1.3], hei: 'renga', gate: 0.25, side: 1, trees: [[-1.2, 1.9, 0.66], [-1.9, 0.9, 0.5]], inu: true }],   // inu：庭に犬
+    // --- 奥の通りの奥側：（駐車場）・音楽教室・庭つきの家・（公園）・家 ---
+    ['ongaku', 1.15, 7.12, 0, { free: true, path: 0.37, pw: 2.1 }],
+    ['ie_geya', 2.05, 7.45, 0, { lot: [2, 1.5], hei: 'renga', gate: 0.72, side: 1, trees: [[-1.45, 1.0, 0.62], [-1.7, 2.6, 0.5]] }],
+    ['ie_hako', 5.45, 7.4, 0, { free: true, path: 1.0 }],
+    // --- いちばん奥：街が奥へ続いて見える、うしろの家並み（マンションは駐車場のうしろ）---
+    ['mansion', 0.15, 8.65, 0, { free: true, path: 1.85 }],
+    // 前（2026-12-20 の釣り合いの直しの前）：['ie_mizuiro', 1.75, 9.25, 0, { free: true }], ['ie_mint', 2.95, 9.25, 0, { free: true }],
+    // 2026-12-20「手前のすき具合と、奥の詰まりぐわいのバランスを考えて欲しい」：奥（奥の通りより向こう）は 4 マスの奥行きに 9 軒、手前は 2 マスに 3 軒だった。いちばん奥の列から水色の家を手前の右の角へ移し、残りを同じ間に並べ直す
+    ['ie_mint', 2.3, 9.25, 0, { free: true }],
+    // 前（2026-12-20 の入れ替えの前）：['ie_wafu_dan', 4.3, 9.0, 0, { lot: [2, 1.3], hei: 'block', gate: 0.5, side: 0 }],
+    ['ie_wafu_dan', 4.3, 9.0, 0, { lot: [2, 1.3], hei: 'block', gate: 0.5, side: 0, michi: 5.06 }],   // 2026-12-20「真ん中の駐車場と右側の家を入れ替えて、ゴール傍の日本家屋から歩道まで道を繋げて、木を左側に、街灯を右の角へ移動させて」：門から、奥の通りのふちまで小道（公園と箱形の家の間を通る）
+    ['ie_hako_kasane', 8.9, 8.9, 0, { lot: [2, 1.5], hei: 'concrete', gate: 0.5, side: 0 }],
     /* 前の並び（家が 12 種類で、塀が無かった時）
     ['ie_ao', 0, 1], ['youchien', 1, 1], ['honya', 3, 1], ['ie_hako', 4, 1], ['panya', 5, 1], ['byouin', 8, 0],                 // 手前の通り（6 は公園マスの立て札）
     ['ie_katanagare', 7, 4], ['ie_lji', 5, 4], ['mansion', 4, 4], ['yaoya', 3, 4], ['fukuya', 1, 4], ['ie_wafu', -1, 3],        // 真ん中の通り（6 はひろば、2 は公園マスの立て札）
@@ -418,6 +586,9 @@
         const R = heiRect(cx, cz, face, o.lot), sz = lib.size(kind), th = lib.heiSize(o.hei).thick;
         box(slabs, R.W, 0.05, R.D, o.tsuchi ? LOT_COL : LAWN_COL, R.x, 0.025, R.zc, false);
         const f = mergeHei(lib.hei(o.hei, R.W, R.D, { gate: o.gate })); f.rotation.y = face === 180 ? Math.PI : 0; f.position.set(R.x, 0.05, R.zc); town.add(f); seeThrough(f, 'hei_' + o.hei);
+        // 2026-12-20：michi（長さ）があれば、門から通りへ出る小道を敷く（門の位置は machi_tatemono.js の塀と同じ決め方）
+        if (o.michi) { const th0 = lib.heiSize(o.hei).thick, gx = (o.gate - 0.5) * Math.max(0, R.W - th0 - 0.6 - 0.3) * (face === 180 ? -1 : 1);
+          box(slabs, o.pw || 0.56, 0.05, o.michi, LOT_COL, R.x + gx, 0.025, R.street - R.dir * o.michi / 2, false); }
         f.traverse(m => { if (m.isMesh) heiTris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; });
         // 家：塀の内側に収まるよう、要る時だけ少し縮める。奥に寄せて、通り側を庭にする（yori が 'mae' なら通り側に寄せる）
         const fs = Math.min(1, (R.D - th - 0.05 - HEI_YARD) / sz.d, (R.W - th - 0.3) / sz.w), w = sz.w * fs, d = sz.d * fs;
@@ -429,15 +600,24 @@
             trees: (o.trees || []).map(([u, v]) => [R.x + u, R.street + R.dir * (0.15 + v)]) }; }
         return;
       }
+      // 2026-12-20「家などの配置物をマス目にピッタリ置かないといけないルールはない」：自由な置き方（5 つ目に free）。cx・cz は建物の真ん中（マスの単位。小数でよい）、face は正面の向き（度。0 ＝ 手前、90 ＝ 右、180 ＝ 奥、270 ＝ 左。間の角度でもよい）
+//   敷地の白い板は、建物のまわり（pad）だけにして、あとは芝生のまま。path：正面から道へ出る小道の長さ／pw：小道の幅（店は、店の幅いっぱい）
+      if (o && o.free) { const sz = lib.size(kind), yaw = face * Math.PI / 180, pad = o.pad == null ? 0.18 : o.pad, g = new THREE.Group();
+        box(g, sz.w + pad * 2, 0.05, sz.d + pad * 2, LOT_COL, 0, 0.025, 0, false);
+        if (o.path) box(g, o.pw || 0.56, 0.05, o.path, LOT_COL, o.px || 0, 0.025, sz.d / 2 + pad + o.path / 2, false);
+        g.rotation.y = yaw; g.position.set(cx * SP, 0, -cz * SP); slabs.add(g);
+        const b = lib.make(kind); b.rotation.y = yaw; b.position.set(cx * SP, 0.05, -cz * SP); town.add(b); seeThrough(b, kind); return; }
       const [lw, ld] = T.KINDS[kind].lot, sz = lib.size(kind), x = (cx + (lw - 1) / 2) * SP, front = -cz * SP + SP / 2;   // front：敷地の手前のふち
       box(slabs, lw * SP - 0.3, 0.05, ld * SP - 0.3, LOT_COL, x, 0.025, -(cz + (ld - 1) / 2) * SP, false);
       const b = lib.make(kind), back = -(cz + ld - 1) * SP - SP / 2;                                                    // back：敷地の奥のふち
       if (face === 180) { b.rotation.y = Math.PI; b.position.set(x, 0.05, back + LOT_GAP + sz.d / 2); }                 // 奥（北）の通りを向く建物は、敷地の奥に寄せる
       else if (face === 270) { b.rotation.y = -Math.PI / 2; b.position.set((cx - 0.5) * SP + LOT_GAP + sz.d / 2, 0.05, -(cz + (ld - 1) / 2) * SP); }   // 左（西）の道を向く建物は、敷地の左に寄せる
+      else if (face === 90) { b.rotation.y = Math.PI / 2; b.position.set((cx + lw - 0.5) * SP - LOT_GAP - sz.d / 2, 0.05, -(cz + (ld - 1) / 2) * SP); }   // 2026-12-20：右（東）の道を向く建物は、敷地の右に寄せる
       else b.position.set(x, 0.05, front - LOT_GAP - sz.d / 2);                                                         // 建物は敷地の手前に寄せる（奥は庭）
       town.add(b); seeThrough(b, kind);
     });
-    slabs.updateMatrixWorld(true); town.add(bake(slabs.children, false, false));
+    // 前（2026-12-20 の作り直しの前）：slabs.updateMatrixWorld(true); town.add(bake(slabs.children, false, false));
+    { slabs.updateMatrixWorld(true); const sm = []; slabs.traverse(o => { if (o.isMesh) sm.push(o); }); town.add(bake(sm, false, false)); }   // 2026-12-20：自由な置き方の板は、向きごと入れ物に入っているので、中の形を拾う
     wrap.dataset.heiTris = heiTris;                  // 塀の三角の数（確かめ用）
     wrap.dataset.buildings = LOTS.length;            // 置いた数（確かめ用）
   }
@@ -485,7 +665,9 @@
   const PARKED = [[0, 'compact', 0.02, 2], [1, 'minivan', -0.01, -1], [3, 'haitatsu_van', 0.03, 1], [4, 'sedan', -0.02, -2], [6, 'suv', 0.01, -1], [8, 'haitatsu_truck', -0.02, 1], [9, 'keitora', 0.02, 1], [11, 'kei', -0.02, -2]];
   // 枠の外に停める車：[車, x, z, 向き（度。0 ＝ 前が手前、-90 ＝ 前が左、90 ＝ 前が右）]
   //   救急車：病院の建物の手前（敷地の上）に、入り口のある左の道の方を向けて。スクーター：パン屋の前の道ばたに
-  const PLACED = [['kyuukyuusha', 21.6, -1.95, -90], ['scooter', 13.9, -1.4, 90]];   // スクーターは、パン屋のドアの右（ドアの前をふさがない）
+  // 前（2026-12-20 の作り直しの前）：const PLACED = [['kyuukyuusha', 21.6, -1.95, -90], ['scooter', 13.9, -1.4, 90]];   // スクーターは、パン屋のドアの右（ドアの前をふさがない）
+  // 2026-12-20：パン屋を動かしたので、スクーターも店の前へ（ドアの右）
+  const PLACED = [['kyuukyuusha', 21.6, -1.95, -90], ['scooter', 11.85, -1.62, 90]];
   async function addCars() {
     if (!window.MACHI_KURUMA_GLB) await new Promise(done => { const s = document.createElement('script'); s.src = 'machi_kuruma_data.js'; s.onload = done; s.onerror = done; document.head.appendChild(s); });
     const G = window.MACHI_KURUMA_GLB; if (!G) return;   // 読めない時は、車なし
