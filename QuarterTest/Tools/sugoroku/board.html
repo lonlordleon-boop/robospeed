@@ -59,12 +59,15 @@
   .seg button:first-child{border-left:0}
   .seg button.on{background:var(--accent);color:#fff;font-weight:700}
   #mapBar .hint{color:var(--sub);font-size:12.5px}
-  #mapWrap{position:relative;display:none}
+  /* 前：#mapWrap{position:relative;display:none}
+     前：#map3d{width:100%;aspect-ratio:16/10;max-height:calc(100vh - 210px);border-radius:8px;overflow:hidden;background:#e4f1fa}
+     2026-12-20「マップは画面全体に広げたいと思ってる（特にスマホ）ので、メニューでステータスなどの呼び出しは、ウィンドウを出し入れする感じが望ましい」→「その形で作り替えて」：街を画面いっぱいに広げる */
+  #mapWrap{position:absolute;inset:0;display:none}
   #mapWrap.on{display:block}
-  #map3d{width:100%;aspect-ratio:16/10;max-height:calc(100vh - 210px);border-radius:8px;overflow:hidden;background:#e4f1fa}
+  #map3d{width:100%;height:100%;overflow:hidden;background:#e4f1fa}
   #map3d canvas{display:block;width:100%!important;height:100%!important}
   /* 盤面の紹介（2026-12-17）：街の下に出す字と「とばす」 */
-  #mapShoukai{position:absolute;left:12px;right:12px;bottom:12px;display:none;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
+  #mapShoukai{position:absolute;left:12px;right:12px;bottom:72px;display:none;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
   #mapShoukai.on{display:flex}
   #mapShoukai .cap{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:10px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.14);line-height:1.45}
   #mapShoukai .cap b{display:block;font-size:19px}
@@ -74,14 +77,18 @@
   #shSkip:hover{background:#fff}
   #mapTip{position:absolute;display:none;max-width:240px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.16);pointer-events:none}
   #board.off{display:none}
-  #last{margin-top:10px;font-size:15px;min-height:52px;display:flex;align-items:center;gap:10px}
+  /* 前：#last{margin-top:10px;font-size:15px;min-height:52px;display:flex;align-items:center;gap:10px}（盤の下に置いていた）。2026-12-20：盤の左下に重ねて、短く出す */
+  #last{position:absolute;left:10px;bottom:10px;z-index:11;max-width:calc(100% - 360px);font-size:14px;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:10px;padding:7px 12px;box-shadow:0 2px 10px rgba(0,0,0,.14)}
+  #last:empty{display:none}
+  @media (max-width:760px){ #last{bottom:68px;max-width:calc(100% - 20px)} }
   #last .chip{font-size:13.5px;padding:1px 7px}
   #last>b,#last>.btn{flex:none;white-space:nowrap}   /* おわりの文が長い時も「おわり」「もう一度」を折り返さない（2026-12-12） */
 
   #turnBox{display:flex;align-items:center;gap:12px}
-  #die{width:64px;height:64px;border:2px solid var(--ink);border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
-  #turnName{font-size:16px;font-weight:700;display:flex;align-items:center;gap:6px}
-  #turnSub{color:var(--sub);font-size:13px;min-height:1.6em}
+  /* 前：#die{width:64px;height:64px;… font-size:36px …}・#turnName{font-size:16px…}・#turnSub{… min-height:1.6em}（右の列の上に置いていた）。2026-12-20：盤の上に小さく重ねる */
+  #die{width:48px;height:48px;border:2px solid var(--ink);border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+  #turnName{font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
+  #turnSub{color:var(--sub);font-size:12.5px} #turnSub:empty{display:none}
   table.st{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
   table.st th{font-weight:400;color:var(--sub);font-size:11.5px;padding:2px 0;text-align:center;white-space:nowrap}
   table.st td{text-align:center;font-size:17px;font-weight:700;padding:4px 2px;border-top:1px solid var(--line)}
@@ -91,9 +98,66 @@
   table.st td.top{background:#fff3d6}
   table.st td.chg-up{color:var(--up)} table.st td.chg-down{color:var(--down)}
   table.st tr.cur td.nm{color:var(--accent)}
-  #log{font-size:12.5px;max-height:190px;overflow:auto;margin:0;padding:0;list-style:none}
+  #log{font-size:13px;margin:0;padding:0;list-style:none}   /* 前：max-height:190px;overflow:auto（2026-12-20：ウィンドウの中でスクロールする） */
   #log li{padding:3px 0;border-top:1px solid #eef0f3} #log li:first-child{border-top:0}
   .side{display:flex;flex-direction:column;gap:10px}
+
+  /* ---- 2026-12-20「マップは画面全体に広げたいと思ってる（特にスマホ）ので、メニューでステータスなどの呼び出しは、ウィンドウを出し入れする感じが望ましい」→「その形で作り替えて」 ----
+     遊ぶ画面は、街（または、マスの一覧）を画面いっぱいに広げ、上に「誰の番か」「メニュー」、右下に「カード」「サイコロ」だけを重ねる。
+     ステータス・みんなの様子・記録などは、メニューから右に出るウィンドウ。一度に 1 つだけ。× か、盤を押すと引っ込む。前の並び（左に盤、右に能力・記録の列）は dougu/_bak_board_1220_menu.html */
+  body.playing{overflow:hidden}
+  #game{position:fixed;inset:0;z-index:5;background:#e4f1fa}
+  #stage{position:absolute;inset:0}
+  #board{position:absolute;inset:0;overflow:auto;padding:66px 12px 84px;background:var(--bg);align-content:start}
+  .hud{position:absolute;z-index:12;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.14)}
+  #hudTurn{top:10px;left:10px;padding:6px 12px;max-width:calc(100% - 90px);line-height:1.4}
+  #menuBtn{top:10px;right:10px;z-index:16;width:46px;height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  #menuBtn svg{width:22px;height:22px}
+  #hudBtns{position:absolute;right:10px;bottom:10px;z-index:12;display:flex;align-items:center;gap:8px}
+  #hudBtns .btn{height:48px;box-shadow:0 2px 10px rgba(0,0,0,.14)}
+  #hudBtns .btn.sub{font-size:15px;padding:0 1em}
+  #menu{position:absolute;top:64px;right:10px;z-index:16;width:256px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.2);overflow:hidden;transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .22s,visibility .22s}
+  #menu.on{transform:none;visibility:visible}
+  #menu{max-height:calc(100% - 74px);overflow:auto}   /* スマホの横向き（高さ 390 ほど）でも、メニューの下が切れない */
+  #menu .mi{display:block;width:100%;text-align:left;font:inherit;font-size:14.5px;padding:10px 16px;border:0;border-top:1px solid #eef0f3;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none}
+  #menu .mi:hover,#menu .mi.on{background:#eef4fd}
+  #menu #mapBar{flex-wrap:wrap;gap:6px;margin:0;padding:10px 12px}
+  #menu #mapBar .seg button{padding:5px 9px;font-size:13px;white-space:nowrap}
+  #menu #mapBar .hint{font-size:11.5px;line-height:1.4}
+  .win{position:absolute;top:64px;right:10px;bottom:68px;z-index:15;width:min(440px,calc(100% - 20px));background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .25s,visibility .25s}
+  .win.on{transform:none;visibility:visible}
+  .win .wh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 54px 8px 16px;border-bottom:1px solid var(--line)}
+  .win .wh b{font-size:16px}
+  .win .wb{flex:1;overflow:auto;padding:10px 16px 14px}
+  .win .wx{position:absolute;top:8px;right:10px;width:40px;height:40px;border:0;background:none;font-size:24px;line-height:1;color:var(--sub);cursor:pointer}
+  .win .note{font-size:13px;line-height:1.7}
+  /* ステータス：1 人ぶんを大きく。上の名前で切り替える */
+  #soTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  #soTabs button{font:inherit;font-size:13.5px;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;color:var(--ink)}
+  #soTabs button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);font-weight:700}
+  .soHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .soHead b{font-size:17px} .soHead span{color:var(--sub);font-size:12.5px}
+  .soMoney{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0 2px}
+  .soPf{color:var(--sub);font-size:12.5px;margin-bottom:8px}
+  .soRow{display:grid;grid-template-columns:52px 1fr 40px 38px;align-items:center;gap:8px;margin:7px 0;font-variant-numeric:tabular-nums}
+  .soRow span{font-size:13px;color:var(--sub)}
+  .soBar{height:10px;border-radius:5px;background:#eceef2;overflow:hidden}
+  .soBar i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+  .soRow.top .soBar i{background:#e0a21b}
+  .soRow b{font-size:18px;text-align:right}
+  .soRow em{font-style:normal;font-size:12.5px;font-weight:700}
+  .soRow em.u{color:var(--up)} .soRow em.d{color:var(--down)}
+  /* 高さの低い画面（スマホの横向き）：ウィンドウをメニューボタンの左から始め、能力を 2 列にして、スクロールせずに見えるように */
+  @media (max-height:520px){
+    .win{top:10px;right:66px;width:min(460px,calc(100% - 76px))}
+    #menu{top:10px;right:66px}
+    #menu .mi{padding:8px 14px;font-size:14px}
+    .win .wh{padding:7px 54px 6px 14px} .win .wx{top:2px}
+    .win .wb{padding:8px 14px 10px}
+    #soTabs{margin-bottom:6px} .soMoney{font-size:18px} .soPf{margin-bottom:4px}
+    .soGrid{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+    .soRow{grid-template-columns:44px 1fr 26px 26px;gap:6px;margin:5px 0} .soRow b{font-size:16px}
+  }
 
   /* 観察（公園）を重ねて出す */
   #watch{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;visibility:hidden;pointer-events:none}
@@ -262,40 +326,43 @@
     <p class="note">右はしの「パパ／ママ」は、曇りのマスのイベントで、親としての答えの文に使います。</p>
   </div>
 
+  <!-- 2026-12-20「マップは画面全体に広げたいと思ってる（特にスマホ）ので、メニューでステータスなどの呼び出しは、ウィンドウを出し入れする感じが望ましい」→「その形で作り替えて」
+       街を画面いっぱいに広げ、上に「誰の番か」「メニュー」、右下に「カード」「サイコロ」だけを重ねる。ほかはメニューから右に出るウィンドウ。
+       前の並び（左に盤・説明、右に「番とサイコロ」「能力」「出来事の記録」の列）は dougu/_bak_board_1220_menu.html。中の部品（id）はそのまま使う -->
   <div id="game">
-    <div>
-      <div class="panel">
-        <div id="mapBar"><span class="seg" id="mapSeg"><button data-v="near" class="on">近くを見る</button><button data-v="all">街の全体</button><button data-v="list">マスの一覧</button></span><span class="hint">マスに矢印を乗せると、出来事が読めます</span></div>
-        <div id="mapWrap"><div id="map3d"></div><div id="mapTip"></div><div id="mapShoukai"><div class="cap"><b id="shTitle"></b><span id="shSub"></span><span id="shMasu"></span></div><button id="shSkip">とばす</button></div></div>
-        <div id="board"></div>
-        <div id="last"></div>
-      </div>
+    <div id="stage">
+      <div id="mapWrap"><div id="map3d"></div><div id="mapTip"></div><div id="mapShoukai"><div class="cap"><b id="shTitle"></b><span id="shSub"></span><span id="shMasu"></span></div><button id="shSkip">とばす</button></div></div>
+      <div id="board"></div>
+    </div>
+    <div class="hud" id="hudTurn"><div id="turnName"></div><div id="turnSub"></div></div>
+    <button class="hud" id="menuBtn" aria-label="メニュー" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="#1c1f26" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div id="menu">
+      <div id="mapBar"><span class="seg" id="mapSeg"><button data-v="near" class="on">近くを見る</button><button data-v="all">街の全体</button><button data-v="list">マスの一覧</button></span><span class="hint">マスに矢印を乗せると、出来事が読めます</span></div>
+      <button class="mi" data-w="wStat">ステータス</button>
+      <button class="mi" data-w="wCard">カード</button>
+      <button class="mi" data-w="wMinna">みんなの様子</button>
+      <button class="mi" data-w="wLog">出来事の記録</button>
+      <button class="mi" data-w="wAsobi">あそびかた</button>
+      <button class="mi" data-w="wSet">設定</button>
+      <a class="mi" href="index.html">← 双六案ハブへ</a>
+    </div>
+    <div id="last"></div>
+    <div id="hudBtns">
+      <button class="btn sub" id="cardBtn">カード 0</button>
+      <div id="die">–</div>
+      <button class="btn" id="rollBtn" disabled>サイコロを振る</button>
+    </div>
+    <section class="win" id="wStat" aria-label="ステータス"><div class="wh"><b>ステータス</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb" id="statOne"></div></section>
+    <section class="win" id="wCard" aria-label="カード"><div class="wh"><b>カード</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><p class="note" style="margin:0">持っているカードはありません。カードは、双六の前のカード販売で買えるようにする予定です（まだ作っていません）。</p></div></section>
+    <section class="win" id="wMinna" aria-label="みんなの様子"><div class="wh"><b>みんなの様子</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><table class="st" id="statTable"></table></div></section>
+    <section class="win" id="wLog" aria-label="出来事の記録"><div class="wh"><b>出来事の記録</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><ul id="log"></ul></div></section>
+    <section class="win" id="wAsobi" aria-label="あそびかた"><div class="wh"><b>あそびかた</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <!-- 2026-12-12：イベントを入れたので、曇りの説明を書き替えた。前：「曇りのマス（灰）：止まると、上がるか下がるかが半々で決まります。」 -->
       <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　ゴール：誰かが着いたら、その周の残りの子が振ってから、全員で最終の公園（犬から逃げろ）へ行って、おわりです。同じ周に着いた子は同じ順位で、そのあと 1 人ずつお金の清算（幼児期にかかったお金 −60万円・ゴールの順位で国の補助金 700万・600万・500万・400万円・給料から +150万円）をし、最後に小学校の前の育児ポートフォリオ（小学校・学資保険・習い事）を選びます。　式：はじめる時、サイコロを振る前に入園式を見ます。1 位でゴールした子は、最終の公園の後に卒園式を見ます（CPU の子の絵は出ません）。マスの出来事・数字・マスの数はどれも仮です。</p>   <!-- 式の 1 文は 2026-12-13「式の絵を盤につないで」 -->
-    </div>
-    <div class="side">
-      <div class="panel">
-        <div id="turnBox">
-          <div id="die">–</div>
-          <div style="flex:1;min-width:0">
-            <div id="turnName"></div>
-            <div id="turnSub"></div>
-          </div>
-        </div>
-        <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
-          <button class="btn" id="rollBtn" disabled>サイコロを振る</button>
-          <label style="font-size:13px;color:var(--sub)"><input type="checkbox" id="optFast"> CPU の番を速く</label>
-        </div>
-      </div>
-      <div class="panel">
-        <h2>能力</h2>
-        <table class="st" id="statTable"></table>
-      </div>
-      <div class="panel">
-        <h2>出来事の記録</h2>
-        <ul id="log"></ul>
-      </div>
-    </div>
+    </div></section>
+    <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
+      <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast"> CPU の番を速く</label>
+    </div></section>
   </div>
 </div>
 
@@ -447,7 +514,7 @@ $('startBtn').onclick = () => {
              insurance: h && typeof h.insurance === 'boolean' ? h.insurance : PF_TRIAL.insurance,
              gift: h && STATS.includes(h.gift) ? h.gift : top };
   });
-  $('setup').style.display = 'none'; $('game').style.display = 'grid';
+  $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');   // 前：display = 'grid'（2026-12-20：画面いっぱいの盤にした）
   buildBoard(); loadWatch(); log('スタート！　誰かがゴールしたら、その周の残りの子が振ってから、全員で最終の公園へ行きます。');
   S.turn = 0; S.goals = []; S.round = 1;                // goals：ゴールした子の番号／round：何周目か（2026-12-12）
   S.phase = 'shiki'; draw();
@@ -496,10 +563,35 @@ function draw() {
       STATS.map(s => { const c = S.chg[n + s]; return `<td class="${k.stats[s] === top ? 'top' : ''} ${c > 0 ? 'chg-up' : c < 0 ? 'chg-down' : ''}">${k.stats[s]}</td>`; }).join('') + '</tr>';
   }).join('');
   $('last').innerHTML = S.last || '';
+  drawStatOne();                                       // ステータスのウィンドウ（2026-12-20）
   if (window.MAP3D) MAP3D.sync();                    // 3D の街の子どもを、盤の位置に合わせる
   $('log').innerHTML = S.log.slice(0, 30).map(t => `<li>${t}</li>`).join('');
 }
 function log(t) { S.log.unshift(t); }
+
+// ---- 2026-12-20「マップは画面全体に広げたいと思ってる（特にスマホ）ので、メニューでステータスなどの呼び出しは、ウィンドウを出し入れする感じが望ましい」→「その形で作り替えて」 ----
+//   メニュー・ウィンドウの出し入れ。開くのは一度に 1 つだけ。× か、盤（街・マスの一覧）を押すと引っ込む
+let statSel = -1;                                      // ステータスで見ている子（-1：はじめは、人の子の 1 人目）
+function closeWins() { document.querySelectorAll('.win.on').forEach(w => w.classList.remove('on')); $('menu').classList.remove('on'); $('menuBtn').setAttribute('aria-expanded', 'false'); document.querySelectorAll('#menu .mi.on').forEach(m => m.classList.remove('on')); }
+function openWin(id) { closeWins(); $(id).classList.add('on'); const m = document.querySelector(`#menu .mi[data-w="${id}"]`); if (m) m.classList.add('on'); }
+$('menuBtn').onclick = e => { e.stopPropagation(); const on = $('menu').classList.contains('on'); closeWins(); if (!on) { $('menu').classList.add('on'); $('menuBtn').setAttribute('aria-expanded', 'true'); } };
+document.querySelectorAll('#menu .mi[data-w]').forEach(m => m.onclick = () => openWin(m.dataset.w));
+document.querySelectorAll('.win .wx').forEach(x => x.onclick = closeWins);
+$('cardBtn').onclick = () => openWin('wCard');
+$('stage').addEventListener('pointerdown', closeWins);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWins(); });
+function drawStatOne() {                               // 1 人ぶんを大きく。上の名前で切り替える。棒の長さは、4 人の中でいちばん高い能力（20 より小さければ 20）を目いっぱいにする
+  if (!S.kids || !S.kids.length) return;
+  if (statSel < 0) statSel = Math.max(0, S.kids.findIndex(k => !k.cpu));
+  const n = statSel, k = S.kids[n], top = Math.max(...STATS.map(s => k.stats[s]));
+  const full = Math.max(20, ...S.kids.flatMap(c => STATS.map(s => c.stats[s])));
+  const pf = k.school ? pf2Text(k) : `${k.kinder === 'private' ? '私立幼稚園' : '公立幼稚園'}・学資保険${k.insurance ? 'あり' : 'なし'}・プレゼント（${k.gift}）`;
+  $('statOne').innerHTML = `<div id="soTabs">${S.kids.map((c, j) => `<button data-j="${j}" class="${j === n ? 'on' : ''}"><i class="dot" style="background:${c.color}"></i>${c.name}</button>`).join('')}</div>` +
+    `<div class="soHead"><b>${k.name}ちゃん</b><span>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}・${k.pos} マス目</span></div>` +
+    `<div class="soMoney">${fmtMoney(k.money)}</div><div class="soPf">${pf}</div>` +
+    '<div class="soGrid">' + STATS.map(s => { const c = S.chg[n + s]; return `<div class="soRow ${k.stats[s] === top ? 'top' : ''}"><span>${s}</span><div class="soBar"><i style="width:${Math.min(100, k.stats[s] / full * 100)}%"></i></div><b>${k.stats[s]}</b><em class="${c > 0 ? 'u' : c < 0 ? 'd' : ''}">${c > 0 ? '+' + c : c < 0 ? c : ''}</em></div>`; }).join('') + '</div>';
+  $('soTabs').querySelectorAll('button').forEach(b => b.onclick = () => { statSel = +b.dataset.j; drawStatOne(); });
+}
 function turnText(name, sub) { const k = S.kids[S.turn]; $('turnName').innerHTML = name !== undefined ? name : `<i class="dot" style="background:${k.color}"></i>${k.name}ちゃんの番`; $('turnSub').textContent = sub || ''; }
 
 // ---- 手番 ----
