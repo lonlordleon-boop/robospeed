@@ -38,7 +38,11 @@
   //   マットの 1 列目（左の壁ぞい）と 5 段目（奥の壁ぞい）は、絵の遊具の場所
   const ROOM = HAIKEI ? { x0: -1.5, x1: 3.5, z0: -0.5, z1: 4.5 } : { x0: -0.95, x1: 4.75, z0: -0.95, z1: 3.05 };
   const P = (cx, cz, y = 0) => new THREE.Vector3(cx * SP, y, -cz * SP);
-  const NODES = CELLS.map(([cx, cz]) => P(cx, cz));
+  // 前：const NODES = CELLS.map(([cx, cz]) => P(cx, cz));
+  // 2026-12-20「マス目自体もほんの少し、上に上げれる？　ちょっと右側のケーキみたいなのが厳しいとは思うけど」：手前の柵からマスを離すため、マスを奥へ MASU_OKU だけ動かす（絵の時だけ）。
+  //   ケーキ（ゴールのマスのすぐ奥）も同じだけ奥へ下げる
+  const MASU_OKU = HAIKEI ? 0.2 : 0;
+  const NODES = CELLS.map(([cx, cz]) => P(cx, cz + MASU_OKU));
   const TILE_H = 0.14;                                 // マスのクッションの厚み
   const SLOT = [[-0.46, 0.44], [0.46, 0.44], [-0.46, -0.46], [0.46, -0.46]];   // 同じマスに何人いても重ならないよう、1 マスを 4 つに分けて乗る
   const standPos = (sq, i) => NODES[sq].clone().add(new THREE.Vector3(SLOT[i][0], TILE_H, SLOT[i][1]));
@@ -127,28 +131,46 @@
   [-W * 0.3, 0, W * 0.3].forEach(a => windowOn(backWall, a)); [-D * 0.22, D * 0.22].forEach(a => windowOn(leftWall, a));
 
   // 柵（手前と右）：パステルの丸いクッションを並べ、ところどころに白い柱と金の玉。入口は、スタートのマスの手前
-  const padGeo = new THREE.CapsuleGeometry(0.2, 0.42, 4, 12); padGeo.scale(1, 1, 0.6);
+  // 2026-12-20「柵が近いからマス目が見えるように、柵を全体的に下げて欲しい」：柵の高さを SAKU_K 倍に（クッション・柱・入口のアーチの高さ。太さと並びの間は前のまま）
+  //   前：const padGeo = new THREE.CapsuleGeometry(0.2, 0.42, 4, 12); padGeo.scale(1, 1, 0.6);
+  // 2026-12-20「高さを下げるんじゃなくて、移動して欲しかったんだけど」：高さは元に戻した（前の直しでは 0.55）
+  const SAKU_K = 1;
+  const padGeo = new THREE.CapsuleGeometry(0.2, 0.42, 4, 12); padGeo.scale(1, SAKU_K, 0.6);
   const knobGeo = new THREE.SphereGeometry(0.13, 14, 10);
   const GATE = { x: NODES[0].x, half: 0.95 };
-  const FZ = ZF + (HAIKEI ? 0.3 : 0), FX = X1 + (HAIKEI ? 0.3 : 0);   // 柵の立つ所（絵の時は、マットのすぐ外の大理石の上）
-  let padN = 0;
-  function post(x, z) { box(0.22, 1.02, 0.22, C.white, x, 0.51, z, true, saku); const k = new THREE.Mesh(knobGeo, gold); k.position.set(x, 1.13, z); k.castShadow = true; saku.add(k); }
+  // 前：const FZ = ZF + (HAIKEI ? 0.3 : 0), FX = X1 + (HAIKEI ? 0.3 : 0);   // 柵の立つ所（絵の時は、マットのすぐ外の大理石の上）
+  // 2026-12-20「柵が近いからマス目が見えるように、柵を全体的に下げて欲しい」「高さを下げるんじゃなくて、移動して欲しかったんだけど」：
+  //   柵を、マスから離れる方（手前と右）へ SAKU_OKU だけ動かす（大理石の台のふちは、マットから 1.2 外）
+  const SAKU_OKU = 1.0;   // 0.8 だと、手前の雲のマスの下の縁に、まだクッションの頭がかかった
+  const FZ = ZF + (HAIKEI ? SAKU_OKU : 0), FX = X1 + (HAIKEI ? SAKU_OKU : 0);   // 柵の立つ所（絵の時は、マットの外の大理石の上）
+  let padN = 0; const POSTS = new Set();
+  // 前：function post(x, z) { box(0.22, 1.02, 0.22, C.white, x, 0.51, z, true, saku); const k = new THREE.Mesh(knobGeo, gold); k.position.set(x, 1.13, z); k.castShadow = true; saku.add(k); }
+  function post(x, z) { box(0.22, 1.02 * SAKU_K, 0.22, C.white, x, 0.51 * SAKU_K, z, true, saku); const k = new THREE.Mesh(knobGeo, gold); k.position.set(x, 1.02 * SAKU_K + 0.11, z); k.castShadow = true; saku.add(k); }
   function fence(ax, az, bx, bz, skip) {
     const len = Math.hypot(bx - ax, bz - az), n = Math.round(len / 0.44), rot = Math.atan2(bx - ax, bz - az) + Math.PI / 2;
-    box(Math.abs(bx - ax) + 0.12, 0.08, Math.abs(bz - az) + 0.12, gold, (ax + bx) / 2, 0.04, (az + bz) / 2, false, saku).userData.obi = true;   // 足もとの金の帯（長いので、透かさない）
+    // 前：box(Math.abs(bx - ax) + 0.12, 0.08, Math.abs(bz - az) + 0.12, gold, (ax + bx) / 2, 0.04, (az + bz) / 2, false, saku).userData.obi = true;
+    { const obi = box(len + 0.12, 0.08, 0.12, gold, (ax + bx) / 2, 0.04, (az + bz) / 2, false, saku); obi.rotation.y = rot; obi.userData.obi = true; }   // 足もとの金の帯（長いので、透かさない）。2026-12-20：ななめの柵にも合うよう、柵の向きに回す
     for (let i = 0; i <= n; i++) {
       const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n;
       if (skip && skip(x, z)) continue;
-      if (i % 6 === 0) { post(x, z); continue; }
-      const p = new THREE.Mesh(padGeo, mat(PASTEL[padN++ % PASTEL.length], { roughness: 0.75 })); p.position.set(x, 0.49, z); p.rotation.y = rot; p.castShadow = true; saku.add(p);
+      // 前：if (i % 6 === 0) { post(x, z); continue; }
+      // 2026-12-20「角のポールが塗り間違いかな？緑色が入ってる」：柵の両はしは、いつも柱にする。前は、手前の柵の最後（角）にクッションが置かれ、右の柵の最初の柱と重なって、白い柱に緑のクッションがはみ出して見えた。
+      //   角の柱は 2 本の柵が同じ所に立てるので、すでに立っている所には立てない（POSTS）
+      if (i % 6 === 0 || i === n) { if (!POSTS.has(x.toFixed(2) + ',' + z.toFixed(2))) { POSTS.add(x.toFixed(2) + ',' + z.toFixed(2)); post(x, z); } continue; }
+      const p = new THREE.Mesh(padGeo, mat(PASTEL[padN++ % PASTEL.length], { roughness: 0.75 })); p.position.set(x, 0.49 * SAKU_K, z); p.rotation.y = rot;   /* 前：p.position.set(x, 0.49, z) */ p.castShadow = true; saku.add(p);
     }
   }
   fence(X0 + 0.1, FZ, FX, FZ, x => Math.abs(x - GATE.x) < GATE.half);
-  fence(FX, FZ, FX, ZB + 0.3);
+  // 前：fence(FX, FZ, FX, ZB + 0.3);
+  // 2026-12-20「柵の右側が歪んでるの？それともマップの床が歪んでるの？　左側は均等な間隔があいてるのに、右側はおかしい。」
+  //   絵の大理石の台を測ると、マットから台のふち（金の線）までの幅は、手前の辺がどこも 1.38、右の辺は手前の角で 1.38・奥へ行くほど細く、奥のはしで 1.04 ほど（絵の床の方がゆがんでいた）。
+  //   柵は手前の辺で、台のふちから 0.38 内側に立っているので、右の辺も同じ 0.38 内側になるよう、奥のはしを内へ寄せる（絵の時だけ）
+  const FX_OKU = X1 + (HAIKEI ? 0.66 : 0);
+  fence(FX, FZ, FX_OKU, ZB + 0.3);
   // 入口のアーチ（白い柱 2 本と、白い半円。てっぺんに金の玉）
   { [-GATE.half, GATE.half].forEach(dx => post(GATE.x + dx, FZ));
-    const a = new THREE.Mesh(new THREE.TorusGeometry(GATE.half, 0.09, 10, 28, Math.PI), mat(C.white)); a.position.set(GATE.x, 1.02, FZ); a.castShadow = true; saku.add(a);
-    const k = new THREE.Mesh(knobGeo, gold); k.position.set(GATE.x, 1.02 + GATE.half + 0.16, FZ); saku.add(k); }
+    const a = new THREE.Mesh(new THREE.TorusGeometry(GATE.half, 0.09, 10, 28, Math.PI), mat(C.white)); a.position.set(GATE.x, 1.02 * SAKU_K, FZ); a.castShadow = true; saku.add(a);   /* 前：a.position.set(GATE.x, 1.02, FZ) */
+    const k = new THREE.Mesh(knobGeo, gold); k.position.set(GATE.x, 1.02 * SAKU_K + GATE.half + 0.16, FZ); saku.add(k); }   /* 前：1.02 + GATE.half + 0.16 */
   // 柵の部品は、1 つずつ別の材質にする（重なった部品だけを透かすため）
   const SAKU = [];
   saku.traverse(o => { if (o.isMesh && !o.userData.obi) { o.material = o.material.clone(); o.material.transparent = true; SAKU.push(o); } });
@@ -171,7 +193,7 @@
   });
 
   // ---- ゴールのしるし：1 歳の誕生日のケーキ（白い布のテーブルに、2 段のケーキと、ろうそく 1 本）----
-  { const g = new THREE.Group(); g.position.copy(HAIKEI ? P(3, 3) : P(4.05, 2)); mono.add(g);   // 絵の時は、ゴールのマスの奥（マットの中）
+  { const g = new THREE.Group(); g.position.copy(HAIKEI ? P(3, 3 + MASU_OKU) : P(4.05, 2)); mono.add(g);   /* 前：P(3, 3) */   // 絵の時は、ゴールのマスの奥（マットの中）
     const cyl = (r, h, c, y, o) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28), typeof c === 'string' ? mat(c, o) : c); m.position.y = y; m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
     cyl(0.78, 0.9, C.white, 0.45); cyl(0.82, 0.05, gold, 0.03);
     cyl(0.44, 0.26, '#fff0c4', 1.03); cyl(0.3, 0.22, '#f8c3d0', 1.27); cyl(0.03, 0.2, '#8fc7ee', 1.48);
