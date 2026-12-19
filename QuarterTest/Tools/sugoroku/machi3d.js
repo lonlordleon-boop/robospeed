@@ -796,6 +796,7 @@
   // いまの番の子の足もとの輪
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 40), new THREE.MeshBasicMaterial({ color: '#2f6fd0', transparent: true, opacity: 0.85, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.visible = false; scene.add(ring);
+  ring.renderOrder = 2;   // 2026-12-20「カーソルの丸がマスの下にある」：マスの札は角を透かす（transparent）ので、透ける物どうしの描く順で札が丸の上に塗られていた。丸を札の後に描く
 
   // ---- 盤とのやりとり ----
   const VIEW = { mode: 'near', at: new THREE.Vector3(0, 0, 0), pos: new THREE.Vector3(0, 12, 11.5), yaw: Math.PI, camYaw: Math.PI, mix: 0, c: null, first: true };
@@ -988,7 +989,7 @@
     ZOOM.k += (ZOOM.want - ZOOM.k) * Math.min(1, dt * 4); const zs = ZOOM.k * ZOOM.k * (3 - 2 * ZOOM.k), zf = 1 - (1 - ZOOM_K) * zs;
     KIDS.forEach(K => K.root.children.forEach(o => { if (o.isSprite) o.visible = zs < 0.15 && !TOUR.kao; }));   // 前：zs < 0.15 だけ。盤面の紹介で子どもたちへ寄っている間（TOUR.kao）も隠す   // 寄る間は、名札を隠す（2026-12-17）   // zs：寄り具合（0〜1、なめらかに）／zf：遠さの倍率
     ring.visible = !!cur && S.phase !== 'end';
-    if (cur) { ring.position.set(cur.root.position.x, cur.root.position.y + 0.03, cur.root.position.z); ring.material.color.set(S.kids[KIDS.indexOf(cur)].color); ring.scale.setScalar(KID_K * (1 + 0.08 * Math.sin(clock.elapsedTime * 5))); }
+    if (cur) { ring.position.set(cur.root.position.x, cur.root.position.y + 0.065, cur.root.position.z);   /* 前：y + 0.03。2026-12-20「カーソルの丸がマスの下にある」：マスの札（足もとから +0.05）より下で隠れていたので、札の上へ */ ring.material.color.set(S.kids[KIDS.indexOf(cur)].color); ring.scale.setScalar(KID_K * (1 + 0.08 * Math.sin(clock.elapsedTime * 5))); }
     const wantAt = tmp, wantPos = new THREE.Vector3(), near = (VIEW.mode !== 'all' || ZOOM.i >= 0) && !!cur; let wantYaw = Math.PI;   // 前：near = VIEW.mode !== 'all' && !!cur
     // 近く：番の子のうしろから、進む向きを見る（歩いている間は歩く向き、止まっている間はこれから進む道の向き）。向きはゆっくり変えるので、角ではその子を中心に街が回って見える
     if (near) wantYaw = cur.queue.length && cur.dir !== undefined ? cur.dir : headYaw(S.kids[KIDS.indexOf(cur)].pos);
