@@ -21,7 +21,7 @@
   const SP = 2.6;                                      // マスの間隔（幼児期の街と同じ）
   const HASHI = 3.0;                                   // 跨線橋の上の高さ（電車と、下を通る子どもの頭より上）
   const PS = 0.62, KID_BIG = 1.6, KID_K = KID_BIG / 1.2, KID_H = 1.7321 * PS * KID_BIG;   // 子どもの大きさ（幼児期の街と同じ決め）
-  const C = { grass: '#b2d494', road: '#e8d6b0', masu: '#f7efdc', stone: '#ccc7bd', iron: '#b2b8bf', hashi: '#9fc4cf', hashira: '#c9d3d8', jari: '#b9b2a6', rail: '#6d7075', makura: '#8c6f55',
+  const C = { grass: '#9cc173', /* 前：'#b2d494'（2026-12-18 ジオラマの芝生の色に） */ road: '#e8d6b0', masu: '#f7efdc', stone: '#ccc7bd', iron: '#b2b8bf', hashi: '#9fc4cf', hashira: '#c9d3d8', jari: '#b9b2a6', rail: '#6d7075', makura: '#8c6f55',
               eki: '#e4e8ee', yane: '#8a93a0', densha: '#3f8fd6', mado: '#dff0ff', kiiro: '#f2c200', kuro: '#333a44', start: '#3a9a5b', goal: '#d94c4c', wakare: '#2f6fd0' };
   const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
   // 子どものモデル（幼児期の街と同じ物。小学生の体はまだ無いので、今は幼稚園児の体のまま）
@@ -70,14 +70,26 @@
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   wrap.appendChild(renderer.domElement);
-  const scene = new THREE.Scene(); scene.background = new THREE.Color('#e4f1fa');
+  // 前（幼児期の街と同じ明かり）：
+  // const scene = new THREE.Scene(); scene.background = new THREE.Color('#e4f1fa');
+  // scene.add(new THREE.HemisphereLight(0xffffff, 0xe6ddd4, 2.2));
+  // const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(MID.x + 20, 40, MID.z + 26); sun.target.position.copy(MID); scene.add(sun, sun.target);
+  // 2026-12-18「理想は、Nゲージ的なジオラマ」「OK、光と色とジオラマの台を入れて見せて」：模型を部屋の明かりで撮ったように見せる。
+  //   色の整え（ACES）を入れ、空からの白い光（どの面も同じ明るさになる）を弱めて、少し暖かい太陽を強め、面ごとの明暗を出す。
+  //   背景は空の水色をやめ、模型を置いた部屋のような、落ち着いた灰色
+  // renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;   // はじめ 1.15 は白っぽく、色が抜けた。0.95 でも、暗い色の絵（図書館の屋根）がまっ黒につぶれた（ACES は暗い所を強く沈める）
+  renderer.toneMapping = THREE.LinearToneMapping; renderer.toneMappingExposure = 0.85;   // 同じ日：暗い所を沈めない、まっすぐな明るさの整えに替えた
+  // renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.0;   // 同じ日に試した AgX は、全体が灰色っぽくくすんだ
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfccc6');
   const cam = new THREE.PerspectiveCamera(32, 16 / 10, 0.5, 400);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xe6ddd4, 2.2));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(MID.x + 20, 40, MID.z + 26); sun.target.position.copy(MID); scene.add(sun, sun.target);
+  // scene.add(new THREE.HemisphereLight(0xeef3f8, 0x8c8072, 1.6));   // はじめ 1.1。どちらも、図書館の屋根がまっ黒になった（はじめは「屋根の面が下を向いている」と思ったが、Blender で調べると面は上向きで、原因は ACES が暗い色の絵を沈めていたこと。下の LinearToneMapping で直った）
+  scene.add(new THREE.HemisphereLight(0xeef3f8, 0xcfc4b6, 1.6));   // 地面の側の色を明るくした
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.8); sun.position.set(MID.x + 20, 40, MID.z + 26); sun.target.position.copy(MID); scene.add(sun, sun.target);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 140 });
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.02;
-  const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-12, 6, -9); scene.add(fill);
+  // 前：const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-12, 6, -9); scene.add(fill);
+  const fill = new THREE.DirectionalLight(0xdfe8f2, 0.5); fill.position.set(-12, 6, -9); scene.add(fill);   // 同じ日：影の側を、少し青みのある弱い光で起こす
 
   const MATS = new Map();
   const mat = c => MATS.get(c) || MATS.set(c, new THREE.MeshStandardMaterial({ color: c, roughness: 1, metalness: 0 })).get(c);
@@ -92,7 +104,17 @@
   function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
   // ---- 地面 ----
-  { const g = new THREE.Mesh(new THREE.PlaneGeometry(170, 150), mat(C.grass)); g.rotation.x = -Math.PI / 2; g.position.set(MID.x, 0, MID.z); g.receiveShadow = true; scene.add(g); }
+  // 前（どこまでも続く芝生）：
+  // { const g = new THREE.Mesh(new THREE.PlaneGeometry(170, 150), mat(C.grass)); g.rotation.x = -Math.PI / 2; g.position.set(MID.x, 0, MID.z); g.receiveShadow = true; scene.add(g); }
+  // 2026-12-18「OK、光と色とジオラマの台を入れて見せて」：町を 1 枚のジオラマの台に載せる。台は、町（x -0.5〜18.5・z -0.5〜15.5 マス）のまわりに 1 マスずつ足した四角。
+  //   上の面は芝生、ふちは土の断面（上の明るい土と下の暗い土）、いちばん下は木の台。線路・柵・電車は台のふち（z の両はし）で切る（画面の切り取り。下の BAN_KIRI）
+  const BAN = { x0: -1.5 * SP, x1: 19.5 * SP, z0: 1.5 * SP, z1: -16.5 * SP, tsuchi: 0.9, ki: 0.7 };   // x0・x1：左右／z0：手前・z1：奥（街の z）／土と木の厚み
+  { const w = BAN.x1 - BAN.x0, d = BAN.z0 - BAN.z1, cx = (BAN.x0 + BAN.x1) / 2, cz = (BAN.z0 + BAN.z1) / 2;
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(C.grass)); g.rotation.x = -Math.PI / 2; g.position.set(cx, 0, cz); g.receiveShadow = true; scene.add(g);   // 芝生
+    box(scene, w, 0.27, d, '#7a5e42', cx, -0.145, cz, false).receiveShadow = false;                                      // 土の断面（上の明るい土）
+    box(scene, w - 0.004, BAN.tsuchi - 0.2, d - 0.004, '#4e3c2c', cx, -0.26 - (BAN.tsuchi - 0.25) / 2, cz, false).receiveShadow = false;   // 土の断面（下の暗い土）
+    box(scene, w, BAN.ki, d, '#9a7650', cx, -0.01 - BAN.tsuchi - BAN.ki / 2, cz, false).receiveShadow = false; }   // 台の横の面は影を受けない（白い点々が出た）           // 木の台
+  renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, -1), BAN.z0 + 0.01), new THREE.Plane(new THREE.Vector3(0, 0, 1), -BAN.z1 + 0.01)];   // 0.01 外：台の横の面と同じ所で切ると、面が点々に欠けた   // BAN_KIRI：台の手前と奥のふちより外は描かない（線路・柵・電車が、台のふちで切れて見える）
 
   // ---- 道とマス ----
   // マスの札：ふつう（進む向きの矢印つき）・スタート・ゴール・分かれ道。中身（出来事）は、まだ無い
@@ -102,14 +124,40 @@
     else if (mark) { g.fillStyle = '#fff'; g.font = `700 ${mark.length > 3 ? 34 : 44}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(mark, w / 2, h / 2 + 3); }
   });
   const FUDA = { ya: fuda(C.masu, '#c9ae7d', 'ya'), start: fuda(C.start, '#2a7444', 'スタート'), goal: fuda(C.goal, '#a83434', 'ゴール'), wakare: fuda(C.wakare, '#24549e', '分かれ道') };
+  // 2026-12-18「OK.実装しよう」（遊歩道のイメージ絵 A）：矢印のマスの札を、歩道にはめ込んだ石の板にする（4 つに割った目地と、彫り込んだ矢印）。前は上の fuda(C.masu, '#c9ae7d', 'ya')
+  FUDA.ya = textTex(160, 160, (g, w, h) => {
+    g.fillStyle = '#e8dfcf'; rrect(g, 8, 8, w - 16, h - 16, 18); g.fill(); g.lineWidth = 4; g.strokeStyle = '#b8aa90'; g.stroke();   // 石の板と、まわりの縁
+    g.strokeStyle = 'rgba(150,135,110,0.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2, 12); g.lineTo(w / 2, h - 12); g.moveTo(12, h / 2); g.lineTo(w - 12, h / 2); g.stroke();   // 4 つに割った目地
+    const ya = (dy, iro) => { g.strokeStyle = iro; g.lineWidth = 12; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); g.moveTo(52, 96 + dy); g.lineTo(80, 62 + dy); g.lineTo(108, 96 + dy); g.stroke(); };
+    ya(2, '#fbf6ec'); ya(0, '#9a845f');                                                     // 彫り込んだ矢印（下に明るい縁、その上に暗い溝）
+  });
   const fudaMat = Object.fromEntries(Object.entries(FUDA).map(([k, t]) => [k, new THREE.MeshStandardMaterial({ map: t, roughness: 1, metalness: 0, transparent: true })]));
   const SAKA = Math.atan(HASHI / (2 * SP));            // 跨線橋の坂の角度（2 マスで HASHI だけ上がる）
   const plates = [];
+  // 2026-12-18「縁石の角を角丸にして欲しい」：道が曲がる所・行き止まりの外側の角（マスの 2 辺とも、となりが道でない角）を、半径 KADO_R で丸める。
+  //   道の板もその角を丸め（形を押し出した板）、縁石は角の手前で止めて、4 分の 1 の輪でつなぐ。形は、マスの向き（x・z）で描き、寝かせて置く
+  const MICHI_JI = new Set(); MASU.forEach(c => { if (c.h < 1) MICHI_JI.add(c.x + ',' + c.z); });   // 地面の道と、跨線橋の坂のマス（橋の上の高さ 1 は数えない）
+  const michiAru = (x, z) => MICHI_JI.has(x + ',' + z), KADO_R = 0.6;
+  const SOTO_KADO = new Map();                                                               // 丸めた外側の角（あとで、角の外の三角を、となりの地面で埋める。下の「角の外の三角」）
+  const maruKado = c => c.toori ? [] : [[1, 1], [1, -1], [-1, 1], [-1, -1]].filter(([sx, sz]) => !michiAru(c.x + sx, c.z) && !michiAru(c.x, c.z + sz));   // 丸める角（マスの向きの x・z の符号）
+  const KADO_A = { '1,-1': -Math.PI / 2, '1,1': 0, '-1,1': Math.PI / 2, '-1,-1': Math.PI };   // 角ごとの、丸めの始まりの角度（反時計回り）
+  const oshidashi = (sh, h, iro, x, z) => { const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 12 }); g.rotateX(-Math.PI / 2);   // 形の y が、マスの +z（街の -z）になる
+    const m = new THREE.Mesh(g, mat(iro)); m.position.set(x, 0, z); m.receiveShadow = true; scene.add(m); return m; };
+  const kadoMaruIta = (hh, r, maru) => { const s = new THREE.Shape(); let hajime = true;              // 角の丸い四角（maru の角だけ丸める）
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const p = maru.some(([a, b]) => a === sx && b === sy) ? null : [sx * hh, sy * hh];
+      if (p) { if (hajime) s.moveTo(...p); else s.lineTo(...p); hajime = false; continue; }
+      const cx = sx * (hh - r), cy = sy * (hh - r), a = KADO_A[sx + ',' + sy], p0 = [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+      if (hajime) s.moveTo(...p0); else s.lineTo(...p0); hajime = false; s.absarc(cx, cy, r, a, a + Math.PI / 2, false); }
+    s.closePath(); return s; };
   Object.values(MICHI).forEach(g => g.c.forEach((c, i) => {
     // 進む向き：次のマスへの向き（角のマスも、ななめにしない）。区間の最後のマスは、前のマスからの向き。坂かどうかは、前後のマスの高さの差で見る
     const a = g.c[Math.max(0, i - 1)], b = g.c[Math.min(g.c.length - 1, i + 1)], f0 = i < g.c.length - 1 ? c : a, f1 = i < g.c.length - 1 ? b : c, dx = f1.pos.x - f0.pos.x, dz = f1.pos.z - f0.pos.z, dh = b.h - a.h;
     c.yaw = Math.atan2(dx, dz);                        // そのマスで進む向き（カメラ・子どもの向きと同じ決め：+z が 0）
-    if (c.h === 0) box(scene, SP, 0.06, SP, C.road, c.pos.x, 0.03, c.pos.z, false);   // 地面の道（跨線橋の上・坂は、橋の方で作る）
+    // 前：if (c.h === 0) box(scene, SP, 0.06, SP, C.road, c.pos.x, 0.03, c.pos.z, false);   // 地面の道（跨線橋の上・坂は、橋の方で作る）
+    if (c.h === 0) { const maru = maruKado(c);                                               // 地面の道（跨線橋の上・坂は、橋の方で作る）。外側の角があるマスは、角を丸めた板
+      maru.forEach(([sx, sz]) => SOTO_KADO.set(c.x + "," + c.z + "," + sx + "," + sz, { c, sx, sz }));
+      if (maru.length) oshidashi(kadoMaruIta(SP / 2, KADO_R, maru), 0.06, C.road, c.pos.x, c.pos.z); else box(scene, SP, 0.06, SP, C.road, c.pos.x, 0.03, c.pos.z, false); }
     if (c.toori) return;                               // 通り道（踏切の所）：札を置かない
     const kind = c === START ? 'start' : c === GOAL ? 'goal' : c === WAKARE ? 'wakare' : 'ya';
     const grp = new THREE.Group(), pl = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), fudaMat[kind]);
@@ -118,6 +166,55 @@
     pl.rotation.x = -Math.PI / 2 + (kind === 'ya' && c.h > 0 && c.h < 1 ? Math.sign(dh) * SAKA : 0);   // 坂のマスは、坂に合わせて傾ける
     pl.receiveShadow = true; grp.add(pl); scene.add(grp); plates.push(grp); c.plate = grp;
   }));
+  // 2026-12-18「OK.実装しよう」（遊歩道のイメージ絵 A）：地面の道（遊歩道）の両側に、明るい灰色の縁石を通す。道のマスの 4 辺のうち、となりが道でない辺に置く。
+  //   となりが跨線橋の坂（高さが 0〜1 の間）のマスなら、道が続いているので置かない（橋の上の高さ 1 のマスは、下の道とは別なので数えない）。
+  //   踏切の上のマス（toori）は、横の辺が線路を横切るので置かない。同じマスが 2 つの区間に入っていても、1 本だけにする
+  { const ji = new Set(), oita = new Set(), HABA = 0.14, TAKA = 0.1, UCHI_R = 0.4, JI_C = new Map();   /* UCHI_R・JI_C：内側の角の丸め（下） */ MASU.forEach(c => { const k = c.x + "," + c.z; if (c.h < 1 && (!JI_C.has(k) || c.h === 0)) JI_C.set(k, c); });                         // 道のマス／置いた辺／縁石の幅・高さ
+    MASU.forEach(c => { if (c.h < 1) ji.add(c.x + ',' + c.z); });
+    MASU.forEach(c => { if (c.h !== 0 || c.toori) return;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const k = c.x + ',' + c.z + ',' + dx + ',' + dz; if (ji.has((c.x + dx) + ',' + (c.z + dz)) || oita.has(k)) continue; oita.add(k);
+        // 前：box(scene, dx ? HABA : SP, TAKA, dx ? SP : HABA, '#cfccc4', c.pos.x + dx * (SP / 2 - HABA / 2), TAKA / 2, c.pos.z - dz * (SP / 2 - HABA / 2), false);   // マスの z は、街の -z
+        // 同じ日「縁石の角を角丸にして欲しい」：辺の両はしのうち、丸めた角の側は KADO_R だけ手前で止める（a0：−の側、a1：＋の側）
+        const maru = maruKado(c), m = (sx, sz) => maru.some(([a, b]) => a === sx && b === sz) ? KADO_R : 0;
+        // 同じ日「内部のは上から角丸をはめるみたいなこと出来ないの？」：内側の角（辺のはしの先で、道が敷地を L 字に回りこむ角。道から見ると、敷地の角が道へ突き出している）。
+        //   その角の 2 本の縁石を UCHI_R - HABA だけ手前で止め、敷地の角を削る向きの 4 分の 1 の輪（外の半径 UCHI_R、幅 HABA）でつなぐ。輪は、敷地の角の先をわずかに覆うだけで、敷地の地面には手を加えない
+        const uchi = (ex, ez) => { const Y = JI_C.get((c.x + ex) + ',' + (c.z + ez)), Z = JI_C.get((c.x + ex + dx) + ',' + (c.z + ez + dz)); return !!(Y && Z && Y.h === 0 && Z.h === 0 && !Y.toori && !Z.toori); };
+        const ue = UCHI_R - HABA, e0 = dx ? [0, -1] : [-1, 0], e1 = dx ? [0, 1] : [1, 0];
+        for (const [ex, ez] of [e0, e1]) { if (!uchi(ex, ez)) continue;
+          const k = (c.x * 2 + dx + ex) + ',' + (c.z * 2 + dz + ez) + ',uchi'; if (oita.has(k)) continue; oita.add(k);   // 同じ角を、もう 1 本の縁石の側から 2 度作らない
+          const vx = (dx + ex) * SP / 2, vy = (dz + ez) * SP / 2, cx = vx + (dx - ex) * ue, cy = vy + (dz - ez) * ue;   // V：角の点、C：丸めの中心（敷地の側。マスの向き）
+          const aF = Math.atan2(-dz, -dx), aT = Math.atan2(ez, ex), cw = !((-dx) * ez - (-dz) * ex > 0), sh = new THREE.Shape();   // −s の向きから e の向きへ、角に近い側を回る
+          sh.moveTo(cx + UCHI_R * Math.cos(aF), cy + UCHI_R * Math.sin(aF)); sh.absarc(cx, cy, UCHI_R, aF, aT, cw);
+          sh.lineTo(cx + ue * Math.cos(aT), cy + ue * Math.sin(aT)); sh.absarc(cx, cy, ue, aT, aF, !cw); sh.closePath();
+          oshidashi(sh, TAKA, '#cfccc4', c.pos.x, c.pos.z); }
+        // 前：const a0 = dx ? m(dx, -1) : m(-1, dz), a1 = dx ? m(dx, 1) : m(1, dz), L = SP - a0 - a1, s = (a0 - a1) / 2;
+        const a0 = Math.max(dx ? m(dx, -1) : m(-1, dz), uchi(...e0) ? ue : 0), a1 = Math.max(dx ? m(dx, 1) : m(1, dz), uchi(...e1) ? ue : 0), L = SP - a0 - a1, s = (a0 - a1) / 2;   // s：辺にそった、まん中のずれ（マスの向き）。内側の角の側も止める
+        const SOTO = 0.005;                                                                   // 縁石の外の面を、道の板の横の面より少し外へ（同じ所だと面がちらつき、道の模様が筋になって透けた）
+        box(scene, dx ? HABA + SOTO : L, TAKA, dx ? L : HABA + SOTO, '#cfccc4', c.pos.x + (dx ? dx * (SP / 2 - HABA / 2 + SOTO / 2) : s), TAKA / 2, c.pos.z - (dx ? s : dz * (SP / 2 - HABA / 2 + SOTO / 2)), false);   // マスの z は、街の -z
+      }
+      // 前（同じ日、はじめの形。丸めの向きをまちがえ、道の側へへこんだ形になった。下の「内側の角」で作り直した）：
+//      // 同じ日「内部のは上から角丸をはめるみたいなこと出来ないの？」：内側の角（道が敷地を L 字に回りこむ角）に、縁石と同じ色のかけらを道の上からはめる。
+//      //   2 本の縁石が角で届いていない小さなすき間をふさぎ、道の側のふちを半径 UCHI_R で丸める。敷地の側へは出さない（マスの中だけ）
+//      for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (michiAru(c.x + nx, c.z + nz)) continue;   // n：敷地の側（となりが道でない辺）
+//        for (const [tx, tz] of nx ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]]) {               // t：辺にそって、角の向き
+//          const Y = JI_C.get((c.x + tx) + ',' + (c.z + tz)), Z = JI_C.get((c.x + tx + nx) + ',' + (c.z + tz + nz));
+//          if (!Y || !Z || Y.h !== 0 || Z.h !== 0 || Y.toori || Z.toori) continue;            // 道が L 字に回りこむ時だけ
+//          const vx = (nx + tx) * SP / 2, vy = (nz + tz) * SP / 2, k = (c.x * 2 + nx + tx) + ',' + (c.z * 2 + nz + tz) + ',uchi'; if (oita.has(k)) continue; oita.add(k);   // V：角の点（マスの向き）
+//          const ux = tx, uy = tz, wx = -nx, wy = -nz, L = HABA + UCHI_R, cx = vx + (ux + wx) * L, cy = vy + (uy + wy) * L;   // u・w：道の側の 2 つの向き、C：丸めの中心
+//          const p1 = [vx + ux * L + wx * HABA, vy + uy * L + wy * HABA], p2 = [vx + wx * L + ux * HABA, vy + wy * L + uy * HABA];
+//          const a1 = Math.atan2(p1[1] - cy, p1[0] - cx), a2 = Math.atan2(p2[1] - cy, p2[0] - cx), cw = (ux * wy - uy * wx) > 0;   // 角に近い側の 4 分の 1 を回る向き
+//          const sh = new THREE.Shape(); sh.moveTo(vx, vy); sh.lineTo(vx + ux * L, vy + uy * L); sh.lineTo(...p1); sh.absarc(cx, cy, UCHI_R, a1, a2, cw); sh.lineTo(vx + wx * L, vy + wy * L); sh.closePath();
+//          oshidashi(sh, TAKA, '#cfccc4', c.pos.x, c.pos.z);
+//        } }
+      for (const [sx, sz] of maruKado(c)) {                                                  // 丸めた角の縁石：4 分の 1 の輪（外の半径 KADO_R、幅 HABA）
+        const k = c.x + ',' + c.z + ',kado,' + sx + ',' + sz; if (oita.has(k)) continue; oita.add(k);
+        const cx = sx * (SP / 2 - KADO_R), cy = sz * (SP / 2 - KADO_R), a = KADO_A[sx + ',' + sz], r0 = KADO_R - HABA, sh = new THREE.Shape();
+        const R1 = KADO_R + 0.005;                                                            // 外の半径も、道の板の丸めより少し外へ（上の SOTO と同じ）
+        sh.moveTo(cx + R1 * Math.cos(a), cy + R1 * Math.sin(a)); sh.absarc(cx, cy, R1, a, a + Math.PI / 2, false);
+        sh.lineTo(cx + r0 * Math.cos(a + Math.PI / 2), cy + r0 * Math.sin(a + Math.PI / 2)); sh.absarc(cx, cy, r0, a + Math.PI / 2, a, true); sh.closePath();
+        oshidashi(sh, TAKA, '#cfccc4', c.pos.x, c.pos.z);
+      } }); }
 
   let KOSEN = null;                                     // 2026-12-18「跨線橋を作って欲しい」：箱で組んだ跨線橋の入れ物と寸法。Meshy のモデルが読めたら、下の「Meshy で作った建物」の所で置きかえる
   // ---- 跨線橋（遠回りの道が、線路と、自分の通った道をまとめて越える）----
@@ -145,7 +242,7 @@
   const SEN = { x: SEN_X * SP, z0: 12 * SP, z1: -24 * SP };   // 線路の位置と、手前のはし・奥のはし
   const KIKI = 0.4;                                            // 線路のまん中から左右のレールまで（2026-12-18 に 0.5 → 0.4。電車の車輪に合わせた）
   {
-    const len = SEN.z0 - SEN.z1, zc = (SEN.z0 + SEN.z1) / 2;
+    const S0 = Math.min(SEN.z0, BAN.z0), S1 = Math.max(SEN.z1, BAN.z1), len = S0 - S1, zc = (S0 + S1) / 2;   // 前：const len = SEN.z0 - SEN.z1, zc = (SEN.z0 + SEN.z1) / 2;（2026-12-18 ジオラマの台：線路・柵は台のふちまで。外へ出すと、影が台の土の断面に落ちる）
     box(scene, 2.0, 0.1, len, C.jari, SEN.x, 0.05, zc, false);                                // 砂利
     // 前（2026-12-18 まで）：レールは SEN.x ± 0.5、まくら木の長さ 1.5
     //   for (let z = SEN.z0 - 0.3; z > SEN.z1; z -= 0.65) box(scene, 1.5, 0.05, 0.2, C.makura, SEN.x, 0.125, z, false);   // まくら木
@@ -157,7 +254,7 @@
     //   下の箱のまくら木は、絵が読めない時のため残し、絵を貼れたら隠す。レールは、まくら木の上に載せていた箱（0.15〜0.25）をやめ、砂利の上（0.10）から立つ
     //   下の広い足・細い腹・上の頭の 3 つに分け、横は錆色、頭の上の面は車輪で磨かれた銀色にした（上の面の高さ 0.25 は前と同じ）
     const makuraG = new THREE.Group(); scene.add(makuraG);
-    for (let z = SEN.z0 - 0.3; z > SEN.z1; z -= 0.65) box(makuraG, 1.3, 0.05, 0.2, C.makura, SEN.x, 0.125, z, false);   // まくら木（絵が読めない時）
+    for (let z = S0 - 0.3; z > S1; z -= 0.65) box(makuraG, 1.3, 0.05, 0.2, C.makura, SEN.x, 0.125, z, false);   // まくら木（絵が読めない時）
     // 前：for (const dx of [-KIKI, KIKI]) box(scene, 0.08, 0.1, len, C.rail, SEN.x + dx, 0.2, zc, false);   // レール
     for (const dx of [-KIKI, KIKI]) { const x = SEN.x + dx;                                      // レール（足・腹・頭・磨かれた上の面）
       box(scene, 0.1, 0.02, len, '#6a5c52', x, 0.11, zc, false); box(scene, 0.03, 0.1, len, '#6a5c52', x, 0.17, zc, false);
@@ -188,9 +285,9 @@
       // retsu(SEN.x + SAKU_X, TE, HOME[0]); retsu(SEN.x + SAKU_X, HOME[1], OKU);                 // 東の側（ホームの所は空ける）
       // 同じ日「町の外の線路にも柵を延ばして」：踏切の手前（踏切の道の手前のふちから線路の手前のはし SEN.z0 まで）と、町の奥のはしから線路の奥のはし（SEN.z1）までも付ける
       const MAE = 0.5 * SP + 0.25;                                                             // 踏切の道の手前のふち
-      for (const x of [SEN.x - SAKU_X, SEN.x + SAKU_X]) retsu(x, SEN.z0, MAE);                  // 踏切の手前（町の外）
-      retsu(SEN.x - SAKU_X, TE, SEN.z1);                                                       // 西の側（踏切の奥から線路の奥のはしまで）
-      retsu(SEN.x + SAKU_X, TE, HOME[0]); retsu(SEN.x + SAKU_X, HOME[1], SEN.z1);              // 東の側（ホームの所は空ける）
+      for (const x of [SEN.x - SAKU_X, SEN.x + SAKU_X]) retsu(x, S0, MAE);                  // 踏切の手前（町の外）
+      retsu(SEN.x - SAKU_X, TE, S1);                                                       // 西の側（踏切の奥から線路の奥のはしまで）
+      retsu(SEN.x + SAKU_X, TE, HOME[0]); retsu(SEN.x + SAKU_X, HOME[1], S1);              // 東の側（ホームの所は空ける）
       // 同じ日「OK、柵を1つにまとめて」：柵は 174 枚・338 部品で、街の部品の 3 分の 1 を占めていた（描く回数が多いと、スマホで重くなる）。
       //   幼児期の塀（machi3d.js の mergeHei）と同じく、材質ごとに 1 つの形へまとめてから置く。透ける網の目の板は、影を落とさない（幼児期と同じ）
       const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
@@ -1042,6 +1139,32 @@
     wrap.dataset.cars = n;
   }
   const ATO = [];                                      // 2026-12-18：あとから読み込む物（木・ロータリーの路面・石畳と植え込み）。全部終わってから建物をまとめる
+  // 2026-12-19「ゲームのバランスを考え、小学期のマスに天候などのマス目を配置して欲しい。近道は出来るだけ厳しめに。」→「近道の雨１つ曇１つをみんなにして」：
+  //   マスの種類（masu_shou.js の SHOU_MASU。晴れ・曇り・雨・対決・みんなで）を読み、矢印の札を、幼児期の街と同じ絵本のマスの絵（machi_masu_data.js の MASU_E.c）に替える。
+  //   マスごとの種類は c.masu（字は masu_shou.js の上に書いてある）。絵の札は、幼児期と同じく、カメラから見て絵が立つように回す（MAWASU。下の「まとめる」から外し、毎こま回す）。
+  //   坂のマスの札は、坂に合わせて傾けてあるので、回さずに進む向きのまま。データか絵が読めない時・数が合わない区間は、今までの矢印の札のまま
+  const MAWASU = [];
+  ATO.push((async () => {
+    const yomi = src => new Promise(done => { const s = document.createElement('script'); s.src = src; s.onload = done; s.onerror = done; document.head.appendChild(s); });
+    if (!window.SHOU_MASU) await yomi('masu_shou.js');
+    if (!window.MASU_E) await yomi('machi_masu_data.js');
+    const M = window.SHOU_MASU, E = window.MASU_E && window.MASU_E.c; if (!M || !E) return;
+    const KEY = { h: 'hare', k: 'kumori', a: 'ame', t: 'taiketsu', m: 'minna' }, ZAI = {};
+    const zai = async key => { if (ZAI[key]) return ZAI[key]; const im = new Image(); im.src = E[key]; await im.decode();   // 種類ごとに 1 つの材質（角は幼児期と同じ丸み 0.06。丸みの外は透かす）
+      const t = textTex(512, 512, (g, w) => { g.save(); rrect(g, 3, 3, w - 6, w - 6, 0.06 * w); g.clip(); g.drawImage(im, 0, 0, w, w); g.restore(); });
+      return (ZAI[key] = new THREE.MeshStandardMaterial({ map: t, roughness: 1, metalness: 0, transparent: true })); };
+    for (const g of Object.values(MICHI)) {
+      const ls = (M[g.id] || '').trim().split(/\s+/), cs = g.c.filter(c => !c.toori);
+      if (ls.length !== cs.length) { console.warn('[小学期の街] マスの数が合わない', g.id, ls.length, cs.length); continue; }
+      for (let i = 0; i < cs.length; i++) { const c = cs[i], key = KEY[ls[i]]; c.masu = ls[i];
+        // 前：if (!key || !c.plate || c === START || c === GOAL || c === WAKARE) continue;
+        //   → 同じ日「分岐点に曇りを…」：分かれ道のマスも曇りの絵にする（字の札「分かれ道」は出さない）。分かれ道の札は、もともと毎こま回しているので MAWASU には入れない
+        if (!key || !c.plate || c === START || c === GOAL) continue;
+        c.plate.children[0].material = await zai(key);
+        if (!(c.h > 0 && c.h < 1) && c !== WAKARE) MAWASU.push(c.plate); }
+    }
+    wrap.dataset.masu = MAWASU.length;                                                      // 確かめ用：絵に替えて、カメラに合わせて回す札の数
+  })().catch(e => console.warn('[小学期の街] マスの絵を置けなかった（矢印のまま）', e)));
   // ---- 植木（2026-12-17 同じ）：仮の箱の木（TATEMONO_SHOU.ki）を、幼児期の街と同じ公園のモデルの木（../preview/park12_data.js の部品）に替える ----
   //   大きさも幼児期の街と同じ（公園の倍率 PS に、木ごとの 0.85〜1.05）。読めない時は、箱の木のまま
   ATO.push((async () => {   // 2026-12-18：あとで建物をまとめるため、終わるのを待てるよう ATO に入れる（前：  (async () => {）
@@ -1163,8 +1286,39 @@
   //   あとから読み込む物（ATO：木・ロータリーの路面・石畳と植え込み）が全部終わってから行う。建物の中で動く物や、あとで表示を切り替える物は無い
   //   （電車・遮断機・子ども・札は建物の外）。隠れている物（モデルが読めた時に隠した仮の箱など）は、まとめずにそのまま残す。
   //   形の作りが違う物（絵の座標の有無・番号つきかどうか）と、影の付け方が違う物は、別々にまとめる。裏返しに置いた物（倍率が負）は、面の向きが変わるのでまとめない
+  // 2026-12-18「１と２を進めて」：ジオラマの地面と台の絵（Higgsfield で描いたくり返し模様。tex_dio/*.webp → machi_dio_tex_data.js の window.MACHI_DIO_TEX）。
+  //   芝生・セメント・アスファルトは、その色の材質に絵を貼る（色は白にして絵の色を出す）。貼る位置は、下のまとめの後で、街の中の位置（x・z）から決める（どの板でも模様がつながる）。
+  //   絵は、ふちで鏡のように折り返してくり返す（つなぎ目が出ない）。台の横は、土の断面と木の台の絵を、台のまわりに貼った板に出す。読めない時は、今までの色のまま
+  const DIO = { ok: false, ookisa: { shiba: 7, semento: 6, asphalt: 5 } };   // ookisa：絵 1 枚が、街の何 m 四方になるか
+  ATO.push((async () => { if (!window.MACHI_DIO_TEX) await new Promise(done => { const s = document.createElement('script'); s.src = 'machi_dio_tex_data.js'; s.onload = done; s.onerror = done; document.head.appendChild(s); });
+    const T = window.MACHI_DIO_TEX; if (!T) return;
+    const yomu = async src => { const t = await new THREE.TextureLoader().loadAsync(src); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping; t.anisotropy = 8; return t; };
+    for (const [nm, iro] of [['shiba', C.grass], ['semento', '#d9d4c8'], ['asphalt', '#9a9da3']])   /* セメントの色（SEMENTO）は上の { } の中の決めなので、色をそのまま書く */ { const m = mat(iro); m.map = await yomu(T[nm]); m.color.set('#ffffff'); if (nm === 'semento') m.color.setRGB(1.3, 1.27, 1.2);   /* セメントは、白のままだと暗い灰色に見え、アスファルトと見分けにくかったので明るく */ m.userData.dioTex = DIO.ookisa[nm]; m.needsUpdate = true; }
+    // 同じ日「OK.実装しよう」（遊歩道のイメージ絵 A）：地面の道（C.road の材質）に、赤茶のブロック敷きの絵（hodou）を貼る。ブロックの目地がずれないよう、折り返さずにくり返す。絵 1 枚が 3.2 m 四方
+    if (T.hodou) { const m = mat(C.road); m.map = await yomu(T.hodou); m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; m.color.set('#ffffff'); m.userData.dioTex = 3.2; m.needsUpdate = true; }
+    // 台の横（土の断面と木の台）：台のまわり 4 面に板を貼る。模様の 1 枚の長さは、帯の高さ × 絵の横長さ（16:9）。今までの箱より 0.003 外に出す
+    const tsuchi = new THREE.MeshStandardMaterial({ map: await yomu(T.tsuchi), roughness: 1, metalness: 0 }), ki = new THREE.MeshStandardMaterial({ map: await yomu(T.ki), roughness: 0.7, metalness: 0 });
+    const W = BAN.x1 - BAN.x0, D = BAN.z0 - BAN.z1, cx = (BAN.x0 + BAN.x1) / 2, cz = (BAN.z0 + BAN.z1) / 2, e = 0.003;
+    const obi = (m, h, yc) => [[W, cx, BAN.z0 + e, 0], [W, cx, BAN.z1 - e, Math.PI], [D, BAN.x1 + e, cz, Math.PI / 2], [D, BAN.x0 - e, cz, -Math.PI / 2]].forEach(([len, x, z, ry]) => {
+      const g = new THREE.PlaneGeometry(len, h), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * len / (h * 16 / 9));
+      const p = new THREE.Mesh(g, m); p.position.set(ry === 0 || ry === Math.PI ? x : x, yc, z); if (ry === Math.PI / 2 || ry === -Math.PI / 2) p.position.set(x, yc, z); p.rotation.y = ry; scene.add(p); });
+    obi(tsuchi, BAN.tsuchi + 0.01, -(BAN.tsuchi + 0.01) / 2); obi(ki, BAN.ki, -0.01 - BAN.tsuchi - BAN.ki / 2);
+    DIO.ok = true;
+  })().catch(e => console.warn('[小学期の街] ジオラマの絵を貼れなかった（色のまま）', e)));
   Promise.all(ATO).then(async () => {
     const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
+    // 2026-12-18「残ってるよ。あと、図書館の敷地内はマス目の内部におさめて」「思った以上に、図書館以外もあったので直して欲しい」：
+    //   道の外側の角を丸めた所で、角の外の三角（マスの中）に地面が無く、台の芝生が見えて、敷地の芝生がはみ出したように見えていた。
+    //   角の少し外（ななめ外へ 0.15）を上から調べ、いちばん上の地面（高さ 0.12 より下。道・縁石・マスの札は除く）と同じ材質・高さで、三角をマスの中だけ埋める。地面が台の芝生（高さ 0）なら埋めない
+    { scene.updateMatrixWorld(true); const ray = new THREE.Raycaster(), shita = new THREE.Vector3(0, -1, 0); ray.camera = cam; const dougu = new Set([mat(C.road), mat('#cfccc4')]);
+      SOTO_KADO.forEach(({ c, sx, sz }) => { const h = SP / 2, r = KADO_R;
+        ray.set(new THREE.Vector3(c.pos.x + sx * (h + 0.15), 1, c.pos.z - sz * (h + 0.15)), shita);
+        const hit = ray.intersectObjects(scene.children, true).find(o => o.point.y < 0.12 && o.object.isMesh && !Array.isArray(o.object.material) && !dougu.has(o.object.material) && !o.object.material.transparent);
+        if (!hit || hit.point.y < 0.004) return;
+        const kx = sx * h, ky = sz * h, cx = sx * (h - r), cy = sz * (h - r), a = KADO_A[sx + ',' + sz], sh = new THREE.Shape();   // 角の点・丸めの中心（マスの向き）
+        sh.moveTo(kx, ky); sh.lineTo(cx + r * Math.cos(a + Math.PI / 2), cy + r * Math.sin(a + Math.PI / 2)); sh.absarc(cx, cy, r, a + Math.PI / 2, a, true); sh.closePath();
+        const g = new THREE.ExtrudeGeometry(sh, { depth: hit.point.y, bevelEnabled: false, curveSegments: 12 }); g.rotateX(-Math.PI / 2);
+        const m = new THREE.Mesh(g, hit.object.material); m.position.set(c.pos.x, 0, c.pos.z); m.receiveShadow = true; scene.add(m); }); }
     let mae = 0, ato = 0;
     for (const t of TATE) {
       const g = t.g; g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map();
@@ -1185,7 +1339,8 @@
     //   矢印のマスの札も、材質ごとにまとめる。スタート・ゴール・分かれ道の札は、カメラに合わせて毎こま回すので、まとめない。
     //   電車・遮断機・警報機・跨線橋・柵などの入れ物（Group）の中の物は触らない（街にじかに置いた部品と、矢印の札だけが対象）
     scene.updateMatrixWorld(true);
-    const nokosu = new Set([START, GOAL, WAKARE].map(c => c && c.plate).filter(Boolean)), michi = [];
+    // 前：const nokosu = new Set([START, GOAL, WAKARE].map(c => c && c.plate).filter(Boolean)), michi = [];
+    const nokosu = new Set([...[START, GOAL, WAKARE].map(c => c && c.plate).filter(Boolean), ...MAWASU]), michi = [];   // 2026-12-19：カメラに合わせて回すマスの絵の札（MAWASU）も、まとめない
     scene.children.forEach(o => { if (o.isMesh && o.visible && !o.isInstancedMesh && !Array.isArray(o.material)) michi.push(o); });
     plates.forEach(p => { if (nokosu.has(p) || !p.visible) return; p.children.forEach(o => { if (o.isMesh && o.visible && !Array.isArray(o.material)) michi.push(o); }); });
     const by2 = new Map(); let mae2 = 0, ato2 = 0;
@@ -1198,6 +1353,12 @@
       const m = new THREE.Mesh(all, list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; scene.add(m); ato2++;
       list.forEach(o => o.parent.remove(o)); });
     wrap.dataset.matomeMichi = mae2 + '→' + ato2;                                              // 確かめ用：道のマス・セメントなどの、まとめる前と後の部品の数
+    // 同じ日「１と２を進めて」：ジオラマの地面の絵を貼った材質（芝生・セメント・アスファルト）の板は、絵の位置を街の中の位置（x・z）から決め直す
+    //   （板ごとの 0〜1 のままだと、板の大きさで模様の大きさが変わる）。上で材質ごとにまとめた後なので、ここで 1 回だけ
+    if (DIO.ok) { scene.updateMatrixWorld(true); const V = new THREE.Vector3();
+      scene.traverse(o => { if (!o.isMesh || Array.isArray(o.material) || !o.material.userData.dioTex) return; const T = o.material.userData.dioTex, g = o.geometry, p = g.attributes.position;
+        const uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); uv[i * 2] = V.x / T; uv[i * 2 + 1] = -V.z / T; }
+        g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); }); }
   }).catch(e => console.warn('[小学期の街] 建物をまとめられなかった（まとめないまま）', e));
 
   // ---- 子ども（盤面の紹介の最後に、スタートへ立たせる。今は幼稚園児の体のまま）----
@@ -1343,6 +1504,7 @@
     } else { FREE.update(); camYaw = Math.atan2(FREE.target.x - cam.position.x, FREE.target.z - cam.position.z); }
     // 字の札（スタート・ゴール・分かれ道）は、カメラから見て字が立つように回す。矢印の札は、進む向きのまま
     [START, GOAL, WAKARE].forEach(c => { c.plate.rotation.y = camYaw - Math.PI; });
+    MAWASU.forEach(p => { p.rotation.y = camYaw - Math.PI; });   // 2026-12-19：マスの絵の札も、幼児期の街と同じく、絵が立って見えるように回す
     renderer.render(scene, cam);
   }
   frame();
