@@ -32,6 +32,9 @@
   #map3d{position:absolute;inset:0;background:#e4f1fa;cursor:grab;touch-action:none}
   #map3d:active{cursor:grabbing}
   #map3d canvas{display:block;width:100%!important;height:100%!important}
+  /* 乳児期（2026-12-20）：託児コーナーは絵と同じ 3:2 の枠。大きさと位置は下のスクリプトが、見える所に収まるように決める。動かせないので、つかむ手の形にしない */
+  body.nyuu #map3d{inset:auto;background:transparent;cursor:default;touch-action:auto}
+  body.nyuu #view{background:#f8f1e4}
   #msg{position:absolute;left:16px;top:12px;font-size:14px;color:var(--sub);background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:8px;padding:5px 12px;pointer-events:none}
   #msg:empty{display:none}
   /* 盤面の紹介（2026-12-17）：盤（board.html）と同じ見た目 */
@@ -49,8 +52,11 @@
 <header>
   <h1>街のマップ（見るだけ）</h1>
   <!-- 2026-12-17「幼児期、小学期の切り替えもして欲しい」：小学期は ?ki=shou（街は machi3d_shou.js。今は道だけ → 同じ日、建物の候補を仮の箱で置いたので、ボタンの字を「小学期（道だけ）」から「小学期（仮の建物）」に） -->
-  <span class="seg" id="kiSeg"><button data-ki="you">幼児期</button><button data-ki="shou" title="道と、建物の候補（仮の箱）">小学期（仮の建物）</button></span>
-  <span class="hint">ドラッグで回す ・ ホイールで拡大縮小 ・ 右ドラッグで見る場所を動かす</span>
+  <!-- 前（2026-12-20 まで）：<span class="seg" id="kiSeg"><button data-ki="you">幼児期</button><button data-ki="shou" title="道と、建物の候補（仮の箱）">小学期（仮の建物）</button></span> -->
+  <!-- 2026-12-20「街のマップを見るだけ、乳児期も入れて欲しい」：乳児期は ?ki=nyuu。乳児期の盤（board_nyuuji.html）と同じ託児コーナー（takuji3d.js）を、赤ちゃんを出さずに映す。
+       託児コーナーは、向きを変えない 1 枚絵の背景（takuji_e/haikei_2.jpg）なので、回す・拡大縮小のボタンと、盤面の紹介のボタンは出さない -->
+  <span class="seg" id="kiSeg"><button data-ki="nyuu" title="託児コーナー（向きを変えない 1 枚絵のマップ）">乳児期</button><button data-ki="you">幼児期</button><button data-ki="shou" title="道と、建物の候補（仮の箱）">小学期（仮の建物）</button></span>
+  <span class="hint" id="hintCam">ドラッグで回す ・ ホイールで拡大縮小 ・ 右ドラッグで見る場所を動かす</span>
   <div class="tools">
     <span class="seg" id="fumiSeg" style="display:none"><button id="bFumi" title="近道へ入った最初の 1 人が、踏切の手前で止められる時の見せ方（遮断機が下りて、電車が通る）">▶ 踏切の演出を見る</button></span>
     <span class="seg"><button id="bShoukai" title="双六の盤で、はじめに流れる紹介（スタートからゴールまで）">▶ 盤面の紹介を見る</button></span>
@@ -103,12 +109,25 @@ const tick = setInterval(() => {
 <!-- <script src="machi3d.js"></script>   ← 幼児期だけだった時（2026-12-17 まで） -->
 <script>
 // 時期の切り替え（2026-12-17）：幼児期＝machi3d.js／小学期＝machi3d_shou.js。ページを読み直して切り替える
-const KI = new URLSearchParams(location.search).get('ki') === 'shou' ? 'shou' : 'you';
-$('kiSeg').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.ki === KI); b.onclick = () => { if (b.dataset.ki !== KI) location.search = b.dataset.ki === 'shou' ? '?ki=shou' : ''; }; });
+// const KI = new URLSearchParams(location.search).get('ki') === 'shou' ? 'shou' : 'you';   ← 幼児期・小学期の 2 つだった時（2026-12-20 まで）
+// $('kiSeg').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.ki === KI); b.onclick = () => { if (b.dataset.ki !== KI) location.search = b.dataset.ki === 'shou' ? '?ki=shou' : ''; }; });
+const KI = { shou: 'shou', nyuu: 'nyuu' }[new URLSearchParams(location.search).get('ki')] || 'you';   // 2026-12-20：乳児期（?ki=nyuu）を足した
+$('kiSeg').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.ki === KI); b.onclick = () => { if (b.dataset.ki !== KI) location.search = b.dataset.ki === 'you' ? '' : '?ki=' + b.dataset.ki; }; });
 // 2026-12-17：小学期の踏切の演出（遮断機が下りる → 電車が手前から現れて通りすぎる → 遮断機が上がる）を見るボタン。小学期の時だけ出す。押すと、踏切の見える所へカメラが動く
 if (KI === 'shou') $('fumiSeg').style.display = '';
 $('bFumi').onclick = () => { if (!window.MAP3D || !MAP3D.fumikiriTomeru || MAP3D.TOUR.on) return; free().look('fumikiri'); MAP3D.fumikiriTomeru(); };
-{ const s = document.createElement('script'); s.src = KI === 'shou' ? 'machi3d_shou.js' : 'machi3d.js'; document.body.appendChild(s); }
+// { const s = document.createElement('script'); s.src = KI === 'shou' ? 'machi3d_shou.js' : 'machi3d.js'; document.body.appendChild(s); }   ← 2026-12-20 まで
+if (KI === 'nyuu') {
+  // 乳児期：託児コーナー（takuji3d.js）。乳児期の盤と同じ物を、同じ順に読む（マス → マスの絵 → 赤ちゃん → 託児コーナー）。赤ちゃんは S.kids が空なので出ない（データが無いと託児コーナーが作られないので、読むだけは読む）
+  document.body.classList.add('nyuu');
+  $('hintCam').textContent = '乳児期の盤の託児コーナーです（向きを変えない 1 枚絵のマップなので、回す・拡大縮小はありません）';
+  [$('bShoukai'), $('bNaname'), $('bOut'), $('bL')].forEach(b => { b.parentElement.style.display = 'none'; });
+  const fit = () => { const v = $('view'), W = v.clientWidth, H = v.clientHeight, w = Math.floor(Math.min(W, H * 1.5)), h = Math.floor(w / 1.5), m = $('map3d').style; m.width = w + 'px'; m.height = h + 'px'; m.left = Math.floor((W - w) / 2) + 'px'; m.top = Math.floor((H - h) / 2) + 'px'; };   // 絵と同じ 3:2 で、見える所に収まる一番大きい枠
+  fit(); addEventListener('resize', fit);
+  window.takujiReady = () => { $('msg').textContent = ''; clearInterval(tick); };   // 託児コーナーを作り終えたら、「読み込み中」を消す
+  const yomu = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.appendChild(s); });
+  (async () => { try { for (const src of ['masu_nyuuji.js', 'machi_masu_data.js', '../preview/baby_data.js', 'takuji3d.js']) await yomu(src); } catch (e) { $('msg').textContent = '託児コーナーを読み込めませんでした'; clearInterval(tick); } })();
+} else { const s = document.createElement('script'); s.src = KI === 'shou' ? 'machi3d_shou.js' : 'machi3d.js'; document.body.appendChild(s); }
 </script>
 </body>
 </html>
