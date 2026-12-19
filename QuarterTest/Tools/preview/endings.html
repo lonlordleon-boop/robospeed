@@ -87,6 +87,14 @@
   .lb .lbBar{display:flex;gap:10px;align-items:center;color:#fff;font-size:14px;margin-top:10px;flex-wrap:wrap;justify-content:center}
   .lb button{font:inherit;font-size:13px;padding:6px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
   .lb button:hover{background:rgba(255,255,255,.22)}
+  /* 動画（2026-12-18「エンディングの絵を元に動画化したい。とりあえず、ペットトリマーからやってみて欲しい。そして、出来たらエンディングリストに動画欄を付けて欲しい」） */
+  .cell .mov{position:absolute;top:0;right:0;z-index:1;background:rgba(28,31,38,.78);color:#fff;font-size:9px;line-height:1;padding:3px 5px;border-bottom-left-radius:5px}
+  .detail video{display:block;width:100%;aspect-ratio:16/9;border-radius:6px;margin:6px 0 2px;border:1px solid var(--line);background:#222}
+  .movList{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin:8px 0}
+  .movCard{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+  .movCard video{display:block;width:100%;aspect-ratio:16/9;border-radius:6px;background:#222}
+  .movCard b{display:block;margin:6px 0 2px;font-size:14px}
+  .movCard .note{margin:0}
   .loveArt{width:128px;aspect-ratio:16/9;object-fit:cover;border-radius:4px;cursor:zoom-in;display:block}
 
   /* 絞り込み */
@@ -175,6 +183,10 @@
   <img id="lbImg" alt="">
   <div class="lbBar"><button type="button" id="lbPrev">← 前</button><span id="lbCap"></span><button type="button" id="lbNext">次 →</button><button type="button" id="lbClose">閉じる</button></div>
 </div>
+
+<h2 id="douga">エンディングの動画（試し）</h2>
+<p class="lead">一枚絵を元に、Higgsfield の動画の AI（Seedance 2.5）で動かした物。音は付けていない。まだ試しなので、作った物だけ並べる。図鑑のマスの「▶」は動画がある印で、右の詳しい所でも見られる。動画は endart/video/ に置く。</p>
+<div class="movList" id="movList"></div>
 
 <div class="filter" id="filter" style="margin-top:22px">
   <button data-k="all" class="on">すべて</button>
@@ -373,6 +385,56 @@ const ART = {
   mid: key => `endart/mid/end_${key}.jpg`,
   full: key => `endart/end_${key}.png`,
 };
+// 動画（endart/video/end_001.mp4 など）。作った物だけ書く。cap は動きの説明
+const VIDEO = {
+  // 2026-12-18「うわー、よく見たら櫛が浮いてる！描き直して作り直して」→ 一枚絵から宙に浮いた櫛を消して（元の絵は endart/_end_001_1218_kushi_mae.png）、動画も作り直した（前の動画は endart/video/_end_001_1218_kushi_uki.mp4）
+  1: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。娘がハサミでトリミングし、プードル・柵の中の犬が動く。カメラはゆっくり寄る（宙に浮いていた櫛を絵から消して作り直した）' },
+  // 2026-12-18「次、保育士を」。一枚絵で先生の左手が、誰の腕にもつながっていない子どもの手を握っていたので、女の子の頭をなでる手に描き直してから動画にした（元の絵は endart/_end_002_1218_te_mae.png）
+  2: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。手をつないで輪になった子どもたちが揺れて笑い、先生が女の子の頭をなでる。カメラはゆっくり寄る（浮いていた子どもの手を、頭をなでる手に描き直した）' },
+  // 2026-12-18「看護師を作って欲しい」。一枚絵はそのまま（手・持ち物におかしな所は無かった）。保育士でカメラが寄りすぎて下の余白が切れたので、カメラはほぼ止めて頼んだ
+  3: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。看護師がおばあさんの肩に手を置いて話し、おばあさんが笑う。カーテン・花が揺れる。カメラはほぼ止めたまま' },
+  // 2026-12-18「体育の先生を作ってもらう前に、自分の似た子供がいるのを変えて欲しいのと、中学の体育教師にして欲しい」
+  //   一枚絵を描き直した（先生と同じオレンジの髪・黄色いリボンの子を黒いボブの子に、走る子を中学生に）。元の絵は _end_004_1218_shou_mae.*
+  4: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。中学の運動会のリレーで、先生が口に手を当てて声援を送り、バトンを持った中学生が走ってくる。カメラはほぼ止めたまま（先生に似た子がいたのと、小学生だったのを、中学生に描き直した）' },
+  // 2026-12-18「次に進めて」→「ちょっと席おかしいね、まるでバスの補助席みたいだ」「動画生成は中止して、絵を描き直しを見せてからにする」
+  //   お客さんが通路に横向きに座っていたのを、前向きの座席が通路の左右に並ぶ絵に描き直した（案 1）。元の絵は _end_005_1218_hojoseki_mae.*、元の絵の動画は video/_end_005_1218_hojoseki.mp4（使わない）
+  5: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。乗務員が通路から、通路側の席の女性に飲み物を渡す。男の子が笑う。カメラは少し寄る（補助席のように横向きだった座席を、前向きの列に描き直した）' },
+  // 2026-12-18「7番バレリーナを作ってみて」。一枚絵はそのまま（道具を振らないので、片脚の形から脚を下ろしておじぎをする動きにした）
+  7: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。つま先立ちで片脚を上げた形から、脚を下ろして両腕を広げ、ひざを曲げておじぎをする' },
+  // 2026-12-18「飛ばして、冒険家を作ろう」。プロゴルファー・バレリーナ・テニス・フィギュアは、スイングなど道具を振る動きが崩れやすいので後回し。一枚絵はそのまま（手・持ち物におかしな所は無かった）
+  10: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。山の上で谷の先を指さして笑い、髪・リボン・スカーフが風に揺れる。滝が流れ、雲がゆっくり動く。カメラは少し寄る' },
+  // 2026-12-18「じゃ、次の11番へ」。一枚絵はそのまま（手・本におかしな所は無かった）
+  11: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。司書が青い本をブックトラックに差し込み、本を抱えたままほほえむ。窓辺のベンチで女の子が絵本を読んで笑う。カメラは少し寄る' },
+  // 2026-12-18「１２、１３，１４大丈夫だから、動画を作成して」。3 枚とも一枚絵はそのまま
+  12: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。市役所の窓口で、職員が書類を指して説明し、おじいさんがうなずく。カメラは少し寄る' },
+  13: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。獣医が子犬に聴診器を当て、子犬が舌を出して首をかしげる。女の子がほっとして笑う。カメラは少し寄る' },
+  //   14 は、動画の最初のコマが一枚絵（こちらを向いて笑う）と違い、横を向いてキーボードを打つ所から始まる。最後にこちらを向いて笑う
+  14: { cap: '2026-12-18：一枚絵をもとに 6 秒・720p。横を向いてキーボードを打ち、最後にこちらを向いてほほえむ。画面の図が光り、奥で同僚が話す。カメラは少し寄る' },
+  // 2026-12-18「15から19まで進めて」。5 枚とも一枚絵はそのまま（手・持ち物におかしな所は無かった）
+  15: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。ほおづえをついて笑い、万年筆でノートに書く。窓辺の猫が眠り、紅茶の湯気が立つ。カメラは少し寄る' },
+  // 2026-12-18「弁護士で拍手するのは違うし、傍聴席は裁判官の対面だし、日本の裁判官は微笑まない。つまり、絵を描き直して欲しい」
+  //   →（裁判員裁判の法廷の配置図）→「人のポージングだけ見てね、弁護士の席で熱く語る感じの絵にして欲しい」→「最後でいい、それを動画に」
+  //   法廷を配置図どおり（奥に裁判官 3 人と裁判員、左に検察官、まん中に被告人、右に弁護人。傍聴席は見ている側）に描き直し、弁護人の席で手を開いて熱く語る絵にした（案 4）。
+  //   元の絵は _end_016_1218_houtei_mae.*、元の絵の動画は video/_end_016_1218_houtei_mae.mp4（使わない）。ほかの案は _end_016_1218_houtei_kouho_1/3.png
+  // 16: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。法廷で前を指さしたまま話し、傍聴席の人たちが拍手する。裁判官がほほえむ。カメラは少し寄る' },
+  16: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。弁護人の席で手を開いて熱く語り、書類を持ち上げる。裁判官・裁判員たちは笑わずに聞く。カメラは少し寄る（拍手・笑う裁判官・傍聴席の向きがおかしかったので、法廷を描き直した）' },
+  17: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。駒を一つ進めて手を戻し、最後に小さくほほえむ。庭の木が揺れる。カメラは少し引く' },
+  18: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。医者がペンでレントゲンを指して説明し、女の子が手を組んで喜び、お母さんが肩に手を置いて笑う。カメラは少し寄る' },
+  19: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。市長がはさみでテープを切り、切れたテープが落ちる。みんなが拍手し、桜の花びらが舞う。カメラは少し寄る' },
+  // 2026-12-18「２１から３０までを作って欲しい、クレジットが無くなったら、中止で。」。10 枚とも一枚絵はそのまま（クレジットは足りた）
+  21: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。花束の花を指で整え、目を細めて笑う。花びらが舞う' },
+  22: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。へらで桃色の和菓子を形づくり、手のひらに載せてこちらへ差し出す' },
+  23: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。大きな筆で紙に墨を走らせ（字にはしない）、後ろの家族やお客さんが拍手する。カメラは少し寄る' },
+  //   24 は、最後に先生が腰を下ろしてひざに手を置く形になる（一枚絵は立って帯を直している）
+  24: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。女の子の帯ひもを直してから離れ、二人で笑い合う。カメラはかなり寄る' },
+  25: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。ヘッドホンに手を当ててマイクに話し、うなずく。ガラスの向こうで会議が続く' },
+  26: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。カウンターでおじぎをしてから顔を上げて笑う。家族はロビーの奥へ歩いていく' },
+  27: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。原稿に目を落としてから顔を上げ、カメラに向かってほほえむ' },
+  28: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。手のひらで奥の席を示して迎え、ほほえむ。カメラは少し寄る' },
+  29: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。握手をして笑い合い、まわりの人たちが拍手する。カメラは少し寄る' },
+  30: { cap: '2026-12-18：一枚絵を最初のコマにして 6 秒・720p。茶せんでお茶を点て、客が頭を下げる。外で紅葉が散る' },
+};
+ART.video = key => `endart/video/end_${key}.mp4`;
 const loveKey = i => 'L' + String(i + 1).padStart(2, '0');
 function drawGrid() {
   const unseenMode = document.getElementById('optUnseen').checked;
@@ -386,7 +448,8 @@ function drawGrid() {
       const pic = picMode && !unseen;
       b.className = `cell ${e.kind}` + (unseen ? ' unseen' : '') + (pic ? ' pic' : '');
       b.innerHTML = (pic ? `<img src="${ART.thumb(pad(e.no))}" alt="" loading="lazy">` : '') +
-        `<span class="no">No.${pad(e.no)}</span><span class="nm">${unseen ? '？' : e.name}</span>`;
+        `<span class="no">No.${pad(e.no)}</span><span class="nm">${unseen ? '？' : e.name}</span>` +
+        (!unseen && VIDEO[e.no] ? '<span class="mov" title="動画あり">▶</span>' : '');
       b.title = unseen ? `No.${pad(e.no)} ？？？` : `No.${pad(e.no)} ${e.name}`;
       b.dataset.no = e.no;
       b.onclick = () => showDetail(e.no);
@@ -411,6 +474,7 @@ function showDetail(no) {
   d.innerHTML = `<span class="kind ${e.kind}">${KIND_NAME[e.kind]}</span><h3>No.${pad(no)}　${e.name}${e.kind !== 'normal' ? srcTag(e.name) : ''}</h3>
     <img class="art" src="${ART.mid(pad(no))}" alt="${e.name}の一枚絵" title="押すと大きく見る" data-lb="${no}">
     <p class="artCap">押すと大きく見る・構図：${e.comp}<br>${JOB_LINE[e.name] || `「〇〇〇ちゃんは、${e.name}になりました」`}</p>
+    ${VIDEO[no] ? `<video src="${ART.video(pad(no))}" poster="${ART.mid(pad(no))}" controls muted loop playsinline preload="metadata"></video><p class="artCap">動画（試し）：${VIDEO[no].cap}</p>` : ''}
     <dl>
       ${e.ch ? `<dt>キャラ</dt><dd>${e.ch}${e.rank ? `（${e.rank}段目）` : ''}</dd>` : ''}
       <dt>条件の例</dt><dd>${e.cond}</dd>
@@ -425,6 +489,12 @@ function showDetail(no) {
 document.getElementById('optUnseen').onchange = () => { drawGrid(); if (selectedNo) showDetail(selectedNo); };
 document.getElementById('optPic').onchange = drawGrid;
 drawGrid();
+// 動画の一覧（作った物だけ）
+document.getElementById('movList').innerHTML = Object.keys(VIDEO).map(Number).sort((a, b) => a - b).map(no => {
+  const e = ENDS[no - 1];
+  return `<div class="movCard"><video src="${ART.video(pad(no))}" poster="${ART.mid(pad(no))}" controls muted loop playsinline preload="metadata"></video>
+    <b>No.${pad(no)}　${e.name}</b><p class="note">${e.ch ? e.ch + '　' : ''}${VIDEO[no].cap}</p></div>`;
+}).join('') || '<p class="note">まだありません。</p>';
 
 // ---- 一枚絵を大きく見る窓 ----
 // set 'end'：図鑑の No.1〜100（← → で図鑑の並び順に動き、右の詳しい所も合わせて変わる。「？」の物は飛ばす）
