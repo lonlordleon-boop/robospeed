@@ -305,6 +305,44 @@
   #evPic .stage.shiki img{position:absolute;max-width:none}
   #evPic .stage.shiki .bg{inset:0}
   #evPic .kage{position:absolute;height:3.2%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,40,60,.38),rgba(60,40,60,0));transform:translate(-50%,50%)}
+  /* ---- スロット（2026-12-20「とりあえず、スロットで行こう」→「幼児期の盤にスロットを組み込んで」）----
+     下書き slot_shitagaki.html と同じ形：リール 3 本（☆＝0・★＝1・★★＝2）の合計だけ進む。☆☆☆ なら 7 マス。リールの下のストップボタンで 1 本ずつ止める。
+     盤の下のまん中に出し、出ている間は右下のボタンと左下の出来事を隠す。2 本止めると、残りの 1 本の目ごとの行き先（マスの印・そこに居る子の顔）を右に出す */
+  #slot{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:13;display:flex;align-items:center;gap:12px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;--rw:84px;--rh:60px}
+  #slot[hidden]{display:none}
+  body.slotOn #hudBtns,body.slotOn #last{visibility:hidden}
+  #slot.pop #slMachine{animation:slPop .25s ease-out}
+  @keyframes slPop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+  #slMachine{background:#fff;border-radius:18px;border:5px solid var(--slc,#e8618c);box-shadow:0 6px 18px rgba(0,0,0,.22);padding:10px 12px 8px}
+  #slMachine.jack{animation:slJack .5s ease-in-out 3}
+  @keyframes slJack{50%{box-shadow:0 0 0 10px rgba(250,204,21,.75),0 6px 18px rgba(0,0,0,.22)}}
+  .slRow{display:flex;gap:10px;align-items:center}
+  .slReel{position:relative;width:var(--rw);height:calc(var(--rh) * 3);border-radius:10px;background:linear-gradient(#eef2f6,#fff 30%,#fff 70%,#eef2f6);overflow:hidden;border:2px solid #e5e7eb}
+  .slReel::after{content:"";position:absolute;left:0;right:0;top:var(--rh);height:var(--rh);border-top:2px solid #f3d28a;border-bottom:2px solid #f3d28a;pointer-events:none}
+  .slReel.stopped::after{background:rgba(255,214,64,.22);border-color:#f59e0b}
+  .slSym{position:absolute;left:0;right:0;height:var(--rh);display:flex;align-items:center;justify-content:center;font-weight:800;line-height:1;font-size:calc(var(--rh) * .52)}
+  .slSym.w2{font-size:calc(var(--rh) * .4);letter-spacing:-2px}
+  .slS0{color:#94a3b8} .slS1{color:#f59e0b} .slS2{color:#ea580c}
+  .slPlus{font-size:24px;font-weight:800;color:#9ca3af;width:22px;text-align:center;flex:none}
+  .slStops{margin-top:8px} .slStops .sp{width:22px;flex:none}
+  .slStop{width:var(--rw);height:calc(var(--rh) * .6);min-height:30px;border:0;border-radius:999px;cursor:pointer;background:var(--slc,#e8618c);box-shadow:0 4px 0 rgba(0,0,0,.22),0 0 0 3px rgba(255,255,255,.9) inset;transition:transform .05s,box-shadow .05s,background .15s;touch-action:none}
+  .slStop.push{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22),0 0 0 3px rgba(255,255,255,.9) inset}
+  .slStop.off{background:#cbd5e1;box-shadow:0 1px 0 rgba(0,0,0,.15);transform:translateY(3px);cursor:default}
+  #slot.cpu .slStop{cursor:default}
+  #slMsg{text-align:center;font-size:14px;margin-top:6px;min-height:1.4em;color:#374151} #slMsg b{color:#c2410c;font-size:16px}
+  #slCands{display:flex;flex-direction:column;gap:6px} #slCands:empty{display:none}
+  .slCand{background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:5px 10px;display:flex;gap:8px;align-items:center;border:3px solid transparent;white-space:nowrap;min-width:170px}
+  .slCand.hit{border-color:#f59e0b;background:#fff8e1} .slCand.miss{opacity:.45}
+  .slCand .k{font-size:11px;color:#6b7280;text-align:center;line-height:1.2} .slCand .k b{display:block;font-size:18px;letter-spacing:-1px}
+  .slCand .ic{position:relative;flex:none;width:44px;height:44px}
+  .slCand img,.slCand .ji{width:44px;height:44px;border-radius:7px;display:block}
+  .slCand .ji{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#eef2f6;color:#374151}
+  .slCand .nm{font-size:12.5px;line-height:1.35} .slCand .nm .go{font-weight:700;color:#c2410c;font-size:14px}
+  .slFaces{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);display:flex}
+  .slFace{width:24px;height:24px;border-radius:50%;border:2.5px solid;background-color:#fde7d4;background-repeat:no-repeat;margin:0 -2px}
+  @media (max-height:520px){ #slot{bottom:6px;--rw:62px;--rh:36px;gap:8px} #slMachine{padding:6px 8px 4px;border-width:4px} .slStops{margin-top:5px} .slStop{min-height:26px} #slMsg{font-size:12px;margin-top:2px;min-height:0} .slCand{padding:3px 8px;min-width:150px} .slCand .ic,.slCand img,.slCand .ji{width:34px;height:34px} }
+  /* 縦長の画面：候補は台の下に横 3 つ。札は縦に詰め（目・印・マス数）、台と合わせて背を低くし、街の子が隠れにくいように */
+  @media (max-width:600px) and (min-height:521px){ #slot{flex-direction:column;bottom:12px;gap:8px;--rw:70px;--rh:46px} #slCands{flex-direction:row;gap:6px} .slCand{min-width:0;width:96px;flex-direction:column;gap:2px;padding:4px 4px 5px} .slCand .k{display:flex;align-items:center;gap:3px} .slCand .k b{display:inline;font-size:15px} .slCand .ic,.slCand img,.slCand .ji{width:36px;height:36px} .slFaces{bottom:-6px} .slFace{width:20px;height:20px} .slCand .nm{text-align:center;font-size:11px;line-height:1.25;margin-top:6px} .slCand .nm .go{font-size:13px} .slCand .nm br{display:none} .slCand .nm .wh{display:block} }
 </style>
 </head>
 <body>
@@ -350,7 +388,16 @@
     <div id="hudBtns">
       <button class="btn sub" id="cardBtn">カード 0</button>
       <div id="die">–</div>
-      <button class="btn" id="rollBtn" disabled>サイコロを振る</button>
+      <button class="btn" id="rollBtn" disabled>スロットを回す</button>   <!-- 前：サイコロを振る（2026-12-20 スロットに） -->
+    </div>
+    <!-- 2026-12-20「幼児期の盤にスロットを組み込んで」：サイコロの代わりのスロット（下書き slot_shitagaki.html と同じ形）。番が来て「スロットを回す」を押すと出る -->
+    <div id="slot" hidden>
+      <div id="slMachine">
+        <div class="slRow"><div class="slReel"></div><span class="slPlus">＋</span><div class="slReel"></div><span class="slPlus">＋</span><div class="slReel"></div></div>
+        <div class="slRow slStops"><button class="slStop" data-r="0" aria-label="左を止める"></button><span class="sp"></span><button class="slStop" data-r="1" aria-label="中を止める"></button><span class="sp"></span><button class="slStop" data-r="2" aria-label="右を止める"></button></div>
+        <div id="slMsg"></div>
+      </div>
+      <div id="slCands"></div>
     </div>
     <section class="win" id="wStat" aria-label="ステータス"><div class="wh"><b>ステータス</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb" id="statOne"></div></section>
     <section class="win" id="wCard" aria-label="カード"><div class="wh"><b>カード</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><p class="note" style="margin:0">持っているカードはありません。カードは、双六の前のカード販売で買えるようにする予定です（まだ作っていません）。</p></div></section>
@@ -358,6 +405,7 @@
     <section class="win" id="wLog" aria-label="出来事の記録"><div class="wh"><b>出来事の記録</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><ul id="log"></ul></div></section>
     <section class="win" id="wAsobi" aria-label="あそびかた"><div class="wh"><b>あそびかた</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <!-- 2026-12-12：イベントを入れたので、曇りの説明を書き替えた。前：「曇りのマス（灰）：止まると、上がるか下がるかが半々で決まります。」 -->
+      <p class="note">スロット（2026-12-20）：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、☆＝0・★＝1・★★＝2 の合計だけ進みます。☆☆☆ がそろうと 7 マス。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
       <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　ゴール：誰かが着いたら、その周の残りの子が振ってから、全員で最終の公園（犬から逃げろ）へ行って、おわりです。同じ周に着いた子は同じ順位で、そのあと 1 人ずつお金の清算（幼児期にかかったお金 −60万円・ゴールの順位で国の補助金 700万・600万・500万・400万円・給料から +150万円）をし、最後に小学校の前の育児ポートフォリオ（小学校・学資保険・習い事）を選びます。　式：はじめる時、サイコロを振る前に入園式を見ます。1 位でゴールした子は、最終の公園の後に卒園式を見ます（CPU の子の絵は出ません）。マスの出来事・数字・マスの数はどれも仮です。</p>   <!-- 式の 1 文は 2026-12-13「式の絵を盤につないで」 -->
     </div></section>
     <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
@@ -594,22 +642,141 @@ function drawStatOne() {                               // 1 人ぶんを大き�
 }
 function turnText(name, sub) { const k = S.kids[S.turn]; $('turnName').innerHTML = name !== undefined ? name : `<i class="dot" style="background:${k.color}"></i>${k.name}ちゃんの番`; $('turnSub').textContent = sub || ''; }
 
+// ---- スロット（2026-12-20「とりあえず、スロットで行こう」→「幼児期の盤にスロットを組み込んで」）----
+//   下書き slot_shitagaki.html の形をそのまま使う。リール 3 本（☆＝0・★＝1・★★＝2）。合計だけ進み、☆☆☆ なら 7 マス。
+//   「スロットを回す」（前の「サイコロを振る」）で回り出し、リールの下のストップボタンで 1 本ずつ止める（順番は自由・同時押しも可）。
+//   2 本止めると、残りの 1 本の目ごとに、行き先のマスと、そこに居る子の顔を出す。3 本そろったら、少し見せてから引っ込めて歩く。
+//   並びは下書きの初めと同じ「2・1・0 の順」。滑りは「少し」（押してから 0〜2 個すべる）、速さは「ふつう」（1 秒に 11 個）。
+//   CPU は、晴れ・公園・ゴールを狙って最後の 1 本を押す（滑りで外れることもある）。
+const SL = { spd: 11, phase: 'off', candReel: 2, timer: 0, done: null,
+  reels: [...document.querySelectorAll('.slReel')].map(el => ({ el, strip: [0, 1, 2], p: Math.random() * 3, stop: null, t0: 0, p0: 0, d: 0, val: null, syms: [] })) };
+const SL_MK = ['☆', '★', '★★'], SL_NAME = ['左', '中', '右'];
+const SL_FACE = { '元気少女': 'genki', 'お嬢様': 'ojou', '秀才少女': 'shusai', 'ギャル少女': 'gal', '芸術少女': 'art', 'わんぱく少女': 'wanpaku' };   // 顔は入園式の娘の絵から切り抜く（下書きと同じ）
+const SL_KIND = q => q.goal ? 'goal' : q.start ? 'start' : q.park ? 'minna' : q.duel ? 'taiketsu' : q.kumori ? 'kumori' : Object.values(q.d || {}).reduce((a, v) => a + v, 0) < 0 ? 'ame' : 'hare';
+const SL_KNAME = { hare: '晴れ', kumori: '曇り', ame: '雨', minna: '公園', taiketsu: '対決', goal: 'ゴール', start: 'スタート' };
+const SL_CPU_LIKE = { hare: 5, minna: 4, goal: 6, kumori: 2, taiketsu: 2, ame: 0, start: 0 };
+const slTotal = (a, b, c) => a + b + c === 0 ? 7 : a + b + c;   // 000 なら逆に 7
+const slDest = n => Math.min(GOAL, S.kids[S.turn].pos + n);       // ゴールだけは、出目が余っても着く
+const slRivals = sq => S.kids.map((k, i) => i).filter(i => i !== S.turn && S.kids[i].pos === sq);
+const slIcon = k => (window.MASU_E && MASU_E.c && MASU_E.c[k]) || '';
+if (!window.MASU_E) { const s = document.createElement('script'); s.src = 'machi_masu_data.js'; document.head.appendChild(s); }   // マスの印の絵（街の札と同じ物）。読めない時は字で出す
+function slFace(r, D) {
+  const k = S.kids[r], f = { x: 815, y: 645, s: 620 }, sc = D / f.s;
+  return `<span class="slFace" title="${k.name}ちゃん" style="border-color:${k.color};background-image:url(shiki_e/nyuen_${SL_FACE[k.genre] || 'genki'}.png);background-size:${1664 * sc}px ${2496 * sc}px;background-position:${-(f.x - f.s / 2) * sc}px ${-(f.y - f.s / 2) * sc}px"></span>`;
+}
+SL.reels.forEach(R => { for (let j = -2; j <= 2; j++) { const d = document.createElement('div'); d.className = 'slSym'; R.el.appendChild(d); R.syms.push(d); } });
+function slDraw(R) {
+  const rh = R.el.clientHeight / 3, c = Math.floor(R.p), fr = R.p - c, L = R.strip.length;
+  R.syms.forEach((d, k) => { const j = k - 2, v = R.strip[((c + j) % L + L) % L];   // j＝まん中から上へ何個目か（下へ流れるので、次に来るのは上）
+    d.style.top = ((1 - j + fr) * rh) + 'px'; d.className = 'slSym slS' + v + (v === 2 ? ' w2' : ''); d.textContent = SL_MK[v]; });
+}
+// 時計で回す（RAF は隠れたタブで止まるので使わない。出ていない間は回さない）
+let slLastT = performance.now();
+function slTick() {
+  const now = performance.now(), dt = Math.min(.05, (now - slLastT) / 1000); slLastT = now;
+  if (SL.phase === 'spin') SL.reels.forEach((R, i) => {
+    if (R.val !== null) return;
+    if (R.stop === null) R.p += SL.spd * dt;
+    else { const t = Math.min(1, (now - R.t0) / (R.d * 1000)), e = 1 - (1 - t) * (1 - t);   // 止まる先へ、だんだん遅く
+      R.p = R.p0 + (R.stop - R.p0) * e;
+      if (t >= 1) { R.p = R.stop; R.val = R.strip[R.stop % R.strip.length]; R.el.classList.add('stopped'); slStopped(); } }
+    slDraw(R);
+  });
+  setTimeout(slTick, 16);
+}
+slTick();
+function slSlip() { const r = Math.random(); return r < .45 ? 0 : r < .85 ? 1 : 2; }   // 滑り「少し」
+function slMark() { document.querySelectorAll('.slStop').forEach((b, i) => b.classList.toggle('off', SL.phase !== 'spin' || SL.reels[i].stop !== null)); }
+// 回し始める。3 本止まって結果が出たら done(出た数) を呼ぶ
+function slotSpin(done) {
+  const k = S.kids[S.turn];
+  clearTimeout(SL.timer); SL.phase = 'spin'; SL.done = done; SL.candReel = 2;
+  SL.reels.forEach(R => { R.stop = null; R.val = null; R.el.classList.remove('stopped'); slDraw(R); });
+  $('slot').style.setProperty('--slc', k.color); $('slot').classList.toggle('cpu', k.cpu);
+  $('slCands').innerHTML = ''; $('slMsg').innerHTML = k.cpu ? 'CPU が止めます…' : 'ストップボタンで止めよう';
+  $('slot').hidden = false; document.body.classList.add('slotOn');
+  $('slot').classList.remove('pop'); $('slMachine').classList.remove('jack'); void $('slot').offsetWidth; $('slot').classList.add('pop');
+  slMark(); if (k.cpu) slCpu();
+}
+function slPress(i) {
+  if (SL.phase !== 'spin') return;
+  const R = SL.reels[i]; if (R.stop !== null) return;   // もう滑っている（2 度押し・同時押しで止まる位置は変わらない）
+  const b = document.querySelectorAll('.slStop')[i]; b.classList.add('push'); setTimeout(() => b.classList.remove('push'), 90);
+  R.p0 = R.p; R.stop = Math.ceil(R.p) + slSlip(); R.t0 = performance.now();
+  R.d = Math.max(.12, 2 * (R.stop - R.p0) / SL.spd);   // 2 次の減速：はじめの速さを、回っていた速さにそろえる
+  slMark();
+}
+function slStopped() {
+  const v = SL.reels.map(R => R.val), stopped = v.filter(x => x !== null).length;
+  if (stopped === 2) { const r = v.indexOf(null); $('slMsg').innerHTML = v.filter(x => x === 0).length === 2 ? 'あと <b>☆</b> なら 7 マス！' : $('slMsg').innerHTML; if (SL.reels[r].stop === null) slCands(r); }
+  if (stopped === 3) slFinish();
+}
+function slCands(r) {
+  const [a, b] = SL.reels.filter((R, i) => i !== r).map(R => R.val); SL.candReel = r;
+  $('slCands').innerHTML = [0, 1, 2].map(x => {
+    const n = slTotal(a, b, x), sq = slDest(n), q = SQUARES[sq], kind = SL_KIND(q), ic = slIcon(kind);
+    return `<div class="slCand" data-x="${x}"><div class="k">${SL_NAME[r]}が<b class="slS${x}">${SL_MK[x]}</b></div>
+      <div class="ic">${ic ? `<img src="${ic}" alt="${SL_KNAME[kind]}">` : `<span class="ji">${SL_KNAME[kind]}</span>`}<div class="slFaces">${slRivals(sq).map(i => slFace(i, 24)).join('')}</div></div>
+      <div class="nm"><span class="go">${n === 7 ? 'そろった！ ' : ''}${n} マス</span><br><span class="wh">${SL_KNAME[kind]}${q.goal ? '' : '・' + sq + ' マス目'}</span></div></div>`;
+  }).join('');
+}
+function slFinish() {
+  const v = SL.reels.map(R => R.val), n = slTotal(...v), k = S.kids[S.turn];
+  SL.phase = 'shown'; slMark();
+  document.querySelectorAll('.slCand').forEach(c => { const hit = +c.dataset.x === v[SL.candReel]; c.classList.toggle('hit', hit); c.classList.toggle('miss', !hit); });
+  $('slMsg').innerHTML = n === 7 ? '<b>☆☆☆ そろった！ 7 マス進む</b>' : `<b>${n} マス</b>進む`;
+  if (n === 7) $('slMachine').classList.add('jack');
+  SL.timer = setTimeout(() => { SL.phase = 'off'; $('slot').hidden = true; document.body.classList.remove('slotOn'); const d = SL.done; SL.done = null; if (d) d(n); }, ms(n === 7 ? 1900 : 1200, k.cpu));
+}
+function slCpu() {
+  const first = [0, 1, 2].sort(() => Math.random() - .5), last = first.pop();   // 最後に止める 1 本は、くじで
+  const step = j => {
+    if (SL.phase !== 'spin') return;
+    if (j < 2) { slPress(first[j]); SL.timer = setTimeout(() => step(j + 1), ms(450 + Math.random() * 250, true)); return; }
+    if (first.some(i => SL.reels[i].val === null)) { SL.timer = setTimeout(() => step(j), 50); return; }   // 2 本が止まるのを待つ
+    const [a, b] = first.map(i => SL.reels[i].val);
+    let best = 0, bb = -1; for (let x = 0; x < 3; x++) { const s = SL_CPU_LIKE[SL_KIND(SQUARES[slDest(slTotal(a, b, x))])] + Math.random() * .5; if (s > bb) { bb = s; best = x; } }
+    const R = SL.reels[last];
+    const watch = () => { if (SL.phase !== 'spin') return; if (R.strip[Math.ceil(R.p) % R.strip.length] === best && Math.ceil(R.p) - R.p > .3) return slPress(last); SL.timer = setTimeout(watch, 15); };
+    SL.timer = setTimeout(watch, ms(300, true));
+  };
+  SL.timer = setTimeout(() => step(0), ms(600, true));
+}
+// ストップボタン：押した瞬間に止める（pointerdown）。台の上では、ブラウザの拡大・長押しのメニューを止める（2 本指で同時に押しても大丈夫なように）
+$('slot').addEventListener('pointerdown', e => { e.preventDefault(); if (S.kids[S.turn].cpu) return; const b = e.target.closest('.slStop'); if (b) slPress(+b.dataset.r); });
+$('slot').addEventListener('gesturestart', e => e.preventDefault());
+// キー：1・2・3（←↓→）でそのリール、スペースで回っているうち一番左。「スロットを回す」もスペースで
+document.addEventListener('keydown', e => {
+  if (e.repeat || !S.kids || !S.kids[S.turn] || S.kids[S.turn].cpu || document.querySelector('.win.on')) return;
+  const map = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 };
+  if (SL.phase === 'spin') { if (e.code in map) { e.preventDefault(); slPress(map[e.code]); } else if (e.code === 'Space') { e.preventDefault(); const i = SL.reels.findIndex(R => R.stop === null); if (i >= 0) slPress(i); } }
+  else if (e.code === 'Space' && S.phase === 'roll' && !$('rollBtn').disabled && $('rollBtn').offsetParent) { e.preventDefault(); roll(); }
+});
+
 // ---- 手番 ----
 function startTurn() {
   const k = S.kids[S.turn];
   S.phase = 'roll'; S.dice = null; $('die').textContent = '–';
-  turnText(undefined, k.cpu ? 'CPU が振ります…' : 'サイコロを振ってください');
+  // turnText(undefined, k.cpu ? 'CPU が振ります…' : 'サイコロを振ってください');   // 前（サイコロ）。2026-12-20 スロットに
+  turnText(undefined, k.cpu ? 'CPU がスロットを回します…' : 'スロットを回してください');
   $('rollBtn').disabled = k.cpu; draw();
   if (k.cpu) setTimeout(roll, ms(WAIT.cpuRoll, true));
 }
 function roll() {
   if (S.phase !== 'roll') return;
   const k = S.kids[S.turn];
-  S.phase = 'move'; $('rollBtn').disabled = true;
-  S.dice = 1 + Math.floor(Math.random() * 6); $('die').textContent = S.dice;
+  // 前：S.phase = 'move'; …; S.dice = 1 + Math.floor(Math.random() * 6);（サイコロ 1〜6）。2026-12-20「幼児期の盤にスロットを組み込んで」：スロットを回し、出た数だけ歩く
+  S.phase = 'slot'; $('rollBtn').disabled = true;
+  turnText(undefined, k.cpu ? 'CPU が止めています…' : 'ストップボタンで 1 本ずつ止めよう');
+  slotSpin(n => walk(n));
+}
+function walk(n) {
+  const k = S.kids[S.turn];
+  S.phase = 'move';
+  S.dice = n; $('die').textContent = S.dice;
   const to = Math.min(GOAL, k.pos + S.dice);                            // ゴールだけは、出目が余っても着く
-  const run = S.dice >= RUN_ME;                       // 目が 5 以上なら走る（2026-12-12）
-  turnText(undefined, `${S.dice} が出た（${to - k.pos} マス${run ? '走る' : '進む'}）`);
+  const run = S.dice >= RUN_ME;                       // 目が 5 以上なら走る（2026-12-12）。スロットの 7（☆☆☆）も走る
+  turnText(undefined, `${S.dice === 7 ? '☆☆☆ そろった！ ' : ''}${S.dice} が出た（${to - k.pos} マス${run ? '走る' : '進む'}）`);
   S.chg = {};
   const step = () => {
     if (k.pos < to) {
