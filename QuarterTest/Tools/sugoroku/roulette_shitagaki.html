@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ルーレットの下書き（双六案）</title>
+<!--
+  2026-12-20 ルーレットの下書き（盤にはつないでいない。見た目と止まり方を見てもらうだけのページ）
+  「サイコロの演出なんだけど…昔はルーレットで、ルーレットの中に天候マスの表示があって、目押しできたってのも良いなって思ってたりもする」
+  「昔のルーレット、賽の目の範囲内にライバルが居たら、それも顔だけのアイコンで表示してる」→「その形で下書きを作って」
+  ・内の輪に 1〜6 の数、外の輪に「その目で止まるマス」の印（盤の C の絵。machi_masu_data.js）を出す。
+  ・その目のマスに他の子が居たら、その子の顔（入園式の娘の絵から切り抜く）を外の輪に小さく重ねる。縁は 1P〜4P の色。
+  ・光が輪を回り、押すと少し滑ってから止まる（狙えるけど外れることもある）。滑り方と速さは右下の設定で試せる。
+  ・参考の絵の冠・天使・木の板・文字の帯は写さない。仕組み（目ごとに行き先とライバルを見せる・目押し）だけを借りる。
+  ・マスの並びは幼児期の盤（masu.js）。ゴールは出目が余っても着く（board.html と同じ）。
+-->
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;background:#e4f1fa;color:#1f2937;overflow:hidden}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  .hud{position:absolute;background:rgba(255,255,255,.94);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:8px 12px}
+  #hudTurn{top:10px;left:10px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+  #hudTurn small{font-weight:400;color:#6b7280;font-size:12px}
+  .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+  #who{display:flex;gap:4px;margin-left:6px}
+  #who button{border:2px solid transparent;border-radius:8px;background:#f3f4f6;font:inherit;font-size:12px;font-weight:700;padding:3px 7px;cursor:pointer;color:#fff}
+  #who button.on{border-color:#1f2937}
+  #wheelBox{position:relative;width:min(88vw,74vh,460px);height:min(88vw,74vh,460px);margin-top:-6vh}
+  #wheel{width:100%;height:100%;display:block;overflow:visible;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+  #wheelBox.pop{animation:pop .28s ease-out}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  #result{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,94vw);display:flex;align-items:center;gap:12px;min-height:76px}
+  #result[hidden]{display:none}
+  #rNum{font-size:40px;font-weight:800;width:44px;text-align:center;color:#c2410c}
+  #rIcon{width:58px;height:58px;border-radius:8px;flex:none}
+  #rTx{flex:1;font-size:14px;line-height:1.5}
+  #rTx b{font-size:16px}
+  #rTx .with{color:#6b7280;font-size:13px}
+  #hint{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);font-size:14px;color:#374151;background:rgba(255,255,255,.85);padding:6px 14px;border-radius:20px;white-space:nowrap}
+  #hint[hidden]{display:none}
+  #opt{bottom:10px;right:10px;font-size:12px;line-height:1.9}
+  #opt .row{display:flex;align-items:center;gap:4px}
+  #opt .row span{width:3.6em;color:#6b7280}
+  #opt button{border:1px solid #cbd5e1;background:#fff;border-radius:6px;font:inherit;padding:1px 7px;cursor:pointer}
+  #opt button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  #opt .wide{margin-top:4px;width:100%}
+  #note{top:10px;right:10px;width:min(300px,40vw);font-size:12px;color:#4b5563;line-height:1.6}
+  #note b{color:#1f2937}
+  #noteX{float:right;border:0;background:none;font-size:16px;cursor:pointer;color:#6b7280;margin:-4px -4px 0 4px}
+  @media (max-width:900px){ #note{display:none} }   /* 幅が狭い時（Browser ペインなど）は説明を隠す。輪に重なるので（2026-12-20） */
+  /* スマホの横向き（高さが低い）：輪を左寄りに、結果を右に */
+  @media (max-height:520px){
+    #wheelBox{width:min(72vh,56vw);height:min(72vh,56vw);margin:46px 34vw 0 0}   /* 上の帯（誰の番か）と重ならないよう、少し小さく下げる */
+    #result{left:auto;right:10px;bottom:auto;top:56px;transform:none;width:min(300px,36vw);flex-wrap:wrap}
+    #hint{left:auto;right:10px;transform:none;bottom:auto;top:56px;white-space:normal;width:min(300px,36vw)}
+    #note{display:none}
+    #hudTurn{font-size:13px}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="hud" id="hudTurn"><i class="dot" id="turnDot"></i><span id="turnName"></span><small id="turnSub"></small><span id="who"></span></div>
+  <div id="wheelBox"><svg id="wheel" viewBox="-215 -215 430 430" aria-label="ルーレット"></svg></div>
+  <div id="hint">輪か真ん中を押すと止まります（スペースキーでも）</div>
+  <div class="hud" id="result" hidden><div id="rNum"></div><img id="rIcon" alt=""><div id="rTx"></div></div>
+  <div class="hud" id="note"><button id="noteX" aria-label="閉じる">×</button><b>ルーレットの下書き</b>（盤にはつないでいません）<br>
+    外の輪：その目で止まるマス。ほかの子が居れば顔が出ます。<br>
+    押すと「滑り」の分だけ進んでから止まります。<br>
+    2P〜4P を選ぶと CPU の番（晴れを狙い、時々外す）。<br>
+    「場面を変える」で、みんなの位置が変わります。</div>
+  <div class="hud" id="opt">
+    <div class="row"><span>場面</span><button data-sc="0">1</button><button data-sc="1">2</button><button data-sc="2">3</button><button data-sc="3">4</button><button data-sc="4">5</button></div>   <!-- 2026-12-20 スロットの下書きと同じ場面で比べるため -->
+    <div class="row"><span>滑り</span><button data-slip="0">なし</button><button data-slip="1">少し</button><button data-slip="2">多め</button></div>
+    <div class="row"><span>速さ</span><button data-spd="130">ゆっくり</button><button data-spd="90">ふつう</button><button data-spd="60">はやい</button></div>
+    <button class="wide" id="shuffle">場面を変える</button>
+  </div>
+</div>
+<script src="masu.js"></script>
+<script src="machi_masu_data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const GOAL = SQUARES.length - 1;
+const COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'];   // 1P〜4P の色（board.html と同じ）
+// 子ども（board.html のはじめの 4 人と同じ）。顔は入園式の娘の絵（shiki_e/nyuen_*.png 1664×2496）から切り抜く。x・y は顔の真ん中、s は切り抜く四角の一辺（元の絵のピクセル）
+const KIDS = [
+  { name: 'さくら', e: 'shiki_e/nyuen_genki.png',  face: { x: 815, y: 645, s: 620 }, cpu: false },
+  { name: 'ひなた', e: 'shiki_e/nyuen_shusai.png', face: { x: 815, y: 645, s: 620 }, cpu: true },
+  { name: 'みお',   e: 'shiki_e/nyuen_ojou.png',   face: { x: 815, y: 645, s: 620 }, cpu: true },
+  { name: 'りん',   e: 'shiki_e/nyuen_gal.png',    face: { x: 815, y: 645, s: 620 }, cpu: true },
+];
+const MASU_NAME = { hare: '晴れ', kumori: '曇り', ame: '雨', minna: '公園', taiketsu: '対決', goal: 'ゴール', start: 'スタート' };
+const kindOf = q => q.goal ? 'goal' : q.start ? 'start' : q.park ? 'minna' : q.duel ? 'taiketsu' : q.kumori ? 'kumori' : Object.values(q.d).reduce((a, v) => a + v, 0) < 0 ? 'ame' : 'hare';
+const icon = k => (window.MASU_E && MASU_E.c && MASU_E.c[k]) || '';
+
+// 場面 1〜5（1P〜4P のマス目。スロットの下書き slot_shitagaki.html と同じ）
+const SCENES = [[3, 5, 7, 1], [10, 13, 16, 16], [0, 2, 4, 6], [17, 19, 19, 22], [24, 26, 27, 29]];
+const ST = { turn: 0, pos: SCENES[0].slice(), sc: 0, lit: 0, phase: 'spin', slip: 1, spd: 90, timer: 0, result: 0 };
+
+// ---- 輪の形 ----
+const R = 205, R1 = 120, R0 = 50, FR = 19;   // FR：顔の丸の半径
+const pt = (deg, r) => [r * Math.sin(deg * Math.PI / 180), -r * Math.cos(deg * Math.PI / 180)];
+function wedge(a0, a1, r0, r1) {
+  const [x0, y0] = pt(a0, r1), [x1, y1] = pt(a1, r1), [x2, y2] = pt(a1, r0), [x3, y3] = pt(a0, r0);
+  return `M${x0},${y0} A${r1},${r1} 0 0 1 ${x1},${y1} L${x2},${y2} A${r0},${r0} 0 0 0 ${x3},${y3} Z`;
+}
+const el = (tag, at = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
+
+function destOf(n) { return Math.min(GOAL, ST.pos[ST.turn] + n); }   // ゴールだけは、出目が余っても着く
+function rivalsAt(sq) { return KIDS.map((k, i) => i).filter(i => i !== ST.turn && ST.pos[i] === sq); }
+
+function build() {
+  const svg = $('wheel'); svg.innerHTML = '';
+  const defs = el('defs', {}, svg);
+  const sh = el('filter', { id: 'sh', x: '-20%', y: '-20%', width: '140%', height: '140%' }, defs);
+  el('feDropShadow', { dx: 0, dy: 3, stdDeviation: 4, 'flood-opacity': .25 }, sh);
+  // 顔の丸い切り抜き
+  KIDS.forEach((k, i) => { const c = el('clipPath', { id: 'fc' + i }, defs); el('circle', { cx: 0, cy: 0, r: FR }, c); });
+
+  el('circle', { cx: 0, cy: 0, r: R + 8, fill: '#fff', stroke: COLORS[ST.turn], 'stroke-width': 6, filter: 'url(#sh)' }, svg);   // ふち：番の子の色
+  for (let i = 0; i < 6; i++) {
+    const n = i + 1, a0 = i * 60, a1 = a0 + 60, mid = a0 + 30, sq = destOf(n), q = SQUARES[sq], kind = kindOf(q);
+    const g = el('g', { class: 'seg', 'data-n': n }, svg);
+    el('path', { d: wedge(a0, a1, R1, R), fill: '#fffdf6', stroke: '#e5e1d3', 'stroke-width': 2, class: 'outer' }, g);
+    el('path', { d: wedge(a0, a1, R0, R1), fill: '#fff4d6', stroke: '#e5e1d3', 'stroke-width': 2, class: 'inner' }, g);
+    // 数
+    const [nx, ny] = pt(mid, (R0 + R1) / 2 + 2);
+    const t = el('text', { x: nx, y: ny, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 40, 'font-weight': 800, fill: '#7c4a12', class: 'num' }, g); t.textContent = n;
+    // マスの印（その目で止まるマス）
+    // 顔が居る時は、印を少し小さく内へ寄せ、顔を外の弧に沿って並べる（前：顔を印の下に横 1 列。2 人以上で輪の外へはみ出した）
+    const riv = rivalsAt(sq), S = riv.length ? 52 : 64, [cx, cy] = pt(mid, riv.length ? R1 + S / 2 + 2 : (R1 + R) / 2 + 2);
+    el('image', { href: icon(kind), x: cx - S / 2, y: cy - S / 2, width: S, height: S, preserveAspectRatio: 'xMidYMid slice' }, g);
+    // ライバルの顔
+    riv.forEach((r, j) => {
+      const fr = R - FR - 3, [fx, fy] = pt(mid + (j - (riv.length - 1) / 2) * 15, fr), f = KIDS[r].face;   // 1 人ぶん 15 度ずつ
+      const fg = el('g', { transform: `translate(${fx},${fy})` }, g);
+      el('circle', { r: FR + 3, fill: COLORS[r] }, fg);
+      el('circle', { r: FR, fill: '#fde7d4' }, fg);
+      const inner = el('g', { 'clip-path': `url(#fc${r})` }, fg);
+      // 元の絵の (f.x - f.s/2, f.y - f.s/2) から一辺 f.s を、顔の丸の直径に縮めて映す
+      const k = FR * 2 / f.s;
+      el('image', { href: KIDS[r].e, x: -f.x * k, y: -f.y * k, width: 1664 * k, height: 2496 * k }, inner);
+    });
+  }
+  // 光（いま光っている扇）
+  el('path', { id: 'lit', d: wedge(0, 60, R0, R), fill: 'rgba(255,214,64,.28)', stroke: '#f59e0b', 'stroke-width': 6, 'stroke-linejoin': 'round', 'pointer-events': 'none' }, svg);
+  // 真ん中のボタン
+  const hub = el('g', { id: 'hub' }, svg);
+  el('circle', { r: R0 - 4, fill: COLORS[ST.turn], filter: 'url(#sh)' }, hub);
+  const ht = el('text', { id: 'hubTx', 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 17, 'font-weight': 700, fill: '#fff' }, hub); ht.textContent = 'とめる';
+  showLit();
+}
+function showLit() {
+  const a0 = ST.lit * 60; $('lit').setAttribute('d', wedge(a0, a0 + 60, R0, R));
+  document.querySelectorAll('.seg').forEach((g, i) => { g.style.opacity = ST.phase === 'stop' && i !== ST.lit ? .45 : 1; });
+}
+
+// ---- 回す・止める ----
+function spin() {
+  clearTimeout(ST.timer); ST.phase = 'spin'; $('result').hidden = true; $('hint').hidden = KIDS[ST.turn].cpu;
+  $('hubTx').textContent = KIDS[ST.turn].cpu ? 'CPU' : 'とめる';
+  $('wheelBox').classList.remove('pop'); void $('wheelBox').offsetWidth; $('wheelBox').classList.add('pop');
+  const step = () => { ST.lit = (ST.lit + 1) % 6; showLit(); ST.timer = setTimeout(step, ST.spd); };
+  ST.timer = setTimeout(step, ST.spd);
+  if (KIDS[ST.turn].cpu) cpuPlan();
+  turnText();
+}
+function slipCount() {          // 押してから何コマ進むか
+  const r = Math.random();
+  if (ST.slip === 0) return 0;
+  if (ST.slip === 1) return r < .45 ? 0 : r < .85 ? 1 : 2;    // 少し：半分くらいは狙いどおり
+  return 1 + Math.floor(r * 3);                               // 多め：1〜3 コマ
+}
+function press() {
+  if (ST.phase === 'stop') { if (!KIDS[ST.turn].cpu) spin(); return; }
+  if (ST.phase !== 'spin') return;
+  clearTimeout(ST.timer); ST.phase = 'slip'; $('hint').hidden = true;
+  let left = slipCount(), wait = ST.spd * 1.6;
+  const step = () => {
+    if (left <= 0) return stop();
+    ST.lit = (ST.lit + 1) % 6; showLit(); left--; wait *= 1.55; ST.timer = setTimeout(step, wait);
+  };
+  ST.timer = setTimeout(step, wait);
+}
+function stop() {
+  ST.phase = 'stop'; const n = ST.lit + 1, sq = destOf(n), q = SQUARES[sq], kind = kindOf(q), riv = rivalsAt(sq);
+  showLit(); $('hubTx').textContent = KIDS[ST.turn].cpu ? 'CPU' : 'もう一度';
+  // 光を 3 回またたかせる
+  let b = 0; const lit = $('lit'); const blink = () => { lit.style.opacity = b % 2 ? 1 : .25; if (++b < 6) setTimeout(blink, 110); else lit.style.opacity = 1; }; blink();
+  $('rNum').textContent = n; $('rIcon').src = icon(kind);
+  $('rTx').innerHTML = `<b>${MASU_NAME[kind]}のマス</b>　${q.goal ? '' : sq + ' マス目'}<br>${q.goal ? 'ゴール（出目が余っても着く）' : q.tx}` +
+    (riv.length ? `<br><span class="with">${riv.map(r => KIDS[r].name + 'ちゃん').join('・')}と同じマス</span>` : '');
+  $('result').hidden = false; turnText();
+  if (KIDS[ST.turn].cpu) ST.timer = setTimeout(spin, 2600);   // CPU の番は、見せたらもう一度
+}
+// CPU：晴れ・公園を狙って押す（狙いの 1 つ手前で押し、滑りで当てる。外れることもある）
+const CPU_LIKE = { hare: 5, minna: 4, goal: 6, kumori: 2, taiketsu: 2, ame: 0, start: 0 };
+function cpuPlan() {
+  let best = 0, bv = -1; for (let i = 0; i < 6; i++) { const v = CPU_LIKE[kindOf(SQUARES[destOf(i + 1)])] + Math.random(); if (v > bv) { bv = v; best = i; } }
+  const aim = ST.slip === 0 ? best : (best + 5) % 6;   // 滑る時は 1 つ手前で押す
+  // 前：毎こま判定（1.2 秒待ってから）。止まるまで 5 秒ほどかかったので、光が狙いに来るたびに 1 回だけ判定し、待ちも 0.8 秒にした
+  const t0 = performance.now() + 800; let last = -1;
+  const watch = () => { if (ST.phase !== 'spin') return;
+    if (ST.lit !== last) { last = ST.lit; if (performance.now() > t0 && ST.lit === aim && Math.random() < .8) return press(); }
+    setTimeout(watch, 20); };   // RAF だと、隠れたタブで止まる
+  setTimeout(watch, 20);
+}
+
+function turnText() {
+  const k = KIDS[ST.turn];
+  $('turnDot').style.background = COLORS[ST.turn];
+  $('turnName').textContent = `${k.name}ちゃん${k.cpu ? '（CPU）' : ''}の番`;
+  $('turnSub').textContent = `${ST.pos[ST.turn]} マス目` + (ST.phase === 'spin' ? (k.cpu ? '　狙っています…' : '　押して止めよう') : '');
+}
+function shuffle() {            // 場面を変える：番の子の 1〜6 先に、ほかの子が 1〜2 人入るように並べる
+  const me = Math.floor(Math.random() * (GOAL - 4));
+  ST.pos = KIDS.map((k, i) => i === ST.turn ? me : 0); ST.sc = -1;
+  const others = [0, 1, 2, 3].filter(i => i !== ST.turn), inRange = 1 + Math.floor(Math.random() * 2);
+  others.forEach((i, j) => { ST.pos[i] = j < inRange ? Math.min(GOAL - 1, me + 1 + Math.floor(Math.random() * 6)) : Math.floor(Math.random() * GOAL); });
+  markOpt(); build(); spin();
+}
+
+// ---- 操作 ----
+$('wheel').addEventListener('pointerdown', e => { e.preventDefault(); if (!KIDS[ST.turn].cpu) press(); });
+addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'Enter') && !KIDS[ST.turn].cpu) { e.preventDefault(); press(); } });
+$('who').innerHTML = KIDS.map((k, i) => `<button data-i="${i}" style="background:${COLORS[i]}">${i + 1}P</button>`).join('');
+$('who').onclick = e => { const b = e.target.closest('button'); if (!b) return; ST.turn = +b.dataset.i; markOpt(); build(); spin(); };
+$('opt').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.slip) ST.slip = +b.dataset.slip; if (b.dataset.spd) ST.spd = +b.dataset.spd;
+  if (b.dataset.sc) { ST.sc = +b.dataset.sc; ST.pos = SCENES[ST.sc].slice(); markOpt(); build(); spin(); return; }
+  markOpt(); };
+$('shuffle').onclick = shuffle;
+$('noteX').onclick = () => { $('note').hidden = true; };
+function markOpt() {
+  document.querySelectorAll('[data-slip]').forEach(b => b.classList.toggle('on', +b.dataset.slip === ST.slip));
+  document.querySelectorAll('[data-spd]').forEach(b => b.classList.toggle('on', +b.dataset.spd === ST.spd));
+  document.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('on', +b.dataset.sc === ST.sc));
+  document.querySelectorAll('#who button').forEach(b => b.classList.toggle('on', +b.dataset.i === ST.turn));
+}
+markOpt(); build(); spin();
+</script>
+</body>
+</html>

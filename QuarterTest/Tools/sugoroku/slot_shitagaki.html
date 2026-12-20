@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>スロットの下書き（双六案）</title>
+<!--
+  2026-12-20 スロットの下書き（盤にはつないでいない。ルーレットの下書き roulette_shitagaki.html と触り比べるためのページ）
+  「スロットも良いんじゃないかと思ってる。リールが３つあって、０～２で、０００なら逆に７つ進めるとか面白い気がしている」
+  「ゲームとして、どっちが面白いかが大事なんだよね」→「スロットの下書きも作って」
+  ・リール 3 本、どれも 0・1・2。合計だけ進む。000 なら逆に 7 マス進む（1〜7。平均 3.26。3 が一番多く 26%、6 と 7 は 4% ずつ）。
+  ・1 本ずつ左から目押しで止める。押してから「滑り」の分だけ進んでから止まる（ルーレットと同じ 3 段）。
+  ・2 本止めた時点で、3 本目が 0・1・2 のそれぞれで止まるマスの印と、そこに居るライバルの顔を出す。
+  ・ギャンブルに見えないよう、7・BAR・コイン・カジノ風の飾りは使わない。数字と点だけのドラムにする。
+  ・場面 1〜5 はルーレットの下書きと同じ並び（同じ場面で比べられる）。
+  2026-12-20「リールを長くしてランダムで配置した場合、どうなるかな？もちろんランダムで配置しても機会は均等なモノとする」
+  「★とかなら１個か２個かに出来るとは思うけど」→「その形で切り替えを足して」
+  ・絵柄：数字（0・1・2＋点）／星（☆＝0・★＝1・★★＝2。000 は ☆☆☆ がそろう）。
+  ・リールの並び：2・1・0 の順（3 個のくり返し）／ばらばら（12 個に 0・1・2 を 4 個ずつ。リールごとに決まった並び）／番ごとにまぜる（同じ 12 個を、番のはじめにまぜ直す）。
+  2026-12-20「リールそのものを押すは、目押し的にやり辛いと思うし、スロット感がない。実装目的は、現実世界でスロットをする人たちへのアピールだから」
+  ・実際のスロットのように、リールの下に 1 本ずつ止めるボタン（ストップボタン）を並べる。リールそのものを押して止めるのはやめた。
+  ・大きなボタンは、回っている間は出さず、結果が出たら「もう一度」として出す。
+-->
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;background:#e4f1fa;color:#1f2937;overflow:hidden}
+  #stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+  .hud{position:absolute;background:rgba(255,255,255,.94);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.12);padding:8px 12px}
+  #hudTurn{top:10px;left:10px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+  #hudTurn small{font-weight:400;color:#6b7280;font-size:12px}
+  .dot{width:12px;height:12px;border-radius:50%;display:inline-block}
+  #who{display:flex;gap:4px;margin-left:6px}
+  #who button{border:2px solid transparent;border-radius:8px;font:inherit;font-size:12px;font-weight:700;padding:3px 7px;cursor:pointer;color:#fff}
+  #who button.on{border-color:#1f2937}
+
+  /* 台：白い箱にリール 3 本。ふちは番の子の色 */
+  #left{display:contents} #machine{order:1} #cands{order:2} #btnStop{order:3}
+  /* 台の上ではブラウザの指の操作（拡大・スクロール・長押しのメニュー）を全部止める（2026-12-20「スマホで、２点操作みたいなことにならない？」。前は touch-action:manipulation） */
+  #machine{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  #machine{background:#fff;border-radius:22px;border:6px solid var(--c,#e8618c);box-shadow:0 6px 18px rgba(0,0,0,.16);padding:14px 16px 12px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}   /* 前：touch-action:manipulation */
+  #machine.pop{animation:pop .28s ease-out}
+  @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+  #reels{display:flex;gap:12px;align-items:center}
+  .reel{position:relative;width:var(--rw);height:calc(var(--rh) * 3);border-radius:12px;background:linear-gradient(#eef2f6,#fff 30%,#fff 70%,#eef2f6);overflow:hidden;border:2px solid #e5e7eb}
+  .reel::after{content:"";position:absolute;left:0;right:0;top:calc(var(--rh));height:var(--rh);border-top:2px solid #f3d28a;border-bottom:2px solid #f3d28a;pointer-events:none}
+  .reel.stopped::after{background:rgba(255,214,64,.22);border-color:#f59e0b}
+  .reel.next{box-shadow:0 0 0 3px rgba(245,158,11,.55)}
+  .sym{position:absolute;left:0;right:0;height:var(--rh);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;line-height:1}
+  .sym b{font-size:calc(var(--rh) * .56)}
+  .sym i{font-style:normal;font-size:calc(var(--rh) * .16);letter-spacing:2px;margin-top:2px;min-height:1em}
+  .s0{color:#64748b} .s1{color:#16a34a} .s2{color:#ea580c}
+  /* 星の絵柄：☆ は灰、★ は黄、★★ はだいだい（形・数・色の 3 つで見分ける） */
+  body.star .s0{color:#94a3b8} body.star .s1{color:#f59e0b} body.star .s2{color:#ea580c}
+  body.star .sym b{font-size:calc(var(--rh) * .52)} body.star .sym b.w2{font-size:calc(var(--rh) * .4);letter-spacing:-2px}
+  body.star .cand .k b.s0{color:#94a3b8} body.star .cand .k b.s1{color:#f59e0b}
+  body.star .cand .k b{font-size:20px;letter-spacing:-1px}
+  .plus{font-size:28px;font-weight:800;color:#9ca3af;width:30px;text-align:center;flex:none}
+  /* ストップボタン：リールの真下に 1 つずつ。回っている間は番の子の色で光り、止めたら灰色に沈む */
+  #stops{display:flex;gap:12px;margin-top:10px}
+  #stops .sp{width:30px;flex:none}
+  .stopB{width:var(--rw);height:calc(var(--rh) * .6);min-height:34px;border:0;border-radius:999px;cursor:pointer;background:var(--c,#e8618c);box-shadow:0 4px 0 rgba(0,0,0,.22),0 0 0 3px rgba(255,255,255,.9) inset;transition:transform .05s,box-shadow .05s,background .15s;touch-action:none}
+  .stopB:active,.stopB.push{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22),0 0 0 3px rgba(255,255,255,.9) inset}
+  .stopB.off{background:#cbd5e1;box-shadow:0 1px 0 rgba(0,0,0,.15);transform:translateY(3px);cursor:default}
+  body.cpu .stopB{cursor:default}
+  #sum{margin-top:8px;text-align:center;font-size:15px;color:#374151;min-height:1.5em}
+  #sum b{font-size:20px;color:#c2410c}
+  #machine.jack{animation:jack .5s ease-in-out 3}
+  @keyframes jack{50%{box-shadow:0 0 0 10px rgba(250,204,21,.7),0 6px 18px rgba(0,0,0,.16)}}
+
+  /* 3 本目の候補（2 本止めた時に出す） */
+  #cands{display:flex;gap:10px;min-height:104px}
+  .cand{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.1);width:200px;white-space:nowrap;padding:8px 10px;display:flex;gap:8px;align-items:center;border:3px solid transparent;transition:opacity .2s}
+  .cand.hit{border-color:#f59e0b;background:#fff8e1}
+  .cand.miss{opacity:.4}
+  .cand .k{font-size:11px;color:#6b7280;line-height:1.2;text-align:center}
+  .cand .k b{display:block;font-size:28px;color:#1f2937}
+  .cand .k b.s0{color:#64748b} .cand .k b.s1{color:#16a34a} .cand .k b.s2{color:#ea580c}
+  .cand .ic{position:relative;flex:none}
+  .cand img{width:58px;height:58px;border-radius:8px;display:block}
+  .cand .nm{font-size:13px;color:#374151;line-height:1.4}
+  .cand .nm .go{font-size:16px}
+  .cand .nm .go{font-weight:700;color:#c2410c}
+  .faces{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);display:flex}
+  .face{width:28px;height:28px;border-radius:50%;border:3px solid;background-color:#fde7d4;background-repeat:no-repeat;margin:0 -2px}
+
+  #btnStop{font:inherit;font-size:18px;font-weight:700;color:#fff;border:0;border-radius:28px;padding:12px 40px;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+  #btnStop:disabled{opacity:.6;cursor:default}
+
+  #result{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(560px,94vw);display:flex;align-items:center;gap:12px;min-height:76px}
+  #result[hidden]{display:none}
+  #rNum{font-size:40px;font-weight:800;width:44px;text-align:center;color:#c2410c}
+  #rIcon{width:58px;height:58px;border-radius:8px;flex:none}
+  #rTx{flex:1;font-size:14px;line-height:1.5}
+  #rTx b{font-size:16px}
+  #rTx .with{color:#6b7280;font-size:13px}
+  #opt{bottom:10px;right:10px;font-size:12px;line-height:1.9}
+  #opt .row{display:flex;align-items:center;gap:4px}
+  #opt .row span{width:3.6em;color:#6b7280}
+  #opt button{border:1px solid #cbd5e1;background:#fff;border-radius:6px;font:inherit;padding:1px 7px;cursor:pointer}
+  #opt button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+  #opt .wide{margin-top:4px;width:100%}
+  #optBtn{display:none}
+  #note{top:10px;right:10px;width:min(300px,40vw);font-size:12px;color:#4b5563;line-height:1.6}
+  #note b{color:#1f2937}
+  #noteX{float:right;border:0;background:none;font-size:16px;cursor:pointer;color:#6b7280;margin:-4px -4px 0 4px}
+  :root{--rw:96px;--rh:70px}
+  @media (min-width:1000px) and (min-height:700px){ :root{--rw:124px;--rh:90px} }   /* PC：台を大きく */
+  /* 結果が出ている間は、ボタンの場所に結果を出す（下に重ならないよう） */
+  body:not(.done) #btnStop{visibility:hidden}   /* 回っている間は、止めるのはストップボタン。大きなボタンは結果の後の「もう一度」だけ */
+  /* body.done #btnStop{visibility:hidden}   前：結果が出ている間はボタンを隠した。スマホで「ボタンなくて」と言われたので、「もう一度」として出しておく（2026-12-20） */
+  /* 幅がとても狭い時（スマホの縦向き）：台が画面からはみ出さないよう、リールを細く */
+  @media (max-width:440px){ :root{--rw:78px;--rh:60px} .plus,#stops .sp{width:20px !important;font-size:22px} #reels,#stops{gap:8px} #machine{padding:10px} }
+  /* 縦長の画面（スマホの縦向きなど）：候補の札が横にはみ出すので縦に並べる */
+  @media (max-width:700px) and (min-height:521px){ #cands{flex-direction:column;gap:6px;min-height:0} .cand{width:min(300px,92vw);padding:4px 10px} .cand img{width:44px;height:44px} }
+  /* 高さがとても低い時（スマホの横向きで、ブラウザの帯が出ている時など）：ボタンが画面の下へはみ出さないよう、リールを小さく */
+  @media (max-height:360px){ :root{--rw:62px;--rh:40px} #machine{padding:6px 8px 4px} #sum{margin-top:2px;font-size:13px}
+    #stage{padding-top:50px !important;padding-bottom:4px !important} #left{gap:4px !important}
+    /* 前：#btnStop{padding:5px 24px !important;font-size:15px !important}（台の下。ストップボタンを足したら下にはみ出した）→ 右下の設定ボタンの左へ */
+    #btnStop{position:absolute;right:76px;bottom:10px;padding:6px 24px !important;font-size:15px !important}
+    #sum:empty{display:none} #stops{margin-top:6px} .stopB{min-height:28px} }
+  /* 幅が狭い時（Browser ペインなど）：説明は隠し、設定は「設定」で開け閉め（2026-12-20。説明が台に、設定がボタンに重なった） */
+  @media (max-width:900px){
+    #note{display:none}
+    #optBtn{display:block;margin-left:auto}
+    #opt:not(.open) .row,#opt:not(.open) .wide{display:none}
+    #opt:not(.open){padding:4px}
+  }
+  /* スマホの横向き（高さが低い）：台を左、候補を右に */
+  @media (max-height:520px){
+    :root{--rw:74px;--rh:52px}
+    /* 前：台・候補を真ん中に並べ、ボタンと結果は absolute。結果が候補に、候補が右下の設定に重なった（2026-12-20） */
+    #stage{flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:16px;padding:54px 10px 8px 20px}
+    #left{display:flex;flex-direction:column;align-items:center;gap:8px}
+    body.done #cands{display:none}
+    #machine{padding:8px 10px 6px}
+    #cands{flex-direction:column;gap:6px;min-height:0}
+    .cand{width:200px;padding:4px 8px}
+    .cand img{width:40px;height:40px}
+    .face{width:22px;height:22px}
+    #btnStop{padding:8px 28px;font-size:16px}
+    #result{position:static;transform:none;width:220px;flex-wrap:wrap;order:2}
+    #note{display:none}
+    #hudTurn{font-size:13px}
+    #opt{line-height:1.6}
+    /* 設定の行が増えて候補に重なったので、スマホの横向きでは「設定」で開け閉めする（2026-12-20） */
+    #optBtn{display:block;margin-left:auto}
+    #opt:not(.open) .row,#opt:not(.open) .wide{display:none}
+    #opt:not(.open){padding:4px}
+  }
+</style>
+</head>
+<body class="star">
+<div id="stage">
+  <div class="hud" id="hudTurn"><i class="dot" id="turnDot"></i><span id="turnName"></span><small id="turnSub"></small><span id="who"></span></div>
+  <div id="left"><div id="machine">
+    <div id="reels"><div class="reel" id="r0"></div><span class="plus">＋</span><div class="reel" id="r1"></div><span class="plus">＋</span><div class="reel" id="r2"></div></div>
+    <div id="stops"><button class="stopB" data-r="0" aria-label="左を止める"></button><span class="sp"></span><button class="stopB" data-r="1" aria-label="中を止める"></button><span class="sp"></span><button class="stopB" data-r="2" aria-label="右を止める"></button></div>
+    <div id="sum"></div>
+  </div>
+  <button id="btnStop">とめる</button></div>
+  <div id="cands"></div>
+  <div class="hud" id="result" hidden><div id="rNum"></div><img id="rIcon" alt=""><div id="rTx"></div></div>
+  <div class="hud" id="note"><button id="noteX" aria-label="閉じる">×</button><b>スロットの下書き</b>（盤にはつないでいません）<br>
+    リール 3 本（0〜2）の合計だけ進みます。<b>000 なら 7 マス</b>。<br>
+    リールの下のストップボタンで 1 本ずつ止めます（順番は自由。1・2・3 キー、スペースキーは左から）。<br>
+    2 本止めると、残りの 1 本の目ごとに止まるマスとライバルが出ます。<br>
+    場面 1〜5 はルーレットの下書きと同じ並びです。<br>
+    絵柄（数字・星）と並び（順・ばらばら・番ごとにまぜる）も切り替えられます。</div>
+  <div class="hud" id="opt">
+    <button id="optBtn">設定</button>
+    <div class="row"><span>場面</span><button data-sc="0">1</button><button data-sc="1">2</button><button data-sc="2">3</button><button data-sc="3">4</button><button data-sc="4">5</button></div>
+    <div class="row"><span>滑り</span><button data-slip="0">なし</button><button data-slip="1">少し</button><button data-slip="2">多め</button></div>
+    <div class="row"><span>絵柄</span><button data-mark="num">数字</button><button data-mark="star">星</button></div>
+    <div class="row"><span>並び</span><button data-order="jun">2・1・0 の順</button><button data-order="bara">ばらばら</button><button data-order="maze">番ごとにまぜる</button></div>
+    <div class="row"><span>速さ</span><button data-spd="7">ゆっくり</button><button data-spd="11">ふつう</button><button data-spd="16">はやい</button></div>
+    <button class="wide" id="shuffle">場面を変える（ばらばら）</button>
+  </div>
+</div>
+<script src="masu.js"></script>
+<script src="machi_masu_data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const GOAL = SQUARES.length - 1;
+const COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'];   // 1P〜4P の色（board.html と同じ）
+// 子ども（ルーレットの下書きと同じ。顔は入園式の娘の絵 1664×2496 から切り抜く）
+const KIDS = [
+  { name: 'さくら', e: 'shiki_e/nyuen_genki.png',  face: { x: 815, y: 645, s: 620 }, cpu: false },
+  { name: 'ひなた', e: 'shiki_e/nyuen_shusai.png', face: { x: 815, y: 645, s: 620 }, cpu: true },
+  { name: 'みお',   e: 'shiki_e/nyuen_ojou.png',   face: { x: 815, y: 645, s: 620 }, cpu: true },
+  { name: 'りん',   e: 'shiki_e/nyuen_gal.png',    face: { x: 815, y: 645, s: 620 }, cpu: true },
+];
+// 場面 1〜5（1P〜4P のマス目。ルーレットの下書きと同じ）
+const SCENES = [[3, 5, 7, 1], [10, 13, 16, 16], [0, 2, 4, 6], [17, 19, 19, 22], [24, 26, 27, 29]];
+const MASU_NAME = { hare: '晴れ', kumori: '曇り', ame: '雨', minna: '公園', taiketsu: '対決', goal: 'ゴール', start: 'スタート' };
+const kindOf = q => q.goal ? 'goal' : q.start ? 'start' : q.park ? 'minna' : q.duel ? 'taiketsu' : q.kumori ? 'kumori' : Object.values(q.d).reduce((a, v) => a + v, 0) < 0 ? 'ame' : 'hare';
+const icon = k => (window.MASU_E && MASU_E.c && MASU_E.c[k]) || '';
+const DOTS = ['', '●', '●●'];
+const STAR = ['☆', '★', '★★'];
+const mk = v => ST.mark === 'star' ? STAR[v] : String(v);   // 絵柄に合わせた見せ方
+
+const ST = { turn: 0, pos: SCENES[0].slice(), sc: 0, slip: 1, spd: 11, mark: 'star', order: 'jun',   /* 前：mark: 'num'。2026-12-20「で、星じゃないのは何で？」で、初めから星に */ phase: 'spin', candReel: 2, timer: 0 };
+// リール：p は今の位置（記号の数で数える。整数の時、strip[p % 3] がまん中）。stop は止まる先の整数（null なら回っている）
+// const STRIP = [0, 1, 2];   // 前：3 本とも 2・1・0 の順だけ。今はリールごとに strip を持つ（並びの切り替え）
+// ばらばら：12 個に 0・1・2 を 4 個ずつ（出る割合は同じ）。リールごとに違う、決まった並び
+const BARA = [[0, 2, 1, 1, 0, 2, 2, 0, 1, 2, 0, 1], [1, 0, 0, 2, 1, 2, 0, 1, 2, 2, 1, 0], [2, 1, 0, 2, 0, 1, 1, 2, 0, 1, 2, 0]];
+function mazeta() { const a = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function setStrips() { REELS.forEach((R, i) => { R.strip = ST.order === 'jun' ? [0, 1, 2] : ST.order === 'bara' ? BARA[i] : mazeta(); R.p = Math.random() * R.strip.length; }); }
+const REELS = [0, 1, 2].map(i => ({ el: $('r' + i), strip: [0, 1, 2], p: Math.random() * 3, stop: null, t0: 0, p0: 0, d: 0, val: null, syms: [] }));
+
+const destOf = n => Math.min(GOAL, ST.pos[ST.turn] + n);   // ゴールだけは、出目が余っても着く
+const rivalsAt = sq => KIDS.map((k, i) => i).filter(i => i !== ST.turn && ST.pos[i] === sq);
+const total = (a, b, c) => a + b + c === 0 ? 7 : a + b + c;   // 000 なら逆に 7
+function faceHtml(r, D) {
+  const f = KIDS[r].face, s = D / f.s;
+  return `<span class="face" title="${KIDS[r].name}ちゃん" style="border-color:${COLORS[r]};background-image:url(${KIDS[r].e});background-size:${1664 * s}px ${2496 * s}px;background-position:${-(f.x - f.s / 2) * s}px ${-(f.y - f.s / 2) * s}px"></span>`;
+}
+
+// ---- リールを描く ----
+function buildReels() {
+  REELS.forEach(R => { R.el.innerHTML = ''; R.syms = [];
+    for (let j = -2; j <= 2; j++) { const d = document.createElement('div'); d.className = 'sym'; d.innerHTML = '<b></b><i></i>'; R.el.appendChild(d); R.syms.push(d); } });
+}
+function drawReel(R) {
+  const rh = R.el.clientHeight / 3, c = Math.floor(R.p), fr = R.p - c;
+  R.syms.forEach((d, k) => {
+    const L = R.strip.length, j = k - 2, v = R.strip[((c + j) % L + L) % L];     // j＝まん中から上へ何個目か（下へ流れるので、次に来るのは上）
+    d.style.top = ((1 - j + fr) * rh) + 'px';
+    d.className = 'sym s' + v; d.firstChild.textContent = mk(v); d.firstChild.className = ST.mark === 'star' && v === 2 ? 'w2' : ''; d.lastChild.textContent = ST.mark === 'star' ? '' : DOTS[v];
+  });
+}
+// 時計で回す（RAF は隠れたタブで止まるので使わない）
+let lastT = performance.now();
+function tick() {
+  const now = performance.now(), dt = Math.min(.05, (now - lastT) / 1000); lastT = now;
+  REELS.forEach((R, i) => {
+    if (R.val !== null) return;
+    if (R.stop === null) R.p += ST.spd * dt;
+    else {                                          // 止まる先へ、だんだん遅く（はじめの速さは回っていた速さにそろえる）
+      const t = Math.min(1, (now - R.t0) / (R.d * 1000)), e = 1 - (1 - t) * (1 - t);
+      R.p = R.p0 + (R.stop - R.p0) * e;
+      if (t >= 1) { R.p = R.stop; R.val = R.strip[R.stop % R.strip.length]; R.el.classList.add('stopped'); onStopped(i); }
+    }
+    drawReel(R);
+  });
+  setTimeout(tick, 16);
+}
+
+// ---- 回す・止める ----
+function slipCount() {
+  const r = Math.random();
+  if (ST.slip === 0) return 0;
+  if (ST.slip === 1) return r < .45 ? 0 : r < .85 ? 1 : 2;
+  return 1 + Math.floor(r * 3);
+}
+function spin() {
+  clearTimeout(ST.timer); ST.phase = 'spin'; ST.candReel = 2; document.body.classList.remove('done'); $('result').hidden = true;
+  if (ST.order === 'maze') setStrips();   // 番ごとにまぜ直す
+  REELS.forEach(R => { R.stop = null; R.val = null; R.el.classList.remove('stopped'); });
+  $('machine').style.setProperty('--c', COLORS[ST.turn]); $('btnStop').style.background = COLORS[ST.turn];
+  $('machine').classList.remove('pop', 'jack'); void $('machine').offsetWidth; $('machine').classList.add('pop');
+  $('cands').innerHTML = ''; markNext(); sumText(); turnText();
+  document.body.classList.toggle('cpu', KIDS[ST.turn].cpu);
+  $('btnStop').disabled = KIDS[ST.turn].cpu; $('btnStop').textContent = KIDS[ST.turn].cpu ? 'CPU の番' : 'とめる';
+  if (KIDS[ST.turn].cpu) cpuPlan();
+}
+// 2026-12-20「リール毎に止めるボタンがあった方が面白いかな？」→「３つボタン同時に押された場合の処理」「スマホで、２点操作みたいなことにならない？」→「その形で直して」
+//   ・リールを押すと、そのリールが止まる（順番は自由）。大きなボタン・スペースキーは「まだ回っているリールのうち一番左」を止める。
+//   ・候補は「どれか 2 本が止まり、残りの 1 本がまだ回っている時」に、残りのリールの目ごとに出す。3 本ほぼ同時なら候補は飛ばす。結果は 3 本とも止まってから。
+//   ・滑っている（止まりかけの）リールを押しても何も起きない（2 度押し・同時押しで止まる位置が変わらない）。
+//   前の形（左から順だけ。ST.next で次のリールを数え、2 本目＝中が止まったら候補、3 本目＝右で結果）は dougu/_bak_slot_shitagaki_1220_reel_osu.html
+const REEL_NAME = ['左', '中', '右'];
+function pressReel(i) {
+  if (ST.phase !== 'spin') return;
+  const R = REELS[i];
+  if (R.stop !== null) return;                    // もう滑っている
+  const btn = document.querySelectorAll('.stopB')[i]; btn.classList.add('push'); setTimeout(() => btn.classList.remove('push'), 90);   // ボタンが沈む（CPU の番も見えるように）
+  R.p0 = R.p; R.stop = Math.ceil(R.p) + slipCount(); R.t0 = performance.now();
+  R.d = Math.max(.12, 2 * (R.stop - R.p0) / ST.spd);   // 2 次の減速：はじめの速さ ＝ 2×距離÷時間 を、回っていた速さにそろえる
+  markNext();
+  if (REELS.every(r => r.stop !== null)) $('btnStop').disabled = true;
+}
+function press() {                                // ボタン：まだ回っているリールのうち一番左
+  if (ST.phase === 'done') { if (!KIDS[ST.turn].cpu) spin(); return; }
+  const i = REELS.findIndex(R => R.stop === null);
+  if (i >= 0) pressReel(i);
+}
+// 前：次に止めるリール（一番左の回っているリール）を光らせた。今はストップボタンで、回っているリールのボタンだけを光らせる
+function markNext() { document.querySelectorAll('.stopB').forEach((b, i) => b.classList.toggle('off', ST.phase !== 'spin' || REELS[i].stop !== null)); }
+function onStopped(i) {
+  sumText();
+  const stopped = REELS.filter(R => R.val !== null).length;
+  if (stopped === 2) { const r = REELS.findIndex(R => R.val === null); if (REELS[r].stop === null) showCands(r); }   // 残りがまだ回っている時だけ
+  if (stopped === 3) finish();
+}
+// 2026-12-20「？＋？＋？＝は、要らない」：式は出さない。0 が 2 つ並んだ時の「あと ☆ なら 7 マス！」と、000 の「そろった！」だけ出す
+// 前の形（式を出していた）は dougu/_bak_slot_shitagaki_1220_reel_osu.html
+function sumText() {
+  const v = REELS.map(R => R.val);
+  const z = ST.mark === 'star' ? '☆' : '0', zzz = ST.mark === 'star' ? '☆☆☆ そろった！' : '000！';
+  if (v.every(x => x !== null)) { $('sum').innerHTML = total(...v) === 7 ? `<b>${zzz} 7 マス進む</b>` : ''; return; }
+  const zeros = v.filter(x => x === 0).length, open = v.filter(x => x === null).length;
+  $('sum').innerHTML = zeros === 2 && open === 1 ? `あと <b>${z}</b> なら 7 マス！` : '';
+}
+// 2 本止めたら、残りのリール（r）の目ごとの行き先を出す
+function showCands(r) {
+  const [a, b] = REELS.filter((R, i) => i !== r).map(R => R.val);
+  ST.candReel = r;
+  $('cands').innerHTML = [0, 1, 2].map(x => {
+    const n = total(a, b, x), sq = destOf(n), q = SQUARES[sq], kind = kindOf(q), riv = rivalsAt(sq);
+    return `<div class="cand" data-x="${x}"><div class="k">${REEL_NAME[r]}が<b class="s${x}">${mk(x)}</b></div>
+      <div class="ic"><img src="${icon(kind)}" alt="${MASU_NAME[kind]}"><div class="faces">${riv.map(r => faceHtml(r, 28)).join('')}</div></div>
+      <div class="nm"><span class="go">${n === 7 ? (ST.mark === 'star' ? 'そろった！' : '000！') + '<br>' : ''}${n} マス</span><br>${MASU_NAME[kind]}${q.goal ? '' : '<br>' + sq + ' マス目'}</div></div>`;
+  }).join('');
+}
+function finish() {
+  ST.phase = 'done'; document.body.classList.add('done'); markNext();
+  const v = REELS.map(R => R.val), n = total(...v), sq = destOf(n), q = SQUARES[sq], kind = kindOf(q), riv = rivalsAt(sq), last = v[ST.candReel];
+  document.querySelectorAll('.cand').forEach(c => { c.classList.toggle('hit', +c.dataset.x === last); c.classList.toggle('miss', +c.dataset.x !== last); });
+  if (n === 7) $('machine').classList.add('jack');
+  $('rNum').textContent = n; $('rIcon').src = icon(kind);
+  $('rTx').innerHTML = `<b>${MASU_NAME[kind]}のマス</b>　${q.goal ? '' : sq + ' マス目'}<br>${q.goal ? 'ゴール（出目が余っても着く）' : q.tx}` +
+    (riv.length ? `<br><span class="with">${riv.map(r => KIDS[r].name + 'ちゃん').join('・')}と同じマス</span>` : '') +
+    (KIDS[ST.turn].cpu ? '' : '<br><span class="with">「もう一度」でまた回せます</span>');
+  $('result').hidden = false; turnText();
+  if (!KIDS[ST.turn].cpu) { $('btnStop').disabled = false; $('btnStop').textContent = 'もう一度'; }
+  if (KIDS[ST.turn].cpu) ST.timer = setTimeout(spin, 2600);   // CPU の番は、見せたらもう一度
+}
+// CPU：狙いやすいリール（同じ絵柄が続く所が多い並び）を最後に残し、ほかの 2 本を先に止める。最後の 1 本で、行き先がいちばん良い目を狙う（滑りで外れることもある）
+const CPU_LIKE = { hare: 5, minna: 4, goal: 6, kumori: 2, taiketsu: 2, ame: 0, start: 0 };
+const runs = s => s.filter((v, i) => v === s[(i + 1) % s.length]).length;   // 同じ絵柄がとなり合う数
+function cpuPlan() {
+  let last = 0, bv = -1; REELS.forEach((R, i) => { const v = runs(R.strip) + Math.random() * .9; if (v > bv) { bv = v; last = i; } });
+  const first = [0, 1, 2].filter(i => i !== last); if (Math.random() < .5) first.reverse();
+  ST.candReel = last;
+  const step = k => {
+    if (ST.phase !== 'spin' || !KIDS[ST.turn].cpu) return;
+    if (k < 2) { pressReel(first[k]); ST.timer = setTimeout(() => step(k + 1), 450 + Math.random() * 250); return; }
+    if (first.some(i => REELS[i].val === null)) { ST.timer = setTimeout(() => step(k), 50); return; }   // 2 本が止まるのを待つ
+    const [a, b] = first.map(i => REELS[i].val);
+    let best = 0, bb = -1; for (let x = 0; x < 3; x++) { const v = CPU_LIKE[kindOf(SQUARES[destOf(total(a, b, x))])] + Math.random() * .5; if (v > bb) { bb = v; best = x; } }
+    const lead = ST.slip === 2 ? 2 : 0, R = REELS[last];   // 多めの時は 2 つ手前で押す
+    const watch = () => { if (ST.phase !== 'spin') return; if (R.strip[(Math.ceil(R.p) + lead) % R.strip.length] === best && Math.ceil(R.p) - R.p > .3) return pressReel(last); ST.timer = setTimeout(watch, 15); };
+    ST.timer = setTimeout(watch, 300);
+  };
+  ST.timer = setTimeout(() => step(0), 700);
+}
+
+function turnText() {
+  const k = KIDS[ST.turn];
+  $('turnDot').style.background = COLORS[ST.turn];
+  $('turnName').textContent = `${k.name}ちゃん${k.cpu ? '（CPU）' : ''}の番`;
+  $('turnSub').textContent = `${ST.pos[ST.turn]} マス目` + (ST.phase === 'spin' ? (k.cpu ? '　狙っています…' : '　ストップボタンで止めよう') : '');
+}
+function shuffle() {            // ばらばら：番の子の 1〜7 先に、ほかの子が 1〜2 人入るように並べる
+  const me = Math.floor(Math.random() * (GOAL - 4));
+  ST.pos = KIDS.map((k, i) => i === ST.turn ? me : 0); ST.sc = -1;
+  const others = [0, 1, 2, 3].filter(i => i !== ST.turn), inRange = 1 + Math.floor(Math.random() * 2);
+  others.forEach((i, j) => { ST.pos[i] = j < inRange ? Math.min(GOAL - 1, me + 1 + Math.floor(Math.random() * 7)) : Math.floor(Math.random() * GOAL); });
+  markOpt(); spin();
+}
+
+// ---- 操作 ----
+// 台：リールを押したらそのリール、ほかの所はボタンと同じ。指 1 本ずつ別々に届く（同じリールの 2 本目は pressReel が無視する）
+$('machine').addEventListener('pointerdown', e => { e.preventDefault(); if (KIDS[ST.turn].cpu) return;
+  // 前：const r = e.target.closest('.reel'); if (r && ST.phase === 'spin') pressReel(…); else press();（リールそのものを押して止めた）
+  const b = e.target.closest('.stopB'); if (b && ST.phase === 'spin') pressReel(+b.dataset.r); });
+// iOS の Safari：2 本指のつまむ操作（拡大）を台の上では止める
+document.addEventListener('gesturestart', e => { if (e.target.closest && e.target.closest('#machine')) e.preventDefault(); }, { passive: false });
+$('btnStop').onclick = () => { if (!KIDS[ST.turn].cpu) press(); };
+const KEY_REEL = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 };   // 1・2・3 か ←・↓・→ で各リール
+addEventListener('keydown', e => { if (KIDS[ST.turn].cpu) return;
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); press(); }
+  else if (e.code in KEY_REEL) { e.preventDefault(); if (ST.phase === 'spin') pressReel(KEY_REEL[e.code]); else press(); } });
+$('who').innerHTML = KIDS.map((k, i) => `<button data-i="${i}" style="background:${COLORS[i]}">${i + 1}P</button>`).join('');
+$('who').onclick = e => { const b = e.target.closest('button'); if (!b) return; ST.turn = +b.dataset.i; markOpt(); spin(); };
+$('opt').onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.slip) ST.slip = +b.dataset.slip; if (b.dataset.spd) ST.spd = +b.dataset.spd;
+  if (b.dataset.mark) { ST.mark = b.dataset.mark; document.body.classList.toggle('star', ST.mark === 'star'); markOpt(); spin(); return; }
+  if (b.dataset.order) { ST.order = b.dataset.order; setStrips(); markOpt(); spin(); return; }
+  if (b.dataset.sc) { ST.sc = +b.dataset.sc; ST.pos = SCENES[ST.sc].slice(); markOpt(); spin(); return; }
+  markOpt(); };
+$('shuffle').onclick = shuffle;
+$('optBtn').onclick = e => { e.stopPropagation(); $('opt').classList.toggle('open'); $('optBtn').textContent = $('opt').classList.contains('open') ? '閉じる' : '設定'; };
+$('noteX').onclick = () => { $('note').hidden = true; };
+function markOpt() {
+  document.querySelectorAll('[data-slip]').forEach(b => b.classList.toggle('on', +b.dataset.slip === ST.slip));
+  document.querySelectorAll('[data-spd]').forEach(b => b.classList.toggle('on', +b.dataset.spd === ST.spd));
+  document.querySelectorAll('[data-mark]').forEach(b => b.classList.toggle('on', b.dataset.mark === ST.mark));
+  document.querySelectorAll('[data-order]').forEach(b => b.classList.toggle('on', b.dataset.order === ST.order));
+  document.querySelectorAll('[data-sc]').forEach(b => b.classList.toggle('on', +b.dataset.sc === ST.sc));
+  document.querySelectorAll('#who button').forEach(b => b.classList.toggle('on', +b.dataset.i === ST.turn));
+}
+addEventListener('resize', () => REELS.forEach(drawReel));   // 止まったリールは tick で描き直さないので、画面の大きさが変わった時（スマホを回した時など）に描き直す
+buildReels(); markOpt(); spin(); tick();
+</script>
+</body>
+</html>
