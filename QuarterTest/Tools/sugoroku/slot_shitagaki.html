@@ -319,7 +319,9 @@ function finish() {
   document.querySelectorAll('.cand').forEach(c => { c.classList.toggle('hit', +c.dataset.x === last); c.classList.toggle('miss', +c.dataset.x !== last); });
   if (n === 7) $('machine').classList.add('jack');
   $('rNum').textContent = n; $('rIcon').src = icon(kind);
-  $('rTx').innerHTML = `<b>${MASU_NAME[kind]}のマス</b>　${q.goal ? '' : sq + ' マス目'}<br>${q.goal ? 'ゴール（出目が余っても着く）' : q.tx}` +
+  // 前：…<br>${q.goal ? 'ゴール（出目が余っても着く）' : q.tx}（マスの出来事の文まで出していた）
+  // 2026-12-20「スロットの後に、何マスでマス目の表示するのは良いんだけど、イベントの内容を書くのはやめてね」：何マス・どのマス（天気）・何マス目だけにする
+  $('rTx').innerHTML = `<b>${MASU_NAME[kind]}のマス</b>　${q.goal ? '' : sq + ' マス目'}${q.goal ? '<br>ゴール（出目が余っても着く）' : ''}` +
     (riv.length ? `<br><span class="with">${riv.map(r => KIDS[r].name + 'ちゃん').join('・')}と同じマス</span>` : '') +
     (KIDS[ST.turn].cpu ? '' : '<br><span class="with">「もう一度」でまた回せます</span>');
   $('result').hidden = false; turnText();
