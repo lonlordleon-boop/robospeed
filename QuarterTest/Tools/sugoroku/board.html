@@ -343,6 +343,42 @@
   @media (max-height:520px){ #slot{bottom:6px;--rw:62px;--rh:36px;gap:8px} #slMachine{padding:6px 8px 4px;border-width:4px} .slStops{margin-top:5px} .slStop{min-height:26px} #slMsg{font-size:12px;margin-top:2px;min-height:0} .slCand{padding:3px 8px;min-width:150px} .slCand .ic,.slCand img,.slCand .ji{width:34px;height:34px} }
   /* 縦長の画面：候補は台の下に横 3 つ。札は縦に詰め（目・印・マス数）、台と合わせて背を低くし、街の子が隠れにくいように */
   @media (max-width:600px) and (min-height:521px){ #slot{flex-direction:column;bottom:12px;gap:8px;--rw:70px;--rh:46px} #slCands{flex-direction:row;gap:6px} .slCand{min-width:0;width:96px;flex-direction:column;gap:2px;padding:4px 4px 5px} .slCand .k{display:flex;align-items:center;gap:3px} .slCand .k b{display:inline;font-size:15px} .slCand .ic,.slCand img,.slCand .ji{width:36px;height:36px} .slFaces{bottom:-6px} .slFace{width:20px;height:20px} .slCand .nm{text-align:center;font-size:11px;line-height:1.25;margin-top:6px} .slCand .nm .go{font-size:13px} .slCand .nm br{display:none} .slCand .nm .wh{display:block} }
+  /* ---- スロットの台を絵に（2026-12-22「それでいこう。上の枠に演出として文字を出すようにしたいね。」）----
+     前は、白い箱（ふちは番の子の色）にリールと「＋」とストップボタン、台の下に文字の 1 行。上の決まりは前のまま残し、ここで上書きする。
+     台：slot_e/slot_dai.webp（町の色の案・左は娘。元の絵は dougu/slot_design/E3_machi_musume_ookii.png、作り方は dougu/_slot_dai.mjs）。
+     位置は、元の絵（2720×1500）の画素で測った割合：リールの窓 x 448〜979・1091〜1622・1745〜2276、y 392〜1051／ボタン 336×214 を中心 x 712・1363・2012、y 1201／上の札 x 430〜2285、y 85〜283。
+     絵柄は台の絵から切り抜いた星（slot_e/hoshi0.png＝☆、hoshi1.png＝★。★★ は ★ を 2 つ。作り方は dougu/_slot_hoshi.mjs）。
+     ストップボタンは、台の絵のボタンの所を同じ絵で切り出して重ねる（押すと沈んで少し暗く、止めたリールのボタンは色が抜ける）。上の札（#slMsg）に演出の文字を出す */
+  #slot{--sw:440px}
+  #slMachine{position:relative;width:var(--sw);aspect-ratio:2720/1500;background:url(slot_e/slot_dai.webp) center/100% 100% no-repeat;border:0;border-radius:0;box-shadow:none;padding:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+  #slMachine.jack{animation:slJack2 .5s ease-in-out 3}
+  @keyframes slJack2{50%{filter:drop-shadow(0 0 16px rgba(255,214,64,1)) brightness(1.08)}}
+  #slMachine.reach{animation:slReach .7s ease-in-out infinite}
+  @keyframes slReach{50%{filter:drop-shadow(0 0 10px rgba(255,170,200,.95)) brightness(1.04)}}
+  #slMachine .slReel{position:absolute;top:26.13%;height:43.93%;width:19.52%;border:0;border-radius:3px;background:linear-gradient(#d8d4cc,#f4f1ea 20%,#fff 50%,#f4f1ea 80%,#d8d4cc)}
+  #slMachine .slReel::after{top:33.33%;height:33.34%;border-top:2px solid rgba(212,168,76,.75);border-bottom:2px solid rgba(212,168,76,.75)}
+  #slMachine .slReel.stopped::after{background:rgba(255,214,64,.16);border-color:#e6a23c}
+  #slMachine .slSym{height:33.34%;font-size:0;gap:2%}
+  #slMachine .slSym img{height:84%;width:auto;display:block;pointer-events:none}
+  #slMachine .slSym.w2 img{height:60%}
+  /* 2026-12-23「四つ葉のクローバーにして」：0 の絵柄。字の中に置く時は、字と同じ大きさ（.slClo） */
+  /* 2026-12-23「月と星＋数字で盤に入れて」：リールの絵柄の右下に、進む数を付ける */
+  #slMachine .slSym{top:0;will-change:transform}   /* 場所は transform で動かす（slDraw。2026-12-23） */
+  #slMachine .slSym{z-index:1}   /* 止まった段の薄い金色（.slReel.stopped::after）が絵柄にかぶって、月がくすんで見えたので、絵柄を手前に */
+  #slMachine .slSym .slN{position:relative;height:84%;display:flex} #slMachine .slSym .slN img{height:100%}
+  #slMachine .slSym .slN b{position:absolute;right:calc(var(--sw) * -.024);bottom:calc(var(--sw) * -.01);font:900 calc(var(--sw) * .045)/1 Arial,sans-serif;color:#4a3418;-webkit-text-stroke:calc(var(--sw) * .01) #fff;paint-order:stroke fill;pointer-events:none}
+  #slMachine .slSym img.slCoin{height:97%}   /* 2026-12-23「育つ硬貨を数字なしで盤に入れて」。上の .slN（右下の数字）は、もう使っていない */
+  #slot img.slClo,.note img.slClo,#pick img.slClo{display:inline-block;width:1.4em;height:1.4em;vertical-align:-.35em;border-radius:0}   /* 前：1.15em・-.2em。硬貨の横顔が見えるように、少し大きく */
+  #slMachine .slStop{position:absolute;top:72.93%;width:12.35%;height:14.27%;min-height:0;border:0;padding:0;border-radius:50%;background:url(slot_e/slot_dai.webp) no-repeat;background-size:809.5% 700.9%;box-shadow:none;transition:transform .05s,filter .15s}
+  #slMachine .slStop.push{transform:translateY(5%);filter:brightness(.88);box-shadow:none}
+  #slMachine .slStop.off{transform:translateY(5%);filter:grayscale(.8) brightness(.96);box-shadow:none;cursor:default}
+  #slMachine #slMsg{position:absolute;left:15.81%;top:5.67%;width:68.2%;height:13.2%;margin:0;min-height:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;font-size:calc(var(--sw) * .05);font-weight:800;color:#5a4626;letter-spacing:.02em;text-shadow:0 1px 0 #fff,0 0 4px #fff}
+  #slMachine #slMsg b{color:#d6457f;font-size:1.08em}
+  #slMachine #slMsg .na{margin-right:.1em}
+  #slMachine #slMsg.say{animation:slSay .3s ease-out}
+  @keyframes slSay{from{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}to{transform:none;opacity:1}}
+  @media (max-height:520px){ #slot{--sw:300px} }
+  @media (max-width:600px) and (min-height:521px){ #slot{--sw:min(94vw,380px)} }
 </style>
 </head>
 <body>
@@ -392,10 +428,16 @@
     </div>
     <!-- 2026-12-20「幼児期の盤にスロットを組み込んで」：サイコロの代わりのスロット（下書き slot_shitagaki.html と同じ形）。番が来て「スロットを回す」を押すと出る -->
     <div id="slot" hidden>
+      <!-- 2026-12-22「それでいこう。上の枠に演出として文字を出すようにしたいね。」：台を絵にした。リール・ボタン・文字は、台の絵の窓・ボタン・上の札の位置に重ねる。前の形：
       <div id="slMachine">
         <div class="slRow"><div class="slReel"></div><span class="slPlus">＋</span><div class="slReel"></div><span class="slPlus">＋</span><div class="slReel"></div></div>
         <div class="slRow slStops"><button class="slStop" data-r="0" aria-label="左を止める"></button><span class="sp"></span><button class="slStop" data-r="1" aria-label="中を止める"></button><span class="sp"></span><button class="slStop" data-r="2" aria-label="右を止める"></button></div>
         <div id="slMsg"></div>
+      </div> -->
+      <div id="slMachine">
+        <div id="slMsg"></div>
+        <div class="slReel" style="left:16.47%"></div><div class="slReel" style="left:40.11%"></div><div class="slReel" style="left:64.15%"></div>
+        <button class="slStop" data-r="0" aria-label="左を止める" style="left:20.00%;background-position:22.82% 85.07%"></button><button class="slStop" data-r="1" aria-label="中を止める" style="left:43.93%;background-position:50.13% 85.07%"></button><button class="slStop" data-r="2" aria-label="右を止める" style="left:67.79%;background-position:77.35% 85.07%"></button>
       </div>
       <div id="slCands"></div>
     </div>
@@ -405,7 +447,7 @@
     <section class="win" id="wLog" aria-label="出来事の記録"><div class="wh"><b>出来事の記録</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><ul id="log"></ul></div></section>
     <section class="win" id="wAsobi" aria-label="あそびかた"><div class="wh"><b>あそびかた</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <!-- 2026-12-12：イベントを入れたので、曇りの説明を書き替えた。前：「曇りのマス（灰）：止まると、上がるか下がるかが半々で決まります。」 -->
-      <p class="note">スロット（2026-12-20）：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、☆＝0・★＝1・★★＝2 の合計だけ進みます。☆☆☆ がそろうと 7 マス。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
+      <p class="note">スロット（2026-12-20）：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1・<img class="slClo" src="slot_e/sodatsu2.png" alt="金">＝2 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 7 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、はじめに願いを込めた能力が +1、<img class="slClo" src="slot_e/sodatsu2.png" alt="金"> が 3 つなら +2（2026-12-23）。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
       <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　ゴール：誰かが着いたら、その周の残りの子が振ってから、全員で最終の公園（犬から逃げろ）へ行って、おわりです。同じ周に着いた子は同じ順位で、そのあと 1 人ずつお金の清算（幼児期にかかったお金 −60万円・ゴールの順位で国の補助金 700万・600万・500万・400万円・給料から +150万円）をし、最後に小学校の前の育児ポートフォリオ（小学校・学資保険・習い事）を選びます。　式：はじめる時、サイコロを振る前に入園式を見ます。1 位でゴールした子は、最終の公園の後に卒園式を見ます（CPU の子の絵は出ません）。マスの出来事・数字・マスの数はどれも仮です。</p>   <!-- 式の 1 文は 2026-12-13「式の絵を盤につないで」 -->
     </div></section>
     <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
@@ -567,7 +609,8 @@ $('startBtn').onclick = () => {
   S.turn = 0; S.goals = []; S.round = 1;                // goals：ゴールした子の番号／round：何周目か（2026-12-12）
   S.phase = 'shiki'; draw();
   // shikiAll('nyuen', S.kids.map((k, i) => i)).then(startTurn);   // 前：すぐ startTurn()。サイコロを振る前に、入園式を見せる（2026-12-13）
-  shikiAll('nyuen', S.kids.map((k, i) => i)).then(shoukai).then(startTurn);   // 入園式のあと、盤面の紹介を見せてから、最初の番へ（2026-12-17）
+  // shikiAll('nyuen', S.kids.map((k, i) => i)).then(shoukai).then(startTurn);   // 前。2026-12-23：最初の番の前に、願いを込める（下の「願い」）
+  shikiAll('nyuen', S.kids.map((k, i) => i)).then(shoukai).then(negai).then(startTurn);   // 入園式のあと、盤面の紹介を見せてから、最初の番へ（2026-12-17）
 };
 
 // ---- 盤面の紹介（2026-12-17「幼児期からスタート時に、…コース説明のような感じで、双六の盤面を紹介して欲しい」）----
@@ -585,6 +628,22 @@ function shoukai() {
     const t = dan === 'masu' && ji.masu(sq); if (t) $('shMasu').textContent = t;   // ゴール・公園・対決・スタートの上を通る時に、その名前
     if (dan === 'modoru') $('mapShoukai').classList.remove('on');
   } }).then(() => { $('mapShoukai').classList.remove('on'); });
+}
+
+// ---- 願い（2026-12-23「ステータス強化はどうだろう？　星１は＋１、星２なら＋２、最初に願いを込めたステータスが強化される」「プレイスピードを落としたくないから、出した瞬間に足そう。」）----
+//   最初の番の前に、人の子だけ、伸ばしたい能力を 1 つ選ぶ（1 回押すだけ）。CPU の子は、キャラの得意な能力。スロットで ★ が 3 つそろうと +1、★★ が 3 つそろうと +2 を、そろった瞬間に足す（slFinish）。
+//   3 つそろった時の 3 マス・6 マスは、そのまま進む。0 が 3 つは、今までどおり 7 マスだけ。窓の文は Claude の仮
+const NEGAI = [0, 1, 2];                               // 絵柄の番号ごとの、そろった時に足す数
+function negai() {
+  S.kids.forEach(k => { k.negai = GENRES.find(g => g.name === k.genre).stat; });
+  const hito = S.kids.filter(k => !k.cpu);
+  return hito.reduce((p, k) => p.then(() => new Promise(ok => {
+    $('pickTitle').innerHTML = `<i class="dot" style="background:${k.color}"></i> ${k.name}ちゃんに、どんな願いを込めますか？`;
+    $('pickNote').innerHTML = `スロットで硬貨がそろうと、願った能力が上がります（${SL_TSU} が 3 つで +1、${SL_HOS} が 3 つで +2）。`; $('pickFoot').innerHTML = '';
+    $('pickList').innerHTML = STATS.map(s => `<button class="pk" data-s="${s}"><b>${s}</b><span>今 ${k.stats[s]}</span></button>`).join('');
+    $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => { k.negai = b.dataset.s; $('pick').classList.remove('on'); ok(); });
+    $('pick').classList.add('on');
+  })), Promise.resolve());
 }
 
 // ---- 盤 ----
@@ -650,7 +709,14 @@ function turnText(name, sub) { const k = S.kids[S.turn]; $('turnName').innerHTML
 //   CPU は、晴れ・公園・ゴールを狙って最後の 1 本を押す（滑りで外れることもある）。
 const SL = { spd: 11, phase: 'off', candReel: 2, timer: 0, done: null,
   reels: [...document.querySelectorAll('.slReel')].map(el => ({ el, strip: [0, 1, 2], p: Math.random() * 3, stop: null, t0: 0, p0: 0, d: 0, val: null, syms: [] })) };
-const SL_MK = ['☆', '★', '★★'], SL_NAME = ['左', '中', '右'];
+// const SL_MK = ['☆', '★', '★★'], …   // 前。2026-12-23「スロットの色ついてない星が、１つ星と見間違えるから」→「四つ葉のクローバーにして」：0 の絵柄はクローバー（slot_e/clover.svg）。上のほうの説明の ☆ も、今はクローバーのこと
+// 2026-12-23「金銀銅で、通貨デザインのような娘の横顔で」→「赤ちゃん、幼稚園児、小学生と育てる方で描いて」→「育つ硬貨を数字なしで盤に入れて」：
+//   0＝銅（赤ちゃん。SL_CLO）、1＝銀（幼稚園児。SL_TSU）、2＝金（小学生。SL_HOS）。絵は slot_e/sodatsu0〜2.png（元は dougu/slot_design/H2_coin_sodatsu.png、作り方は dougu/_slot_coin.mjs）。
+//   上下の説明の クローバー・☆ は今は銅、月・★ は今は銀、星・★★ は今は金のこと。前の絵（clover.svg・tsuki.svg・hoshi1.png）も slot_e に残してある
+const SL_CLO = '<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">';
+// const SL_MK = [SL_CLO, '★', '★★'], …   // 前。2026-12-23「２が星、１が月、０がクローバーの方が解りやすいかな」→「月と星＋数字で盤に入れて」：1＝月（slot_e/tsuki.svg）、2＝星（hoshi1.png）。上のほうの説明の ★ は今は月、★★ は今は星のこと
+const SL_TSU = '<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">', SL_HOS = '<img class="slClo" src="slot_e/sodatsu2.png" alt="金">';
+const SL_MK = [SL_CLO, SL_TSU, SL_HOS], SL_NAME = ['左', '中', '右'];
 const SL_FACE = { '元気少女': 'genki', 'お嬢様': 'ojou', '秀才少女': 'shusai', 'ギャル少女': 'gal', '芸術少女': 'art', 'わんぱく少女': 'wanpaku' };   // 顔は入園式の娘の絵から切り抜く（下書きと同じ）
 const SL_KIND = q => q.goal ? 'goal' : q.start ? 'start' : q.park ? 'minna' : q.duel ? 'taiketsu' : q.kumori ? 'kumori' : Object.values(q.d || {}).reduce((a, v) => a + v, 0) < 0 ? 'ame' : 'hare';
 const SL_KNAME = { hare: '晴れ', kumori: '曇り', ame: '雨', minna: '公園', taiketsu: '対決', goal: 'ゴール', start: 'スタート' };
@@ -664,13 +730,28 @@ function slFace(r, D) {
   const k = S.kids[r], f = { x: 815, y: 645, s: 620 }, sc = D / f.s;
   return `<span class="slFace" title="${k.name}ちゃん" style="border-color:${k.color};background-image:url(shiki_e/nyuen_${SL_FACE[k.genre] || 'genki'}.png);background-size:${1664 * sc}px ${2496 * sc}px;background-position:${-(f.x - f.s / 2) * sc}px ${-(f.y - f.s / 2) * sc}px"></span>`;
 }
-SL.reels.forEach(R => { for (let j = -2; j <= 2; j++) { const d = document.createElement('div'); d.className = 'slSym'; R.el.appendChild(d); R.syms.push(d); } });
+// 2026-12-23：絵柄の箱を 5 つ（j = -2〜2）から 6 つに。並びの長さ 3 の倍数なので、箱の絵がずっと同じで済む（下の slDraw）
+SL.reels.forEach(R => { for (let j = -2; j <= 3; j++) { const d = document.createElement('div'); d.className = 'slSym'; R.el.appendChild(d); R.syms.push(d); } });
 function slDraw(R) {
   const rh = R.el.clientHeight / 3, c = Math.floor(R.p), fr = R.p - c, L = R.strip.length;
-  R.syms.forEach((d, k) => { const j = k - 2, v = R.strip[((c + j) % L + L) % L];   // j＝まん中から上へ何個目か（下へ流れるので、次に来るのは上）
-    d.style.top = ((1 - j + fr) * rh) + 'px'; d.className = 'slSym slS' + v + (v === 2 ? ' w2' : ''); d.textContent = SL_MK[v]; });
+  // 前：R.syms.forEach((d, k) => { const j = k - 2, v = R.strip[((c + j) % L + L) % L];  d.style.top = ((1 - j + fr) * rh) + 'px';
+  // 2026-12-23「回転が少しガタついて見えるんだが、気のせい？」：前は、1 つ進むたびに全部の箱の絵を入れ替えていた（1 本で 1 秒に 55 回）。箱ごと下へ流し、下へ出た箱だけ、見えない上へ回す
+  const N = R.syms.length;
+  R.syms.forEach((d, k) => { const j = ((k - c + 2) % N + N) % N - 2, v = R.strip[((c + j) % L + L) % L];   // j＝まん中から上へ何個目か（下へ流れるので、次に来るのは上）
+    d.style.transform = 'translateY(' + ((1 - j + fr) * rh) + 'px)';
+    // d.className = 'slSym slS' + v + (v === 2 ? ' w2' : ''); d.textContent = SL_MK[v];   // 前（字の ☆★）。2026-12-22 台の絵から切り抜いた星の絵に（変わった時だけ入れ替える）
+    if (d.dataset.v !== String(v)) { d.dataset.v = v; d.className = 'slSym slS' + v; d.innerHTML = SL_IMG[v]; } });
 }
+// 絵柄の絵（2026-12-22「それでいこう。上の枠に演出として文字を出すようにしたいね。」）：☆＝hoshi0、★＝hoshi1、★★＝hoshi1 を 2 つ。字（SL_MK）は、行き先の札と文字の演出で使う
+// 前の 0：'<img src="slot_e/hoshi0.png" alt="☆">'（2026-12-23 クローバーに）
+// const SL_IMG = ['<img src="slot_e/clover.svg" alt="クローバー">', '<img src="slot_e/hoshi1.png" alt="★">', '<img src="slot_e/hoshi1.png" alt="★"><img src="slot_e/hoshi1.png" alt="★">'];   // 前（★ の数で数を表す）
+// const SL_IMG = [['clover.svg', 'クローバー'], ['tsuki.svg', '月'], ['hoshi1.png', '星']].map(([f, a], v) => …);   // 前（月と星＋数字）
+const SL_IMG = ['銅', '銀', '金'].map((a, v) => `<img class="slCoin" src="slot_e/sodatsu${v}.png" alt="${a}">`);
+// 上の札に文字を出す。出すたびに、ぽんと出る動きをつける
+function slSay(html) { const m = $('slMsg'); m.innerHTML = html; m.classList.remove('say'); void m.offsetWidth; m.classList.add('say'); }
 // 時計で回す（RAF は隠れたタブで止まるので使わない。出ていない間は回さない）
+// → 2026-12-23：16 ミリ秒の時計だけだと、画面の書きかえ（ユーザーの画面は 1 秒に 165 回）と合わず、止まる・跳ぶをくり返してガタついた。
+//    書きかえに合わせて（RAF で）動かし、RAF が来ない時（隠れたタブ）だけ 60 ミリ秒の時計で進める
 let slLastT = performance.now();
 function slTick() {
   const now = performance.now(), dt = Math.min(.05, (now - slLastT) / 1000); slLastT = now;
@@ -682,7 +763,9 @@ function slTick() {
       if (t >= 1) { R.p = R.stop; R.val = R.strip[R.stop % R.strip.length]; R.el.classList.add('stopped'); slStopped(); } }
     slDraw(R);
   });
-  setTimeout(slTick, 16);
+  // setTimeout(slTick, 16);   // 前
+  let sumi = false; const tsugi = () => { if (sumi) return; sumi = true; clearTimeout(tm); cancelAnimationFrame(rf); slTick(); };
+  const tm = setTimeout(tsugi, 60), rf = requestAnimationFrame(tsugi);
 }
 slTick();
 function slSlip() { const r = Math.random(); return r < .45 ? 0 : r < .85 ? 1 : 2; }   // 滑り「少し」
@@ -693,9 +776,12 @@ function slotSpin(done) {
   clearTimeout(SL.timer); SL.phase = 'spin'; SL.done = done; SL.candReel = 2;
   SL.reels.forEach(R => { R.stop = null; R.val = null; R.el.classList.remove('stopped'); slDraw(R); });
   $('slot').style.setProperty('--slc', k.color); $('slot').classList.toggle('cpu', k.cpu);
-  $('slCands').innerHTML = ''; $('slMsg').innerHTML = k.cpu ? 'CPU が止めます…' : 'ストップボタンで止めよう';
+  // $('slCands').innerHTML = ''; $('slMsg').innerHTML = k.cpu ? 'CPU が止めます…' : 'ストップボタンで止めよう';   // 前。2026-12-22「上の枠に演出として文字を出すようにしたいね。」：上の札に、番の子の名前（子の色）と一言
+  // $('slCands').innerHTML = ''; slSay(`<span class="na" style="color:${k.color}">${k.name}</span>ちゃん、${k.cpu ? 'いくよ！' : 'ストップで止めてね！'}`);   // 前
+  // 2026-12-22「枠に名前入れるのは問題がある、なぜなら、名前は最大６文字だからだ！」：札には名前を入れない（名前は左上の「○○ちゃんの番」に出ている）
+  $('slCands').innerHTML = ''; slSay(k.cpu ? 'いくよ！' : 'ストップで止めてね！');
   $('slot').hidden = false; document.body.classList.add('slotOn');
-  $('slot').classList.remove('pop'); $('slMachine').classList.remove('jack'); void $('slot').offsetWidth; $('slot').classList.add('pop');
+  $('slot').classList.remove('pop'); $('slMachine').classList.remove('jack', 'reach'); void $('slot').offsetWidth; $('slot').classList.add('pop');
   slMark(); if (k.cpu) slCpu();
 }
 function slPress(i) {
@@ -708,7 +794,14 @@ function slPress(i) {
 }
 function slStopped() {
   const v = SL.reels.map(R => R.val), stopped = v.filter(x => x !== null).length;
-  if (stopped === 2) { const r = v.indexOf(null); $('slMsg').innerHTML = v.filter(x => x === 0).length === 2 ? 'あと <b>☆</b> なら 7 マス！' : $('slMsg').innerHTML; if (SL.reels[r].stop === null) slCands(r); }
+  // if (stopped === 2) { const r = v.indexOf(null); $('slMsg').innerHTML = v.filter(x => x === 0).length === 2 ? 'あと <b>☆</b> なら 7 マス！' : $('slMsg').innerHTML; if (SL.reels[r].stop === null) slCands(r); }   // 前
+  // 2026-12-22「上の枠に演出として文字を出すようにしたいね。」：1 本目で「あと 2 本！」、2 本目で「あと 1 本！」。☆ が 2 つなら「リーチ！」にして、台の明かりを点滅させる
+  if (stopped === 1) slSay('あと <b>2</b> 本！');
+  if (stopped === 2) { const r = v.indexOf(null);
+    // if (v.filter(x => x === 0).length === 2) { slSay('<b>リーチ！</b> あと ☆ で 7 マス'); $('slMachine').classList.add('reach'); } else slSay('あと <b>1</b> 本！');   // 前。2026-12-23：どの絵柄でも、2 つ同じならリーチ
+    const [a, b] = v.filter(x => x !== null);
+    if (a === b) { slSay(a === 0 ? `<b>リーチ！</b> あと ${SL_CLO} で 7 マス` : `<b>リーチ！</b> ${S.kids[S.turn].negai} +${NEGAI[a]}`); $('slMachine').classList.add('reach'); } else slSay('あと <b>1</b> 本！');
+    if (SL.reels[r].stop === null) slCands(r); }
   if (stopped === 3) slFinish();
 }
 function slCands(r) {
@@ -717,16 +810,23 @@ function slCands(r) {
     const n = slTotal(a, b, x), sq = slDest(n), q = SQUARES[sq], kind = SL_KIND(q), ic = slIcon(kind);
     return `<div class="slCand" data-x="${x}"><div class="k">${SL_NAME[r]}が<b class="slS${x}">${SL_MK[x]}</b></div>
       <div class="ic">${ic ? `<img src="${ic}" alt="${SL_KNAME[kind]}">` : `<span class="ji">${SL_KNAME[kind]}</span>`}<div class="slFaces">${slRivals(sq).map(i => slFace(i, 24)).join('')}</div></div>
-      <div class="nm"><span class="go">${n === 7 ? 'そろった！ ' : ''}${n} マス</span><br><span class="wh">${SL_KNAME[kind]}${q.goal ? '' : '・' + sq + ' マス目'}</span></div></div>`;
+      <div class="nm"><span class="go">${a === b && b === x ? 'そろった！ ' : ''}${n} マス</span><br><span class="wh">${SL_KNAME[kind]}${q.goal ? '' : '・' + sq + ' マス目'}</span></div></div>`;
   }).join('');
 }
 function slFinish() {
   const v = SL.reels.map(R => R.val), n = slTotal(...v), k = S.kids[S.turn];
   SL.phase = 'shown'; slMark();
   document.querySelectorAll('.slCand').forEach(c => { const hit = +c.dataset.x === v[SL.candReel]; c.classList.toggle('hit', hit); c.classList.toggle('miss', !hit); });
-  $('slMsg').innerHTML = n === 7 ? '<b>☆☆☆ そろった！ 7 マス進む</b>' : `<b>${n} マス</b>進む`;
-  if (n === 7) $('slMachine').classList.add('jack');
-  SL.timer = setTimeout(() => { SL.phase = 'off'; $('slot').hidden = true; document.body.classList.remove('slotOn'); const d = SL.done; SL.done = null; if (d) d(n); }, ms(n === 7 ? 1900 : 1200, k.cpu));
+  // $('slMsg').innerHTML = n === 7 ? '<b>☆☆☆ そろった！ 7 マス進む</b>' : `<b>${n} マス</b>進む`;   // 前。2026-12-22 上の札に出す
+  $('slMachine').classList.remove('reach');
+  // slSay(n === 7 ? '<b>☆☆☆ そろった！ 7 マス！</b>' : `<b>${n}</b> マス すすむ！`);
+  // if (n === 7) $('slMachine').classList.add('jack');   // 前。2026-12-23：★・★★ がそろった時も光らせ、願った能力をその場で足す（育児ポートフォリオの効き目は掛けない）
+  const soro = v[0] === v[1] && v[1] === v[2], up = soro ? NEGAI[v[0]] : 0;
+  S.slChg = {};
+  if (up) { k.stats[k.negai] += up; S.slChg = { [S.turn + k.negai]: up }; S.chg = S.slChg; log(`${k.name}ちゃん：スロットがそろって、願いがとどいた ${chips({ [k.negai]: up })}`); draw(); }
+  slSay(n === 7 ? `${SL_CLO.repeat(3)} <b>そろった！ 7 マス！</b>` : up ? `<b>${k.negai} +${up}！</b> ${n} マス すすむ` : `<b>${n}</b> マス すすむ！`);
+  if (soro) $('slMachine').classList.add('jack');
+  SL.timer = setTimeout(() => { SL.phase = 'off'; $('slot').hidden = true; document.body.classList.remove('slotOn'); const d = SL.done; SL.done = null; if (d) d(n); }, ms(soro ? 1900 : 1200, k.cpu));   // 前：n === 7 ? 1900 : 1200
 }
 function slCpu() {
   const first = [0, 1, 2].sort(() => Math.random() - .5), last = first.pop();   // 最後に止める 1 本は、くじで
@@ -776,8 +876,8 @@ function walk(n) {
   S.dice = n; $('die').textContent = S.dice;
   const to = Math.min(GOAL, k.pos + S.dice);                            // ゴールだけは、出目が余っても着く
   const run = S.dice >= RUN_ME;                       // 目が 5 以上なら走る（2026-12-12）。スロットの 7（☆☆☆）も走る
-  turnText(undefined, `${S.dice === 7 ? '☆☆☆ そろった！ ' : ''}${S.dice} が出た（${to - k.pos} マス${run ? '走る' : '進む'}）`);
-  S.chg = {};
+  turnText(undefined, `${S.dice === 7 ? '銅がそろった！ ' : ''}${S.dice} が出た（${to - k.pos} マス${run ? '走る' : '進む'}）`);
+  S.chg = S.slChg || {}; S.slChg = {};                 // 前：S.chg = {}。スロットで上がった分は、歩いている間も色を付けておく（2026-12-23）
   const step = () => {
     if (k.pos < to) {
       const t = ms(map3dOn() ? (run ? WAIT.run3d : WAIT.step3d) : WAIT.step, k.cpu);
