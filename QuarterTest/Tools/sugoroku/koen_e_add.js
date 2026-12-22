@@ -19,6 +19,8 @@
   const ELEV = 30, AZIM = 45, ASPECT = 16 / 9, MARGIN = 1.12;   // 絵の枠：16:9。盤全体の表示より 1 割ほど広く取る（外の飾りも入れる）
   const Q = new URLSearchParams(location.search);
   const SHITA = Q.get('shita') === '1';
+  // 2026-12-23「OK、両方とも差し替えて」→ お婆ちゃんも、お爺ちゃんと同じ新しい 3D（Meshy 7.5）で見せる。true にすると、前の絵（koen_e_toshiyori_data.js）に戻る
+  const OBAA_E = false;
   // お年寄りのモデル（setupElders が読み終えるたびに、make_koen_e.mjs が差し込んだ 1 行から届く）
   const ELD = []; let eldApply = null;
   // お爺ちゃんとベンチを、垣根から離す長さ（下の __koenMaeMatome を見る）。?ojii= は確かめる時用
@@ -181,7 +183,7 @@
     // 2026-12-14「背景まるまる書き換えずに、レイヤーで重ねろよ」→ 背景の直し（シーソーの絵の支柱を消すなど）も、
     //   背景の絵は書き換えず、直した所だけの透明な絵（koen_e_kasane_data.js の KOEN_E_KASANE。who なし）を重ねる。お年寄りより下に置く
     const PW = 5440, PH = 3060, layers = [];
-    [...(window.KOEN_E_KASANE || []), ...(window.KOEN_E_TOSHIYORI || []).filter(L => L.who !== 'grandpa')].forEach(L => {   // お爺ちゃんの絵は使わない（ポリゴンに戻した）
+    [...(window.KOEN_E_KASANE || []), ...(OBAA_E ? window.KOEN_E_TOSHIYORI || [] : []).filter(L => L.who !== 'grandpa')].forEach(L => {   // お爺ちゃんの絵は使わない（ポリゴンに戻した）
       const gw = L.w / PW * 2 * HALF * ASPECT, gh = L.h / PH * 2 * HALF;
       // 半透明（transparent）にすると、ポリゴンを全部描いた後に描かれ、手前の子やシーソーの板まで塗ってしまう。
       // 不透明の組のまま、色の混ぜ方だけ半透明と同じにして、背景の絵のすぐ後（renderOrder 順）に描く
@@ -235,7 +237,7 @@
     let mode = '3d';
     // お年寄り：絵の時は、奥行きだけを書く（姿は絵の方）。影も絵に描いてあるので落とさない
     function setElder(o, m) {
-      if (o.position.x > 0) m = '3d';   // お爺ちゃん（ジャングルジム側）はポリゴンのまま（2026-12-14「爺さんはポリゴンに戻して」）
+      if (o.position.x > 0 || !OBAA_E) m = '3d';   // お爺ちゃん（ジャングルジム側）はポリゴンのまま（2026-12-14「爺さんはポリゴンに戻して」）
       o.traverse(x => {
         if (!x.isMesh) return;
         if (!x.userData.koen) x.userData.koen = { mat: x.material, cast: x.castShadow, order: x.renderOrder };
