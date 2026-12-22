@@ -733,12 +733,13 @@ function slFace(r, D) {
 // 2026-12-23：絵柄の箱を 5 つ（j = -2〜2）から 6 つに。並びの長さ 3 の倍数なので、箱の絵がずっと同じで済む（下の slDraw）
 SL.reels.forEach(R => { for (let j = -2; j <= 3; j++) { const d = document.createElement('div'); d.className = 'slSym'; R.el.appendChild(d); R.syms.push(d); } });
 function slDraw(R) {
-  const rh = R.el.clientHeight / 3, c = Math.floor(R.p), fr = R.p - c, L = R.strip.length;
+  const c = Math.floor(R.p), fr = R.p - c, L = R.strip.length;
   // 前：R.syms.forEach((d, k) => { const j = k - 2, v = R.strip[((c + j) % L + L) % L];  d.style.top = ((1 - j + fr) * rh) + 'px';
   // 2026-12-23「回転が少しガタついて見えるんだが、気のせい？」：前は、1 つ進むたびに全部の箱の絵を入れ替えていた（1 本で 1 秒に 55 回）。箱ごと下へ流し、下へ出た箱だけ、見えない上へ回す
   const N = R.syms.length;
   R.syms.forEach((d, k) => { const j = ((k - c + 2) % N + N) % N - 2, v = R.strip[((c + j) % L + L) % L];   // j＝まん中から上へ何個目か（下へ流れるので、次に来るのは上）
-    d.style.transform = 'translateY(' + ((1 - j + fr) * rh) + 'px)';
+    // d.style.transform = 'translateY(' + ((1 - j + fr) * rh) + 'px)';   // 前。2026-12-23：回している途中でスマホを横に倒すと、止まった段がずれたので、割合で決める
+    d.style.transform = 'translateY(' + ((1 - j + fr) * 100) + '%)';
     // d.className = 'slSym slS' + v + (v === 2 ? ' w2' : ''); d.textContent = SL_MK[v];   // 前（字の ☆★）。2026-12-22 台の絵から切り抜いた星の絵に（変わった時だけ入れ替える）
     if (d.dataset.v !== String(v)) { d.dataset.v = v; d.className = 'slSym slS' + v; d.innerHTML = SL_IMG[v]; } });
 }

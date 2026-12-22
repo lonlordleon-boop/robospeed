@@ -319,6 +319,45 @@
     #guide.hud{top:62px;padding:5px 34px 5px 10px} #guideTx{font-size:12.5px;line-height:1.5}
     #raceUI button{min-height:52px}
   }
+  /* ---- スロット（2026-12-23「乳児期の盤にもスロットを組み込んで」）----
+     幼児期の盤（board.html）のスロットと同じ台・同じ育つ硬貨・同じ位置（位置の割合の出し方は board.html の説明）。出ている間は、右下のボタンと左下の出来事を隠す。
+     違うのは、絵柄が銅（0）と銀（1）だけの所と、行き先の札に居る子を「色の丸に 1P〜4P」で出す所（乳児期は、みんな同じ赤ちゃんの姿なので） */
+  #slot{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:13;display:flex;align-items:center;gap:12px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;--sw:440px}
+  #slot[hidden]{display:none}
+  body.slotOn #hudBtns,body.slotOn #last{visibility:hidden}
+  #slot.pop #slMachine{animation:slPop .25s ease-out}
+  @keyframes slPop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+  #slMachine{position:relative;flex:none;width:var(--sw);aspect-ratio:2720/1500;background:url(slot_e/slot_dai.webp) center/100% 100% no-repeat;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+  #slMachine.jack{animation:slJack2 .5s ease-in-out 3}
+  @keyframes slJack2{50%{filter:drop-shadow(0 0 16px rgba(255,214,64,1)) brightness(1.08)}}
+  #slMachine.reach{animation:slReach .7s ease-in-out infinite}
+  @keyframes slReach{50%{filter:drop-shadow(0 0 10px rgba(255,170,200,.95)) brightness(1.04)}}
+  .slReel{position:absolute;top:26.13%;height:43.93%;width:19.52%;border-radius:3px;overflow:hidden;background:linear-gradient(#d8d4cc,#f4f1ea 20%,#fff 50%,#f4f1ea 80%,#d8d4cc)}
+  .slReel::after{content:"";position:absolute;left:0;right:0;top:33.33%;height:33.34%;border-top:2px solid rgba(212,168,76,.75);border-bottom:2px solid rgba(212,168,76,.75);pointer-events:none}
+  .slReel.stopped::after{background:rgba(255,214,64,.16);border-color:#e6a23c}
+  .slSym{position:absolute;left:0;right:0;top:0;height:33.34%;z-index:1;will-change:transform;display:flex;align-items:center;justify-content:center}
+  .slSym img{height:97%;width:auto;display:block;pointer-events:none}
+  #slot img.slClo,.note img.slClo{display:inline-block;width:1.4em;height:1.4em;vertical-align:-.35em;border-radius:0}
+  .slStop{position:absolute;top:72.93%;width:12.35%;height:14.27%;border:0;padding:0;border-radius:50%;cursor:pointer;touch-action:none;background:url(slot_e/slot_dai.webp) no-repeat;background-size:809.5% 700.9%;transition:transform .05s,filter .15s}
+  .slStop.push{transform:translateY(5%);filter:brightness(.88)}
+  .slStop.off{transform:translateY(5%);filter:grayscale(.8) brightness(.96);cursor:default}
+  #slot.cpu .slStop{cursor:default}
+  #slMsg{position:absolute;left:15.81%;top:5.67%;width:68.2%;height:13.2%;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;font-size:calc(var(--sw) * .05);font-weight:800;color:#5a4626;letter-spacing:.02em;text-shadow:0 1px 0 #fff,0 0 4px #fff}
+  #slMsg b{color:#d6457f;font-size:1.08em}
+  #slMsg.say{animation:slSay .3s ease-out}
+  @keyframes slSay{from{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}to{transform:none;opacity:1}}
+  #slCands{display:flex;flex-direction:column;gap:6px} #slCands:empty{display:none}
+  .slCand{background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:5px 10px;display:flex;gap:8px;align-items:center;border:3px solid transparent;white-space:nowrap;min-width:170px}
+  .slCand.hit{border-color:#f59e0b;background:#fff8e1} .slCand.miss{opacity:.45}
+  .slCand .k{font-size:11px;color:#6b7280;text-align:center;line-height:1.2} .slCand .k b{display:block;font-size:18px;letter-spacing:-1px}
+  .slCand .ic{position:relative;flex:none;width:44px;height:44px}
+  .slCand img,.slCand .ji{width:44px;height:44px;border-radius:7px;display:block}
+  .slCand .ji{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#eef2f6;color:#374151}
+  .slCand .nm{font-size:12.5px;line-height:1.35} .slCand .nm .go{font-weight:700;color:#c2410c;font-size:14px}
+  .slFaces{display:flex;margin-left:auto} .slFaces:empty{display:none}   /* 札の右はし。印の上に重ねると、3 人居る時に硬貨と字にかぶった */
+  .slFace{width:24px;height:24px;border-radius:50%;border:2px solid #fff;margin:0 -2px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#fff;line-height:1}
+  @media (max-height:520px){ #slot{bottom:6px;gap:8px;--sw:300px} .slCand{padding:3px 8px;min-width:150px} .slCand .ic,.slCand img,.slCand .ji{width:34px;height:34px} }
+  @media (max-width:600px) and (min-height:521px){ #slot{flex-direction:column;gap:8px;--sw:min(94vw,380px)} #slCands{flex-direction:row;gap:6px} .slCand{min-width:0;width:112px;flex-direction:column;gap:2px;padding:4px 4px 5px} .slCand .k{display:flex;align-items:center;gap:3px} .slCand .k b{display:inline;font-size:15px} .slCand .ic,.slCand img,.slCand .ji{width:36px;height:36px} .slFaces{order:1;margin:-10px 0 0;position:relative} .slCand .nm{order:2} .slFace{width:20px;height:20px;font-size:9px} .slCand .nm{text-align:center;font-size:11px;line-height:1.25;margin-top:6px} .slCand .nm .go{font-size:13px} .slCand .nm br{display:none} .slCand .nm .wh{display:block} }
 </style>
 </head>
 <body>
@@ -369,13 +408,23 @@
     <div id="hudBtns">
       <button class="btn sub" id="cardBtn">カード 0</button>
       <div id="die">–</div>
-      <button class="btn" id="rollBtn" disabled>サイコロを振る</button>
+      <button class="btn" id="rollBtn" disabled>スロットを回す</button>   <!-- 前：サイコロを振る（2026-12-23） -->
+    </div>
+    <!-- 2026-12-23「乳児期の盤にもスロットを組み込んで」：サイコロの代わり。番が来て「スロットを回す」を押すと出る -->
+    <div id="slot" hidden>
+      <div id="slMachine">
+        <div id="slMsg"></div>
+        <div class="slReel" style="left:16.47%"></div><div class="slReel" style="left:40.11%"></div><div class="slReel" style="left:64.15%"></div>
+        <button class="slStop" data-r="0" aria-label="左を止める" style="left:20.00%;background-position:22.82% 85.07%"></button><button class="slStop" data-r="1" aria-label="中を止める" style="left:43.93%;background-position:50.13% 85.07%"></button><button class="slStop" data-r="2" aria-label="右を止める" style="left:67.79%;background-position:77.35% 85.07%"></button>
+      </div>
+      <div id="slCands"></div>
     </div>
     <section class="swin" id="wStat" aria-label="ステータス"><div class="wh"><b>ステータス</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb" id="statOne"></div></section>
     <section class="swin" id="wCard" aria-label="カード"><div class="wh"><b>カード</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><p class="note" style="margin:0">持っているカードはありません。カードは、双六の前のカード販売で買えるようにする予定です（まだ作っていません）。</p></div></section>
     <section class="swin" id="wMinna" aria-label="みんなの様子"><div class="wh"><b>みんなの様子</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><table class="st" id="statTable"></table></div></section>
     <section class="swin" id="wLog" aria-label="出来事の記録"><div class="wh"><b>出来事の記録</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><ul id="log"></ul></div></section>
     <section class="swin" id="wAsobi" aria-label="あそびかた"><div class="wh"><b>あそびかた</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
+      <p class="note">スロット：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 4 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、願いのキャラの能力が +1（2026-12-23）。2 本止めると、残りの 1 本の硬貨ごとの行き先が出ます。</p>
       <p class="note">晴れのマス：能力が上がる出来事。　曇りのマス：親としての答えを選ぶ（上がるか下がるかは、選んでから決まる）。　雨のマス：能力が下がる出来事。　だれかがゴールに着くと、1 歳になる前に、緊急ミッションのハイハイレース（自分の色のボタンを速く押すほど、赤ちゃんが速く進む）。そのあと 1 歳の誕生日に、選び取りのカードを引いて、願いのキャラに変身。　CPU の番は、能力の変化だけを出します。　赤ちゃんのサイコロは 1〜3 です。マスの数・出来事・数字は、どれも仮です。託児コーナーの背景は 1 枚の絵で、柵・マス・赤ちゃんだけが立体です。柵は、赤ちゃんと重なった所だけ透けます。</p>
     </div></section>
     <section class="swin" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
@@ -458,7 +507,8 @@ const TENKI = {
 };
 // チュートリアルの案内：はじめて起きた時に 1 回だけ出す（文は仮）
 const TIPS = {
-  start:  'サイコロを振ると、出た目の数だけ、赤ちゃんがハイハイで進みます。赤ちゃんのサイコロは 1〜3 です。止まったマスの天気で、出来事が起きます。',
+  // 前：'サイコロを振ると、出た目の数だけ、赤ちゃんがハイハイで進みます。赤ちゃんのサイコロは 1〜3 です。止まったマスの天気で、出来事が起きます。'（2026-12-23 スロットに）
+  start:  'スロットを回して、ストップボタンで 3 本止めます。銀の硬貨の数だけ、赤ちゃんがハイハイで進みます。銅が 3 つそろうと 4 マス、銀が 3 つそろうと、願いのキャラの能力も +1。止まったマスの天気で、出来事が起きます。',
   hare:   '晴れのマス：うれしい出来事が起きて、能力が上がります。',
   kumori: '曇りのマス：親としての答えを選びます。答えによって動く能力がちがい、上がるか下がるかは、選んでみるまで分かりません。',
   ame:    '雨のマス：こまった出来事が起きて、能力が下がります。',
@@ -559,23 +609,149 @@ function drawStatOne() {                               // 1 人ぶんを大き�
 }
 function turnText(name, sub) { const k = S.kids[S.turn]; $('turnName').innerHTML = name !== undefined ? name : `${dot(k)}${k.name}ちゃんの番`; $('turnSub').textContent = sub || ''; }
 
+// ---- スロット（2026-12-23「乳児期の盤にもスロットを組み込んで」）----
+//   幼児期の盤（board.html）のスロットと同じ動き（回る速さ・滑り・CPU の止め方・札の文字）。違う所：
+//   ・絵柄は、銅（赤ちゃん）＝0 と 銀（幼稚園児）＝1 だけ。金（小学生）は、赤ちゃんの時期には出さない。盤が 10 マスと短く、幼児期の 1〜7 だと 3 回ほどで終わるため（Claude の案）
+//   ・合計だけ進む。銅が 3 つなら 4 マス。適当に止めた時の平均は 2 マスで、前のサイコロ（1〜3。NYUUJI_DICE）と同じ
+//   ・願いを選ぶ窓は出さない。この盤では、キャラが「願いで決まった育ち方」なので、銀が 3 つそろうと、そのキャラの能力を、その場で +1
+const SL = { spd: 11, phase: 'off', candReel: 2, timer: 0, done: null,
+  reels: [...document.querySelectorAll('.slReel')].map(el => ({ el, strip: [0, 1], p: Math.random() * 2, stop: null, t0: 0, p0: 0, d: 0, val: null, syms: [] })) };
+const SL_ZERO = 4, SL_NA = ['銅', '銀'], SL_NAME = ['左', '中', '右'];   // SL_ZERO：銅が 3 つそろった時に進む数
+const SL_MK = SL_NA.map((a, v) => `<img class="slClo" src="slot_e/sodatsu${v}.png" alt="${a}">`), SL_IMG = SL_NA.map((a, v) => `<img src="slot_e/sodatsu${v}.png" alt="${a}">`);
+const NEGAI = [0, 1];                                 // 絵柄の番号ごとの、3 つそろった時に願いの能力へ足す数
+const negaiOf = k => GENRES.find(g => g.name === k.genre).stat;
+const SL_KNAME = { hare: '晴れ', kumori: '曇り', ame: '雨', goal: 'ゴール', start: 'スタート' };
+const SL_CPU_LIKE = { hare: 5, goal: 6, kumori: 2, ame: 0, start: 0 };
+const slTotal = (a, b, c) => a + b + c === 0 ? SL_ZERO : a + b + c;
+const slDest = n => Math.min(GOAL, S.kids[S.turn].pos + n);       // ゴールだけは、出目が余っても着く
+const slRivals = sq => S.kids.map((k, i) => i).filter(i => i !== S.turn && S.kids[i].pos === sq);
+const slIcon = k => (window.MASU_E && MASU_E.c && MASU_E.c[k]) || '';
+const slFace = r => `<span class="slFace" title="${S.kids[r].name}ちゃん" style="background:${S.kids[r].color}">${r + 1}P</span>`;
+SL.reels.forEach(R => { for (let j = -2; j <= 3; j++) { const d = document.createElement('div'); d.className = 'slSym'; R.el.appendChild(d); R.syms.push(d); } });   // 箱は 6 つ（並びの長さ 2 の倍数なので、箱の絵がずっと同じで済む）
+function slDraw(R) {                                   // 箱ごと下へ流し、下へ出た箱だけ、見えない上へ回す
+  const c = Math.floor(R.p), fr = R.p - c, L = R.strip.length, N = R.syms.length;
+  R.syms.forEach((d, k) => { const j = ((k - c + 2) % N + N) % N - 2, v = R.strip[((c + j) % L + L) % L];   // j＝まん中から上へ何個目か（下へ流れるので、次に来るのは上）
+    d.style.transform = 'translateY(' + ((1 - j + fr) * 100) + '%)';   // 割合で決める（途中でスマホを横に倒しても、止まった段がずれない）
+    if (d.dataset.v !== String(v)) { d.dataset.v = v; d.innerHTML = SL_IMG[v]; } });
+}
+// 上の札に文字を出す。出すたびに、ぽんと出る動きをつける
+function slSay(html) { const m = $('slMsg'); m.innerHTML = html; m.classList.remove('say'); void m.offsetWidth; m.classList.add('say'); }
+// 画面の書きかえに合わせて（RAF で）動かし、RAF が来ない時（隠れたタブ）だけ 60 ミリ秒の時計で進める
+let slLastT = performance.now();
+function slTick() {
+  const now = performance.now(), dt = Math.min(.05, (now - slLastT) / 1000); slLastT = now;
+  if (SL.phase === 'spin') SL.reels.forEach((R, i) => {
+    if (R.val !== null) return;
+    if (R.stop === null) R.p += SL.spd * dt;
+    else { const t = Math.min(1, (now - R.t0) / (R.d * 1000)), e = 1 - (1 - t) * (1 - t);   // 止まる先へ、だんだん遅く
+      R.p = R.p0 + (R.stop - R.p0) * e;
+      if (t >= 1) { R.p = R.stop; R.val = R.strip[R.stop % R.strip.length]; R.el.classList.add('stopped'); slStopped(); } }
+    slDraw(R);
+  });
+  let sumi = false; const tsugi = () => { if (sumi) return; sumi = true; clearTimeout(tm); cancelAnimationFrame(rf); slTick(); };
+  const tm = setTimeout(tsugi, 60), rf = requestAnimationFrame(tsugi);
+}
+slTick();
+function slSlip() { const r = Math.random(); return r < .45 ? 0 : r < .85 ? 1 : 2; }   // 滑り「少し」
+function slMark() { document.querySelectorAll('.slStop').forEach((b, i) => b.classList.toggle('off', SL.phase !== 'spin' || SL.reels[i].stop !== null)); }
+// 回し始める。3 本止まって結果が出たら done(出た数) を呼ぶ
+function slotSpin(done) {
+  const k = S.kids[S.turn];
+  clearTimeout(SL.timer); SL.phase = 'spin'; SL.done = done; SL.candReel = 2;
+  $('slot').hidden = false; document.body.classList.add('slotOn');
+  SL.reels.forEach(R => { R.stop = null; R.val = null; R.el.classList.remove('stopped'); slDraw(R); });
+  $('slot').classList.toggle('cpu', k.cpu);
+  // 2026-12-22「枠に名前入れるのは問題がある、なぜなら、名前は最大６文字だからだ！」：札には名前を入れない（名前は左上の「○○ちゃんの番」に出ている）
+  $('slCands').innerHTML = ''; slSay(k.cpu ? 'いくよ！' : 'ストップで止めてね！');
+  $('slot').classList.remove('pop'); $('slMachine').classList.remove('jack', 'reach'); void $('slot').offsetWidth; $('slot').classList.add('pop');
+  slMark(); if (k.cpu) slCpu();
+}
+function slPress(i) {
+  if (SL.phase !== 'spin') return;
+  const R = SL.reels[i]; if (R.stop !== null) return;   // もう滑っている（2 度押し・同時押しで止まる位置は変わらない）
+  const b = document.querySelectorAll('.slStop')[i]; b.classList.add('push'); setTimeout(() => b.classList.remove('push'), 90);
+  R.p0 = R.p; R.stop = Math.ceil(R.p) + slSlip(); R.t0 = performance.now();
+  R.d = Math.max(.12, 2 * (R.stop - R.p0) / SL.spd);   // 2 次の減速：はじめの速さを、回っていた速さにそろえる
+  slMark();
+}
+function slStopped() {
+  const v = SL.reels.map(R => R.val), stopped = v.filter(x => x !== null).length;
+  if (stopped === 1) slSay('あと <b>2</b> 本！');
+  if (stopped === 2) { const r = v.indexOf(null), [a, b] = v.filter(x => x !== null);
+    if (a === b) { slSay(a === 0 ? `<b>リーチ！</b> あと ${SL_MK[0]} で ${SL_ZERO} マス` : `<b>リーチ！</b> ${negaiOf(S.kids[S.turn])} +${NEGAI[a]}`); $('slMachine').classList.add('reach'); } else slSay('あと <b>1</b> 本！');
+    if (SL.reels[r].stop === null) slCands(r); }
+  if (stopped === 3) slFinish();
+}
+function slCands(r) {                                 // 残りの 1 本の硬貨ごとの行き先（マスの天気と、そこに居る子だけ。出来事の中身は書かない）
+  const [a, b] = SL.reels.filter((R, i) => i !== r).map(R => R.val); SL.candReel = r;
+  $('slCands').innerHTML = [0, 1].map(x => {
+    const n = slTotal(a, b, x), sq = slDest(n), q = SQUARES[sq], kind = kindOf(q), ic = slIcon(kind);
+    return `<div class="slCand" data-x="${x}"><div class="k">${SL_NAME[r]}が<b>${SL_MK[x]}</b></div>
+      <div class="ic">${ic ? `<img src="${ic}" alt="${SL_KNAME[kind]}">` : `<span class="ji">${SL_KNAME[kind]}</span>`}</div>
+      <div class="nm"><span class="go">${a === b && b === x ? 'そろった！ ' : ''}${n} マス</span><br><span class="wh">${SL_KNAME[kind]}${q.goal ? '' : '・' + sq + ' マス目'}</span></div><div class="slFaces">${slRivals(sq).map(slFace).join('')}</div></div>`;
+  }).join('');
+}
+function slFinish() {
+  const v = SL.reels.map(R => R.val), n = slTotal(...v), k = S.kids[S.turn], soro = v[0] === v[1] && v[1] === v[2], up = soro ? NEGAI[v[0]] : 0, st = negaiOf(k);
+  SL.phase = 'shown'; slMark();
+  document.querySelectorAll('.slCand').forEach(c => { const hit = +c.dataset.x === v[SL.candReel]; c.classList.toggle('hit', hit); c.classList.toggle('miss', !hit); });
+  $('slMachine').classList.remove('reach');
+  S.slChg = {};
+  if (up) { k.stats[st] += up; S.slChg = { [S.turn + st]: up }; S.chg = S.slChg; log(`${k.name}ちゃん：スロットがそろって、願いがとどいた ${chips({ [st]: up })}`); draw(); }
+  slSay(soro && !v[0] ? `${SL_MK[0].repeat(3)} <b>そろった！ ${n} マス！</b>` : up ? `<b>${st} +${up}！</b> ${n} マス すすむ` : `<b>${n}</b> マス すすむ！`);
+  if (soro) $('slMachine').classList.add('jack');
+  SL.timer = setTimeout(() => { SL.phase = 'off'; $('slot').hidden = true; document.body.classList.remove('slotOn'); const d = SL.done; SL.done = null; if (d) d(n); }, ms(soro ? 1900 : 1200, k.cpu));
+}
+function slCpu() {
+  const first = [0, 1, 2].sort(() => Math.random() - .5), last = first.pop();   // 最後に止める 1 本は、くじで
+  const step = j => {
+    if (SL.phase !== 'spin') return;
+    if (j < 2) { slPress(first[j]); SL.timer = setTimeout(() => step(j + 1), ms(450 + Math.random() * 250, true)); return; }
+    if (first.some(i => SL.reels[i].val === null)) { SL.timer = setTimeout(() => step(j), 50); return; }   // 2 本が止まるのを待つ
+    const [a, b] = first.map(i => SL.reels[i].val);
+    let best = 0, bb = -1; for (let x = 0; x < 2; x++) { const s = SL_CPU_LIKE[kindOf(SQUARES[slDest(slTotal(a, b, x))])] + Math.random() * .5; if (s > bb) { bb = s; best = x; } }
+    const R = SL.reels[last];
+    const watch = () => { if (SL.phase !== 'spin') return; if (R.strip[Math.ceil(R.p) % R.strip.length] === best && Math.ceil(R.p) - R.p > .3) return slPress(last); SL.timer = setTimeout(watch, 15); };
+    SL.timer = setTimeout(watch, ms(300, true));
+  };
+  SL.timer = setTimeout(() => step(0), ms(600, true));
+}
+// ストップボタン：押した瞬間に止める（pointerdown）。台の上では、ブラウザの拡大・長押しのメニューを止める（2 本指で同時に押しても大丈夫なように）
+$('slot').addEventListener('pointerdown', e => { e.preventDefault(); if (S.kids[S.turn].cpu) return; const b = e.target.closest('.slStop'); if (b) slPress(+b.dataset.r); });
+$('slot').addEventListener('gesturestart', e => e.preventDefault());
+// キー：1・2・3（←↓→）でそのリール、スペースで回っているうち一番左。「スロットを回す」もスペースで
+document.addEventListener('keydown', e => {
+  if (e.repeat || !S.kids || !S.kids[S.turn] || S.kids[S.turn].cpu || document.querySelector('.win.on')) return;
+  const map = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 };
+  if (SL.phase === 'spin') { if (e.code in map) { e.preventDefault(); slPress(map[e.code]); } else if (e.code === 'Space') { e.preventDefault(); const i = SL.reels.findIndex(R => R.stop === null); if (i >= 0) slPress(i); } }
+  else if (e.code === 'Space' && S.phase === 'roll' && !$('rollBtn').disabled && $('rollBtn').offsetParent) { e.preventDefault(); roll(); }
+});
+
 // ---- 手番 ----
 function startTurn() {
   const k = S.kids[S.turn];
   S.phase = 'roll'; S.dice = null; $('die').textContent = '–';
   if (S.kids.some(o => o.pos >= Math.ceil(GOAL / 2))) tip('goal');   // だれかが半分まで来たら、ゴールの決まりを知らせる
-  turnText(undefined, k.cpu ? 'CPU が振ります…' : 'サイコロを振ってください');
+  // turnText(undefined, k.cpu ? 'CPU が振ります…' : 'サイコロを振ってください');   // 前（サイコロ）。2026-12-23 スロットに
+  turnText(undefined, k.cpu ? 'CPU がスロットを回します…' : 'スロットを回してください');
   $('rollBtn').disabled = k.cpu; draw();
   if (k.cpu) setTimeout(roll, ms(WAIT.cpuRoll, true));
 }
 function roll() {
   if (S.phase !== 'roll') return;
   const k = S.kids[S.turn];
-  S.phase = 'move'; $('rollBtn').disabled = true;
-  S.dice = 1 + Math.floor(Math.random() * NYUUJI_DICE); $('die').textContent = S.dice;
+  // 前：S.phase = 'move'; …; S.dice = 1 + Math.floor(Math.random() * NYUUJI_DICE);（サイコロ 1〜3）。2026-12-23「乳児期の盤にもスロットを組み込んで」：スロットを回し、出た数だけ進む
+  S.phase = 'slot'; $('rollBtn').disabled = true;
+  turnText(undefined, k.cpu ? 'CPU が止めています…' : 'ストップボタンで 1 本ずつ止めよう');
+  slotSpin(n => haihai(n));
+}
+function haihai(n) {                                  // 出た数だけ、赤ちゃんがハイハイで進む
+  const k = S.kids[S.turn];
+  S.phase = 'move';
+  S.dice = n; $('die').textContent = S.dice;
   const to = Math.min(GOAL, k.pos + S.dice);         // ゴールは、出目が余っても着く
   turnText(undefined, `${S.dice} が出た（${to - k.pos} マス進む）`);
-  S.chg = {};
+  S.chg = S.slChg || {}; S.slChg = {};                 // 前：S.chg = {}。スロットで上がった分は、進んでいる間も色を付けておく（2026-12-23）
   const step = () => {
     if (k.pos < to) {
       const t = ms(map3dOn() ? WAIT.step3d : WAIT.step, k.cpu);
