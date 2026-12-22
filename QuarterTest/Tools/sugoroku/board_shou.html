@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>双六の盤（小学期）</title>
+<!-- 2026-12-23「小学期の盤にもスロットを組み込んで」→「OK、その範囲で小学期の盤を作って」
+     幼児期の盤（board.html）と同じ画面・同じスロットで、小学期の街（machi3d_shou.js）を進む。ちがうのは、分かれ道（近道／遠回り）と、近道の踏切。
+     まだ入れていない物：対決・みんなでのマスの中身、私立小学校・学資保険・習い事の効き目、入学式・卒業式、お金の清算、幼児期からの引き継ぎ（単独で開くだけ） -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<style>
+/* ↓ 幼児期の盤（board.html）から写した決まり。直した日付のメモは、あちらにある */
+  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; --up:#1f7a4d; --upbg:#e6f4ec; --down:#b42318; --downbg:#fdecea; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  .wrap{max-width:1240px;margin:0 auto;padding:14px 18px 40px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:12px}
+  h1{font-size:19px;margin:0}
+  header .meta{color:var(--sub);font-size:13px;flex:1}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .panel h2{font-size:14.5px;margin:0 0 8px}
+  button{font:inherit}
+  .btn{font-size:16px;font-weight:700;padding:.55em 1.6em;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
+  .btn:disabled{background:#c5cad3;cursor:default}
+  .btn.sub{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:400;font-size:14px}
+  .note{color:var(--sub);font-size:12.5px;margin:6px 0 0}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
+  #setup{max-width:720px}
+  .srow{display:grid;grid-template-columns:34px 1fr 150px 110px 78px;gap:8px;align-items:center;margin:6px 0}   
+  .srow b{display:flex;align-items:center;gap:5px;font-size:13.5px}
+  .srow input,.srow select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;min-width:0}
+  #game{display:none;grid-template-columns:minmax(0,1fr) 380px;gap:12px;align-items:start}
+  @media (max-width:980px){ #game{grid-template-columns:1fr} }
+  .chip{font-size:11.5px;font-weight:700;border-radius:4px;padding:0 5px;white-space:nowrap}
+  .chip.up{color:var(--up);background:var(--upbg)} .chip.down{color:var(--down);background:var(--downbg)}
+  #mapBar{display:none;align-items:center;gap:10px;margin-bottom:8px}
+  #mapBar.on{display:flex}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;background:#fff;color:var(--ink);padding:5px 14px;font-size:13.5px;cursor:pointer;border-left:1px solid var(--line)}
+  .seg button:first-child{border-left:0}
+  .seg button.on{background:var(--accent);color:#fff;font-weight:700}
+  #mapBar .hint{color:var(--sub);font-size:12.5px}
+  #mapWrap{position:absolute;inset:0;display:none}
+  #mapWrap.on{display:block}
+  #map3d{width:100%;height:100%;overflow:hidden;background:#e4f1fa}
+  #map3d canvas{display:block;width:100%!important;height:100%!important}
+  #mapShoukai{position:absolute;left:12px;right:12px;bottom:72px;display:none;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
+  #mapShoukai.on{display:flex}
+  #mapShoukai .cap{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:10px;padding:8px 14px;box-shadow:0 4px 14px rgba(0,0,0,.14);line-height:1.45}
+  #mapShoukai .cap b{display:block;font-size:19px}
+  #mapShoukai .cap span{display:block;font-size:14.5px;color:#333}
+  #mapShoukai #shMasu{font-weight:700;color:var(--accent);min-height:1.45em}
+  #shSkip{pointer-events:auto;font:inherit;font-size:14px;padding:7px 16px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.92);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+  #shSkip:hover{background:#fff}
+  #mapTip{position:absolute;display:none;max-width:240px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12.5px;line-height:1.5;box-shadow:0 4px 14px rgba(0,0,0,.16);pointer-events:none}
+  #last{position:absolute;left:10px;bottom:10px;z-index:11;max-width:calc(100% - 360px);font-size:14px;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:10px;padding:7px 12px;box-shadow:0 2px 10px rgba(0,0,0,.14)}
+  #last:empty{display:none}
+  @media (max-width:760px){ #last{bottom:68px;max-width:calc(100% - 20px)} }
+  #last .chip{font-size:13.5px;padding:1px 7px}
+  #last>b,#last>.btn{flex:none;white-space:nowrap}   
+  #die{width:48px;height:48px;border:2px solid var(--ink);border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:27px;font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+  #turnName{font-size:15px;font-weight:700;display:flex;align-items:center;gap:6px}
+  #turnSub{color:var(--sub);font-size:12.5px} #turnSub:empty{display:none}
+  table.st{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+  table.st th{font-weight:400;color:var(--sub);font-size:11.5px;padding:2px 0;text-align:center;white-space:nowrap}
+  table.st td{text-align:center;font-size:17px;font-weight:700;padding:4px 2px;border-top:1px solid var(--line)}
+  table.st td{width:38px}
+  table.st td.nm{text-align:left;font-size:13.5px;width:auto;line-height:1.35}
+  table.st td.nm small{display:block;font-weight:400;color:var(--sub);font-size:11.5px}
+  table.st td.top{background:#fff3d6}
+  table.st td.chg-up{color:var(--up)} table.st td.chg-down{color:var(--down)}
+  table.st tr.cur td.nm{color:var(--accent)}
+  #log{font-size:13px;margin:0;padding:0;list-style:none}   
+  #log li{padding:3px 0;border-top:1px solid #eef0f3} #log li:first-child{border-top:0}
+  .side{display:flex;flex-direction:column;gap:10px}
+  body.playing{overflow:hidden}
+  #game{position:fixed;inset:0;z-index:5;background:#e4f1fa}
+  #stage{position:absolute;inset:0}
+  .hud{position:absolute;z-index:12;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.14)}
+  #hudTurn{top:10px;left:10px;padding:6px 12px;max-width:calc(100% - 90px);line-height:1.4}
+  #menuBtn{top:10px;right:10px;z-index:16;width:46px;height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  #menuBtn svg{width:22px;height:22px}
+  #hudBtns{position:absolute;right:10px;bottom:10px;z-index:12;display:flex;align-items:center;gap:8px}
+  #hudBtns .btn{height:48px;box-shadow:0 2px 10px rgba(0,0,0,.14)}
+  #hudBtns .btn.sub{font-size:15px;padding:0 1em}
+  #menu{position:absolute;top:64px;right:10px;z-index:16;width:256px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.2);overflow:hidden;transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .22s,visibility .22s}
+  #menu.on{transform:none;visibility:visible}
+  #menu{max-height:calc(100% - 74px);overflow:auto}   
+  #menu .mi{display:block;width:100%;text-align:left;font:inherit;font-size:14.5px;padding:10px 16px;border:0;border-top:1px solid #eef0f3;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none}
+  #menu .mi:hover,#menu .mi.on{background:#eef4fd}
+  #menu #mapBar{flex-wrap:wrap;gap:6px;margin:0;padding:10px 12px}
+  #menu #mapBar .seg button{padding:5px 9px;font-size:13px;white-space:nowrap}
+  #menu #mapBar .hint{font-size:11.5px;line-height:1.4}
+  .win{position:absolute;top:64px;right:10px;bottom:68px;z-index:15;width:min(440px,calc(100% - 20px));background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.2);display:flex;flex-direction:column;transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .25s,visibility .25s}
+  .win.on{transform:none;visibility:visible}
+  .win .wh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 54px 8px 16px;border-bottom:1px solid var(--line)}
+  .win .wh b{font-size:16px}
+  .win .wb{flex:1;overflow:auto;padding:10px 16px 14px}
+  .win .wx{position:absolute;top:8px;right:10px;width:40px;height:40px;border:0;background:none;font-size:24px;line-height:1;color:var(--sub);cursor:pointer}
+  .win .note{font-size:13px;line-height:1.7}
+  #soTabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  #soTabs button{font:inherit;font-size:13.5px;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;color:var(--ink)}
+  #soTabs button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);font-weight:700}
+  .soHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .soHead b{font-size:17px} .soHead span{color:var(--sub);font-size:12.5px}
+  .soRow{display:grid;grid-template-columns:52px 1fr 40px 38px;align-items:center;gap:8px;margin:7px 0;font-variant-numeric:tabular-nums}
+  .soRow span{font-size:13px;color:var(--sub)}
+  .soBar{height:10px;border-radius:5px;background:#eceef2;overflow:hidden}
+  .soBar i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+  .soRow.top .soBar i{background:#e0a21b}
+  .soRow b{font-size:18px;text-align:right}
+  .soRow em{font-style:normal;font-size:12.5px;font-weight:700}
+  .soRow em.u{color:var(--up)} .soRow em.d{color:var(--down)}
+  @media (max-height:520px){
+    .win{top:10px;right:66px;width:min(460px,calc(100% - 76px))}
+    #menu{top:10px;right:66px}
+    #menu .mi{padding:8px 14px;font-size:14px}
+    .win .wh{padding:7px 54px 6px 14px} .win .wx{top:2px}
+    .win .wb{padding:8px 14px 10px}
+    #soTabs{margin-bottom:6px} .soMoney{font-size:18px} .soPf{margin-bottom:4px}
+    .soGrid{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+    .soRow{grid-template-columns:44px 1fr 26px 26px;gap:6px;margin:5px 0} .soRow b{font-size:16px}
+  }
+  #pick{position:fixed;inset:0;z-index:40;background:rgba(28,31,38,.45);display:none;align-items:center;justify-content:center;padding:16px}
+  #pick.on{display:flex}
+  #pickBox{background:#fff;border-radius:14px;padding:16px 20px 18px;width:min(100%,560px);box-shadow:0 10px 36px rgba(0,0,0,.3)}
+  #pickBox h2{font-size:18px;margin:0 0 2px} #pickBox p{margin:2px 0 10px;color:var(--sub);font-size:13px}
+  #pickList{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (max-width:520px){ #pickList{grid-template-columns:1fr} }
+  .pk{display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+  .pk:hover:not(:disabled){border-color:var(--accent);box-shadow:0 0 0 2px rgba(47,111,208,.2)}
+  .pk b{font-size:15.5px} .pk span{font-size:12.5px;color:var(--sub)} .pk em{font-style:normal;font-size:13px;font-weight:700;color:var(--up)}
+  .pk:disabled{background:#f1f2f5;color:var(--sub);cursor:default} .pk:disabled em{color:var(--sub)}
+  #pickFoot{display:flex;justify-content:flex-end;margin-top:12px} #pickFoot:empty{display:none}
+  #evWin{position:fixed;inset:0;z-index:45;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
+  #evWin.on{display:flex}
+  #hoWin{position:fixed;inset:0;z-index:46;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
+  #hoWin.on{display:flex}
+  #hoBox{background:#fff;border-radius:14px;width:min(100%,560px);padding:16px 20px 18px;box-shadow:0 10px 36px rgba(0,0,0,.3)}
+  #hoBox h2{font-size:19px;margin:0 0 2px} #hoBox p{margin:0 0 12px;color:var(--sub);font-size:13.5px}
+  #hoTable{width:100%;border-collapse:collapse;font-size:15px}
+  #hoTable th{font-size:12px;font-weight:400;color:var(--sub);text-align:left;padding:0 8px 4px;border-bottom:1px solid var(--line)}
+  #hoTable td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap} #hoTable .num{text-align:right;font-variant-numeric:tabular-nums}
+  #hoTable th.num{text-align:right} #hoTable .juni{font-weight:700;width:3.2em} #hoTable .gain{color:var(--up);font-weight:700}
+  #hoTable small{color:var(--sub);font-size:12px;margin-left:6px} #hoTable .dot{margin-right:6px;vertical-align:-1px}
+  #hoFoot{display:flex;justify-content:flex-end;margin-top:14px}
+  #evBox{background:#fff;border-radius:14px;width:min(100%,680px);max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 10px 36px rgba(0,0,0,.3)}
+  #evPic{aspect-ratio:16/9;background:#eef0f4;border-radius:14px 14px 0 0;overflow:hidden}
+  #evPic.none{display:none}                            
+  #evPic img{display:block}
+  #evPic>img,#evPic .stage .bg{width:100%;height:100%;object-fit:cover}
+  #evPic .stage{position:relative;width:100%;height:100%;overflow:hidden}
+  #evPic .stage .ch{position:absolute;width:auto;max-width:none;object-fit:contain}
+  #evBody{padding:12px 18px 16px;display:flex;flex-direction:column;gap:8px}
+  #evWho{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+  .tenki{font-size:12.5px;font-weight:700;border-radius:4px;padding:0 7px;white-space:nowrap}
+  .tenki.hare{color:#9a5b00;background:#fff3d6} .tenki.kumori{color:#4b5563;background:#eceef2} .tenki.ame{color:#2b5ea7;background:#e6effb}
+  #evName{font-size:19px;font-weight:700;margin:0;line-height:1.4}
+  #evTx{font-size:15px;margin:0} #evTx:empty{display:none}
+  #evChips{display:flex;flex-wrap:wrap;gap:5px} #evChips:empty{display:none} #evChips .chip{font-size:15px;padding:1px 9px}
+  #evKotae{display:flex;flex-direction:column;gap:8px} #evKotae:empty{display:none}
+  .kt{font:inherit;font-size:15px;text-align:left;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;line-height:1.5}
+  .kt:disabled{opacity:.5;cursor:default} .kt.eranda:disabled{opacity:1}
+  .kt:hover:not(:disabled){border-color:var(--accent);box-shadow:0 0 0 2px rgba(47,111,208,.2)}
+  .kt.eranda{border-color:var(--accent);background:#eaf1fc;cursor:default;box-shadow:none}
+  #evFoot{display:flex;justify-content:flex-end}
+  #slot{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:13;display:flex;align-items:center;gap:12px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;--rw:84px;--rh:60px}
+  #slot[hidden]{display:none}
+  body.slotOn #hudBtns,body.slotOn #last{visibility:hidden}
+  #slot.pop #slMachine{animation:slPop .25s ease-out}
+  @keyframes slPop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+  #slMachine{background:#fff;border-radius:18px;border:5px solid var(--slc,#e8618c);box-shadow:0 6px 18px rgba(0,0,0,.22);padding:10px 12px 8px}
+  #slMachine.jack{animation:slJack .5s ease-in-out 3}
+  @keyframes slJack{50%{box-shadow:0 0 0 10px rgba(250,204,21,.75),0 6px 18px rgba(0,0,0,.22)}}
+  .slRow{display:flex;gap:10px;align-items:center}
+  .slReel{position:relative;width:var(--rw);height:calc(var(--rh) * 3);border-radius:10px;background:linear-gradient(#eef2f6,#fff 30%,#fff 70%,#eef2f6);overflow:hidden;border:2px solid #e5e7eb}
+  .slReel::after{content:"";position:absolute;left:0;right:0;top:var(--rh);height:var(--rh);border-top:2px solid #f3d28a;border-bottom:2px solid #f3d28a;pointer-events:none}
+  .slReel.stopped::after{background:rgba(255,214,64,.22);border-color:#f59e0b}
+  .slSym{position:absolute;left:0;right:0;height:var(--rh);display:flex;align-items:center;justify-content:center;font-weight:800;line-height:1;font-size:calc(var(--rh) * .52)}
+  .slStops{margin-top:8px} .slStops .sp{width:22px;flex:none}
+  .slStop{width:var(--rw);height:calc(var(--rh) * .6);min-height:30px;border:0;border-radius:999px;cursor:pointer;background:var(--slc,#e8618c);box-shadow:0 4px 0 rgba(0,0,0,.22),0 0 0 3px rgba(255,255,255,.9) inset;transition:transform .05s,box-shadow .05s,background .15s;touch-action:none}
+  .slStop.push{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22),0 0 0 3px rgba(255,255,255,.9) inset}
+  .slStop.off{background:#cbd5e1;box-shadow:0 1px 0 rgba(0,0,0,.15);transform:translateY(3px);cursor:default}
+  #slot.cpu .slStop{cursor:default}
+  #slMsg{text-align:center;font-size:14px;margin-top:6px;min-height:1.4em;color:#374151} #slMsg b{color:#c2410c;font-size:16px}
+  #slCands{display:flex;flex-direction:column;gap:6px} #slCands:empty{display:none}
+  .slCand{background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.18);padding:5px 10px;display:flex;gap:8px;align-items:center;border:3px solid transparent;white-space:nowrap;min-width:170px}
+  .slCand.hit{border-color:#f59e0b;background:#fff8e1} .slCand.miss{opacity:.45}
+  .slCand .k{font-size:11px;color:#6b7280;text-align:center;line-height:1.2} .slCand .k b{display:block;font-size:18px;letter-spacing:-1px}
+  .slCand .ic{position:relative;flex:none;width:44px;height:44px}
+  .slCand img,.slCand .ji{width:44px;height:44px;border-radius:7px;display:block}
+  .slCand .ji{display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#eef2f6;color:#374151}
+  .slCand .nm{font-size:12.5px;line-height:1.35} .slCand .nm .go{font-weight:700;color:#c2410c;font-size:14px}
+  .slFaces{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);display:flex}
+  .slFace{width:24px;height:24px;border-radius:50%;border:2.5px solid;background-color:#fde7d4;background-repeat:no-repeat;margin:0 -2px}
+  @media (max-height:520px){ #slot{bottom:6px;--rw:62px;--rh:36px;gap:8px} #slMachine{padding:6px 8px 4px;border-width:4px} .slStops{margin-top:5px} .slStop{min-height:26px} #slMsg{font-size:12px;margin-top:2px;min-height:0} .slCand{padding:3px 8px;min-width:150px} .slCand .ic,.slCand img,.slCand .ji{width:34px;height:34px} }
+  @media (max-width:600px) and (min-height:521px){ #slot{flex-direction:column;bottom:12px;gap:8px;--rw:70px;--rh:46px} #slCands{flex-direction:row;gap:6px} .slCand{min-width:0;width:96px;flex-direction:column;gap:2px;padding:4px 4px 5px} .slCand .k{display:flex;align-items:center;gap:3px} .slCand .k b{display:inline;font-size:15px} .slCand .ic,.slCand img,.slCand .ji{width:36px;height:36px} .slFaces{bottom:-6px} .slFace{width:20px;height:20px} .slCand .nm{text-align:center;font-size:11px;line-height:1.25;margin-top:6px} .slCand .nm .go{font-size:13px} .slCand .nm br{display:none} .slCand .nm .wh{display:block} }
+  #slot{--sw:440px}
+  #slMachine{position:relative;width:var(--sw);aspect-ratio:2720/1500;background:url(slot_e/slot_dai.webp) center/100% 100% no-repeat;border:0;border-radius:0;box-shadow:none;padding:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.3))}
+  #slMachine.jack{animation:slJack2 .5s ease-in-out 3}
+  @keyframes slJack2{50%{filter:drop-shadow(0 0 16px rgba(255,214,64,1)) brightness(1.08)}}
+  #slMachine.reach{animation:slReach .7s ease-in-out infinite}
+  @keyframes slReach{50%{filter:drop-shadow(0 0 10px rgba(255,170,200,.95)) brightness(1.04)}}
+  #slMachine .slReel{position:absolute;top:26.13%;height:43.93%;width:19.52%;border:0;border-radius:3px;background:linear-gradient(#d8d4cc,#f4f1ea 20%,#fff 50%,#f4f1ea 80%,#d8d4cc)}
+  #slMachine .slReel::after{top:33.33%;height:33.34%;border-top:2px solid rgba(212,168,76,.75);border-bottom:2px solid rgba(212,168,76,.75)}
+  #slMachine .slReel.stopped::after{background:rgba(255,214,64,.16);border-color:#e6a23c}
+  #slMachine .slSym{height:33.34%;font-size:0;gap:2%}
+  #slMachine .slSym img{height:84%;width:auto;display:block;pointer-events:none}
+  #slMachine .slSym.w2 img{height:60%}
+  #slMachine .slSym{top:0;will-change:transform}   
+  #slMachine .slSym{z-index:1}   
+  #slMachine .slSym .slN{position:relative;height:84%;display:flex} #slMachine .slSym .slN img{height:100%}
+  #slMachine .slSym .slN b{position:absolute;right:calc(var(--sw) * -.024);bottom:calc(var(--sw) * -.01);font:900 calc(var(--sw) * .045)/1 Arial,sans-serif;color:#4a3418;-webkit-text-stroke:calc(var(--sw) * .01) #fff;paint-order:stroke fill;pointer-events:none}
+  #slMachine .slSym img.slCoin{height:97%}   
+  #slot img.slClo,.note img.slClo,#pick img.slClo{display:inline-block;width:1.4em;height:1.4em;vertical-align:-.35em;border-radius:0}   
+  #slMachine .slStop{position:absolute;top:72.93%;width:12.35%;height:14.27%;min-height:0;border:0;padding:0;border-radius:50%;background:url(slot_e/slot_dai.webp) no-repeat;background-size:809.5% 700.9%;box-shadow:none;transition:transform .05s,filter .15s}
+  #slMachine .slStop.push{transform:translateY(5%);filter:brightness(.88);box-shadow:none}
+  #slMachine .slStop.off{transform:translateY(5%);filter:grayscale(.8) brightness(.96);box-shadow:none;cursor:default}
+  #slMachine #slMsg{position:absolute;left:15.81%;top:5.67%;width:68.2%;height:13.2%;margin:0;min-height:0;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;font-size:calc(var(--sw) * .05);font-weight:800;color:#5a4626;letter-spacing:.02em;text-shadow:0 1px 0 #fff,0 0 4px #fff}
+  #slMachine #slMsg b{color:#d6457f;font-size:1.08em}
+  #slMachine #slMsg .na{margin-right:.1em}
+  #slMachine #slMsg.say{animation:slSay .3s ease-out}
+  @keyframes slSay{from{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}to{transform:none;opacity:1}}
+  @media (max-height:520px){ #slot{--sw:300px} }
+  @media (max-width:600px) and (min-height:521px){ #slot{--sw:min(94vw,380px)} }
+/* ↓ 小学期の盤だけの決まり */
+  @media (max-width:520px){ .srow{grid-template-columns:34px 1fr 1fr;margin:12px 0} .srow select:nth-of-type(2){grid-column:2} }   /* スマホの縦：1 人ぶんを 2 段に */
+  #board{position:absolute;inset:0;overflow:auto;padding:66px 12px 84px;background:var(--bg)}
+  #board.off{display:none}
+  #board h3{font-size:14px;margin:12px 0 6px} #board h3:first-child{margin-top:0} #board h3 small{font-weight:400;color:var(--sub);font-size:12.5px;margin-left:8px}
+  .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+  .ms{position:relative;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;text-align:center;font-size:11.5px;line-height:1.3;min-height:88px}
+  .ms img{display:block;width:44px;height:44px;border-radius:6px;margin:0 auto 2px} .ms .no{color:var(--sub);font-size:11px}
+  .ms.now{box-shadow:0 0 0 2px var(--accent)}
+  .toks{position:absolute;left:0;right:0;top:30px;display:flex;justify-content:center;flex-wrap:wrap;gap:2px}
+  .tok{width:22px;height:18px;border-radius:9px;color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+  body.matsu #board,body.matsu #hudBtns{visibility:hidden}
+  /* 分かれ道：2 つの道を、同じ形の札で並べる */
+  .michi{gap:6px;padding:14px}
+  .michi b{font-size:19px} .michi .nokori{font-size:15px;color:var(--ink)} .michi .nokori strong{font-size:22px;font-variant-numeric:tabular-nums}
+  .michi .iki{border-top:1px solid var(--line);padding-top:6px;font-size:13.5px;color:var(--ink);font-weight:700}
+  .michi .kazu{display:flex;gap:12px} .michi .kazu span{display:flex;align-items:center;gap:4px;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums} .michi .kazu img{width:26px;height:26px;border-radius:5px}
+  /* スロットの行き先の札：分かれ道の先は、近道と遠回りの 2 つを出す */
+  .slCand .futa{display:flex;gap:6px} .slCand .futa .mi{text-align:center;font-size:11px;line-height:1.3} .slCand .futa .ic{margin:0 auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>双六の盤（小学期）</h1>
+    <span class="meta">分かれ道で、近道か遠回りを選びます。近道は短いかわりに雨のマスが多く、踏切の前で必ず止まります。誰かがゴールすると、その周の残りの子が回してからおわりです。</span>
+    <a href="index.html">← 双六案ハブへ</a>
+  </header>
+  <div class="panel" id="setup">
+    <h2>4 人の子ども</h2>
+    <div id="setupRows"></div>
+    <div style="margin-top:12px;display:flex;align-items:center;gap:14px">
+      <button class="btn" id="startBtn">はじめる</button>
+      <p class="note" style="margin:0">そのまま「はじめる」で、1P だけ自分で回し、あとの 3 人は CPU が回します。</p>
+    </div>
+    <p class="note">右はしの「パパ／ママ」は、曇りのマスのイベントで、親としての答えの文に使います。</p>
+  </div>
+
+  <div id="game">
+    <div id="stage">
+      <div id="mapWrap"><div id="map3d"></div><div id="mapTip"></div><div id="mapShoukai"><div class="cap"><b id="shTitle"></b><span id="shSub"></span><span id="shMasu"></span></div><button id="shSkip">とばす</button></div></div>
+      <div id="board"></div>
+    </div>
+    <div class="hud" id="hudTurn"><div id="turnName"></div><div id="turnSub"></div></div>
+    <button class="hud" id="menuBtn" aria-label="メニュー" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="#1c1f26" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div id="menu">
+      <div id="mapBar"><span class="seg" id="mapSeg"><button data-v="near" class="on">近くを見る</button><button data-v="all">街の全体</button><button data-v="list">マスの一覧</button></span></div>
+      <button class="mi" data-w="wStat">ステータス</button>
+      <button class="mi" data-w="wCard">カード</button>
+      <button class="mi" data-w="wMinna">みんなの様子</button>
+      <button class="mi" data-w="wLog">出来事の記録</button>
+      <button class="mi" data-w="wAsobi">あそびかた</button>
+      <button class="mi" data-w="wSet">設定</button>
+      <a class="mi" href="index.html">← 双六案ハブへ</a>
+    </div>
+    <div id="last"></div>
+    <div id="hudBtns">
+      <button class="btn sub" id="cardBtn">カード 0</button>
+      <div id="die">–</div>
+      <button class="btn" id="rollBtn" disabled>スロットを回す</button>
+    </div>
+    <div id="slot" hidden>
+      <div id="slMachine">
+        <div id="slMsg"></div>
+        <div class="slReel" style="left:16.47%"></div><div class="slReel" style="left:40.11%"></div><div class="slReel" style="left:64.15%"></div>
+        <button class="slStop" data-r="0" aria-label="左を止める" style="left:20.00%;background-position:22.82% 85.07%"></button><button class="slStop" data-r="1" aria-label="中を止める" style="left:43.93%;background-position:50.13% 85.07%"></button><button class="slStop" data-r="2" aria-label="右を止める" style="left:67.79%;background-position:77.35% 85.07%"></button>
+      </div>
+      <div id="slCands"></div>
+    </div>
+    <section class="win" id="wStat" aria-label="ステータス"><div class="wh"><b>ステータス</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb" id="statOne"></div></section>
+    <section class="win" id="wCard" aria-label="カード"><div class="wh"><b>カード</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><p class="note" style="margin:0">持っているカードはありません。カードは、双六の前のカード販売で買えるようにする予定です（まだ作っていません）。</p></div></section>
+    <section class="win" id="wMinna" aria-label="みんなの様子"><div class="wh"><b>みんなの様子</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><table class="st" id="statTable"></table></div></section>
+    <section class="win" id="wLog" aria-label="出来事の記録"><div class="wh"><b>出来事の記録</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><ul id="log"></ul></div></section>
+    <section class="win" id="wAsobi" aria-label="あそびかた"><div class="wh"><b>あそびかた</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
+      <p class="note">スロット：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1・<img class="slClo" src="slot_e/sodatsu2.png" alt="金">＝2 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 7 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、はじめに願いを込めた能力が +1、<img class="slClo" src="slot_e/sodatsu2.png" alt="金"> が 3 つなら +2。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
+      <p class="note">分かれ道：着いた時に、近道か遠回りを選びます。目が余っていれば、そのまま続けて進みます。ぴったり止まった時は、そのマスのイベントを見て、次の番のはじめに選びます。　踏切：近道へ入ると、目がいくつでも、踏切の前のマスで止まります。電車が通り、そのマスのイベントを見て、番がおわります。</p>
+      <p class="note">晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　対決・みんなでのマス：まだ何も起きません（これから作ります）。　ゴール：誰かが着いたら、その周の残りの子が回して、おわりです。同じ周に着いた子は同じ順位です。</p>
+    </div></section>
+    <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
+      <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast"> CPU の番を速く</label>
+    </div></section>
+  </div>
+</div>
+
+<!-- 願い・分かれ道を選ぶ窓 -->
+<div id="pick"><div id="pickBox"><h2 id="pickTitle"></h2><p id="pickNote"></p><div id="pickList"></div><div id="pickFoot"></div></div></div>
+
+<!-- イベントの窓：晴れ・曇り・雨のマスに、人の子が止まった時に出す（CPU の子の時は出さない） -->
+<div id="evWin" role="dialog" aria-modal="true" aria-labelledby="evName"><div id="evBox"><div id="evPic"></div><div id="evBody">
+  <div id="evWho"></div><h2 id="evName"></h2><p id="evTx"></p><div id="evKotae"></div><div id="evChips"></div>
+  <div id="evFoot"><button class="btn" id="evNext">つぎへ</button></div>
+</div></div></div>
+
+<!-- おわりの窓：順位 -->
+<div id="hoWin" role="dialog" aria-modal="true" aria-labelledby="hoName"><div id="hoBox">
+  <h2 id="hoName">ゴール！　小学期の順位</h2>
+  <p>同じ周にゴールした子は、同じ順位です。ゴールしていない子は、ゴールに近い順です。</p>
+  <table id="hoTable"></table>
+  <div id="hoFoot" style="gap:8px"><button class="btn sub" id="hoMiru">盤を見る</button><button class="btn" id="hoOk">もう一度</button></div>
+</div></div>
+
+<script src="masu_shou.js"></script>
+<script src="event_e_data.js"></script>
+<script src="event_kouho.js"></script>
+<script src="event_kouho_shou.js"></script>
+<script>
+// ---- 決めごと（数は、幼児期の盤 board.html と同じ）----
+const STATS = ['体力', '知性', '魅力', '品格', '感性', '精神力'];
+const GENRES = [
+  { name: '元気少女', stat: '体力' }, { name: 'お嬢様', stat: '品格' }, { name: '秀才少女', stat: '知性' },
+  { name: 'ギャル少女', stat: '魅力' }, { name: '芸術少女', stat: '感性' }, { name: 'わんぱく少女', stat: '精神力' },
+];
+const COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'];
+const FIRST = [
+  { name: 'さくら', genre: '元気少女', cpu: false }, { name: 'ひなた', genre: '秀才少女', cpu: true },
+  { name: 'みお', genre: 'お嬢様', cpu: true }, { name: 'りん', genre: 'ギャル少女', cpu: true },
+];
+const STAT_HIGH = 12, STAT_BASE = 6;
+const WAIT = { cpuRoll: 700, step: 170, step3d: 1900, run3d: 800, event: 900, fast: 0.35 }, RUN_ME = 5, ZOOM_HOLD = 2000;
+
+// ---- 道（masu_shou.js の SHOU_MASU。区間 S＝分かれ道まで／L＝遠回り／R＝近道／M＝合流してから）----
+//   子の居場所は、k.michi（'L'｜'R'｜null＝まだ選んでいない）と k.pos（スタートを 0 とした、その道での番号）で持つ
+const KUKAN = Object.fromEntries(Object.entries(window.SHOU_MASU).map(([id, s]) => [id, s.trim().split(/\s+/)]));
+const JI = { h: 'hare', k: 'kumori', a: 'ame', t: 'taiketsu', m: 'minna', s: 'start', g: 'goal' };
+const KEIRO = Object.fromEntries(['L', 'R'].map(id => [id, ['S', id, 'M'].flatMap(kk => KUKAN[kk].map((c, i) => ({ id: kk, i, kind: JI[c] })))]));   // 道ごとの、スタートからゴールまでのマス
+const GOAL = { L: KEIRO.L.length - 1, R: KEIRO.R.length - 1 };                // ゴールの番号＝ゴールまでのマスの数
+const WAKARE = KUKAN.S.length - 1, FUMIKIRI = WAKARE + 1;                       // 分かれ道／近道に入って最初のマス（踏切の直前。近道へ入った子は全員、ここで止まる）
+const MICHI_NAME = { L: '遠回り', R: '近道' };
+const KNAME = { hare: '晴れ', kumori: '曇り', ame: '雨', minna: 'みんなで', taiketsu: '対決', goal: 'ゴール', start: 'スタート' };
+const masuOf = (michi, pos) => KEIRO[michi || 'L'][pos], masuOfKid = k => masuOf(k.michi, k.pos);
+const kagi = q => q.id + q.i;                                                   // マスの名前（合流した後は、どちらの道から来ても同じになる）
+const nokori = k => k.michi ? GOAL[k.michi] - k.pos : GOAL.R - k.pos;           // ゴールまでのマス。道を選ぶ前は、短い方で数える
+const dokoText = q => q.kind === 'goal' || q.kind === 'start' ? KNAME[q.kind] : q.id === 'S' ? (q.i === WAKARE ? '分かれ道' : `${q.i} マス目`) : q.id === 'M' ? `ゴールまで ${KUKAN.M.length - 1 - q.i} マス` : `${MICHI_NAME[q.id]} ${q.i + 1} マス目`;
+const doko = k => dokoText(masuOfKid(k));
+// pos から n 進んだ先。michi を選んだつもりで数える。近道へ入る時は、踏切の前で止まる。ゴールは、目が余っても着く
+const saki = (michi, pos, n) => { const to = Math.min(GOAL[michi || 'L'], pos + n); return michi === 'R' && pos < FUMIKIRI && to > FUMIKIRI ? FUMIKIRI : to; };
+
+const $ = id => document.getElementById(id);
+const S = { kids: [], turn: 0, phase: 'setup', dice: null, log: [], last: null, chg: {}, goals: [], round: 1 };
+const AUTO = new URLSearchParams(location.search).has('auto');
+const ms = (v, cpu) => v * (cpu && $('optFast').checked ? WAIT.fast : 1);
+const dot = k => `<i class="dot" style="background:${k.color}"></i>`;
+const chips = d => Object.entries(d || {}).map(([s, v]) => `<span class="chip ${v > 0 ? 'up' : 'down'}">${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
+const TENKI = { hare: { name: '晴れ', note: '止まると、晴れのイベントが 1 つ出て、能力が上がる' }, kumori: { name: '曇り', note: '止まると、曇りのイベントが 1 つ出る。親としての答えを選ぶと、能力が上がるか下がるかが決まる' }, ame: { name: '雨', note: '止まると、雨のイベントが 1 つ出て、能力が下がる' } };
+function masuTip(id, i) {                               // 街のマスに矢印を乗せた時の字（machi3d_shou.js が呼ぶ）
+  const q = { id, i, kind: JI[KUKAN[id][i]] }, d = dokoText(q), t = TENKI[q.kind];
+  return `<b>${q.kind === 'goal' || q.kind === 'start' ? d : `${KNAME[q.kind]}（${d}）`}</b>${id === 'S' && i === WAKARE ? '<br>近道か遠回りを選ぶ' : ''}${id === 'R' && i === 0 ? '<br>踏切の前。近道へ入ると、必ずここで止まる' : ''}${t ? '<br>' + t.note : q.kind === 'minna' || q.kind === 'taiketsu' ? '<br>まだ何も起きない（これから作る）' : ''}`;
+}
+if (!window.MASU_E) { const s = document.createElement('script'); s.src = 'machi_masu_data.js'; s.onload = () => { if (S.kids.length) buildBoard(); }; document.head.appendChild(s); }   // マスの印の絵（街の札と同じ物）
+const masuE = kind => (window.MASU_E && MASU_E.c && MASU_E.c[kind]) || '';
+
+// ---- はじめる前 ----
+$('setupRows').innerHTML = FIRST.map((k, i) => `<div class="srow">
+  <b><i class="dot" style="background:${COLORS[i]}"></i>${i + 1}P</b>
+  <input id="sName${i}" maxlength="6" value="${k.name}" aria-label="${i + 1}P の名前">
+  <select id="sGenre${i}" aria-label="${i + 1}P のキャラ">${GENRES.map(g => `<option${g.name === k.genre ? ' selected' : ''}>${g.name}</option>`).join('')}</select>
+  <select id="sCpu${i}" aria-label="${i + 1}P を動かすのは"><option value="0"${k.cpu ? '' : ' selected'}>自分で回す</option><option value="1"${k.cpu ? ' selected' : ''}>CPU</option></select>
+  <select id="sOya${i}" aria-label="${i + 1}P の親"><option value="papa" selected>パパ</option><option value="mama">ママ</option></select>
+</div>`).join('');
+$('startBtn').onclick = () => {
+  S.kids = FIRST.map((k, i) => {
+    const genre = $('sGenre' + i).value, top = GENRES.find(g => g.name === genre).stat;
+    return { name: ($('sName' + i).value || '').replace(/[<>&"]/g, '').trim() || k.name, genre, cpu: $('sCpu' + i).value === '1', color: COLORS[i], michi: null, pos: 0,
+             oya: $('sOya' + i).value === 'mama' ? 'mama' : 'papa',
+             kizuna: 0, rireki: [],                     // 裏の数（画面には出さない）と、出たイベントの記録（幼児期の盤と同じ形。あとで作るアルバム用）
+             school: 'public',                          // 小学校。私立は、まだ入れていない（幼児期からの引き継ぎと一緒に入れる）
+             stats: Object.fromEntries(STATS.map(s => [s, s === top ? STAT_HIGH : STAT_BASE])) };
+  });
+  $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
+  buildBoard(); log('スタート！　誰かがゴールしたら、その周の残りの子が回して、おわりです。');
+  S.turn = 0; S.phase = 'shoukai'; draw();
+  machiMatsu().then(shoukai).then(negai).then(startTurn);
+};
+
+// 小学期の街は大きいので、読み終わるまで待ってから始める（25 秒たっても読めない時は、マスの一覧で進む。読めたら、その時に街へ替わる）
+async function machiMatsu() {
+  if (window.MAP3D || AUTO) return;
+  turnText('街を読み込んでいます…', '少しお待ちください'); document.body.classList.add('matsu');
+  const o = performance.now() + 25000; while (!window.MAP3D && performance.now() < o) await matsu(100);
+  document.body.classList.remove('matsu');
+}
+
+// ---- 盤面の紹介（街の shoukai。幼児期の盤と同じ）----
+function shoukai() {
+  if (!map3dOn() || AUTO) return Promise.resolve();
+  const ji = MAP3D.shoukaiJi();
+  $('shTitle').textContent = MAP3D.namae; $('shSub').textContent = ji.zen; $('shMasu').textContent = ''; $('mapShoukai').classList.add('on');
+  turnText('盤面の紹介', 'スタートからゴールまでを見ています'); $('rollBtn').disabled = true;
+  $('shSkip').onclick = () => MAP3D.shoukaiSkip();
+  return MAP3D.shoukai({ short: $('optFast').checked && S.kids.every(k => k.cpu), onDan(dan, i) {
+    const t = dan === 'masu' && ji.masu(i); if (t) $('shMasu').textContent = t;
+    if (dan === 'modoru') $('mapShoukai').classList.remove('on');
+  } }).then(() => { $('mapShoukai').classList.remove('on'); });
+}
+
+// ---- 願い（幼児期の盤と同じ）：最初の番の前に、人の子だけ、伸ばしたい能力を 1 つ選ぶ。銀が 3 つで +1、金が 3 つで +2 ----
+const NEGAI = [0, 1, 2];
+function negai() {
+  S.kids.forEach(k => { k.negai = GENRES.find(g => g.name === k.genre).stat; });
+  return S.kids.filter(k => !k.cpu).reduce((p, k) => p.then(() => new Promise(ok => {
+    $('pickTitle').innerHTML = `${dot(k)} ${k.name}ちゃんに、どんな願いを込めますか？`;
+    $('pickNote').innerHTML = `スロットで硬貨がそろうと、願った能力が上がります（${SL_MK[1]} が 3 つで +1、${SL_MK[2]} が 3 つで +2）。`;
+    $('pickList').innerHTML = STATS.map(s => `<button class="pk" data-s="${s}"><b>${s}</b><span>今 ${k.stats[s]}</span></button>`).join('');
+    $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => { k.negai = b.dataset.s; $('pick').classList.remove('on'); ok(); });
+    $('pick').classList.add('on');
+  })), Promise.resolve());
+}
+
+// ---- 分かれ道 ----
+//   着いた時に選ぶ。目が余っていれば（ato）、選んだ道をそのまま続けて進む。ぴったり止まった時は、そのマスの出来事を見て、次の番のはじめに選ぶ。
+//   CPU は半々で選ぶ（Claude の仮）
+function michiErabu(n, ato) {
+  const k = S.kids[n];
+  if (k.cpu) { k.michi = Math.random() < 0.5 ? 'R' : 'L'; michiKimeta(k); return Promise.resolve(); }
+  turnText(undefined, '道を選んでください');
+  return new Promise(ok => {
+    const kazu = id => ['hare', 'kumori', 'ame'].map(t => `<span><img src="${masuE(t)}" alt="${KNAME[t]}">${KUKAN[id].filter(c => JI[c] === t).length}</span>`).join('');
+    const iki = id => { if (!ato) return ''; const q = masuOf(id, saki(id, k.pos, ato)); return `<span class="iki">残り ${ato} マス → ${id === 'R' ? '踏切の前で止まる' : `${ato} マス進む`}（${KNAME[q.kind]}）</span>`; };
+    $('pickTitle').innerHTML = `${dot(k)} ${k.name}ちゃん、どちらへ行く？`;
+    $('pickNote').textContent = '一度選ぶと、もどれません。';
+    $('pickList').innerHTML = ['R', 'L'].map(id => `<button class="pk michi" data-m="${id}"><b>${MICHI_NAME[id]}</b><span class="nokori">ゴールまで <strong>${GOAL[id] - WAKARE}</strong> マス</span><span>${id === 'R' ? '入ってすぐの踏切で、必ず止まる' : '跨線橋を渡る'}</span><span class="kazu">${kazu(id)}</span>${iki(id)}</button>`).join('');
+    $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => { k.michi = b.dataset.m; $('pick').classList.remove('on'); michiKimeta(k); ok(); });
+    $('pick').classList.add('on');
+  });
+}
+function michiKimeta(k) { log(`${k.name}ちゃん：分かれ道で「${MICHI_NAME[k.michi]}」を選んだ`); draw(); }
+
+// ---- マスの一覧・能力の表 ----
+function buildBoard() {
+  const midashi = { S: `スタートから分かれ道まで`, R: `近道　<small>${KUKAN.R.length} マス。1 マス目は踏切の前で、必ず止まる</small>`, L: `遠回り　<small>${KUKAN.L.length} マス。跨線橋を渡る</small>`, M: `合流からゴールまで` };
+  $('board').innerHTML = ['S', 'R', 'L', 'M'].map(id => `<h3>${midashi[id]}</h3><div class="mgrid">` + KUKAN[id].map((c, i) => { const q = { id, i, kind: JI[c] };
+    return `<div class="ms" id="sq${kagi(q)}">${masuE(q.kind) ? `<img src="${masuE(q.kind)}" alt="">` : ''}${KNAME[q.kind]}<div class="no">${q.kind === 'start' || q.kind === 'goal' ? '' : id === 'S' && i === WAKARE ? '分かれ道' : i + (id === 'S' ? 0 : 1)}</div><span class="toks" id="tk${kagi(q)}"></span></div>`; }).join('') + '</div>').join('');
+  draw();
+}
+function draw() {
+  document.querySelectorAll('.toks').forEach(t => { t.innerHTML = ''; });
+  S.kids.forEach((k, n) => { const t = $('tk' + kagi(masuOfKid(k))); if (t) t.insertAdjacentHTML('beforeend', `<span class="tok" style="background:${k.color}" title="${k.name}ちゃん">${n + 1}P</span>`); });
+  document.querySelectorAll('.ms.now').forEach(e => e.classList.remove('now'));
+  const cur = S.kids[S.turn]; if (cur && S.phase !== 'end') { const e = $('sq' + kagi(masuOfKid(cur))); if (e) e.classList.add('now'); }
+  $('statTable').innerHTML = `<tr><th></th>${STATS.map(s => `<th>${s}</th>`).join('')}</tr>` + S.kids.map((k, n) => {
+    const top = Math.max(...STATS.map(s => k.stats[s]));
+    return `<tr class="${n === S.turn && S.phase !== 'end' ? 'cur' : ''}"><td class="nm">${dot(k)} ${k.name}ちゃん<small>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}</small><small>${doko(k)}</small></td>` +
+      STATS.map(s => { const c = S.chg[n + s]; return `<td class="${k.stats[s] === top ? 'top' : ''} ${c > 0 ? 'chg-up' : c < 0 ? 'chg-down' : ''}">${k.stats[s]}</td>`; }).join('') + '</tr>';
+  }).join('');
+  $('last').innerHTML = S.last || '';
+  drawStatOne();
+  if (window.MAP3D && MAP3D.sync) MAP3D.sync();
+  $('log').innerHTML = S.log.slice(0, 40).map(t => `<li>${t}</li>`).join('');
+}
+function log(t) { S.log.unshift(t); }
+
+// ---- メニュー・ウィンドウの出し入れ（幼児期の盤と同じ）----
+let statSel = -1;
+function closeWins() { document.querySelectorAll('.win.on').forEach(w => w.classList.remove('on')); $('menu').classList.remove('on'); $('menuBtn').setAttribute('aria-expanded', 'false'); document.querySelectorAll('#menu .mi.on').forEach(m => m.classList.remove('on')); }
+function openWin(id) { closeWins(); $(id).classList.add('on'); const m = document.querySelector(`#menu .mi[data-w="${id}"]`); if (m) m.classList.add('on'); }
+$('menuBtn').onclick = e => { e.stopPropagation(); const on = $('menu').classList.contains('on'); closeWins(); if (!on) { $('menu').classList.add('on'); $('menuBtn').setAttribute('aria-expanded', 'true'); } };
+document.querySelectorAll('#menu .mi[data-w]').forEach(m => m.onclick = () => openWin(m.dataset.w));
+document.querySelectorAll('.win .wx').forEach(x => x.onclick = closeWins);
+$('cardBtn').onclick = () => openWin('wCard');
+$('stage').addEventListener('pointerdown', closeWins);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWins(); });
+function drawStatOne() {
+  if (!S.kids.length) return;
+  if (statSel < 0) statSel = Math.max(0, S.kids.findIndex(k => !k.cpu));
+  const n = statSel, k = S.kids[n], top = Math.max(...STATS.map(s => k.stats[s])), full = Math.max(20, ...S.kids.flatMap(c => STATS.map(s => c.stats[s])));
+  $('statOne').innerHTML = `<div id="soTabs">${S.kids.map((c, j) => `<button data-j="${j}" class="${j === n ? 'on' : ''}">${dot(c)}${c.name}</button>`).join('')}</div>` +
+    `<div class="soHead"><b>${k.name}ちゃん</b><span>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}・${doko(k)}</span></div>` +
+    '<div class="soGrid">' + STATS.map(s => { const c = S.chg[n + s]; return `<div class="soRow ${k.stats[s] === top ? 'top' : ''}"><span>${s}</span><div class="soBar"><i style="width:${Math.min(100, k.stats[s] / full * 100)}%"></i></div><b>${k.stats[s]}</b><em class="${c > 0 ? 'u' : c < 0 ? 'd' : ''}">${c > 0 ? '+' + c : c < 0 ? c : ''}</em></div>`; }).join('') + '</div>';
+  $('soTabs').querySelectorAll('button').forEach(b => b.onclick = () => { statSel = +b.dataset.j; drawStatOne(); });
+}
+function turnText(name, sub) { const k = S.kids[S.turn]; $('turnName').innerHTML = name !== undefined ? name : `${dot(k)}${k.name}ちゃんの番`; $('turnSub').textContent = sub || ''; }
+
+// ---- スロット（幼児期の盤 board.html と同じ物。作り方・直した訳は、あちらのコメント）----
+//   銅＝0・銀＝1・金＝2 の合計だけ進む。銅 3 つは 7 マス、銀 3 つは願い +1、金 3 つは願い +2。
+//   小学期だけの所：行き先の札（slCands）が、分かれ道の先では、近道と遠回りの 2 つを出す
+const SL = { spd: 11, phase: 'off', candReel: 2, timer: 0, done: null,
+  reels: [...document.querySelectorAll('.slReel')].map(el => ({ el, strip: [0, 1, 2], p: Math.random() * 3, stop: null, t0: 0, p0: 0, d: 0, val: null, syms: [] })) };
+const SL_MK = ['銅', '銀', '金'].map((a, v) => `<img class="slClo" src="slot_e/sodatsu${v}.png" alt="${a}">`), SL_IMG = ['銅', '銀', '金'].map((a, v) => `<img class="slCoin" src="slot_e/sodatsu${v}.png" alt="${a}">`), SL_NAME = ['左', '中', '右'];
+const SL_FACE = { '元気少女': 'genki', 'お嬢様': 'ojou', '秀才少女': 'shusai', 'ギャル少女': 'gal', '芸術少女': 'art', 'わんぱく少女': 'wanpaku' };
+const SL_CPU_LIKE = { hare: 5, goal: 6, kumori: 2, minna: 1.5, taiketsu: 1.5, ame: 0, start: 0 };   // 対決・みんなでは、まだ何も起きないので、雨よりは良い、くらい
+const slTotal = (a, b, c) => a + b + c === 0 ? 7 : a + b + c;
+const slIki = n => { const k = S.kids[S.turn]; return (!k.michi && k.pos + n > WAKARE ? ['R', 'L'] : [k.michi]).map(m => ({ michi: m, q: masuOf(m, saki(m, k.pos, n)) })); };   // 行き先（分かれ道を越える時は 2 つ）
+const slRivals = q => S.kids.map((k, i) => i).filter(i => i !== S.turn && kagi(masuOfKid(S.kids[i])) === kagi(q));
+function slFace(r, D) {                                 // 顔は、入園式の娘の絵から切り抜く（幼児期の盤と同じ）
+  const k = S.kids[r], f = { x: 815, y: 645, s: 620 }, sc = D / f.s;
+  return `<span class="slFace" title="${k.name}ちゃん" style="border-color:${k.color};background-image:url(shiki_e/nyuen_${SL_FACE[k.genre] || 'genki'}.png);background-size:${1664 * sc}px ${2496 * sc}px;background-position:${-(f.x - f.s / 2) * sc}px ${-(f.y - f.s / 2) * sc}px"></span>`;
+}
+SL.reels.forEach(R => { for (let j = -2; j <= 3; j++) { const d = document.createElement('div'); d.className = 'slSym'; R.el.appendChild(d); R.syms.push(d); } });
+function slDraw(R) {
+  const c = Math.floor(R.p), fr = R.p - c, L = R.strip.length, N = R.syms.length;
+  R.syms.forEach((d, k) => { const j = ((k - c + 2) % N + N) % N - 2, v = R.strip[((c + j) % L + L) % L];
+    d.style.transform = 'translateY(' + ((1 - j + fr) * 100) + '%)';
+    if (d.dataset.v !== String(v)) { d.dataset.v = v; d.innerHTML = SL_IMG[v]; } });
+}
+function slSay(html) { const m = $('slMsg'); m.innerHTML = html; m.classList.remove('say'); void m.offsetWidth; m.classList.add('say'); }
+let slLastT = performance.now();
+function slTick() {                                     // 画面の書きかえに合わせて動かす。書きかえが来ない時（隠れたタブ）だけ、60 ミリ秒の時計で進める
+  const now = performance.now(), dt = Math.min(.05, (now - slLastT) / 1000); slLastT = now;
+  if (SL.phase === 'spin') SL.reels.forEach(R => {
+    if (R.val !== null) return;
+    if (R.stop === null) R.p += SL.spd * dt;
+    else { const t = Math.min(1, (now - R.t0) / (R.d * 1000)), e = 1 - (1 - t) * (1 - t);
+      R.p = R.p0 + (R.stop - R.p0) * e;
+      if (t >= 1) { R.p = R.stop; R.val = R.strip[R.stop % R.strip.length]; R.el.classList.add('stopped'); slStopped(); } }
+    slDraw(R);
+  });
+  let sumi = false; const tsugi = () => { if (sumi) return; sumi = true; clearTimeout(tm); cancelAnimationFrame(rf); slTick(); };
+  const tm = setTimeout(tsugi, 60), rf = requestAnimationFrame(tsugi);
+}
+slTick();
+function slSlip() { const r = Math.random(); return r < .45 ? 0 : r < .85 ? 1 : 2; }
+function slMark() { document.querySelectorAll('.slStop').forEach((b, i) => b.classList.toggle('off', SL.phase !== 'spin' || SL.reels[i].stop !== null)); }
+function slotSpin(done) {
+  const k = S.kids[S.turn];
+  clearTimeout(SL.timer); SL.phase = 'spin'; SL.done = done; SL.candReel = 2;
+  SL.reels.forEach(R => { R.stop = null; R.val = null; R.el.classList.remove('stopped'); slDraw(R); });
+  $('slot').classList.toggle('cpu', k.cpu);
+  $('slCands').innerHTML = ''; slSay(k.cpu ? 'いくよ！' : 'ストップで止めてね！');   // 札には名前を入れない（最大 6 文字で収まらない。名前は左上に出ている）
+  $('slot').hidden = false; document.body.classList.add('slotOn');
+  $('slot').classList.remove('pop'); $('slMachine').classList.remove('jack', 'reach'); void $('slot').offsetWidth; $('slot').classList.add('pop');
+  slMark(); if (k.cpu) slCpu();
+}
+function slPress(i) {
+  if (SL.phase !== 'spin') return;
+  const R = SL.reels[i]; if (R.stop !== null) return;
+  const b = document.querySelectorAll('.slStop')[i]; b.classList.add('push'); setTimeout(() => b.classList.remove('push'), 90);
+  R.p0 = R.p; R.stop = Math.ceil(R.p) + slSlip(); R.t0 = performance.now(); R.d = Math.max(.12, 2 * (R.stop - R.p0) / SL.spd);
+  slMark();
+}
+function slStopped() {
+  const v = SL.reels.map(R => R.val), stopped = v.filter(x => x !== null).length;
+  if (stopped === 1) slSay('あと <b>2</b> 本！');
+  if (stopped === 2) { const r = v.indexOf(null), [a, b] = v.filter(x => x !== null);
+    if (a === b) { slSay(a === 0 ? `<b>リーチ！</b> あと ${SL_MK[0]} で 7 マス` : `<b>リーチ！</b> ${S.kids[S.turn].negai} +${NEGAI[a]}`); $('slMachine').classList.add('reach'); } else slSay('あと <b>1</b> 本！');
+    if (SL.reels[r].stop === null) slCands(r); }
+  if (stopped === 3) slFinish();
+}
+function slCands(r) {
+  const [a, b] = SL.reels.filter((R, i) => i !== r).map(R => R.val); SL.candReel = r;
+  const ic = q => `<div class="ic">${masuE(q.kind) ? `<img src="${masuE(q.kind)}" alt="${KNAME[q.kind]}">` : `<span class="ji">${KNAME[q.kind]}</span>`}<div class="slFaces">${slRivals(q).map(i => slFace(i, 24)).join('')}</div></div>`;
+  $('slCands').innerHTML = [0, 1, 2].map(x => {
+    const n = slTotal(a, b, x), iki = slIki(n), q = iki[0].q, soro = a === b && b === x ? 'そろった！ ' : '';
+    return `<div class="slCand" data-x="${x}"><div class="k">${SL_NAME[r]}が<b>${SL_MK[x]}</b></div>` + (iki.length > 1
+      ? `<div class="nm"><span class="go">${soro}${n} マス</span></div><div class="futa">${iki.map(d => `<div class="mi">${ic(d.q)}${MICHI_NAME[d.michi]}</div>`).join('')}</div></div>`
+      : `${ic(q)}<div class="nm"><span class="go">${soro}${n} マス</span><br><span class="wh">${KNAME[q.kind]}${q.kind === 'goal' ? '' : '・' + dokoText(q)}</span></div></div>`);
+  }).join('');
+}
+function slFinish() {
+  const v = SL.reels.map(R => R.val), n = slTotal(...v), k = S.kids[S.turn], soro = v[0] === v[1] && v[1] === v[2], up = soro ? NEGAI[v[0]] : 0;
+  SL.phase = 'shown'; slMark();
+  document.querySelectorAll('.slCand').forEach(c => { const hit = +c.dataset.x === v[SL.candReel]; c.classList.toggle('hit', hit); c.classList.toggle('miss', !hit); });
+  $('slMachine').classList.remove('reach');
+  S.slChg = {};
+  if (up) { k.stats[k.negai] += up; S.slChg = { [S.turn + k.negai]: up }; S.chg = S.slChg; log(`${k.name}ちゃん：スロットがそろって、願いがとどいた ${chips({ [k.negai]: up })}`); draw(); }
+  slSay(n === 7 ? `${SL_MK[0].repeat(3)} <b>そろった！ 7 マス！</b>` : up ? `<b>${k.negai} +${up}！</b> ${n} マス すすむ` : `<b>${n}</b> マス すすむ！`);
+  if (soro) $('slMachine').classList.add('jack');
+  SL.timer = setTimeout(() => { SL.phase = 'off'; $('slot').hidden = true; document.body.classList.remove('slotOn'); const d = SL.done; SL.done = null; if (d) d(n); }, ms(soro ? 1900 : 1200, k.cpu));
+}
+function slCpu() {
+  const first = [0, 1, 2].sort(() => Math.random() - .5), last = first.pop();
+  const step = j => {
+    if (SL.phase !== 'spin') return;
+    if (j < 2) { slPress(first[j]); SL.timer = setTimeout(() => step(j + 1), ms(450 + Math.random() * 250, true)); return; }
+    if (first.some(i => SL.reels[i].val === null)) { SL.timer = setTimeout(() => step(j), 50); return; }
+    const [a, b] = first.map(i => SL.reels[i].val);
+    let best = 0, bb = -1; for (let x = 0; x < 3; x++) { const s = Math.max(...slIki(slTotal(a, b, x)).map(d => SL_CPU_LIKE[d.q.kind])) + Math.random() * .5; if (s > bb) { bb = s; best = x; } }
+    const R = SL.reels[last];
+    const watch = () => { if (SL.phase !== 'spin') return; if (R.strip[Math.ceil(R.p) % R.strip.length] === best && Math.ceil(R.p) - R.p > .3) return slPress(last); SL.timer = setTimeout(watch, 15); };
+    SL.timer = setTimeout(watch, ms(300, true));
+  };
+  SL.timer = setTimeout(() => step(0), ms(600, true));
+}
+$('slot').addEventListener('pointerdown', e => { e.preventDefault(); if (S.kids[S.turn].cpu) return; const b = e.target.closest('.slStop'); if (b) slPress(+b.dataset.r); });
+$('slot').addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (e.repeat || !S.kids[S.turn] || S.kids[S.turn].cpu || document.querySelector('.win.on,#pick.on,#evWin.on')) return;
+  const map = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 };
+  if (SL.phase === 'spin') { if (e.code in map) { e.preventDefault(); slPress(map[e.code]); } else if (e.code === 'Space') { e.preventDefault(); const i = SL.reels.findIndex(R => R.stop === null); if (i >= 0) slPress(i); } }
+  else if (e.code === 'Space' && S.phase === 'roll' && !$('rollBtn').disabled && $('rollBtn').offsetParent) { e.preventDefault(); roll(); }
+});
+
+// ---- 番 ----
+async function startTurn() {
+  const k = S.kids[S.turn];
+  S.dice = null; $('die').textContent = '–'; $('rollBtn').disabled = true; S.phase = 'michi'; turnText(); draw();
+  if (k.pos === WAKARE && !k.michi) await michiErabu(S.turn, 0);   // 前の番に分かれ道で止まった子：回す前に道を選ぶ（行き先の札に、選んだ道のマスが出るように）
+  S.phase = 'roll'; turnText(undefined, k.cpu ? 'CPU がスロットを回します…' : 'スロットを回してください');
+  $('rollBtn').disabled = k.cpu; draw();
+  if (k.cpu) setTimeout(roll, ms(WAIT.cpuRoll, true));
+}
+function roll() {
+  if (S.phase !== 'roll') return;
+  const k = S.kids[S.turn];
+  S.phase = 'slot'; $('rollBtn').disabled = true;
+  turnText(undefined, k.cpu ? 'CPU が止めています…' : 'ストップボタンで 1 本ずつ止めよう');
+  slotSpin(walk);
+}
+$('rollBtn').onclick = roll;
+const matsu = t => new Promise(ok => setTimeout(ok, t));
+async function walk(n) {
+  const i = S.turn, k = S.kids[i], run = n >= RUN_ME;
+  S.phase = 'move'; S.dice = n; $('die').textContent = n;
+  const susumu = `${n === 7 ? '銅がそろった！ ' : ''}${n} が出た（${n} マス${run ? '走る' : '進む'}）`;
+  turnText(undefined, susumu);
+  S.chg = S.slChg || {}; S.slChg = {};
+  await matsu(ms(WAIT.step, k.cpu));
+  for (let ato = n; ato > 0;) {
+    if (k.pos === WAKARE && !k.michi) { await michiErabu(i, ato); turnText(undefined, susumu); }   // 目が余ったまま分かれ道に着いた：道を選んで、続けて進む
+    if (k.pos >= GOAL[k.michi || 'L']) break;          // ゴールは、目が余っても着く
+    k.pos++; ato--;
+    const fumikiri = k.michi === 'R' && k.pos === FUMIKIRI; if (fumikiri) ato = 0;                 // 近道へ入った子は、目がいくつでも、踏切の前で止まる
+    const tomaru = !ato || k.pos === GOAL[k.michi || 'L'] || (k.pos === WAKARE && !k.michi && !k.cpu);
+    let t = ms(map3dOn() ? (run ? WAIT.run3d : WAIT.step3d) : WAIT.step, k.cpu);
+    if (window.MAP3D && MAP3D.step) { const u = MAP3D.step(i, t, !tomaru, run); if (map3dOn()) t = u; }
+    draw(); await matsu(t);
+    if (fumikiri) await fumikiriMiseru(k);
+  }
+  land();
+}
+async function fumikiriMiseru(k) {                       // 遮断機が下りて、電車が通る。一覧を見ている時は、字だけ
+  turnText(undefined, '踏切が閉まった！　ここで止まります');
+  log(`${k.name}ちゃん：踏切で止まった`);
+  if (!map3dOn()) return matsu(ms(WAIT.event, k.cpu));
+  const owari = performance.now() + 15000; while (MAP3D.fumikiriChuu() && performance.now() < owari && map3dOn()) await matsu(100);   // 前の子の電車がまだ動いていたら、駅に停まるのを待つ
+  await Promise.race([MAP3D.fumikiriTomeru(), (async () => { const o = performance.now() + 15000; while (map3dOn() && performance.now() < o) await matsu(200); })()]);   // 途中で一覧に替えると、街は描かれず電車も進まないので、待つのをやめる
+}
+function land() {
+  const n = S.turn, k = S.kids[n], q = masuOfKid(k);
+  if (q.kind === 'goal') return goalIn(n);
+  if (TENKI[q.kind]) return landEvent(n, q.kind);
+  // 対決・みんなで：中身は、まだ決まっていない（止まるだけ）
+  S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${KNAME[q.kind]}のマス（まだ何も起きません）</span>`;
+  log(`${k.name}ちゃん：${doko(k)}・${KNAME[q.kind]}のマス`);
+  S.phase = 'event'; draw(); evTsugi(k.cpu);
+}
+
+// ---- ゴールの周（幼児期の盤と同じ）：誰かがゴールしたら、その周の残りの子が回して、おわり。同じ周でゴールした子は、同じ 1 位 ----
+function goalIn(n) {
+  const k = S.kids[n], ato = S.kids.length - 1 - S.turn;
+  S.goals.push(n); k.goal = true;
+  S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：ゴール！　${ato ? `この周の残り ${ato} 人が回したら、おわりです` : 'この周はこれでおわりです'}</span>`;
+  log(`${k.name}ちゃん：ゴール（${S.round} 周目）`);
+  S.phase = 'event'; draw();
+  if (map3dOn()) MAP3D.zoom(n, ms(ZOOM_HOLD, k.cpu)).then(tsugiNoBan); else setTimeout(tsugiNoBan, ms(WAIT.event, k.cpu));
+}
+function tsugiNoBan() {
+  if (S.turn + 1 >= S.kids.length) {
+    if (S.goals.length) {
+      S.kids.forEach(k => { k.juni = 1 + S.kids.filter(o => nokori(o) < nokori(k)).length; });   // ゴールまでの残りのマスで決める（道の長さがちがうので、進んだ数では比べない）
+      return owari();
+    }
+    S.round++;
+  }
+  S.turn = (S.turn + 1) % S.kids.length; startTurn();
+}
+function owari() {
+  const rows = S.kids.map((k, n) => ({ k, n })).sort((a, b) => a.k.juni - b.k.juni || a.n - b.n);
+  S.phase = 'end'; turnText('おわり', `${S.round} 周目でゴール`); $('rollBtn').disabled = true;
+  log(`${S.round} 周目でおわり。順位：${rows.map(r => `${r.k.juni} 位 ${r.k.name}`).join('／')}`);
+  $('hoTable').innerHTML = '<tr><th>順位</th><th>子</th><th>道</th><th class="num">能力の合計</th></tr>' + rows.map(({ k }) =>
+    `<tr><td class="juni">${k.juni} 位</td><td>${dot(k)}${k.name}ちゃん<small>${k.goal ? 'ゴール' : `あと ${nokori(k)} マス`}</small></td><td>${k.michi ? MICHI_NAME[k.michi] : '–'}</td><td class="num">${STATS.reduce((a, s) => a + k.stats[s], 0)}</td></tr>`).join('');
+  S.last = `<b>おわり</b><button class="btn sub" onclick="$('hoWin').classList.add('on')">順位を見る</button>`; draw();
+  $('hoWin').classList.add('on'); $('hoOk').focus();
+}
+$('hoOk').onclick = () => location.reload(); $('hoMiru').onclick = () => $('hoWin').classList.remove('on');
+
+// ---- イベント（幼児期の盤と同じ流れ。候補は event_kouho_shou.js の SHOU_EVENTS。候補を見るページ event.html の「小学期」と同じ物）----
+//   人の子は、絵・名前・文・動いた能力を窓で見せる。CPU の子は、能力の変化だけ。
+//   出る条件（deru）のうち、この盤で効かせている物：
+//     同じ子には 1 回だけ（文に「1 回だけ」とある物）／二分の一成人式は盤のまん中あたり（道のりの 35〜65％）／修学旅行は後半（合流してから）＝はんいは Claude の仮
+//     私立小学校の子だけの物は出ない（k.school が 'public' だけなので）／「父親の場合の案」は、親がママの時は出さない／習い事をやめたい（tokubetsu）は、絆で出る特別なイベントなので出さない
+const SHIRITSU = ['s_shuugaku_shiritsu', 's_schoolbus'], KOURITSU = ['s_shuugaku_kouritsu', 's_hanchou'];
+const evKey = k => (CHARA.find(c => c[1] === k.genre) || CHARA[0])[0];
+const evMoji = (t, k) => (t || '').replace(/○○/g, k.name).replace(/パパ（ママ）/g, k.oya === 'mama' ? 'ママ' : 'パパ');
+function evDeru(e, k) {
+  if (e.tokubetsu || (k.school === 'private' ? KOURITSU : SHIRITSU).includes(e.id)) return false;
+  if (/1 回だけ/.test(e.deru || '') && k.rireki.some(r => r.id === e.id)) return false;
+  if (/^父親の場合/.test(e.memo || '') && k.oya === 'mama') return false;
+  const r = k.pos / GOAL[k.michi || 'L'];
+  if (e.id === 's_hanbun') return r >= 0.35 && r <= 0.65;
+  if (/^s_shuugaku/.test(e.id)) return masuOfKid(k).id === 'M';
+  return true;
+}
+function pickEvent(k, tenki) {                          // 出た回数がいちばん少ない物の中から（ひととおり出るまで、同じ物は出ない）
+  const kai = id => k.rireki.filter(r => r.id === id).length, pool = SHOU_EVENTS[tenki].filter(e => evDeru(e, k)), min = Math.min(...pool.map(e => kai(e.id))), from = pool.filter(e => kai(e.id) === min);
+  return from[Math.floor(Math.random() * from.length)];
+}
+const evKotae = (e, k) => ((k.oya === 'mama' && e.haha) || e.sentaku).map(c => ({ d: c.d, q: evMoji(c.q, k) }));
+const evChips = d => { const v = Object.values(d); return v.length === STATS.length && v.every(x => x === v[0]) ? `<span class="chip ${v[0] > 0 ? 'up' : 'down'}">全ステータス ${v[0] > 0 ? '+' : '−'}${Math.abs(v[0])}</span>` : chips(d); };
+function evApply(n, e, tenki, ci) {
+  const k = S.kids[n], c = tenki === 'kumori' ? evKotae(e, k)[ci] : null, muki = c ? (Math.random() < 0.5 ? 1 : -1) : 0;
+  const d = c ? Object.fromEntries(c.d.map(s => [s, muki * KUMORI_HABA])) : e.d;
+  Object.entries(d).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[n + s] = k.stats[s] - b; });
+  k.kizuna += c ? muki * KUMORI_HABA : (e.ura && e.ura.絆) || 0;
+  k.rireki.push({ id: e.id, tenki, key: evKey(k), masu: k.pos, michi: k.michi, kotae: c ? ci : null, muki, mita: !k.cpu });
+  return { d, c, muki };
+}
+const evTsugi = cpu => setTimeout(tsugiNoBan, ms(WAIT.event, cpu));
+// 絵：背景 → naka（ほかの子など）→ rand（キャラの色のランドセル）→ 娘。zoom は、娘のほかの全部を寄せる。up は、娘の絵を枠いっぱいに置く（event.html の小学期と同じ重ね方）
+function evE(e, k) {
+  if (e.pic) return [{ src: `event_e/${e.pic}.webp` }];
+  const s = e.kasane, key = evKey(k); if (!s) return [];
+  const yose = s.zoom ? `transform:scale(${s.zoom[0]});transform-origin:${s.zoom[1]}% ${s.zoom[2]}%` : '';
+  return [{ src: `event_e/bg_${s.bg}.webp`, st: yose }, s.naka && { src: `event_e/bg_${s.naka}.webp`, st: yose }, s.rand && { src: `event_e/bg_${s.rand}_${key}.webp`, st: yose },
+          { src: `event_e/${s.e || e.id}_${key}.webp`, ch: true, st: s.up ? 'left:0;bottom:0;height:100%' : okiba(e, key) }].filter(Boolean);
+}
+function landEvent(n, tenki) {
+  const k = S.kids[n], e = pickEvent(k, tenki);
+  S.phase = 'event';
+  if (k.cpu) {
+    const { d } = evApply(n, e, tenki, tenki === 'kumori' ? Math.floor(Math.random() * evKotae(e, k).length) : null);
+    S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>（CPU）：${TENKI[tenki].name}のマス</span><span class="chips">${evChips(d)}</span>`;
+    log(`${k.name}ちゃん（CPU）：${doko(k)}・${TENKI[tenki].name}のマス ${evChips(d)}`);
+    draw(); return evTsugi(true);
+  }
+  S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${TENKI[tenki].name}のマスに止まった</span>`; draw();
+  const es = evE(e, k), yomu = src => new Promise(done => { const im = new Image(); im.onload = () => done(true); im.onerror = () => done(false); im.src = src; });
+  Promise.race([Promise.all(es.map(x => yomu(x.src))), matsu(2500).then(() => null)]).then(ok => showEvent(n, e, tenki, es.length && (!ok || ok.every(Boolean)) ? es : null));   // 絵が読めない時は、字だけで進む
+}
+function showEvent(n, e, tenki, es) {
+  const k = S.kids[n];
+  $('evPic').classList.toggle('none', !es);
+  $('evPic').innerHTML = !es ? '' : `<div class="stage">${es.map(x => x.ch ? `<img class="ch" src="${x.src}" style="${x.st}" alt="">` : `<img class="bg" src="${x.src}" alt="" style="position:absolute;inset:0;${x.st || ''}">`).join('')}</div>`;
+  $('evWho').innerHTML = `${dot(k)}<span>${k.name}ちゃん・${doko(k)}</span><span class="tenki ${tenki}">${TENKI[tenki].name}</span>`;
+  $('evName').textContent = evMoji(e.name, k);
+  const owaru = (d, c) => {
+    $('evChips').innerHTML = evChips(d); $('evNext').style.display = ''; $('evNext').focus(); draw();
+    $('evNext').onclick = () => {
+      $('evWin').classList.remove('on'); $('evNext').onclick = null;
+      S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${evMoji(e.name, k)}</span><span class="chips">${evChips(d)}</span>`;
+      log(`${k.name}ちゃん：${doko(k)}・${TENKI[tenki].name}「${evMoji(e.name, k)}」${c ? ' → ' + c.q : ''} ${evChips(d)}`);
+      draw(); evTsugi(false);
+    };
+  };
+  if (tenki === 'kumori') {                             // 親としての答えを選ぶ（ボタンには、動く能力を書かない）
+    $('evTx').textContent = '親として、どう答えますか？'; $('evChips').innerHTML = ''; $('evNext').style.display = 'none';
+    $('evKotae').innerHTML = evKotae(e, k).map(() => '<button class="kt"></button>').join('');
+    $('evKotae').querySelectorAll('.kt').forEach((b, i) => { b.textContent = evKotae(e, k)[i].q; b.onclick = () => {
+      const r = evApply(n, e, tenki, i);
+      $('evKotae').querySelectorAll('.kt').forEach(o => { o.disabled = true; o.classList.toggle('eranda', o === b); });
+      $('evTx').textContent = r.muki > 0 ? 'この答えで、能力が上がりました。' : 'この答えで、能力が下がりました。';
+      owaru(r.d, r.c);
+    }; });
+  } else { $('evTx').textContent = evMoji(e.tx, k); $('evKotae').innerHTML = ''; owaru(evApply(n, e, tenki, null).d, null); }
+  $('evWin').classList.add('on'); $('evBox').scrollTop = 0; if (tenki !== 'kumori') $('evNext').focus();
+}
+
+// ---- 3D の街（machi3d_shou.js）----
+let mapView = 'list';
+const map3dOn = () => !!window.MAP3D && mapView !== 'list';
+function setMapView(v) {
+  mapView = v;
+  $('mapSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('mapWrap').classList.toggle('on', v !== 'list'); $('board').classList.toggle('off', v !== 'list');
+  if (window.MAP3D) { if (v !== 'list') MAP3D.view(v); else MAP3D.shoukaiYame(); }
+}
+function map3dReady() { $('mapBar').classList.add('on'); setMapView('near'); }
+$('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView(b.dataset.v));
+
+// 確かめ用：board_shou.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める（ゴールまで手を触れずに進む）
+if (AUTO) { FIRST.forEach((k, i) => { $('sCpu' + i).value = '1'; }); $('optFast').checked = true; $('startBtn').click(); }
+
+</script>
+<script src="machi3d_shou.js"></script>
+</body>
+</html>

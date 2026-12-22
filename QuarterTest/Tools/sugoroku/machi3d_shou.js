@@ -21,6 +21,9 @@
   const SP = 2.6;                                      // マスの間隔（幼児期の街と同じ）
   const HASHI = 3.0;                                   // 跨線橋の上の高さ（電車と、下を通る子どもの頭より上）
   const PS = 0.62, KID_BIG = 1.6, KID_K = KID_BIG / 1.2, KID_H = 1.7321 * PS * KID_BIG;   // 子どもの大きさ（幼児期の街と同じ決め）
+  // ---- 盤（2026-12-23「OK、その範囲で小学期の盤を作って」）----
+  //   盤のページ（board_shou.html）から読んだ時は、子どもが道を歩き、カメラが番の子を追いかける。街のマップ（machi.html。<div id="map3d" data-jiyuu="1">）から読んだ時は、今までどおり手で動かすだけ
+  const ASOBU = !wrap.dataset.jiyuu;
   const C = { grass: '#9cc173', /* 前：'#b2d494'（2026-12-18 ジオラマの芝生の色に） */ road: '#e8d6b0', masu: '#f7efdc', stone: '#ccc7bd', iron: '#b2b8bf', hashi: '#9fc4cf', hashira: '#c9d3d8', jari: '#b9b2a6', rail: '#6d7075', makura: '#8c6f55',
               eki: '#e4e8ee', yane: '#8a93a0', densha: '#3f8fd6', mado: '#dff0ff', kiiro: '#f2c200', kuro: '#333a44', start: '#3a9a5b', goal: '#d94c4c', wakare: '#2f6fd0' };
   const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
@@ -1305,7 +1308,7 @@
     obi(tsuchi, BAN.tsuchi + 0.01, -(BAN.tsuchi + 0.01) / 2); obi(ki, BAN.ki, -0.01 - BAN.tsuchi - BAN.ki / 2);
     DIO.ok = true;
   })().catch(e => console.warn('[小学期の街] ジオラマの絵を貼れなかった（色のまま）', e)));
-  Promise.all(ATO).then(async () => {
+  const MATOME = Promise.all(ATO).then(async () => {      // 2026-12-23：盤で、まとめ終わってから建物の材質を分けるため、名前を付けた（前：Promise.all(ATO).then(async () => {）
     const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
     // 2026-12-18「残ってるよ。あと、図書館の敷地内はマス目の内部におさめて」「思った以上に、図書館以外もあったので直して欲しい」：
     //   道の外側の角を丸めた所で、角の外の三角（マスの中）に地面が無く、台の芝生が見えて、敷地の芝生がはみ出したように見えていた。
@@ -1363,6 +1366,78 @@
 
   // ---- 子ども（盤面の紹介の最後に、スタートへ立たせる。今は幼稚園児の体のまま）----
   const KIDS = [];
+  // ↓ 歩き方の決め（KID_MOVE から play まで）は、幼児期の街（machi3d.js）と同じ物を写した。数の由来は、あちらのコメント
+  const KID_MOVE = 'Skip';
+  const moveClip = K => { const n = K.actions && K.actions[KID_MOVE] ? KID_MOVE : 'Run'; wrap.dataset.kidMove = n; return n; };
+  // 2026-12-11「スキップおかしいから、ちゃんと見えるようにして欲しい」：進む速さに足の動きが合っていなかった（1 マス 0.43 秒は、スキップの足の 3 倍より速い）。
+  //   → 足の動きの速さを、実際に進む速さに合わせる（KID_NAT：動きを等倍で回した時に、足が滑らない速さ。公園のページの MOVE_SPEED に、街の子どもの倍率を掛けたもの）。
+  //   → 1 マスにかける時間のほうは、双六の盤（board.html の WAIT.step3d）で、スキップに合う長さに延ばした。
+  //   → 「CPU の番を速く」の時のように、スキップでは足が追いつかない速さ（KID_SKIP_MAX 倍より上）の時は、走りにする
+  //   → はじめは公園のページの数（スキップ 1.7）をそのまま使ったが、街で測ると、着地している足が体の速さの半分ほどで前へ滑っていた（体 2.0 の時、つま先のいちばん遅い時で 0.9 前後）。
+  //     着地している足が止まる速さを測り直して、スキップは 0.93 にした（動きを等倍で回した時。街の 1 秒あたり）
+  const KID_NAT = { Skip: 0.93, Run: 2.8 * PS * KID_BIG }, KID_SKIP_MAX = 1.5, KID_RUN_MAX = 1.9, KID_HOLD = 0.4;
+  // 2026-12-12「賽の目が５以上なら移動を走りに変えて」：盤が run を付けて step を呼んだ時（目が 5・6）は、スキップでなく走り（Run）。1 マスにかける時間は盤の WAIT.run3d（走りの足が滑らない速さに合わせた）
+  function moveAnim(K, speed, run) {                   // speed：進む速さ（1 秒あたり）→ [動きの名前, 回す速さ]
+    if (run && K.actions && K.actions.Run) { wrap.dataset.kidMove = 'Run'; return ['Run', Math.max(0.6, Math.min(KID_RUN_MAX, speed / KID_NAT.Run))]; }
+    const n = moveClip(K), k = speed / KID_NAT[n];
+    if (n === 'Skip' && k > KID_SKIP_MAX && K.actions.Run) { wrap.dataset.kidMove = 'Run'; return ['Run', Math.min(KID_RUN_MAX, speed / KID_NAT.Run)]; }
+    return [n, Math.max(0.6, Math.min(n === 'Skip' ? KID_SKIP_MAX : KID_RUN_MAX, k))];
+  }
+  // 2026-12-12「マスを進むスキップなんだけど、もう少し跳ねさせることってできない？」→ 小・中・大の見本から「中で」：
+  //   スキップの動きを測ると、体（腰）の上下は背の 6％ほど、いちばん高い時でも足は地面から背の 2％ほどしか浮いていなかった。
+  //   → 脚や腕の振り方は変えずに、体が上がっている間だけ、モデルごと上へ持ち上げる（腰の高さが lo より上の分に合わせて足す。足が地面にある間は 0 なので、足は浮かない）。
+  //   a：足す高さのもと（背の 10.5％。いちばん高い跳ねで、背の 14％ほど足される）／lo・hi：腰の高さ（動き 1 周の、いちばん低い所を 0・いちばん高い所を 1 とした時）の、足し始める所と、a だけ足す所
+  const KID_HANE = { a: 0.105 * KID_H, lo: 0.355, hi: 0.869 };
+  function haneCurve(m, act) {                         // → いまの腰の高さから、足す高さを返す関数（腰の骨かスキップが無いモデルは null ＝ 足さない）
+    const hips = m.getObjectByName('Hips'), tr = act && act.getClip().tracks.find(t => t.name === 'Hips.position'); if (!hips || !hips.parent || !tr) return null;
+    hips.parent.updateWorldMatrix(true, false);        // 腰の骨の「上」の向き（モデルによって、骨の親が寝ていることがあるので、世界の上を骨の親の向きに直す）
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert()), v = tr.values; let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < v.length; i += 3) { const h = v[i] * up.x + v[i + 1] * up.y + v[i + 2] * up.z; lo = Math.min(lo, h); hi = Math.max(hi, h); }
+    if (!(hi - lo > 1e-6)) return null;
+    return () => { const p = hips.position, n = (p.x * up.x + p.y * up.y + p.z * up.z - lo) / (hi - lo), x = Math.max(0, (n - KID_HANE.lo) / (KID_HANE.hi - KID_HANE.lo)); return KID_HANE.a * x * x / (x + 0.3) * 1.3; };   // 足し始めは、ゆるやかに（急に持ち上がらないように）
+  }
+  function play(K, name, scale = 1) {
+    if (!K.actions) return;
+    const next = K.actions[name] || K.actions.Idle; if (!next) return;
+    next.timeScale = scale; if (K.cur === next) return;
+    next.reset(); next.enabled = true; next.setEffectiveWeight(1); next.play();
+    if (K.cur) K.cur.crossFadeTo(next, 0.15, false);
+    K.cur = next;
+  }
+  // 道（盤から「どの道の何マス目か」で呼ばれる）。michi：'L' 遠回り／'R' 近道／null まだ選んでいない。pos：スタートを 0 とした、その道での番号（踏切の所は数えない）
+  const KEIRO = Object.fromEntries(['L', 'R'].map(id => [id, [...MICHI.S.c, ...MICHI[id].c, ...MICHI.M.c]])), KEIRO_MASU = Object.fromEntries(['L', 'R'].map(id => [id, KEIRO[id].filter(c => !c.toori)]));
+  const cellAt = (michi, pos) => { const r = KEIRO_MASU[michi || 'L']; return r[Math.max(0, Math.min(r.length - 1, pos))]; };
+  const cellOf = k => cellAt(k.michi, k.pos);
+  // 足もとの高さ：平らな所はマスの高さ、跨線橋の坂は傾きのとおり、踏切は線路の分だけ高い。a・b：いま歩いている 2 つのマス（近い方で決める。跨線橋の下と上を取りちがえないように）
+  const sakaMuki = new Map(); Object.values(MICHI).forEach(g => g.c.forEach((c, i) => { if (c.h > 0 && c.h < 1) { const a = g.c[i - 1] || c, b = g.c[i + 1] || c; sakaMuki.set(c, Math.sign((b.h - a.h) * (b.x - a.x))); } }));   // 坂は、どれも左右の向き
+  const yukaY = (x, z, a, b) => { const c = !b || Math.hypot(x - a.pos.x, z - a.pos.z) <= Math.hypot(x - b.pos.x, z - b.pos.z) ? a : b;
+    if (sakaMuki.has(c)) return c.pos.y + sakaMuki.get(c) * (x - c.pos.x) * HASHI / (2 * SP);
+    return c.pos.y + (c.toori ? 0.1 * Math.max(0, Math.min(1, (SP / 2 - Math.abs(x - c.pos.x)) / 0.3)) : 0); };
+  const standPos = (c, i) => { const x = c.pos.x + SLOT[i][0], z = c.pos.z + SLOT[i][1]; return new THREE.Vector3(x, yukaY(x, z, c) + 0.06, z); };
+  // 番の子の足もとの輪（幼児期の街と同じ）
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 40), new THREE.MeshBasicMaterial({ color: '#2f6fd0', transparent: true, opacity: 0.85, depthWrite: false }));
+  ring.rotation.x = -Math.PI / 2; ring.visible = false; ring.renderOrder = 2; { const g = new THREE.Group(); g.add(ring); scene.add(g); }   // 入れ物に入れる：街にじかに置いた部品は、下の「まとめる」の対象になるため
+  // 子どもを隠している建物を透かす。敷地の箱（木や駐車場も入る）だけで決めると、空いた所まで透けるので、箱に当たった時だけ、中の形に当たるかを調べる。0.12 秒に 1 回
+  const BUILDS = [], SEE = { op: 0.22, heights: [0.15, 0.7, 1.2].map(h => h * KID_K), t: 0 }, seeRay = new THREE.Raycaster(), seeTo = new THREE.Vector3(), seeDir = new THREE.Vector3(), seeHit = new THREE.Vector3();
+  function seeYoui() {                                   // 建物をまとめ終えてから：材質を建物ごとに分ける（絵は共有のまま）
+    const irete = (g, key) => { const mats = new Map(), kata = []; g.updateMatrixWorld(true);
+      g.traverse(o => { if (!o.isMesh || !o.visible) return; const wakeru = m => mats.get(m) || mats.set(m, Object.assign(m.clone(), { userData: { ...m.userData, sukeru: m.transparent, op0: m.opacity } })).get(m);
+        o.material = Array.isArray(o.material) ? o.material.map(wakeru) : wakeru(o.material); kata.push(o); });
+      if (kata.length) BUILDS.push({ key, box: new THREE.Box3().setFromObject(g), kata, mats: [...mats.values()], op: 1, hide: false }); };
+    TATE.forEach(t => irete(t.g, t.key)); if (KOSEN) irete(KOSEN.g, 'kosen');
+    wrap.dataset.see = BUILDS.length;
+  }
+  function seeTick(dt) {
+    if (!BUILDS.length) return;
+    SEE.t -= dt;
+    if (SEE.t <= 0) { SEE.t = 0.12; BUILDS.forEach(B => { B.hide = false; B.nokori = Math.max(0, (B.nokori || 0) - 0.12); });
+      if (!TOUR.on && VIEW.mix < 0.5) KIDS.forEach(K => SEE.heights.forEach(h => {
+        seeTo.copy(K.root.position); seeTo.y += h; seeDir.copy(seeTo).sub(cam.position); const len = seeDir.length(); seeRay.set(cam.position, seeDir.divideScalar(len)); seeRay.far = len - 0.05; seeRay.camera = cam;
+        BUILDS.forEach(B => { if (!B.hide && (B.box.containsPoint(cam.position) || (seeRay.ray.intersectBox(B.box, seeHit) && seeHit.distanceTo(cam.position) < len)) && seeRay.intersectObjects(B.kata, false).length) { B.hide = true; B.nokori = 0.8; } }); })); }   // nokori：手すりのように細かく当たったり外れたりする物が、ちらつかないよう、外れてから 0.8 秒は透かしたままにする
+    BUILDS.forEach(B => { const want = B.hide || B.nokori > 0 ? SEE.op : 1; if (B.op === want) return;
+      B.op += (want - B.op) * Math.min(1, dt * 10); if (Math.abs(B.op - want) < 0.01) B.op = want;
+      const thin = B.op < 1; B.mats.forEach(m => { const t = thin || !!m.userData.sukeru; m.opacity = B.op * m.userData.op0; if (m.transparent !== t) { m.transparent = t; m.needsUpdate = true; } m.depthWrite = !t; }); });
+  }
   function nameTag(k, i) {
     const tex = textTex(256, 72, (g, w, h) => { g.fillStyle = 'rgba(255,255,255,.94)'; rrect(g, 3, 3, w - 6, h - 6, 30); g.fill(); g.lineWidth = 6; g.strokeStyle = k.color; g.stroke();
       g.fillStyle = k.color; g.beginPath(); g.arc(38, h / 2, 17, 0, 7); g.fill(); g.fillStyle = '#1c1f26'; g.font = `700 36px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(`${i + 1}P ${k.name}`, 64, h / 2 + 2, w - 78); });
@@ -1370,7 +1445,8 @@
   }
   function makeKids() {
     S.kids.forEach((k, i) => {
-      const root = new THREE.Group(), K = { root, yaw: 0 };
+      // 前：const root = new THREE.Group(), K = { root, yaw: 0 };（2026-12-23：盤で歩くための入れ物を足した）
+      const root = new THREE.Group(), K = { root, yaw: 0, queue: [], cell: START, move: null };
       const pawn = new THREE.Group();                  // モデルが読めるまでの駒
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.5, 16), mat(k.color)); body.position.y = 0.25; body.castShadow = true;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), mat(k.color)); head.position.y = 0.62; head.castShadow = true; pawn.add(body, head); root.add(pawn);
@@ -1384,7 +1460,8 @@
         m.scale.setScalar(sc); m.position.y = -gbox.min.y * sc;
         m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.metalness = 0; x.roughness = 1; x.metalnessMap = null; x.roughnessMap = null; x.emissiveMap = null; x.emissive.setRGB(0, 0, 0); x.needsUpdate = true; }); });
         new THREE.TextureLoader().load(CDN + src[1][i] + '.jpg', t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.map = t; x.needsUpdate = true; }); }); });
-        K.mixer = new THREE.AnimationMixer(m); const idle = gltf.animations.find(c => c.name === 'Idle'); if (idle) K.mixer.clipAction(idle).play();
+        K.mixer = new THREE.AnimationMixer(m); const idle = gltf.animations.find(c => c.name === 'Idle'); if (idle && !ASOBU) K.mixer.clipAction(idle).play();
+        if (ASOBU) { K.actions = {}; gltf.animations.forEach(c => { K.actions[c.name] = K.mixer.clipAction(c); }); K.baseY = m.position.y; K.hane = 0; K.haneOf = haneCurve(m, K.actions.Skip); play(K, K.queue.length ? moveClip(K) : 'Idle'); }   // 盤：歩く・走る・手を振る（2026-12-23）
         root.remove(pawn); root.add(m); K.model = m;
       }, undefined, () => {});                         // 読めない時は駒のまま
     });
@@ -1415,8 +1492,8 @@
     at.set(c.x, TOUR_UP.y, c.z); pos.set(at.x - bx * TOUR_UP.dist, at.y + TOUR_UP.h, at.z - bz * TOUR_UP.dist);
   }
   const ALL_POS = new THREE.Vector3(MID.x, 96, MID.z + 8), ALL_AT = new THREE.Vector3(MID.x, 0, MID.z);   // 街の全体（短い版で見せる）
-  const tourEnd = () => { TOUR.on = false; TOUR.k = 0; TOUR.dan = ''; TOUR.kao = false; KIDS.forEach(K => { K.root.visible = false; }); LABELS.forEach(s => { s.visible = true; });
-    if (TOUR.fp) { cam.position.copy(TOUR.fp); FREE.target.copy(TOUR.fa); FREE.enabled = true; FREE.update(); }
+  const tourEnd = () => { TOUR.on = false; TOUR.k = 0; TOUR.dan = ''; TOUR.kao = false; if (!ASOBU) KIDS.forEach(K => { K.root.visible = false; }); LABELS.forEach(s => { s.visible = true; });
+    if (TOUR.fp && !ASOBU) { cam.position.copy(TOUR.fp); FREE.target.copy(TOUR.fa); FREE.enabled = true; FREE.update(); }
     const r = TOUR.res; TOUR.res = null; if (TOUR.cb) TOUR.cb('owari', -1); if (r) r(); };
   function tourTick(dt) {
     const T = TOUR_T, sm = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -1450,7 +1527,62 @@
     if (x !== t.x || z !== t.z || t.y !== 0) { cam.position.x += x - t.x; cam.position.z += z - t.z; t.set(x, 0, z); } });
   const now = () => freeGoal || { pos: cam.position.clone(), at: FREE.target.clone() };
 
+  // ---- 盤とのやりとり（2026-12-23）。カメラの決め・ゴールした子へ寄る動きは、幼児期の街（machi3d.js の CAM・VIEW・ZOOM）と同じ。ちがうのは、跨線橋の上では、見る高さも一緒に上がること ----
+  const CAM = { near: [0, 5.6, 8.8], fwd: 1.2, mawari: MAWARI, turn: 2.6, hantai: new Set([MICHI.R.c[0]]) }, VIEW = { mode: 'near', yaw: START.yaw, mawari: MAWARI,   /* hantai：カメラを反対の側に置くマス。踏切の前は、いつもの側だと警報機の柱が顔に重なる */ mix: 0, c: null, first: true, pos: new THREE.Vector3(), at: new THREE.Vector3(), all: new THREE.Vector3() };
+  const ZOOM = { i: -1, want: 0, k: 0 }, ZOOM_Y = 1.15, ZOOM_IN = 900, ZOOM_OUT = 900, ZOOM_NEAR = [0, 0.15, 2.0];
+  const BANYOU = !ASOBU ? {} : {
+    // 盤を描くたびに呼ばれる：歩いていない子を、盤の位置に合わせる
+    sync() { if (!KIDS.length && S.kids.length) makeKids(); KIDS.forEach((K, i) => { const c = cellOf(S.kids[i]); if (K.queue.length || K.cell === c) return; K.cell = c; K.root.position.copy(standPos(c, i)); }); },
+    // 1 マス進む。k.michi・k.pos は、進んだ後の値。返すのは、着くまでの時間（踏切を渡る時は、線路の所を通るので 2 マスぶん）
+    step(i, ms, more, run) { const K = KIDS[i], k = S.kids[i]; if (!K) return ms; const to = cellOf(k), r = KEIRO[k.michi || 'L'], b = r.indexOf(to), a = Math.max(0, r.indexOf(K.cell)), t = Math.max(60, ms); K.cell = to;
+      const naka = b > a ? r.slice(a, b + 1) : [to]; for (let j = 1; j < naka.length; j++) K.queue.push({ p: standPos(naka[j], i), a: naka[j - 1], b: naka[j], ms: t, more: j < naka.length - 1 || !!more, run: !!run });
+      return t * Math.max(1, naka.length - 1); },
+    view(mode) { VIEW.mode = mode; },
+    zoom(i, hold = 2000) { ZOOM.i = i; ZOOM.want = 1; const K = KIDS[i]; if (K) play(K, 'Wave');
+      return new Promise(res => setTimeout(() => { ZOOM.want = 0; if (K && !K.queue.length) play(K, 'Idle'); setTimeout(() => { ZOOM.i = -1; res(); }, ZOOM_OUT); }, ZOOM_IN + hold)); },
+    fumikiriChuu: () => !!FUMI.dan,                      // 電車がまだ動いている間は true
+    KEIRO_MASU, VIEW, CAM, BUILDS,
+  };
+  function banTick(raw, dt) {                            // 毎こま：子どもを歩かせ、カメラを置く（幼児期の街の frame と同じ流れ）
+    KIDS.forEach(K => { const q = K.queue[0];
+      if (q) {
+        if (!K.move) { K.move = { left: q.ms / 1000 }; play(K, ...moveAnim(K, Math.hypot(q.p.x - K.root.position.x, q.p.z - K.root.position.z) / K.move.left, q.run)); }
+        const p = K.root.position, dx = q.p.x - p.x, dz = q.p.z - p.z, d = Math.hypot(dx, dz), go = K.move.left <= raw ? 1 : raw / K.move.left;
+        if (d > 1e-4) K.yaw = K.dir = Math.atan2(dx, dz);
+        p.x += dx * go; p.z += dz * go; p.y = yukaY(p.x, p.z, q.a, q.b) + 0.06;
+        K.move.left -= raw;
+        if (K.move.left <= 0) { p.copy(q.p); K.queue.shift(); K.move = null; K.hold = 0; if (!K.queue.length) { if (q.more) K.hold = KID_HOLD; else play(K, 'Idle'); } }
+      } else if (K.hold > 0) { K.hold -= raw; if (K.hold <= 0) play(K, 'Idle'); }
+      else K.yaw = camYaw + Math.PI;                     // 止まっている間は、カメラの方を向く
+      if (K.model) { let dy = K.yaw - K.model.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); K.model.rotation.y += dy * Math.min(1, dt * 12); }
+      if (K.mixer) K.mixer.update(dt);
+      if (K.model && K.haneOf) { const sk = K.actions.Skip; K.hane = K.cur === sk ? K.haneOf() * sk.getEffectiveWeight() : K.hane * Math.max(0, 1 - dt * 12); K.model.position.y = K.baseY + K.hane; }
+    });
+    const ci = ZOOM.i >= 0 ? ZOOM.i : S.turn, cur = KIDS[ci], near = (VIEW.mode !== 'all' || ZOOM.i >= 0) && !!cur;
+    ZOOM.k += (ZOOM.want - ZOOM.k) * Math.min(1, dt * 4); const zs = ZOOM.k * ZOOM.k * (3 - 2 * ZOOM.k);
+    KIDS.forEach(K => K.root.children.forEach(o => { if (o.isSprite) o.visible = zs < 0.15 && !TOUR.kao; }));
+    ring.visible = !!cur && S.phase !== 'end' && !TOUR.on;
+    if (cur) { const p = cur.root.position; ring.position.set(p.x, p.y + 0.065, p.z); ring.material.color.set(S.kids[ci].color); ring.scale.setScalar(KID_K * (1 + 0.08 * Math.sin(clock.elapsedTime * 5)));
+      ring.parent.position.set(0, 0, 0); ring.rotation.set(-Math.PI / 2, sakaMuki.has(cur.cell) && !cur.queue.length ? -sakaMuki.get(cur.cell) * SAKA : 0, 0); }
+    if (near) { const want = cur.queue.length && cur.dir !== undefined ? cur.dir : cur.cell.yaw; let dy = want - VIEW.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); VIEW.yaw += dy * (VIEW.first ? 1 : Math.min(1, dt * CAM.turn)); }
+    if (cur) { const want = CAM.hantai.has(cur.cell) ? 2 * Math.PI - CAM.mawari : CAM.mawari; VIEW.mawari += (want - VIEW.mawari) * Math.min(1, dt * CAM.turn); }
+    if (cur) { if (!VIEW.c) VIEW.c = cur.root.position.clone(); else VIEW.c.lerp(cur.root.position, VIEW.first ? 1 : Math.min(1, dt * 5)); }
+    VIEW.mix += ((near ? 0 : 1) - VIEW.mix) * (VIEW.first ? 1 : Math.min(1, dt * 3.2));
+    VIEW.all.copy(ALL_POS).sub(ALL_AT).multiplyScalar(Math.max(1, 0.98 / cam.aspect)).add(ALL_AT);   // 街の全体：縦長の画面では、横が切れないように離れる
+    if (VIEW.c) { const c = VIEW.c, y = c.y - 0.06, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), bx = Math.sin(VIEW.yaw + VIEW.mawari), bz = Math.cos(VIEW.yaw + VIEW.mawari), mz = i => CAM.near[i] + (ZOOM_NEAR[i] - CAM.near[i]) * zs, fw = CAM.fwd * (1 - zs), nx = mz(0), ny = mz(1), nz = mz(2);
+      VIEW.at.set(c.x + fx * fw, y + 0.5 + (ZOOM_Y - 0.5) * zs, c.z + fz * fw); VIEW.pos.set(VIEW.at.x - bx * nz + bz * nx, VIEW.at.y + ny, VIEW.at.z - bz * nz - bx * nx); }
+    else { VIEW.at.copy(ALL_AT); VIEW.pos.copy(VIEW.all); }
+    VIEW.first = false;
+    VIEW.at.lerp(ALL_AT, VIEW.mix); VIEW.pos.lerp(VIEW.all, VIEW.mix);
+    if (TOUR.on) tourTick(raw);
+    if (TOUR.on) { cam.position.copy(VIEW.pos).lerp(TOUR.pos, TOUR.k); TOUR.ma.copy(VIEW.at).lerp(TOUR.at, TOUR.k); } else { cam.position.copy(VIEW.pos); TOUR.ma.copy(VIEW.at); }
+    cam.lookAt(TOUR.ma); camYaw = Math.atan2(TOUR.ma.x - cam.position.x, TOUR.ma.z - cam.position.z);
+    LABELS.forEach((s, i) => { s.visible = i < 4 && (TOUR.on ? !TOUR.kao : VIEW.mix > 0.6); });   // 場所の名前の札は、道の名前（遠回り・近道・跨線橋・踏切＝はじめの 4 枚）だけを、街の全体と、紹介の間に出す。建物の名前の札は、街を作る時の目印なので出さない
+    if (denshaMihon) denshaMihon.visible = false;        // 確かめ用に停めた電車は、盤では出さない（電車は、誰かが踏切で止められた時だけ）
+    seeTick(dt);
+  }
   const M = window.MAP3D = {
+    ...BANYOU,
     ready: true, namae: '小学期の街', cam, KIDS, MICHI, TATE, TATEMONO_SHOU, TOUR, TOUR_T, TOUR_CAM, DEN, densha,   // namae：紹介の字の題／ほかは確かめ用
     free: {
       ctl: FREE, LIM,
@@ -1480,6 +1612,18 @@
     shoukaiJi() { return { zen: `ゴールまで 近道 ${CHIKA} マス・遠回り ${TOO} マス（分かれ道 1 か所）`, masu: i => JI[i] || null }; },
   };
   M.free.look('naname', true);
+  if (ASOBU) {                                           // 盤：カメラは番の子を追いかけるので、手では動かさない。マスに矢印を乗せると、何のマスかが読める（字は、盤のページの masuTip が決める）
+    FREE.enabled = false;
+    const tip = document.getElementById('mapTip'), ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), hitoshii = new THREE.Vector3();
+    renderer.domElement.addEventListener('pointermove', ev => { if (!tip || typeof masuTip !== 'function') return;
+      const r = renderer.domElement.getBoundingClientRect(); mouse.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mouse, cam);
+      let best = null, bd = Infinity;
+      MASU.forEach(c => { if (c.toori) return; const p = new THREE.Plane(new THREE.Vector3(0, 1, 0), -c.pos.y), h = ray.ray.intersectPlane(p, hitoshii); if (!h || Math.abs(h.x - c.pos.x) > 1 || Math.abs(h.z - c.pos.z) > 1) return; const d = h.distanceTo(cam.position); if (d < bd) { bd = d; best = c; } });
+      if (!best) { tip.style.display = 'none'; return; }
+      const id = Object.keys(MICHI).find(k => MICHI[k].c.includes(best)); tip.innerHTML = masuTip(id, MICHI[id].c.filter(c => !c.toori).indexOf(best));
+      tip.style.display = 'block'; tip.style.left = Math.min(r.width - 250, Math.max(6, ev.clientX - r.left + 14)) + 'px'; tip.style.top = Math.max(6, ev.clientY - r.top - 54) + 'px'; });
+    renderer.domElement.addEventListener('pointerleave', () => { if (tip) tip.style.display = 'none'; });
+  }
   function resize() { const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(wrap); resize();
   wrap.dataset.buildings = 1;                          // ページの「読み込み中」を消す合図（幼児期の街は、建物を置き終えた数を入れる。ここは建物が無いので、道を置き終えた印だけ）
@@ -1494,8 +1638,9 @@
     denshaTick(dt);
     if (freeGoal) { const k = Math.min(1, dt * 9); cam.position.lerp(freeGoal.pos, k); FREE.target.lerp(freeGoal.at, k);
       if (cam.position.distanceTo(freeGoal.pos) < 0.02) { cam.position.copy(freeGoal.pos); FREE.target.copy(freeGoal.at); freeGoal = null; } }
-    if (TOUR.on) tourTick(raw);
-    if (TOUR.on) {                                     // 盤面の紹介：紹介の前のカメラへ、紹介のカメラを TOUR.k だけ混ぜる
+    if (!ASOBU && TOUR.on) tourTick(raw);
+    if (ASOBU) banTick(raw, dt);                       // 盤（2026-12-23）
+    else if (TOUR.on) {                                // 盤面の紹介：紹介の前のカメラへ、紹介のカメラを TOUR.k だけ混ぜる
       KIDS.forEach(K => { K.yaw = camYaw + Math.PI; if (K.model) { let dy = K.yaw - K.model.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); K.model.rotation.y += dy * Math.min(1, dt * 12); } if (K.mixer) K.mixer.update(dt);
         K.root.children.forEach(o => { if (o.isSprite) o.visible = !TOUR.kao; }); });
       LABELS.forEach(s => { s.visible = !TOUR.kao; });   // 子どもたちへ寄っている間は、場所の札を隠す（顔に重なるので）
@@ -1507,5 +1652,7 @@
     MAWASU.forEach(p => { p.rotation.y = camYaw - Math.PI; });   // 2026-12-19：マスの絵の札も、幼児期の街と同じく、絵が立って見えるように回す
     renderer.render(scene, cam);
   }
+  if (ASOBU) { M.sync(); MATOME.then(seeYoui); }   // seeYoui：上の「まとめる」が終わってから
   frame();
+  if (ASOBU && typeof map3dReady === 'function') map3dReady();   // 盤に知らせる（3D の街に切り替える）
 })();
