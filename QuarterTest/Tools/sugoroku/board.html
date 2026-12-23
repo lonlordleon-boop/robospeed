@@ -1614,15 +1614,33 @@ $('watchBack').onclick = () => {
 };
 function owari() {                                   // おわり（前は、上の watchBack の中）
   S.phase = 'end';                                                    // ステージクリア：卒園式（1 位の子だけ。2026-12-13）→ お金の清算（人の子 1 人ずつ）→ 全員の清算のまとめ → 育児ポートフォリオ（2026-12-12）
-  shikiAll('sotsuen', S.kids.map((k, i) => i).filter(i => S.kids[i].juni === 1)).then(seisan).then(hojokin).then(pfAll).then(hozonKesu);   // 前：seisan().then(hojokin).then(pfAll)
+  shikiAll('sotsuen', S.kids.map((k, i) => i).filter(i => S.kids[i].juni === 1)).then(seisan).then(hojokin).then(pfAll).then(shouHe);   // 前：最後が .then(hozonKesu)。2026-12-23「OK、端数は半々で、小学期を通しにつなげて」で、小学期の盤へ進めるようにした
   S.last = `<b>おわり</b><span>${goalNames()}がゴールしました。順位：${juniText()}。能力の表が、この双六での育ち具合です。</span><button class="btn sub" onclick="location.reload()">もう一度</button>`;
   turnText('おわり', `${goalNames()}がゴールしました`); $('die').textContent = '–'; return draw();
+}
+
+// ---- 小学期の盤へ（2026-12-23「OK、端数は半々で、小学期を通しにつなげて」）----
+//   育児ポートフォリオまで決めたら、4 人の名前・キャラ・能力・所持金・裏の数と、選んだ小学校・学資保険・習い事を、小学期の盤（board_shou.html）へ渡す。効き目は、あちらで入れる。
+//   渡す前に保存しておく（tsugi）。この保存は、小学期の盤が最初の番を保存した時に、あちらで消す（入学式・紹介・願いの間に閉じても、4 人が消えないように）。
+function shouHe() {
+  hozon('tsugi');
+  S.last = '<b>幼児期はおわり</b><button class="btn" onclick="shouWatasu()">小学期の双六へ</button>'; draw();
+  $('pickTitle').textContent = 'みんな、小学生になります'; $('pickNote').textContent = '能力・お金・育児ポートフォリオで選んだ物を引き継いで、小学期の双六へ進みます。'; $('pickList').innerHTML = '';
+  $('pickFoot').innerHTML = '<div style="display:flex;gap:8px"><button class="btn sub" id="shMiru">盤を見る</button><button class="btn" id="shIku">小学期の双六へ</button></div>';
+  $('shMiru').onclick = () => { $('pick').classList.remove('on'); $('pickFoot').innerHTML = ''; }; $('shIku').onclick = shouWatasu;
+  $('pick').classList.add('on'); $('shIku').focus();
+}
+function shouWatasu() {
+  const kids = S.kids.map(k => ({ name: k.name, sex: k.oya === 'mama' ? '女' : '男', genre: k.genre, stats: k.stats, cpu: k.cpu, money: k.money, school: k.school, insurance: k.insurance, lesson: k.lesson, kizuna: k.kizuna, karma: k.karma || 0 }));
+  try { sessionStorage.setItem('sugoroku_handoff_shou', JSON.stringify(kids)); } catch (e) { /* 覚えられない時は、小学期の盤が 4 人の設定の画面から始まる */ }
+  location.href = 'board_shou.html?flow=1';
 }
 
 // ---- 途中の保存（2026-12-23「ゲームを途中でセーブするのも入れたい」→「OK、幼児期の盤にセーブを試しに入れて」）----
 //   番が変わるたびに、自動で 1 つだけ保存する（ボタンは無い）。次に開いた時、4 人の設定の上に「続きから」を出す。
 //   覚える時点は 3 つ：手番の始め（turn）・最終の公園の前（final）・おわりの式と清算の前（end）。対決・公園・歩いている途中で閉じた時は、その手番の始めにもどる。
-//   育児ポートフォリオまで決めたら消す。「はじめから」で始めた時は、新しい回の最初の番で上書きする。?auto=1（確かめ用）の時は、保存も「続きから」もしない。
+//   → 同日：育児ポートフォリオまで決めたら、小学期の盤へ進む所（tsugi）として残す（消すのは小学期の盤。上の shouHe）。前は、ここで消していた。
+//   「はじめから」で始めた時は、新しい回の最初の番で上書きする。?auto=1（確かめ用）の時は、保存も「続きから」もしない。
 //   残る所は、遊んだ機械のブラウザの中だけ（localStorage）。公園の 1 回だけの出来事（お年寄り・男の子・鉄棒の一枚絵）が済んだかは、公園のページから S.sumi に届く（kansatsu-sumi）。
 const HOZON_KEY = 'sugoroku_save_youji', HOZON_V = 1;   // 保存の形を変えたら HOZON_V を上げる（古い形は「続きから」に出さない）
 const HOZON_ON = !new URLSearchParams(location.search).has('auto');
@@ -1645,6 +1663,7 @@ function hozonYomu() {                               // 使える保存が無け
 }
 const hozonJi = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
 function tsuzukeru(d) {                              // 保存した所から始める
+  if (d.ten === 'tsugi') { Object.assign(S, d.S); return shouWatasu(); }   // 小学期の盤へ進む所から
   HANDOFF = null;                                    // 前の続きを選んだ時は、乳児期から来た 4 人は使わない（乳児期の保存も消さない）
   Object.assign(S, d.S); S.chg = {}; S.slChg = {}; $('optFast').checked = !!d.fast;
   $('tsuzuki').hidden = true; $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
@@ -1654,7 +1673,7 @@ function tsuzukeru(d) {                              // 保存した所から始
 const HOZON = hozonYomu();
 if (HOZON) {
   const h = HOZON.S, k = h.kids[h.turn];
-  $('tsDoko').textContent = HOZON.ten === 'final' ? '最終の公園から' : HOZON.ten === 'end' ? 'ゴールのあと、お金の清算から' : `${h.round} 周目・${k.name}ちゃんの番から`;
+  $('tsDoko').textContent = HOZON.ten === 'final' ? '最終の公園から' : HOZON.ten === 'end' ? 'ゴールのあと、お金の清算から' : HOZON.ten === 'tsugi' ? '小学期の双六へ進む所から' : `${h.round} 周目・${k.name}ちゃんの番から`;
   h.kids.forEach(o => { const e = document.createElement('span'), i = document.createElement('i'); i.className = 'dot'; i.style.background = o.color; e.append(i, `${o.name}ちゃん ${o.goal ? 'ゴール' : o.pos + ' マス目'}`); $('tsKo').append(e); });
   $('tsAt').textContent = `${hozonJi(HOZON.at)} に保存`;
   $('tsBtn').onclick = () => tsuzukeru(HOZON);
@@ -1690,7 +1709,7 @@ if (new URLSearchParams(location.search).has('flow')) {
 //   読めない時は 15 秒で始める。使える保存が無ければ、いつもの設定の画面のまま
 if (HOZON && new URLSearchParams(location.search).has('tsuzuki')) (async () => {
   $('tsBtn').disabled = true; $('tsBtn').textContent = '読み込んでいます…'; $('startBtn').disabled = true;
-  for (const o = performance.now() + 15000; !window.MAP3D && performance.now() < o;) await new Promise(r => setTimeout(r, 100));
+  for (const o = performance.now() + 15000; HOZON.ten !== 'tsugi' && !window.MAP3D && performance.now() < o;) await new Promise(r => setTimeout(r, 100));   // tsugi は、すぐ小学期の盤へ行くので待たない
   tsuzukeru(HOZON);
 })();
 // 確かめ用：board.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める（ゴールまで手を触れずに進む）

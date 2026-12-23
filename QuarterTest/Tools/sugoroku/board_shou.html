@@ -6,7 +6,8 @@
 <title>双六の盤（小学期）</title>
 <!-- 2026-12-23「小学期の盤にもスロットを組み込んで」→「OK、その範囲で小学期の盤を作って」
      幼児期の盤（board.html）と同じ画面・同じスロットで、小学期の街（machi3d_shou.js）を進む。ちがうのは、分かれ道（近道／遠回り）と、近道の踏切。
-     まだ入れていない物：対決・みんなでのマスの中身、私立小学校・学資保険・習い事の効き目、入学式・卒業式、お金の清算、幼児期からの引き継ぎ（単独で開くだけ） -->
+     まだ入れていない物：対決・みんなでのマスの中身、卒業式、お金の清算、うさぎの緊急ミッション
+     （私立小学校・学資保険・習い事の効き目、入学式、幼児期からの引き継ぎは、2026-12-23「OK、端数は半々で、小学期を通しにつなげて」で入れた） -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
 </script>
@@ -157,6 +158,12 @@
   #evPic img{display:block}
   #evPic>img,#evPic .stage .bg{width:100%;height:100%;object-fit:cover}
   #evPic .stage{position:relative;width:100%;height:100%;overflow:hidden}
+  /* 入学式の絵（2026-12-23。幼児期の盤の式と同じ決まり） */
+  #evBox.shiki{width:min(100%,960px,calc((100vh - 196px) * 16 / 9))}   /* 幼児期の盤は 170px。この盤は窓の字の所が少し高く、スクロールが出たので広げた */
+  #evPic .stage.shiki img{position:absolute;max-width:none}
+  #evPic .stage.shiki .bg{inset:0}
+  #evPic .kage{position:absolute;height:3.2%;border-radius:50%;background:radial-gradient(closest-side,rgba(60,40,60,.38),rgba(60,40,60,0));transform:translate(-50%,50%)}
+  .soMoney{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0} .soPf{color:var(--sub);font-size:12.5px;margin-bottom:8px}
   #evPic .stage .ch{position:absolute;width:auto;max-width:none;object-fit:contain}
   #evBody{padding:12px 18px 16px;display:flex;flex-direction:column;gap:8px}
   #evWho{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
@@ -342,6 +349,7 @@
 <script src="event_e_data.js"></script>
 <script src="event_kouho.js"></script>
 <script src="event_kouho_shou.js"></script>
+<script src="shiki_kimari.js"></script>   <!-- 入学式の絵の置き方（2026-12-23） -->
 <script>
 // ---- 決めごと（数は、幼児期の盤 board.html と同じ）----
 const STATS = ['体力', '知性', '魅力', '品格', '感性', '精神力'];
@@ -355,6 +363,20 @@ const FIRST = [
   { name: 'みお', genre: 'お嬢様', cpu: true }, { name: 'りん', genre: 'ギャル少女', cpu: true },
 ];
 const STAT_HIGH = 12, STAT_BASE = 6;
+// ---- 育児ポートフォリオ（小学校の前）の効き目（2026-12-23「OK、端数は半々で、小学期を通しにつなげて」）----
+//   晴れ・曇り・雨のイベントで能力が動く時に効かせる（幼児期の盤の pfAdj と同じ所）：
+//     私立小学校＝上がる分が 1.5 倍（下がる分は 1 倍）。1.5・4.5 のような端数は、半々で切り上げか切り捨て（平均で、ちょうど 1.5 倍）。くじは 1 つの出来事に 1 回だけ引くので、「全ステータス」は、そろって動く
+//     学資保険＝下がる分が半分（端数は切り捨て）／習い事＝能力が上がる出来事のたびに、半分の割合でその能力も +1（幼児期のプレゼントと同じ）
+//   直接開いた時の仮の値（PF_TRIAL）：公立・保険なし・習い事なし。所持金は、幼児期の仮の 946 − 費用 60 ＋ 補助金 600（2 位）＋ 給料 150 − 公立小学校 200 ＝ 1,436万円
+const PF_TRIAL = { money: 1436, school: 'public', insurance: false, lesson: null };
+function pfAdj(k, d) {
+  const o = {}, age = Math.random() < 0.5;
+  Object.entries(d || {}).forEach(([s, v]) => { let w = v; if (v > 0 && k.school === 'private') w = age ? Math.ceil(v * 1.5) : Math.floor(v * 1.5); if (v < 0 && k.insurance) w = -Math.floor(-v / 2); if (w) o[s] = w; });
+  if (k.lesson && Object.values(d || {}).some(v => v > 0) && Math.random() < 0.5) o[k.lesson.stat] = (o[k.lesson.stat] || 0) + 1;
+  return o;
+}
+const fmtMoney = m => m.toLocaleString('ja-JP') + '万円';
+const pfText = k => `${k.school === 'private' ? '私立小学校' : '公立小学校'}・学資保険${k.insurance ? 'あり' : 'なし'}・${k.lesson ? '習い事（' + k.lesson.label + '）' : '習い事なし'}`;
 const WAIT = { cpuRoll: 700, step: 170, step3d: 1900, run3d: 800, event: 900, fast: 0.35 }, RUN_ME = 5, ZOOM_HOLD = 2000;
 
 // ---- 道（masu_shou.js の SHOU_MASU。区間 S＝分かれ道まで／L＝遠回り／R＝近道／M＝合流してから）----
@@ -399,17 +421,42 @@ $('setupRows').innerHTML = FIRST.map((k, i) => `<div class="srow">
 $('startBtn').onclick = () => {
   S.kids = FIRST.map((k, i) => {
     const genre = $('sGenre' + i).value, top = GENRES.find(g => g.name === genre).stat;
+    const h = (HANDOFF && HANDOFF[i]) || {}, hs = h.stats && STATS.every(s => Number.isFinite(h.stats[s])) ? h.stats : null;   // 通しで来た時：幼児期を終えた時の 4 人（下の「通し」）
     return { name: ($('sName' + i).value || '').replace(/[<>&"]/g, '').trim() || k.name, genre, cpu: $('sCpu' + i).value === '1', color: COLORS[i], michi: null, pos: 0,
              oya: $('sOya' + i).value === 'mama' ? 'mama' : 'papa',
-             kizuna: 0, rireki: [],                     // 裏の数（画面には出さない）と、出たイベントの記録（幼児期の盤と同じ形。あとで作るアルバム用）
-             school: 'public',                          // 小学校。私立は、まだ入れていない（幼児期からの引き継ぎと一緒に入れる）
-             stats: Object.fromEntries(STATS.map(s => [s, s === top ? STAT_HIGH : STAT_BASE])) };
+             kizuna: Number.isFinite(h.kizuna) ? h.kizuna : 0, karma: Number.isFinite(h.karma) ? h.karma : 0, rireki: [],                     // 裏の数（画面には出さない）と、出たイベントの記録（幼児期の盤と同じ形。あとで作るアルバム用）
+             money: Number.isFinite(h.money) ? h.money : PF_TRIAL.money,
+             school: h.school === 'private' || h.school === 'public' ? h.school : PF_TRIAL.school,   // 小学校（2026-12-23：前はいつも 'public'）
+             insurance: typeof h.insurance === 'boolean' ? h.insurance : PF_TRIAL.insurance,
+             lesson: h.lesson && STATS.includes(h.lesson.stat) ? { stat: h.lesson.stat, label: String(h.lesson.label) } : PF_TRIAL.lesson,
+             stats: Object.fromEntries(STATS.map(s => [s, hs ? Math.max(0, Math.round(hs[s])) : s === top ? STAT_HIGH : STAT_BASE])) };
   });
   $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
   buildBoard(); log('スタート！　誰かがゴールしたら、その周の残りの子が回して、おわりです。');
   S.turn = 0; S.phase = 'shoukai'; draw();
-  machiMatsu().then(shoukai).then(negai).then(startTurn);
+  // machiMatsu().then(shoukai).then(negai).then(startTurn);   // 前。2026-12-23：回す前に、入学式を見せる（2026-12-13「入園式、入学式は、スタート時サイコロを振る前に必ず見せる」）。その間に街を読む
+  nyugakuAll().then(machiMatsu).then(shoukai).then(negai).then(startTurn);
 };
+
+// ---- 入学式（2026-12-23。幼児期の盤の入園式 shikiMiseru と同じ形）----
+//   人の子を 1P から順に 1 人ずつ。CPU の子の絵は出さない。背景は、選んだ小学校（公立・私立）。能力は動かない。絵が読めない時は、字だけで進む。文は Claude の仮
+async function nyugakuAll() {
+  for (const k of S.kids) {
+    const key = evKey(k), bg = k.school === 'private' ? 'shiritsu' : 'kouritsu';
+    k.rireki.push({ id: 'shiki_nyugaku', tenki: 'shiki', key, masu: 0, kotae: null, muki: 0, mita: !k.cpu, bg });
+    log(`${k.name}ちゃん${k.cpu ? '（CPU）' : ''}：入学式`);
+    if (k.cpu) continue;
+    turnText('入学式', `${k.name}ちゃん`); $('rollBtn').disabled = true;
+    const yomu = src => new Promise(done => { const im = new Image(); im.onload = () => done(true); im.onerror = () => done(false); im.src = src; });
+    const ok = await Promise.race([Promise.all(shikiSrcs('nyugaku', bg, key).map(yomu)), matsu(8000).then(() => null)]), aru = !ok || ok.every(Boolean);
+    $('evBox').classList.toggle('shiki', aru); $('evPic').classList.toggle('none', !aru);
+    $('evPic').innerHTML = aru ? `<div class="stage shiki">${shikiStage('nyugaku', bg, key)}</div>` : '';
+    $('evWho').innerHTML = `${dot(k)}<span>${k.name}ちゃん・${SHIKI_BG[bg]}小学校</span>`;
+    $('evName').textContent = SHIKI.nyugaku.name; $('evTx').textContent = `春。${k.name}ちゃんの、小学校の入学式。`;
+    $('evKotae').innerHTML = ''; $('evChips').innerHTML = ''; $('evNext').style.display = '';
+    await new Promise(done => { $('evNext').onclick = () => { $('evWin').classList.remove('on'); $('evBox').classList.remove('shiki'); $('evNext').onclick = null; done(); }; $('evWin').classList.add('on'); $('evBox').scrollTop = 0; $('evNext').focus(); });
+  }
+}
 
 // 小学期の街は大きいので、読み終わるまで待ってから始める（25 秒たっても読めない時は、マスの一覧で進む。読めたら、その時に街へ替わる）
 async function machiMatsu() {
@@ -503,7 +550,7 @@ function drawStatOne() {
   if (statSel < 0) statSel = Math.max(0, S.kids.findIndex(k => !k.cpu));
   const n = statSel, k = S.kids[n], top = Math.max(...STATS.map(s => k.stats[s])), full = Math.max(20, ...S.kids.flatMap(c => STATS.map(s => c.stats[s])));
   $('statOne').innerHTML = `<div id="soTabs">${S.kids.map((c, j) => `<button data-j="${j}" class="${j === n ? 'on' : ''}">${dot(c)}${c.name}</button>`).join('')}</div>` +
-    `<div class="soHead"><b>${k.name}ちゃん</b><span>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}・${doko(k)}</span></div>` +
+    `<div class="soHead"><b>${k.name}ちゃん</b><span>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}・${doko(k)}</span></div><div class="soMoney">${fmtMoney(k.money)}</div><div class="soPf">${pfText(k)}</div>` +
     '<div class="soGrid">' + STATS.map(s => { const c = S.chg[n + s]; return `<div class="soRow ${k.stats[s] === top ? 'top' : ''}"><span>${s}</span><div class="soBar"><i style="width:${Math.min(100, k.stats[s] / full * 100)}%"></i></div><b>${k.stats[s]}</b><em class="${c > 0 ? 'u' : c < 0 ? 'd' : ''}">${c > 0 ? '+' + c : c < 0 ? c : ''}</em></div>`; }).join('') + '</div>';
   $('soTabs').querySelectorAll('button').forEach(b => b.onclick = () => { statSel = +b.dataset.j; drawStatOne(); });
 }
@@ -709,7 +756,7 @@ $('hoOk').onclick = () => location.reload(); $('hoMiru').onclick = () => $('hoWi
 //   人の子は、絵・名前・文・動いた能力を窓で見せる。CPU の子は、能力の変化だけ。
 //   出る条件（deru）のうち、この盤で効かせている物：
 //     同じ子には 1 回だけ（文に「1 回だけ」とある物）／二分の一成人式は盤のまん中あたり（道のりの 35〜65％）／修学旅行は後半（合流してから）＝はんいは Claude の仮
-//     私立小学校の子だけの物は出ない（k.school が 'public' だけなので）／「父親の場合の案」は、親がママの時は出さない／習い事をやめたい（tokubetsu）は、絆で出る特別なイベントなので出さない
+//     公立だけ・私立だけの物は、その子の小学校で分ける（2026-12-23：私立の子も入ったので、私立だけの物も出る）／「父親の場合の案」は、親がママの時は出さない／習い事をやめたい（tokubetsu）は、絆で出る特別なイベントなので出さない
 const SHIRITSU = ['s_shuugaku_shiritsu', 's_schoolbus'], KOURITSU = ['s_shuugaku_kouritsu', 's_hanchou'];
 const evKey = k => (CHARA.find(c => c[1] === k.genre) || CHARA[0])[0];
 const evMoji = (t, k) => (t || '').replace(/○○/g, k.name).replace(/パパ（ママ）/g, k.oya === 'mama' ? 'ママ' : 'パパ');
@@ -730,7 +777,7 @@ const evKotae = (e, k) => ((k.oya === 'mama' && e.haha) || e.sentaku).map(c => (
 const evChips = d => { const v = Object.values(d); return v.length === STATS.length && v.every(x => x === v[0]) ? `<span class="chip ${v[0] > 0 ? 'up' : 'down'}">全ステータス ${v[0] > 0 ? '+' : '−'}${Math.abs(v[0])}</span>` : chips(d); };
 function evApply(n, e, tenki, ci) {
   const k = S.kids[n], c = tenki === 'kumori' ? evKotae(e, k)[ci] : null, muki = c ? (Math.random() < 0.5 ? 1 : -1) : 0;
-  const d = c ? Object.fromEntries(c.d.map(s => [s, muki * KUMORI_HABA])) : e.d;
+  const d = pfAdj(k, c ? Object.fromEntries(c.d.map(s => [s, muki * KUMORI_HABA])) : e.d);   // 育児ポートフォリオの効き目（2026-12-23）
   Object.entries(d).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[n + s] = k.stats[s] - b; });
   k.kizuna += c ? muki * KUMORI_HABA : (e.ura && e.ura.絆) || 0;
   k.rireki.push({ id: e.id, tenki, key: evKey(k), masu: k.pos, michi: k.michi, kotae: c ? ci : null, muki, mita: !k.cpu });
@@ -807,8 +854,13 @@ const hozonJi = at => { const t = new Date(at); return `${t.getMonth() + 1}月${
 function hozon() {
   if (AUTO) return;
   const { kids, turn, round, goals, log, last } = S, at = Date.now(); let ok = true;
-  try { localStorage.setItem(HOZON_KEY, JSON.stringify({ v: HOZON_V, michi: HOZON_MICHI, at, fast: $('optFast').checked, S: { kids, turn, round, goals, log, last } })); } catch (e) { ok = false; }
+  try { localStorage.setItem(HOZON_KEY, JSON.stringify({ v: HOZON_V, michi: HOZON_MICHI, doko: kids.map(doko), at, fast: $('optFast').checked, S: { kids, turn, round, goals, log, last } })); } catch (e) { ok = false; }   // doko：居る場所の字（通しの入口 tooshi.html の「続きから」に出す）
+  if (ok) youjiKesu();
   $('hozonNote').textContent = ok ? `番が変わるたびに、自動で保存しています（最後の保存 ${hozonJi(at)}）。画面を閉じても、次に開いた時に「続きから」遊べます。` : 'このブラウザでは、途中の保存ができません。画面を閉じると、はじめからになります。';
+}
+function youjiKesu() {                                 // 幼児期の盤の「小学期へ進む所」の保存は、通しで来て、こちらの最初の番を保存できたら消す（2026-12-23。幼児期の盤の nyuujiKesu と同じ）
+  if (!HANDOFF) return; HANDOFF = null;
+  try { const d = JSON.parse(localStorage.getItem('sugoroku_save_youji') || 'null'); if (d && d.ten === 'tsugi') localStorage.removeItem('sugoroku_save_youji'); } catch (e) { /* 消せなくても、遊びには関わらない */ }
 }
 function hozonKesu() { if (!AUTO) try { localStorage.removeItem(HOZON_KEY); } catch (e) { /* 消せなくても、遊びには関わらない */ } }
 function hozonYomu() {                                 // 使える保存が無ければ null
@@ -823,6 +875,8 @@ if (HOZON) {
   h.kids.forEach(o => { const e = document.createElement('span'), i = document.createElement('i'); i.className = 'dot'; i.style.background = o.color; e.append(i, `${o.name}ちゃん ${o.goal ? 'ゴール' : doko(o)}`); $('tsKo').append(e); });
   $('tsAt').textContent = `${hozonJi(HOZON.at)} に保存`;
   $('tsBtn').onclick = () => {                         // 保存した所から始める（街が読めるのを待ってから、番を始める）
+    HANDOFF = null;                                    // 前の続きを選んだ時は、幼児期から来た 4 人は使わない（幼児期の保存も消さない）
+    h.kids.forEach(k => { for (const p in PF_TRIAL) if (k[p] === undefined) k[p] = PF_TRIAL[p]; });   // 引き継ぎを入れる前の保存には、所持金などが無い
     Object.assign(S, h); S.chg = {}; S.slChg = {}; $('optFast').checked = !!HOZON.fast;
     $('tsuzuki').hidden = true; $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
     buildBoard(); S.phase = 'shoukai'; draw(); machiMatsu().then(startTurn);
@@ -831,6 +885,24 @@ if (HOZON) {
   $('startBtn').nextElementSibling.textContent = '上の 4 人で、新しく始めます。前の続きは、最初の番が来た時に消えます。';
   $('tsuzuki').hidden = false;
 }
+
+// ---- 通し（2026-12-23「OK、端数は半々で、小学期を通しにつなげて」。幼児期の盤 board.html と同じ形）----
+//   board_shou.html?flow=1 で開いた時だけ、幼児期の盤が渡した 4 人（sugoroku_handoff_shou）を受け取り、設定の画面を飛ばして始める。
+//   途中の保存がある時は、黙って上書きしないように、続きからか、はじめからかを選んでもらう。直接開いた時は、前に覚えた物が残っていても使わない
+let HANDOFF = null;
+if (new URLSearchParams(location.search).has('flow')) {
+  try { const h = JSON.parse(sessionStorage.getItem('sugoroku_handoff_shou') || 'null'); if (Array.isArray(h) && h.length === FIRST.length && h.every(Boolean)) HANDOFF = h; } catch (e) { HANDOFF = null; }
+  if (HANDOFF) {
+    HANDOFF.forEach((h, i) => {
+      if (h.name) $('sName' + i).value = String(h.name).replace(/[<>&"]/g, '').slice(0, 6);
+      if (GENRES.some(g => g.name === h.genre)) $('sGenre' + i).value = h.genre;
+      $('sCpu' + i).value = h.cpu ? '1' : '0'; $('sOya' + i).value = h.sex === '女' ? 'mama' : 'papa';
+    });
+    if (!HOZON) $('startBtn').click();
+  }
+}
+// 通しの入口の「続きから」で来た時（?tsuzuki=1）：もう一度押さなくても続きを始める（街を待つのは、tsBtn の中の machiMatsu）
+if (HOZON && new URLSearchParams(location.search).has('tsuzuki')) $('tsBtn').click();
 
 // 確かめ用：board_shou.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める（ゴールまで手を触れずに進む）
 if (AUTO) { FIRST.forEach((k, i) => { $('sCpu' + i).value = '1'; }); $('optFast').checked = true; $('startBtn').click(); }

@@ -44,7 +44,7 @@
 <body>
 <main>
   <h1>通しで遊ぶ（双六案）</h1>
-  <p class="lead">タイトルから幼児期の双六まで、決めた名前・キャラ・能力を引き継いで、続けて遊べます。</p>
+  <p class="lead">タイトルから小学期の双六まで、決めた名前・キャラ・能力・お金を引き継いで、続けて遊べます。</p>
   <a class="back" href="index.html">← 双六案ハブへ</a>
 
   <!-- 2026-12-23「OK、通しの入口に「続きから」を入れて」：乳児期・幼児期の盤の途中の保存を、ここに出す（下の tsuzukiDasu） -->
@@ -55,7 +55,8 @@
     <ol class="flow">
       <li><b>はじまり</b>（hajime.html）<small>タイトル → 人数 → 名前・お父さん役かお母さん役か → 誕生の絵と 1 千万円 → 願い（キャラが決まる）。最後のボタンで、乳児期の双六へ。</small></li>
       <li><b>乳児期の双六</b>（board_nyuuji.html）<small>託児コーナーを、赤ちゃんがハイハイで進むチュートリアルの双六。はじまりで決めた名前・キャラ・能力・お父さん役かお母さん役かを引き継ぎ、足りない人数は CPU の子。だれかがゴール（1 歳の誕生日）に着くと、みんな 1 歳になり、最後のボタンで幼児期の双六へ。</small></li>
-      <li><b>幼児期の双六</b>（board.html）<small>名前・キャラ・能力・お父さん役かお母さん役かを引き継いで、4 人の設定の画面を飛ばしてすぐ始まります。CPU の子も、乳児期の盤と同じ名前・キャラ・能力で続きます。ゴールして最終の公園がおわると、おわりです。</small></li>
+      <li><b>幼児期の双六</b>（board.html）<small>名前・キャラ・能力・お父さん役かお母さん役かを引き継いで、4 人の設定の画面を飛ばしてすぐ始まります。CPU の子も、乳児期の盤と同じ名前・キャラ・能力で続きます。ゴールして最終の公園がおわると、お金の清算と、小学校を選ぶ育児ポートフォリオ。最後のボタンで小学期の双六へ。</small></li>
+      <li><b>小学期の双六</b>（board_shou.html）<small>能力・お金・選んだ小学校・学資保険・習い事を引き継ぎ、入学式から始まります。だれかがゴールした周で順位が出て、おわりです。</small></li>   <!-- 2026-12-23「小学期を通しにつなげて」 -->
     </ol>
     <div class="start">
       <button class="btn" id="go">通しで始める</button>
@@ -66,7 +67,7 @@
   <div class="panel">
     <b>引き継がないもの</b>
     <ul class="note">
-      <li>お金：双六の盤には、お金の仕組みがまだ無いので引き継ぎません。</li>
+      <!-- 前：お金：双六の盤には、お金の仕組みがまだ無いので引き継ぎません。（今は、お金も引き継ぐ。2026-12-23） -->
       <li>前の乳児期の双六にあった、ハイハイレース・選び取りのカード・変身・「かかったお金」「スクラッチ宝くじ」「育児ポートフォリオ」は通りません（新しい乳児期の盤に入れるかは、まだ決めていません）。</li>
       <li>一つ一つのページは、双六案ハブから開けば、今までどおり単独で試せます（盤は 4 人の設定の画面から始まります）。</li>
     </ul>
@@ -74,10 +75,11 @@
 </main>
 <script>
 // ---- 続きから（2026-12-23）：乳児期の盤（board_nyuuji.html）・幼児期の盤（board.html）が自動で残した保存を読んで出す。ここでは読むだけで、書きも消しもしない。
-//   押すと ?tsuzuki=1 を付けて盤を開き、盤の側がそのまま続きを始める。小学期の盤は、まだ通しにつながっていないので出さない
+//   押すと ?tsuzuki=1 を付けて盤を開き、盤の側がそのまま続きを始める。小学期の盤（board_shou.html）も出す（2026-12-23「小学期を通しにつなげて」。前は、つながっていないので出さなかった）
 const BAN = [
   { ki: '乳児期', key: 'sugoroku_save_nyuuji', url: 'board_nyuuji.html', ten: { race: 'ハイハイレースから', tanjoubi: '1 歳の誕生日から', pf: '育児ポートフォリオから', tsugi: '幼児期の双六へ進む所から' } },
-  { ki: '幼児期', key: 'sugoroku_save_youji', url: 'board.html', ten: { final: '最終の公園から', end: 'ゴールのあと、お金の清算から' } },
+  { ki: '幼児期', key: 'sugoroku_save_youji', url: 'board.html', ten: { final: '最終の公園から', end: 'ゴールのあと、お金の清算から', tsugi: '小学期の双六へ進む所から' } },
+  { ki: '小学期', key: 'sugoroku_save_shou', url: 'board_shou.html', ten: {} },
 ];
 const HOZON_V = 1;                                   // 盤の側の HOZON_V と同じ数（盤で上げたら、ここも上げる）
 function tsuzukiDasu() {
@@ -86,7 +88,7 @@ function tsuzukiDasu() {
   const el = (tag, cls, tx) => { const e = document.createElement(tag); if (cls) e.className = cls; if (tx) e.textContent = tx; return e; };
   document.getElementById('tsuzuki').replaceChildren(...aru.map(({ b, d }, n) => {
     const p = el('div', 'panel tsuzuki'), ko = el('div', 'ko'), st = el('div', 'start'), btn = el('button', 'btn' + (n ? ' sub' : ''), '続きから'), t = new Date(d.at);
-    d.S.kids.forEach(k => { const s = el('span'), i = el('i'); i.style.background = k.color; s.append(i, `${k.name}ちゃん ${k.goal ? 'ゴール' : k.pos ? k.pos + ' マス目' : 'スタート'}`); ko.append(s); });
+    d.S.kids.forEach((k, j) => { const s = el('span'), i = el('i'); i.style.background = k.color; s.append(i, `${k.name}ちゃん ${k.goal ? 'ゴール' : d.doko ? d.doko[j] : k.pos ? k.pos + ' マス目' : 'スタート'}`); ko.append(s); });
     btn.onclick = () => { location.href = b.url + '?tsuzuki=1'; };
     st.append(btn, el('p', 'note', `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')} に保存`));
     p.append(el('div', 'ki', b.ki + 'の双六'), el('div', 'doko', b.ten[d.ten] || `${d.S.round} 周目・${d.S.kids[d.S.turn].name}ちゃんの番から`), ko, st); return p;
@@ -98,7 +100,7 @@ addEventListener('pageshow', tsuzukiDasu);           // 盤から「戻る」で
 
 // 押すと、前に通しで覚えた物を消してから、はじまりのページへ（前の入口 ../preview/tooshi.html と同じ）
 document.getElementById('go').onclick = () => {
-  try { sessionStorage.removeItem('oyako_handoff'); sessionStorage.removeItem('sugoroku_handoff'); } catch (e) { /* 消せなくても始められる */ }
+  try { sessionStorage.removeItem('oyako_handoff'); sessionStorage.removeItem('sugoroku_handoff'); sessionStorage.removeItem('sugoroku_handoff_shou'); } catch (e) { /* 消せなくても始められる */ }
   location.href = 'hajime.html?flow=1';
 };
 </script>
