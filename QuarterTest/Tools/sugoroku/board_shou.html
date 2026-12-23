@@ -28,6 +28,11 @@
   .note{color:var(--sub);font-size:12.5px;margin:6px 0 0}
   .dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
   #setup{max-width:720px}
+  /* 続きから（2026-12-23）：途中の保存がある時だけ、4 人の設定の上に出す（幼児期の盤と同じ） */
+  #tsuzuki{max-width:720px;margin-bottom:12px;border:2px solid var(--accent)}
+  #tsuzuki .doko{font-size:19px;font-weight:700;margin:2px 0 8px}
+  #tsuzuki .ko{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14.5px;margin-bottom:12px}
+  #tsuzuki .ko span{display:inline-flex;align-items:center;gap:6px}
   .srow{display:grid;grid-template-columns:34px 1fr 150px 110px 78px;gap:8px;align-items:center;margin:6px 0}   
   .srow b{display:flex;align-items:center;gap:5px;font-size:13.5px}
   .srow input,.srow select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;min-width:0}
@@ -253,6 +258,12 @@
     <span class="meta">分かれ道で、近道か遠回りを選びます。近道は短いかわりに雨のマスが多く、踏切の前で必ず止まります。誰かがゴールすると、その周の残りの子が回してからおわりです。</span>
     <a href="index.html">← 双六案ハブへ</a>
   </header>
+  <!-- 2026-12-23「OK、小学期の盤にもセーブを入れて」：途中の保存がある時だけ出す（下の「途中の保存」） -->
+  <div class="panel" id="tsuzuki" hidden>
+    <h2>前の続きがあります</h2>
+    <div class="doko" id="tsDoko"></div><div class="ko" id="tsKo"></div>
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><button class="btn" id="tsBtn">続きから</button><p class="note" id="tsAt" style="margin:0"></p></div>
+  </div>
   <div class="panel" id="setup">
     <h2>4 人の子ども</h2>
     <div id="setupRows"></div>
@@ -305,6 +316,7 @@
     </div></section>
     <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast"> CPU の番を速く</label>
+      <p class="note" id="hozonNote">番が変わるたびに、自動で保存します。画面を閉じても、次に開いた時に「続きから」遊べます。</p>
     </div></section>
   </div>
 </div>
@@ -609,6 +621,7 @@ document.addEventListener('keydown', e => {
 // ---- 番 ----
 async function startTurn() {
   const k = S.kids[S.turn];
+  hozon();                                            // 途中の保存（2026-12-23）
   S.dice = null; $('die').textContent = '–'; $('rollBtn').disabled = true; S.phase = 'michi'; turnText(); draw();
   if (k.pos === WAKARE && !k.michi) await michiErabu(S.turn, 0);   // 前の番に分かれ道で止まった子：回す前に道を選ぶ（行き先の札に、選んだ道のマスが出るように）
   S.phase = 'roll'; turnText(undefined, k.cpu ? 'CPU がスロットを回します…' : 'スロットを回してください');
@@ -682,6 +695,7 @@ function tsugiNoBan() {
 }
 function owari() {
   const rows = S.kids.map((k, n) => ({ k, n })).sort((a, b) => a.k.juni - b.k.juni || a.n - b.n);
+  hozonKesu();                                        // 途中の保存は、順位が決まったら消す（2026-12-23）
   S.phase = 'end'; turnText('おわり', `${S.round} 周目でゴール`); $('rollBtn').disabled = true;
   log(`${S.round} 周目でおわり。順位：${rows.map(r => `${r.k.juni} 位 ${r.k.name}`).join('／')}`);
   $('hoTable').innerHTML = '<tr><th>順位</th><th>子</th><th>道</th><th class="num">能力の合計</th></tr>' + rows.map(({ k }) =>
@@ -783,6 +797,40 @@ function setMapView(v) {
 }
 function map3dReady() { $('mapBar').classList.add('on'); setMapView('near'); }
 $('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView(b.dataset.v));
+
+// ---- 途中の保存（2026-12-23「OK、小学期の盤にもセーブを入れて」。幼児期の盤 board.html と同じ形）----
+//   手番の始めに、自動で 1 つだけ保存する。途中で閉じた時は、その手番の始めにもどる（分かれ道で選んでいる途中なら、選ぶ所から）。
+//   選んだ道（近道・遠回り）は、子どものデータの michi に入っている。この盤には清算が無いので、覚える時点は手番の始めだけ。順位が決まったら消す。
+//   ?auto=1（確かめ用）の時は、保存も「続きから」もしない。残る所は、遊んだブラウザの中だけ（localStorage）
+const HOZON_KEY = 'sugoroku_save_shou', HOZON_V = 1, HOZON_MICHI = JSON.stringify([GOAL, WAKARE, FUMIKIRI]);   // HOZON_V：保存の形を変えたら上げる／HOZON_MICHI：道の長さを変えたら、古い保存は使わない
+const hozonJi = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
+function hozon() {
+  if (AUTO) return;
+  const { kids, turn, round, goals, log, last } = S, at = Date.now(); let ok = true;
+  try { localStorage.setItem(HOZON_KEY, JSON.stringify({ v: HOZON_V, michi: HOZON_MICHI, at, fast: $('optFast').checked, S: { kids, turn, round, goals, log, last } })); } catch (e) { ok = false; }
+  $('hozonNote').textContent = ok ? `番が変わるたびに、自動で保存しています（最後の保存 ${hozonJi(at)}）。画面を閉じても、次に開いた時に「続きから」遊べます。` : 'このブラウザでは、途中の保存ができません。画面を閉じると、はじめからになります。';
+}
+function hozonKesu() { if (!AUTO) try { localStorage.removeItem(HOZON_KEY); } catch (e) { /* 消せなくても、遊びには関わらない */ } }
+function hozonYomu() {                                 // 使える保存が無ければ null
+  if (AUTO) return null;
+  try { const d = JSON.parse(localStorage.getItem(HOZON_KEY) || 'null');
+    return d && d.v === HOZON_V && d.michi === HOZON_MICHI && d.S && Array.isArray(d.S.kids) && d.S.kids.length === FIRST.length && d.S.kids[d.S.turn] ? d : null; } catch (e) { return null; }
+}
+const HOZON = hozonYomu();
+if (HOZON) {
+  const h = HOZON.S;
+  $('tsDoko').textContent = `${h.round} 周目・${h.kids[h.turn].name}ちゃんの番から`;
+  h.kids.forEach(o => { const e = document.createElement('span'), i = document.createElement('i'); i.className = 'dot'; i.style.background = o.color; e.append(i, `${o.name}ちゃん ${o.goal ? 'ゴール' : doko(o)}`); $('tsKo').append(e); });
+  $('tsAt').textContent = `${hozonJi(HOZON.at)} に保存`;
+  $('tsBtn').onclick = () => {                         // 保存した所から始める（街が読めるのを待ってから、番を始める）
+    Object.assign(S, h); S.chg = {}; S.slChg = {}; $('optFast').checked = !!HOZON.fast;
+    $('tsuzuki').hidden = true; $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
+    buildBoard(); S.phase = 'shoukai'; draw(); machiMatsu().then(startTurn);
+  };
+  $('startBtn').textContent = 'はじめから'; $('startBtn').classList.add('sub'); $('startBtn').style.cssText = 'flex:none;white-space:nowrap';
+  $('startBtn').nextElementSibling.textContent = '上の 4 人で、新しく始めます。前の続きは、最初の番が来た時に消えます。';
+  $('tsuzuki').hidden = false;
+}
 
 // 確かめ用：board_shou.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める（ゴールまで手を触れずに進む）
 if (AUTO) { FIRST.forEach((k, i) => { $('sCpu' + i).value = '1'; }); $('optFast').checked = true; $('startBtn').click(); }
