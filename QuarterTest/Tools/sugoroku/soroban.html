@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>双六案：そろばん（対決・試し）</title>
+<!-- 2026-12-24「OK、そろばんの試しのページを作って」：小学期の「対決」の知性の種目の試し。（はじめは盤につながない試しだった）
+     → 同じ日「OK、そろばんを盤の「対決」につないで」：board_shou.html が ?ban=1 で重ねて出す。やりとり（taiketsu-*）は縄跳びと同じ。単独で開いた時は、仮の 4 人で同じ道（人を選ぶ札だけが多い）
+     ・進め方は縄跳び（nawatobi.html）と同じ：1 台なので 1P から順番に交代。CPU の子は待たせず、記録だけを出す
+     ・ルールの計算（soroban_kimari.js）は画面と分けてある（多台数の時は「それぞれの画面で同時プレイ」）
+     ・そろばんはコードで描く（SVG）。背景は教室の絵（event_e/bg_shou_kyoushitsu.webp）。新しい絵・3D は作っていない -->
+<style>
+  :root{ --ink:#1c1f26; --sub:#5b6472; --line:#d8dce4; --accent:#2f6fd0; --up:#1f7a4d; --upbg:#e6f4ec; --down:#b42318; --downbg:#fdecea; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  body{background:#eadcc0 url(event_e/bg_shou_kyoushitsu.webp) center/cover;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  [hidden]{display:none!important}
+  button,select{font:inherit;color:inherit}
+  .big{border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:17px;padding:11px 22px;cursor:pointer;width:100%}
+  .shiro{border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;padding:9px 14px;cursor:pointer;width:100%}
+  button:focus-visible,select:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
+  #ue{position:absolute;left:0;right:0;top:max(8px,env(safe-area-inset-top));display:flex;justify-content:center;gap:6px;padding:0 66px 0 8px;pointer-events:none}
+  .fuda{background:rgba(255,255,255,.95);border:2px solid transparent;border-radius:10px;padding:3px 10px;min-width:92px;display:flex;gap:7px;align-items:baseline;justify-content:space-between}
+  .fuda.ima{border-color:var(--c)} .fuda i{width:10px;height:10px;border-radius:50%;background:var(--c);align-self:center;flex:none}
+  .fuda span{font-weight:600;font-size:13.5px;white-space:nowrap;margin-right:auto} .fuda b{font-size:16px;font-variant-numeric:tabular-nums}
+  #oto{position:absolute;right:8px;top:max(8px,env(safe-area-inset-top));width:auto;padding:5px 9px;font-size:13px}
+  /* 遊ぶ所：左（縦の画面では上）に問題、右（下）にそろばん */
+  #asobi{position:absolute;inset:52px 10px 10px;display:flex;gap:min(4vw,40px);align-items:center;justify-content:center}
+  #hidari{width:min(400px,40vw);display:flex;flex-direction:column;gap:10px}
+  #jikan{height:10px;background:#fff;border-radius:6px;overflow:hidden} #jikan i{display:block;height:100%;background:var(--accent);transform-origin:left} #jikan.sukoshi i{background:#d9480f}
+  #mon{background:#2f5d4a;border:7px solid #b98a5a;border-radius:10px;color:#fff;text-align:center;padding:10px 8px 14px;position:relative}
+  #mon small{display:block;font-size:15px;color:#dcebe3} #mon b{display:block;font-size:clamp(40px,6.4vw,76px);line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #maru{position:absolute;inset:0;display:grid;place-items:center;font-size:130px;line-height:1;color:#ff8f8f;font-weight:700;opacity:0;pointer-events:none} #maru.on{opacity:1}
+  #shita{display:flex;gap:10px;align-items:stretch} #kazu{flex:1;background:rgba(255,255,255,.95);border-radius:10px;padding:4px 12px;font-weight:600;white-space:nowrap} #kazu b{font-size:26px;line-height:1.3;font-variant-numeric:tabular-nums}
+  #harau{width:auto;flex:1.2;font-size:15px;white-space:nowrap;padding:9px 8px}
+  #soro{height:min(100%,620px);aspect-ratio:420/432;max-width:54vw;touch-action:none;cursor:pointer} #soro svg{width:100%;height:100%;display:block}
+  .tama{transition:transform .07s linear}
+  /* 札 */
+  #maku{position:absolute;inset:0;display:grid;place-items:center;padding:12px;overflow:auto;touch-action:pan-y;background:rgba(40,30,15,.18)} #maku:empty{display:none}
+  .hako{background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(20,30,50,.25);padding:16px 18px;width:min(470px,100%)}
+  .hako h1,.hako h2{margin:0 0 8px;font-size:20px;line-height:1.35} .hako h2 i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);margin-right:7px}
+  .hako p{margin:0 0 10px;color:var(--sub)} .hako ul{margin:0;padding-left:1.2em}
+  .setsu{display:grid;grid-template-columns:1fr 118px;gap:12px;align-items:center;margin-bottom:12px} .setsu figure{margin:0;text-align:center;font-weight:700;font-size:14px;line-height:1.4} .setsu svg{width:100%;display:block}
+  .gyou{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;margin-bottom:7px} .gyou b i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:5px}
+  .gyou select{width:100%;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .kiroku{text-align:center;font-size:58px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums} .kiroku small{font-size:20px}
+  table{width:100%;border-collapse:collapse;margin-bottom:12px} td{padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap} td:nth-child(1){font-weight:700;width:3em} td:nth-child(3){text-align:right;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums} td:nth-child(4){text-align:right}
+  td i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:6px} td small{display:block;color:var(--sub);font-weight:400;font-size:12px;line-height:1.3}
+  .ten{border-radius:6px;padding:2px 8px;font-weight:700;background:#eef0f4;color:var(--sub)} .ten.p{background:var(--upbg);color:var(--up)} .ten.m{background:var(--downbg);color:var(--down)}
+  .futatsu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (orientation:portrait){ #asobi{flex-direction:column;top:96px;gap:12px;justify-content:flex-start} #hidari{width:min(560px,100%)} #soro{height:auto;width:min(100%,560px,calc((100vh - 330px)*.97));max-width:none} #mon b{font-size:clamp(44px,13vw,76px)} }
+  @media (max-width:560px){ #ue{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding-right:72px} }
+  @media (max-height:480px){ #asobi{top:46px;bottom:6px} #hidari{gap:7px} #mon{padding:4px 6px 7px;border-width:5px} #mon b{font-size:44px} .hako{padding:10px 16px;width:min(560px,100%)} .hako h1,.hako h2{font-size:18px;margin-bottom:3px} .hako p,.hako ul{margin-bottom:6px;font-size:14px;line-height:1.45} .setsu{margin-bottom:6px;grid-template-columns:1fr 100px} .gyou{margin-bottom:4px} .gyou select{padding:4px} td{padding:3px 4px} .kiroku{font-size:42px} }
+  @media (prefers-reduced-motion:reduce){ .tama{transition:none} }
+</style>
+</head>
+<body>
+<div id="ue"></div>
+<button id="oto" class="shiro" aria-pressed="true">音 あり</button>
+<div id="asobi" hidden>
+  <div id="hidari">
+    <div id="jikan"><i></i></div>
+    <div id="mon"><small></small><b></b><div id="maru">○</div></div>
+    <div id="shita"><div id="kazu"><b>0</b> 問</div><button id="harau" class="shiro">玉を 0 にもどす</button></div>
+  </div>
+  <div id="soro"></div>
+</div>
+<div id="maku"></div>
+<script src="soroban_kimari.js"></script>
+<script>
+const N = window.SOROBAN, $ = id => document.getElementById(id);
+const COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'];
+// 仮の 4 人（小学期の盤を直接開いた時と同じ）
+const kids = ['さくら', 'ひなた', 'みお', 'りん'].map((name, i) => ({ i, name, cpu: i > 1, color: COLORS[i], kekka: null }));
+const BAN = new URLSearchParams(location.search).has('ban'), oyaHe = m => { try { parent.postMessage(m, '*'); } catch (x) { /* 単独で開いた時は相手がいない */ } };
+if (BAN) try { JSON.parse(decodeURIComponent(location.hash.slice(1))).forEach((q, i) => { if (kids[i]) Object.assign(kids[i], { name: String(q.name), cpu: !!q.cpu }); }); } catch (x) { /* 読めない時は、仮の 4 人のまま */ }
+const R = { phase: 'youi', ban: -1, S: null, hajime: 0, oto: true };
+
+// ---- そろばんの絵（SVG）。1 けたの幅 W、玉の高さ T。上の段は五玉 1 つ＋すき間 1 つ、下の段は一玉 4 つ＋すき間 1 つ ----
+const W = 124, T = 50, FU = 20, HARI = 14, UE = FU + T * 2, SHI = UE + HARI, TAKA = SHI + T * 5 + FU + 28, HABA = N.K.KETA * W + FU * 2 + 8;
+const KURAI = ['一', '十', '百', '千'];
+const tamaY = (k, dan) => dan < 0 ? FU + (k.go ? T : 0) : SHI + (dan < k.ichi ? dan : dan + 1) * T;
+function soroSvg(keta, tama, id) {        // keta：けたの数。id があれば、遊ぶ物（けたの字と、今の数を出す）
+  const haba = keta * W + FU * 2 + 8, x0 = c => FU + 4 + c * W, taka = id ? TAKA : TAKA - 28, tm = (c, d) => { const y = tamaY(tama[c], d), a = W * .43, b = W * .13, h = T / 2 - 1.5;   // 玉は、横から見たそろばん玉の形（ひし形の、上下を切った物）
+    return `<g class="tama" data-c="${c}" data-d="${d}" style="transform:translate(${x0(c) + W / 2}px,${y + T / 2}px)"><path d="M${-a} 0L${-b} ${-h}H${b}L${a} 0L${b} ${h}H${-b}Z" fill="${d < 0 ? '#b5562f' : '#d99a4e'}" stroke="#5e3416" stroke-width="2.5" stroke-linejoin="round"/><path d="M${-a + 6} 0H${a - 6}" stroke="#5e3416" stroke-opacity=".45" stroke-width="2"/><path d="M${-b} ${-h + 5}L${-a + 16} -3" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round" fill="none"/></g>`; };
+  const cs = [...Array(keta).keys()], waku = SHI + T * 5 + FU;
+  return `<svg viewBox="0 0 ${haba} ${taka}" ${id ? '' : 'aria-hidden="true"'}><rect x="2" y="2" width="${haba - 4}" height="${waku - 4}" rx="10" fill="#6b3f1d"/><rect x="${FU}" y="${FU}" width="${haba - FU * 2}" height="${waku - FU * 2}" fill="#fbf4e4"/>
+    ${cs.map(c => `<rect x="${x0(c) + W / 2 - 4}" y="${FU}" width="8" height="${waku - FU * 2}" fill="#c9a878"/>`).join('')}${cs.map(c => [-1, 0, 1, 2, 3].map(d => tm(c, d)).join('')).join('')}
+    <rect x="${FU - 4}" y="${UE}" width="${haba - FU * 2 + 8}" height="${HARI}" fill="#6b3f1d"/>${cs.map(c => `<circle cx="${x0(c) + W / 2}" cy="${UE + HARI / 2}" r="3.4" fill="#fff"/>`).join('')}
+    ${id ? cs.map(c => `<text x="${x0(c) + W / 2}" y="${waku + 24}" text-anchor="middle" font-size="22" font-weight="700" fill="#1c1f26" stroke="#fff" stroke-width="6" paint-order="stroke">${KURAI[keta - 1 - c]}の位　<tspan class="ima${c}">0</tspan></text>`).join('') : ''}</svg>`;
+}
+function soroKaku() { $('soro').querySelectorAll('.tama').forEach(g => { const k = R.S.tama[g.dataset.c], y = tamaY(k, +g.dataset.d); g.style.transform = `translate(${FU + 4 + g.dataset.c * W + W / 2}px,${y + T / 2}px)`; }); R.S.tama.forEach((k, c) => { $('soro').querySelector('.ima' + c).textContent = k.go * 5 + k.ichi; }); }
+
+// ---- 音（ブラウザの機能だけ）----
+let AC = null; const oto = (f, d, type, vol, to) => { if (!R.oto || !AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02); };
+const otoOki = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (x) { /* 鳴らせなくても遊べる */ } };
+const OTO = { tama: () => oto(1500, 0.035, 'triangle', 0.22, 700), seikai: () => { oto(880, 0.12, 'sine', 0.14); setTimeout(() => oto(1175, 0.2, 'sine', 0.14), 90); }, owari: () => oto(784, 0.5, 'sine', 0.18), kazoe: () => oto(520, 0.1, 'sine', 0.14), hajime: () => oto(1040, 0.25, 'sine', 0.16) };
+$('oto').onclick = () => { R.oto = !R.oto; $('oto').textContent = R.oto ? '音 あり' : '音 なし'; $('oto').setAttribute('aria-pressed', R.oto); };
+
+// ---- 進め方：用意 →（1P から順番に）番の札 → そろばん → 記録 → … → 結果（縄跳びと同じ）----
+const moji = t => t.replace(/[<>&"]/g, ''), chan = k => moji(k.name) + 'ちゃん', fuda = h => { $('maku').innerHTML = h; };
+function ueKaku() { $('ue').innerHTML = kids.map(k => `<div class="fuda${R.ban === k.i ? ' ima' : ''}" style="--c:${k.color}"><i></i><span>${moji(k.name)}</span><b>${k.kekka ? k.kekka.n + '問' : '－'}</b></div>`).join(''); }
+function youi() {
+  R.phase = 'youi'; R.ban = -1; R.S = null; kids.forEach(k => { k.kekka = null; }); ueKaku(); $('asobi').hidden = true;
+  fuda(`<div class="hako"><h1>対決：そろばん</h1><p>${N.K.LIMIT} 秒で何問できるかを競います。1 台で遊ぶ時は、1P から順番に交代します。</p>${kids.map(k => `<div class="gyou" style="--c:${k.color}"><b><i></i>${k.i + 1}P ${moji(k.name)}</b>
+    <select data-c="${k.i}" aria-label="${k.i + 1}P を動かすのは"><option value="0">自分でする</option><option value="1"${k.cpu ? ' selected' : ''}>CPU</option></select></div>`).join('')}<button class="big" id="bYoui" style="margin-top:6px">この 4 人で遊ぶ</button></div>`);
+  $('maku').querySelectorAll('select').forEach(s => { s.onchange = () => { kids[s.dataset.c].cpu = s.value === '1'; }; });
+  $('bYoui').onclick = () => { otoOki(); tsugi(); };
+}
+function tsugi() {
+  const k = kids.find(x => !x.cpu && !x.kekka); if (!k) return kekka();
+  const hajimete = !kids.some(x => x.kekka); R.phase = 'fuda'; R.ban = k.i; R.S = null; ueKaku(); $('asobi').hidden = true;
+  fuda(`<div class="hako" style="--c:${k.color}"><h2><i></i>${chan(k)}の番</h2>${hajimete ? '' : `<p>${k.i + 1}P の人に替わってから、押してください。</p>`}<div class="setsu"><ul><li>玉を押すか、指ではじいて、<b>答えの数</b>を作ります。</li><li>まん中の横棒に<b>寄せた玉</b>を数えます。</li><li>上の玉は <b>5</b>、下の玉は <b>1</b> です。</li><li>数が合うと、次の問題に進みます。</li></ul><figure>${soroSvg(1, [{ go: 1, ichi: 2 }])}5＋1＋1＝7</figure></div><button class="big" id="bHajime">はじめる</button></div>`);
+  $('bHajime').onclick = () => { otoOki(); hajimeru(); }; $('bHajime').focus({ preventScroll: true });
+}
+function hajimeru() {
+  fuda(''); R.phase = 'kazoe'; R.hajime = 1.4; R.S = N.make(); R.te = new Map(); $('soro').innerHTML = soroSvg(N.K.KETA, R.S.tama, true); $('asobi').hidden = false; $('maru').classList.remove('on'); $('kazu').firstChild.textContent = '0';
+  $('jikan').className = ''; $('jikan').firstChild.style.transform = 'scaleX(1)'; $('mon').children[0].textContent = 'もうすぐ始まります'; $('mon').children[1].textContent = 'よーい'; OTO.kazoe();
+}
+function monKaku() { $('mon').children[0].textContent = R.S.q.t === 'tsukuru' ? 'この数を作ってください' : '答えを作ってください'; $('mon').children[1].textContent = R.S.q.shiki; }
+function owari() {
+  const k = kids[R.ban], r = k.kekka = N.kiroku(R.S); R.phase = 'kiroku'; ueKaku(); $('asobi').hidden = true;
+  const ato = kids.find(x => !x.cpu && !x.kekka);
+  fuda(`<div class="hako" style="--c:${k.color}"><h2><i></i>${chan(k)}の記録</h2><div class="kiroku">${r.n}<small> 問</small></div><p style="text-align:center">${r.n ? `最後の 1 問は ${r.saigo.toFixed(1)} 秒にできました` : '次は、上の玉の 5 から動かしてみましょう'}</p><button class="big" id="bTsugi">${ato ? `つぎは ${chan(ato)}` : '結果を見る'}</button></div>`);
+  const b = $('bTsugi'); b.disabled = true; setTimeout(() => { b.disabled = false; if (b.isConnected) b.focus({ preventScroll: true }); }, 500); b.onclick = tsugi;   // 玉を押していた指で、すぐ飛ばさないように
+}
+function kekka() {
+  kids.forEach(k => { if (k.cpu && !k.kekka) k.kekka = N.cpuKiroku(); }); R.phase = 'kekka'; R.ban = -1; ueKaku();
+  R.J = N.junni(kids.map(k => ({ i: k.i, ...k.kekka }))).sort((a, b) => a.juni - b.juni || a.i - b.i); 
+  if (BAN) oyaHe({ type: 'taiketsu-kekka', list: R.J.map(a => ({ i: a.i, n: a.n, juni: a.juni, d: a.ten ? { [N.STAT]: a.ten } : {} })) }); else kekkaHyou(R.J.map(a => (a.ten ? { [N.STAT]: a.ten } : {})));   // 盤の時は、本当に動いた数（私立・学資保険・習い事を入れた数）が返ってから出す
+}
+function kekkaHyou(D) {                    // D：順位の並びごとの、動いた能力（盤につないだ時は、盤が足した本当の数を入れる）
+  const chip = d => Object.entries(d).map(([s, v]) => `<span class="ten ${v > 0 ? 'p' : 'm'}">${s} ${v > 0 ? '+' + v : '－' + -v}</span>`).join(' ') || '<span class="ten">±0</span>', onaji = a => a.n && R.J.some(b => b !== a && b.n === a.n);
+  fuda(`<div class="hako"><h1>そろばんの結果</h1><table>${R.J.map((a, x) => { const k = kids[a.i]; return `<tr style="--c:${k.color}"><td>${a.juni}位</td><td><i></i>${chan(k)}${k.cpu ? '<small>CPU</small>' : ''}</td><td>${a.n} 問${onaji(a) ? `<small>${a.saigo.toFixed(1)} 秒</small>` : ''}</td><td>${chip(D[x])}</td></tr>`; }).join('')}</table>
+    ${R.J.some(onaji) ? '<p>同じ数の時は、最後の 1 問を早くできた子が上です。</p>' : ''}${BAN ? '<button class="big" id="bModoru">双六へもどる</button>' : '<div class="futatsu"><button class="shiro" id="bYoui2">人を選び直す</button><button class="big" id="bMou">もう一度</button></div>'}</div>`);
+  if (BAN) { let sumi = false; const modoru = () => { if (!sumi) { sumi = true; oyaHe({ type: 'taiketsu-owari' }); } }; $('bModoru').onclick = modoru; if (kids.every(k => k.cpu)) setTimeout(modoru, 1800); else $('bModoru').focus({ preventScroll: true }); return; }   // 全員 CPU の時は、少し見せて自分で戻る
+  $('bYoui2').onclick = youi; $('bMou').onclick = () => { kids.forEach(k => { k.kekka = null; }); tsugi(); };
+}
+
+if (BAN) addEventListener('message', ev => { if (ev.source !== parent || !ev.data) return; const m = ev.data;
+  if (m.type === 'taiketsu-hajime') { m.kids.forEach((q, i) => { kids[i].cpu = !!q.cpu; kids[i].kekka = null; }); tsugi(); }
+  if (m.type === 'taiketsu-d' && R.phase === 'kekka') kekkaHyou(m.d);
+  if (m.type === 'taiketsu-yasumu') { R.phase = 'yasumi'; $('asobi').hidden = true; fuda(''); } });
+
+// ---- 操作：玉を押すと、反対の側へ動く。上下にはじくと、その向きへ動く（指ごとに見るので、2 本の指でも動かせる）----
+const soro = $('soro'), HAJIKU = 7;
+function doko(ev) {                        // 押した所 → 何けた目の、どの玉か（玉のすき間を押した時は、いちばん近い玉）
+  const g0 = ev.target.closest && ev.target.closest('.tama'); if (g0) return { c: +g0.dataset.c, d: +g0.dataset.d };   // 見えている玉を押したなら、その玉（玉が動いている途中に、計算上の位置で決めると、となりの玉になることがあった）
+  const r = soro.querySelector('svg').getBoundingClientRect(), k = HABA / r.width, x = (ev.clientX - r.left) * k - FU - 4, y = (ev.clientY - r.top) * k, c = Math.max(0, Math.min(N.K.KETA - 1, Math.floor(x / W))), t = R.S.tama[c];
+  if (y < UE + HARI / 2) return { c, d: -1 };
+  let d = 0, m = 1e9; for (let i = 0; i < 4; i++) { const g = Math.abs(tamaY(t, i) + T / 2 - y); if (g < m) { m = g; d = i; } } return { c, d };
+}
+const ugoku = (o, muki) => { if (R.phase === 'asobi' && N.ugokasu(R.S, o.c, o.d, muki)) { OTO.tama(); soroKaku(); } };
+soro.addEventListener('pointerdown', ev => { if (R.phase !== 'asobi' || ev.button) return; ev.preventDefault(); soro.setPointerCapture(ev.pointerId); R.te.set(ev.pointerId, { ...doko(ev), y: ev.clientY, sumi: false }); });
+soro.addEventListener('pointermove', ev => { const o = R.te?.get(ev.pointerId); if (!o || o.sumi) return; const dy = ev.clientY - o.y; if (Math.abs(dy) >= HAJIKU) { o.sumi = true; ugoku(o, dy < 0 ? 1 : -1); } });
+soro.addEventListener('pointerup', ev => { const o = R.te?.get(ev.pointerId); if (!o) return; R.te.delete(ev.pointerId); if (!o.sumi) ugoku(o, 0); });
+soro.addEventListener('pointercancel', ev => R.te?.delete(ev.pointerId)); addEventListener('contextmenu', ev => ev.preventDefault());
+$('harau').onclick = () => { if (R.phase !== 'asobi' || R.S.maru > 0) return; N.harau(R.S); OTO.tama(); soroKaku(); };
+
+function koma(dt) {
+  if (R.phase === 'kazoe') { R.hajime -= dt; if (R.hajime <= 0) { R.phase = 'asobi'; monKaku(); OTO.hajime(); } return; }
+  if (R.phase !== 'asobi') return; const S = R.S;
+  for (const x of N.step(S, dt)) { if (OTO[x]) OTO[x](); if (x === 'seikai') { $('maru').classList.add('on'); $('kazu').firstChild.textContent = S.n; } if (x === 'tsugi') { $('maru').classList.remove('on'); R.te.clear(); soroKaku(); monKaku(); } }
+  const n = 1 - S.t / N.K.LIMIT; $('jikan').firstChild.style.transform = `scaleX(${n})`; $('jikan').className = n < 1 / 6 ? 'sukoshi' : '';
+  if (S.owari) owari();
+}
+let mae = 0; const mawasu = t => { koma(Math.min(0.1, (t - mae) / 1000 || 0)); mae = t; requestAnimationFrame(mawasu); }; requestAnimationFrame(mawasu);
+window.SORO = { R, kids, koma };   // 確かめ用
+if (BAN) { R.phase = 'yasumi'; ueKaku(); oyaHe({ type: 'taiketsu-junbi' }); } else youi();
+</script>
+</body>
+</html>

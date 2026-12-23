@@ -200,20 +200,20 @@ function owari() {
 function kekka() {
   kids.forEach(k => { if (k.cpu && !k.kekka) k.kekka = N.cpuKiroku(); }); R.phase = 'kekka'; R.ban = -1; ueKaku();
   R.J = N.junni(kids.map(k => ({ i: k.i, ...k.kekka }))).sort((a, b) => a.juni - b.juni || a.i - b.i);
-  if (BAN) oyaHe({ type: 'nawa-kekka', list: R.J.map(a => ({ i: a.i, n: a.n, juni: a.juni, d: a.ten ? { [N.STAT]: a.ten } : {} })) }); else kekkaHyou(R.J.map(a => (a.ten ? { [N.STAT]: a.ten } : {})));   // 盤の時は、本当に動いた数（私立・学資保険・習い事を入れた数）が返ってから出す
+  if (BAN) oyaHe({ type: 'taiketsu-kekka', list: R.J.map(a => ({ i: a.i, n: a.n, juni: a.juni, d: a.ten ? { [N.STAT]: a.ten } : {} })) }); else kekkaHyou(R.J.map(a => (a.ten ? { [N.STAT]: a.ten } : {})));   // 盤の時は、本当に動いた数（私立・学資保険・習い事を入れた数）が返ってから出す
 }
 function kekkaHyou(D) {                    // D：順位の並びごとの、動いた能力
   const J = R.J, chip = d => Object.entries(d).map(([s, v]) => `<span class="ten ${v > 0 ? 'p' : 'm'}">${s} ${v > 0 ? '+' + v : '－' + -v}</span>`).join(' ') || '<span class="ten">±0</span>';
   fuda(`<div class="hako"><h1>縄跳びの結果</h1><table>${J.map((a, x) => { const k = kids[a.i]; return `<tr style="--c:${k.color}"><td>${a.juni}位</td><td><i></i>${chan(k)}${k.cpu ? '<small>CPU</small>' : ''}</td><td>${a.n} 回</td><td>${chip(D[x])}</td></tr>`; }).join('')}</table>
     ${BAN ? '<button class="big" id="bModoru">双六へもどる</button>' : '<div class="futatsu"><button class="shiro" id="bYoui2">人を選び直す</button><button class="big" id="bMou">もう一度</button></div>'}</div>`);
-  if (BAN) { let sumi = false; const modoru = () => { if (!sumi) { sumi = true; oyaHe({ type: 'nawa-owari' }); } }; $('bModoru').onclick = modoru; if (kids.every(k => k.cpu)) setTimeout(modoru, 1800); else $('bModoru').focus({ preventScroll: true }); }   // 全員 CPU の時は、少し見せて自分で戻る
+  if (BAN) { let sumi = false; const modoru = () => { if (!sumi) { sumi = true; oyaHe({ type: 'taiketsu-owari' }); } }; $('bModoru').onclick = modoru; if (kids.every(k => k.cpu)) setTimeout(modoru, 1800); else $('bModoru').focus({ preventScroll: true }); }   // 全員 CPU の時は、少し見せて自分で戻る
   else { $('bYoui2').onclick = youi; $('bMou').onclick = () => { kids.forEach(k => { k.kekka = null; }); tsugi(); }; }
   const saki = kids.find(k => k.i === J[0].i); if (!saki.cpu) miseru(saki).then(V => { if (V && R.phase === 'kekka') play(V, 'Wave'); });
 }
 if (BAN) addEventListener('message', ev => { if (ev.source !== parent || !ev.data) return; const m = ev.data;
-  if (m.type === 'nawa-hajime') { m.kids.forEach((q, i) => { kids[i].cpu = !!q.cpu; kids[i].kekka = null; }); R.yasumi = false; ookisa(); kids.filter(k => !k.cpu).forEach(k => yomu(k).catch(() => {})); tsugi(); }
-  if (m.type === 'nawa-d' && R.phase === 'kekka') kekkaHyou(m.d);
-  if (m.type === 'nawa-yasumu') { R.yasumi = true; R.phase = 'yasumi'; fuda(''); } });
+  if (m.type === 'taiketsu-hajime') { m.kids.forEach((q, i) => { kids[i].cpu = !!q.cpu; kids[i].kekka = null; }); R.yasumi = false; ookisa(); kids.filter(k => !k.cpu).forEach(k => yomu(k).catch(() => {})); tsugi(); }
+  if (m.type === 'taiketsu-d' && R.phase === 'kekka') kekkaHyou(m.d);
+  if (m.type === 'taiketsu-yasumu') { R.yasumi = true; R.phase = 'yasumi'; fuda(''); } });
 
 // ---- 操作：画面のどこを押しても跳ぶ。スペースキーでも跳ぶ。離すまでの長さで、二重跳びになる ----
 const asobi = () => R.phase === 'asobi' && R.S;
@@ -237,7 +237,7 @@ function koma(dt) {
 }
 let mae = 0; renderer.setAnimationLoop(t => { const dt = Math.min(0.1, (t - mae) / 1000 || 0); mae = t; if (R.yasumi) return; if (!R.tome) koma(dt); renderer.render(scene, cam); });
 window.NAWA = { R, kids, koma, kaku: () => renderer.render(scene, cam), nawa, oya, cam, miseru, tsugi, THREE };   // 確かめ用
-if (BAN) { R.phase = 'yasumi'; R.yasumi = true; ueKaku(); oyaHe({ type: 'nawa-junbi' }); } else youi();
+if (BAN) { R.phase = 'yasumi'; R.yasumi = true; ueKaku(); oyaHe({ type: 'taiketsu-junbi' }); } else youi();
 </script>
 </body>
 </html>
