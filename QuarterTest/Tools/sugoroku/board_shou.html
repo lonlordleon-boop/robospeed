@@ -333,6 +333,7 @@
   <div class="panel" id="setup">
     <h2>4 人の子ども</h2>
     <div id="setupRows"></div>
+    <div style="margin-top:10px"><label>遊ぶ長さ　<select id="sMode"><option value="mijikai">みじかい（近道 32 マス・遠回り 45 マス）</option><option value="hyoujun" selected>標準（近道 46 マス・遠回り 59 マス）</option></select></label></div>
     <div style="margin-top:12px;display:flex;align-items:center;gap:14px">
       <button class="btn" id="startBtn">はじめる</button>
       <p class="note" style="margin:0">そのまま「はじめる」で、1P だけ自分で回し、あとの 3 人は CPU が回します。</p>
@@ -381,7 +382,8 @@
       <p class="note">晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　対決・みんなでのマス：まだ何も起きません（これから作ります）。　ゴール：誰かが着いたら、その周の残りの子が回して、おわりです。同じ周に着いた子は同じ順位です。</p>
     </div></section>
     <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
-      <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast"> CPU の番を速く</label>
+      <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast" checked> CPU の番を速く</label>
+      <p class="note" id="modeNote"></p>
       <p class="note" id="hozonNote">番が変わるたびに、自動で保存します。画面を閉じても、次に開いた時に「続きから」遊べます。</p>
     </div></section>
   </div>
@@ -461,10 +463,14 @@ const WAIT = { cpuRoll: 700, step: 170, step3d: 1900, run3d: 800, event: 900, fa
 
 // ---- 道（masu_shou.js の SHOU_MASU。区間 S＝分かれ道まで／L＝遠回り／R＝近道／M＝合流してから）----
 //   子の居場所は、k.michi（'L'｜'R'｜null＝まだ選んでいない）と k.pos（スタートを 0 とした、その道での番号）で持つ
-const KUKAN = Object.fromEntries(Object.entries(window.SHOU_MASU).map(([id, s]) => [id, s.trim().split(/\s+/)]));
+//   遊ぶ長さ（下の MODE）が「みじかい」の時は、合流から先（M）が短い（masu_shou.js の SHOU_MASU_MIJIKAI。2026-12-24）。KUKAN・KEIRO・GOAL の中身は、始める時に michiKimeru が入れ替える。分かれ道までと、近道・遠回りは同じ
+const kukanOf = mode => Object.fromEntries(Object.entries({ ...window.SHOU_MASU, ...(mode === 'mijikai' ? window.SHOU_MASU_MIJIKAI : {}) }).map(([id, s]) => [id, s.trim().split(/\s+/)]));
+const KUKAN = kukanOf('hyoujun');
 const JI = { h: 'hare', k: 'kumori', a: 'ame', t: 'taiketsu', m: 'minna', s: 'start', g: 'goal' };
-const KEIRO = Object.fromEntries(['L', 'R'].map(id => [id, ['S', id, 'M'].flatMap(kk => KUKAN[kk].map((c, i) => ({ id: kk, i, kind: JI[c] })))]));   // 道ごとの、スタートからゴールまでのマス
-const GOAL = { L: KEIRO.L.length - 1, R: KEIRO.R.length - 1 };                // ゴールの番号＝ゴールまでのマスの数
+const keiroOf = K => Object.fromEntries(['L', 'R'].map(id => [id, ['S', id, 'M'].flatMap(kk => K[kk].map((c, i) => ({ id: kk, i, kind: JI[c] })))]));
+const KEIRO = keiroOf(KUKAN);   // 道ごとの、スタートからゴールまでのマス
+const goalOf = E => ({ L: E.L.length - 1, R: E.R.length - 1 }), GOAL = goalOf(KEIRO);                // ゴールの番号＝ゴールまでのマスの数
+const michiKimeru = mode => { Object.assign(KUKAN, kukanOf(mode)); Object.assign(KEIRO, keiroOf(KUKAN)); Object.assign(GOAL, goalOf(KEIRO)); };
 const WAKARE = KUKAN.S.length - 1, FUMIKIRI = WAKARE + 1;                       // 分かれ道／近道に入って最初のマス（踏切の直前。近道へ入った子は全員、ここで止まる）
 const MICHI_NAME = { L: '遠回り', R: '近道' };
 const KNAME = { hare: '晴れ', kumori: '曇り', ame: '雨', minna: 'みんなで', taiketsu: '対決', goal: 'ゴール', start: 'スタート' };
@@ -480,6 +486,20 @@ const $ = id => document.getElementById(id);
 const S = { kids: [], turn: 0, phase: 'setup', dice: null, log: [], last: null, chg: {}, goals: [], round: 1 };
 const AUTO = new URLSearchParams(location.search).has('auto');
 const ms = (v, cpu) => v * (cpu && $('optFast').checked ? WAIT.fast : 1);
+
+// ---- モードと CPU の番の速さ（2026-12-24「OK、CPUの速さの引き継ぎとモードを選ぶ画面を入れて」）----
+//   はじまりのページ（hajime.html）で選んだ物を、sugoroku_settei（このタブの間だけ）で、乳児期 → 幼児期 → 小学期と渡す。?flow=1 で来た時だけ受け取り、次の盤へ渡す時に、今の値で書き直す（途中で速さを変えたら、変えた方が続く）。
+//   途中の保存にも入れる。mode の無い前の保存は、標準で続ける。直接開いた時は、標準・速い
+//   標準：小学期は今までのマップ／みじかい：小学期は、合流から駅前のゴールへまっすぐ行く短いマップ。乳児期・幼児期の盤は、どちらも同じ
+//   同じ日の始めは「ふつう＝小学期の硬貨が 2 倍進む・じっくり」だったが、「スロットの目を増やすのって違う気がする。…マス目を減らしたマップを作る方が良い」で、マップを替える形にした
+const MODE_NAME = { mijikai: 'みじかい', hyoujun: '標準' };
+let MODE = 'hyoujun';
+const setteiKaku = () => { try { sessionStorage.setItem('sugoroku_settei', JSON.stringify({ mode: MODE, fast: $('optFast').checked })); } catch (e) { /* 覚えられない時は、次の盤が、標準・速いで始まる */ } };
+function setteiYomu() { try { const s = JSON.parse(sessionStorage.getItem('sugoroku_settei') || 'null'); if (s) { if (MODE_NAME[s.mode]) MODE = s.mode; $('optFast').checked = s.fast !== false; } } catch (e) { /* 読めない時は、標準・速い */ } }
+function setteiModosu(d) { MODE = MODE_NAME[d.mode] ? d.mode : 'hyoujun'; $('optFast').checked = !!d.fast; }   // 途中の保存から
+function modeKimeru() {                                // 選んだ長さで道を決め、設定の窓の字を合わせてから、街を読む
+  michiKimeru(MODE); $('modeNote').textContent = `遊ぶ長さ：${MODE_NAME[MODE]}（ゴールまで、近道 ${GOAL.R} マス・遠回り ${GOAL.L} マス）。始めた後は変えられません。`; machiYomu();
+}
 const dot = k => `<i class="dot" style="background:${k.color}"></i>`;
 const chips = d => Object.entries(d || {}).map(([s, v]) => `<span class="chip ${v > 0 ? 'up' : 'down'}">${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
 const TENKI = { hare: { name: '晴れ', note: '止まると、晴れのイベントが 1 つ出て、能力が上がる' }, kumori: { name: '曇り', note: '止まると、曇りのイベントが 1 つ出る。親としての答えを選ぶと、能力が上がるか下がるかが決まる' }, ame: { name: '雨', note: '止まると、雨のイベントが 1 つ出て、能力が下がる' } };
@@ -499,6 +519,7 @@ $('setupRows').innerHTML = FIRST.map((k, i) => `<div class="srow">
   <select id="sOya${i}" aria-label="${i + 1}P の親"><option value="papa" selected>パパ</option><option value="mama">ママ</option></select>
 </div>`).join('');
 $('startBtn').onclick = () => {
+  MODE = $('sMode').value; modeKimeru();
   S.kids = FIRST.map((k, i) => {
     const genre = $('sGenre' + i).value, top = GENRES.find(g => g.name === genre).stat;
     const h = (HANDOFF && HANDOFF[i]) || {}, hs = h.stats && STATS.every(s => Number.isFinite(h.stats[s])) ? h.stats : null;   // 通しで来た時：幼児期を終えた時の 4 人（下の「通し」）
@@ -544,6 +565,8 @@ async function shikiAll(s, ko) {                        // 前：nyugakuAll の�
 }
 
 // 小学期の街は大きいので、読み終わるまで待ってから始める（25 秒たっても読めない時は、マスの一覧で進む。読めたら、その時に街へ替わる）
+//   2026-12-24：街は、遊ぶ長さが決まってから読む（長さで道がちがうため。前は、ページの最後でいつも読んでいた）。入学式の間に読み進む
+function machiYomu() { window.SHOU_MAP = MODE; const e = document.createElement('script'); e.src = 'machi3d_shou.js'; document.body.appendChild(e); }
 async function machiMatsu() {
   if (window.MAP3D || AUTO) return;
   turnText('街を読み込んでいます…', '少しお待ちください'); document.body.classList.add('matsu');
@@ -1193,13 +1216,13 @@ $('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView
 //   手番の始めに、自動で 1 つだけ保存する。途中で閉じた時は、その手番の始めにもどる（分かれ道で選んでいる途中なら、選ぶ所から）。
 //   選んだ道（近道・遠回り）は、子どものデータの michi に入っている。覚える時点は、手番の始め（turn）・うさぎの前（usagi）・卒業式と清算の前（end）。全員のまとめまで済んだら消す（2026-12-23。前は手番の始めだけで、順位が決まったら消した）。
 //   ?auto=1（確かめ用）の時は、保存も「続きから」もしない。残る所は、遊んだブラウザの中だけ（localStorage）
-const HOZON_KEY = 'sugoroku_save_shou', HOZON_V = 1, HOZON_MICHI = JSON.stringify([GOAL, WAKARE, FUMIKIRI]);   // HOZON_V：保存の形を変えたら上げる／HOZON_MICHI：道の長さを変えたら、古い保存は使わない
+const HOZON_KEY = 'sugoroku_save_shou', HOZON_V = 1, HOZON_MICHI = mode => JSON.stringify([goalOf(keiroOf(kukanOf(mode))), WAKARE, FUMIKIRI]);   // HOZON_V：保存の形を変えたら上げる／HOZON_MICHI：道の長さを変えたら、古い保存は使わない
 const hozonJi = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
 const HOZON_TEN = { usagi: '緊急ミッション（うさぎ）から', end: 'ゴールのあと、卒業式とお金の清算から' };
 function hozon(ten = 'turn') {
   if (AUTO) return;
   const { kids, turn, round, goals, log, last } = S, at = Date.now(); let ok = true;
-  try { localStorage.setItem(HOZON_KEY, JSON.stringify({ v: HOZON_V, michi: HOZON_MICHI, ten, doko: kids.map(doko), at, fast: $('optFast').checked, S: { kids, turn, round, goals, log, last } })); } catch (e) { ok = false; }   // doko：居る場所の字（通しの入口 tooshi.html の「続きから」に出す）
+  try { localStorage.setItem(HOZON_KEY, JSON.stringify({ v: HOZON_V, michi: HOZON_MICHI(MODE), ten, doko: kids.map(doko), at, fast: $('optFast').checked, mode: MODE, S: { kids, turn, round, goals, log, last } })); } catch (e) { ok = false; }   // doko：居る場所の字（通しの入口 tooshi.html の「続きから」に出す）
   if (ok) youjiKesu();
   $('hozonNote').textContent = ok ? `番が変わるたびに、自動で保存しています（最後の保存 ${hozonJi(at)}）。画面を閉じても、次に開いた時に「続きから」遊べます。` : 'このブラウザでは、途中の保存ができません。画面を閉じると、はじめからになります。';
 }
@@ -1211,18 +1234,18 @@ function hozonKesu() { if (!AUTO) try { localStorage.removeItem(HOZON_KEY); } ca
 function hozonYomu() {                                 // 使える保存が無ければ null
   if (AUTO) return null;
   try { const d = JSON.parse(localStorage.getItem(HOZON_KEY) || 'null');
-    return d && d.v === HOZON_V && d.michi === HOZON_MICHI && d.S && Array.isArray(d.S.kids) && d.S.kids.length === FIRST.length && d.S.kids[d.S.turn] ? d : null; } catch (e) { return null; }
+    return d && d.v === HOZON_V && d.michi === HOZON_MICHI(d.mode) && d.S && Array.isArray(d.S.kids) && d.S.kids.length === FIRST.length && d.S.kids[d.S.turn] ? d : null; } catch (e) { return null; }
 }
 const HOZON = hozonYomu();
 if (HOZON) {
-  const h = HOZON.S;
+  const h = HOZON.S; michiKimeru(HOZON.mode);          // 居る場所の字を、その時の長さの道で出す（「はじめから」を押した時は、startBtn で選び直す）
   $('tsDoko').textContent = HOZON_TEN[HOZON.ten] || `${h.round} 周目・${h.kids[h.turn].name}ちゃんの番から`;
   h.kids.forEach(o => { const e = document.createElement('span'), i = document.createElement('i'); i.className = 'dot'; i.style.background = o.color; e.append(i, `${o.name}ちゃん ${o.goal ? 'ゴール' : doko(o)}`); $('tsKo').append(e); });
   $('tsAt').textContent = `${hozonJi(HOZON.at)} に保存`;
   $('tsBtn').onclick = () => {                         // 保存した所から始める（街が読めるのを待ってから、番を始める）
     HANDOFF = null;                                    // 前の続きを選んだ時は、幼児期から来た 4 人は使わない（幼児期の保存も消さない）
     h.kids.forEach(k => { for (const p in PF_TRIAL) if (k[p] === undefined) k[p] = PF_TRIAL[p]; });   // 引き継ぎを入れる前の保存には、所持金などが無い
-    Object.assign(S, h); S.chg = {}; S.slChg = {}; $('optFast').checked = !!HOZON.fast;
+    Object.assign(S, h); S.chg = {}; S.slChg = {}; setteiModosu(HOZON); modeKimeru();
     $('tsuzuki').hidden = true; $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
     buildBoard();
     if (HOZON_TEN[HOZON.ten]) { S.phase = 'end'; $('rollBtn').disabled = true; draw(); return HOZON.ten === 'usagi' ? usagiHe() : shimekukuri(); }   // ゴールの後から（街は待たない）
@@ -1238,6 +1261,7 @@ if (HOZON) {
 //   途中の保存がある時は、黙って上書きしないように、続きからか、はじめからかを選んでもらう。直接開いた時は、前に覚えた物が残っていても使わない
 let HANDOFF = null;
 if (new URLSearchParams(location.search).has('flow')) {
+  setteiYomu(); $('sMode').value = MODE;
   try { const h = JSON.parse(sessionStorage.getItem('sugoroku_handoff_shou') || 'null'); if (Array.isArray(h) && h.length === FIRST.length && h.every(Boolean)) HANDOFF = h; } catch (e) { HANDOFF = null; }
   if (HANDOFF) {
     HANDOFF.forEach((h, i) => {
@@ -1255,6 +1279,6 @@ if (HOZON && new URLSearchParams(location.search).has('tsuzuki')) $('tsBtn').cli
 if (AUTO) { FIRST.forEach((k, i) => { $('sCpu' + i).value = '1'; }); $('optFast').checked = true; $('startBtn').click(); }
 
 </script>
-<script src="machi3d_shou.js"></script>
+<!-- 街（machi3d_shou.js）は、始める時に machiYomu が読む。前：<script src="machi3d_shou.js"> をここで読んでいた（2026-12-24 まで） -->
 </body>
 </html>

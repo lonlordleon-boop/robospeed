@@ -441,7 +441,7 @@
       <p class="note">晴れのマス：能力が上がる出来事。　曇りのマス：親としての答えを選ぶ（上がるか下がるかは、選んでから決まる）。　雨のマス：能力が下がる出来事。　だれかがゴールに着くと、1 歳になる前に、緊急ミッションのハイハイレース（自分の色のボタンを速く押すほど、赤ちゃんが速く進む）。そのあと 1 歳の誕生日に、選び取りのカードを引いて、願いのキャラに変身。　CPU の番は、能力の変化だけを出します。　赤ちゃんのサイコロは 1〜3 です。マスの数・出来事・数字は、どれも仮です。託児コーナーの背景は 1 枚の絵で、柵・マス・赤ちゃんだけが立体です。柵は、赤ちゃんと重なった所だけ透けます。</p>
     </div></section>
     <section class="swin" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
-      <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast"> CPU の番を速く</label>
+      <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast" checked> CPU の番を速く</label>
       <p class="note" id="hozonNote">番が変わるたびに、自動で保存します。画面を閉じても、次に開いた時に「続きから」遊べます。</p>
       <!-- 2026-12-12「回転しなければ、絵でも行けるような気がするんだけど、どう？」→「すすめて」：背景は絵が正式。ポリゴンの部屋（?e=0。くらべる用）との切り替え。開き直すので、遊んでいる途中の時は、はじめからになる -->
       <p style="margin:12px 0 0"><a id="eLink" href="#" style="font-size:13.5px"></a></p>
@@ -535,6 +535,17 @@ const TIPS = {
 const $ = id => document.getElementById(id);
 const S = { kids: [], turn: 0, phase: 'setup', dice: null, log: [], last: null, chg: {}, tips: {} };
 const ms = (v, cpu) => v * (cpu && $('optFast').checked ? WAIT.fast : 1);
+
+// ---- モードと CPU の番の速さ（2026-12-24「OK、CPUの速さの引き継ぎとモードを選ぶ画面を入れて」）----
+//   はじまりのページ（hajime.html）で選んだ物を、sugoroku_settei（このタブの間だけ）で、乳児期 → 幼児期 → 小学期と渡す。?flow=1 で来た時だけ受け取り、次の盤へ渡す時に、今の値で書き直す（途中で速さを変えたら、変えた方が続く）。
+//   途中の保存にも入れる。mode の無い前の保存は、標準で続ける。直接開いた時は、標準・速い
+//   標準：小学期は今までのマップ／みじかい：小学期は、合流から駅前のゴールへまっすぐ行く短いマップ。乳児期・幼児期の盤は、どちらも同じ
+//   同じ日の始めは「ふつう＝小学期の硬貨が 2 倍進む・じっくり」だったが、「スロットの目を増やすのって違う気がする。…マス目を減らしたマップを作る方が良い」で、マップを替える形にした
+const MODE_NAME = { mijikai: 'みじかい', hyoujun: '標準' };
+let MODE = 'hyoujun';
+const setteiKaku = () => { try { sessionStorage.setItem('sugoroku_settei', JSON.stringify({ mode: MODE, fast: $('optFast').checked })); } catch (e) { /* 覚えられない時は、次の盤が、標準・速いで始まる */ } };
+function setteiYomu() { try { const s = JSON.parse(sessionStorage.getItem('sugoroku_settei') || 'null'); if (s) { if (MODE_NAME[s.mode]) MODE = s.mode; $('optFast').checked = s.fast !== false; } } catch (e) { /* 読めない時は、標準・速い */ } }
+function setteiModosu(d) { MODE = MODE_NAME[d.mode] ? d.mode : 'hyoujun'; $('optFast').checked = !!d.fast; }   // 途中の保存から
 const chips = d => Object.entries(d || {}).map(([s, v]) => `<span class="chip ${v > 0 ? 'up' : 'down'}">${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
 // 6 つの能力が全部同じ数の時は、1 枚にまとめて「全ステータス +1」と出す（幼児期の盤と同じ）
 const evChips = d => { const v = Object.values(d); return v.length === STATS.length && v.every(x => x === v[0]) ? `<span class="chip ${v[0] > 0 ? 'up' : 'down'}">全ステータス ${v[0] > 0 ? '+' : '−'}${Math.abs(v[0])}</span>` : chips(d); };
@@ -1354,6 +1365,7 @@ function watasu() {
   const kids = S.kids.map(k => ({ name: k.name, sex: k.oya === 'mama' ? '女' : '男', genre: k.genre, stats: k.stats, cpu: k.cpu, money: k.money, kinder: k.kinder, insurance: k.insurance, gift: k.gift,
     kizuna: k.kizuna, karma: k.karma || 0 }));   // 裏の数（絆・カルマ）も渡す（2026-12-12。前は渡さず、幼児期の盤で 0 から）
   try { sessionStorage.setItem('sugoroku_handoff', JSON.stringify(kids)); } catch (e) { /* 覚えられない時は、盤が 4 人の設定の画面から始まる */ }
+  setteiKaku();
   location.href = 'board.html?flow=1';
 }
 
@@ -1382,7 +1394,7 @@ const hozonJi = at => { const t = new Date(at); return `${t.getMonth() + 1}月${
 function hozon(ten) {
   if (!HOZON_ON) return;
   const { kids, turn, round, goals, log, last, tips } = S, at = Date.now(); let ok = true;
-  try { localStorage.setItem(HOZON_KEY, JSON.stringify({ v: HOZON_V, masu: SQUARES.length, ten, at, fast: $('optFast').checked, S: { kids, turn, round, goals, log, last, tips } })); } catch (e) { ok = false; }
+  try { localStorage.setItem(HOZON_KEY, JSON.stringify({ v: HOZON_V, masu: SQUARES.length, ten, at, fast: $('optFast').checked, mode: MODE, S: { kids, turn, round, goals, log, last, tips } })); } catch (e) { ok = false; }
   $('hozonNote').textContent = ok ? `番が変わるたびに、自動で保存しています（最後の保存 ${hozonJi(at)}）。画面を閉じても、次に開いた時に「続きから」遊べます。` : 'このブラウザでは、途中の保存ができません。画面を閉じると、はじめからになります。';
 }
 function hozonYomu() {                               // 使える保存が無ければ null（盤のマスの数が変わった物・こわれた物は使わない）
@@ -1391,7 +1403,7 @@ function hozonYomu() {                               // 使える保存が無け
     return d && d.v === HOZON_V && d.masu === SQUARES.length && d.S && Array.isArray(d.S.kids) && d.S.kids.length === FIRST.length && d.S.kids[d.S.turn] ? d : null; } catch (e) { return null; }
 }
 async function tsuzukeru(d) {                        // 保存した所から始める
-  Object.assign(S, d.S); S.chg = {}; S.slChg = {}; $('optFast').checked = !!d.fast;
+  Object.assign(S, d.S); S.chg = {}; S.slChg = {}; setteiModosu(d);
   if (d.ten === 'tsugi') return watasu();
   $('tsuzuki').hidden = true; $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
   $('guide').hidden = true; buildBoard();            // 案内の札は、次の新しい案内が出る時まで隠す（前に出した案内は、もう出ないので空になる）
@@ -1417,6 +1429,7 @@ if (HOZON) {
 // 設定の画面を飛ばして、すぐに始める（足りない人数は CPU）。直接開いた時は、前に覚えた物が残っていても使わない。2026-12-12「通しの乳児期を新しい盤に切り替えて」から、通しはここを通る（前は、前の乳児期の双六 nyuuji.html を通っていた）。
 let HANDOFF = null;
 if (new URLSearchParams(location.search).has('flow')) {
+  setteiYomu();
   try { const h = JSON.parse(sessionStorage.getItem('oyako_handoff') || 'null'); if (Array.isArray(h) && h.length) HANDOFF = h.slice(0, FIRST.length); } catch (e) { HANDOFF = null; }
   if (HANDOFF) {
     const used = new Set(HANDOFF.map(h => h && h.name));

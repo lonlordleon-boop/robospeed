@@ -53,7 +53,7 @@
   <div class="panel">
     <b>流れ</b>
     <ol class="flow">
-      <li><b>はじまり</b>（hajime.html）<small>タイトル → 人数 → 名前・お父さん役かお母さん役か → 誕生の絵と 1 千万円 → 願い（キャラが決まる）。最後のボタンで、乳児期の双六へ。</small></li>
+      <li><b>はじまり</b>（hajime.html）<small>タイトル → 人数 → 遊ぶ長さ（みじかい・標準）と CPU の番の速さ → 名前・お父さん役かお母さん役か → 誕生の絵と 1 千万円 → 願い（キャラが決まる）。最後のボタンで、乳児期の双六へ。</small></li>
       <li><b>乳児期の双六</b>（board_nyuuji.html）<small>託児コーナーを、赤ちゃんがハイハイで進むチュートリアルの双六。はじまりで決めた名前・キャラ・能力・お父さん役かお母さん役かを引き継ぎ、足りない人数は CPU の子。だれかがゴールに着くと、ハイハイレース → 1 歳の誕生日（選び取り・変身・お金・スクラッチ宝くじ）→ 育児ポートフォリオと進み、幼児期の双六へ。</small></li>
       <li><b>幼児期の双六</b>（board.html）<small>名前・キャラ・能力・お金・お父さん役かお母さん役かを引き継いで、4 人の設定の画面を飛ばしてすぐ始まります。CPU の子も、乳児期の盤と同じ名前・キャラ・能力で続きます。ゴールして最終の公園がおわると、お金の清算と、小学校を選ぶ育児ポートフォリオ。最後のボタンで小学期の双六へ。</small></li>
       <li><b>小学期の双六</b>（board_shou.html）<small>能力・お金・選んだ小学校・学資保険・習い事を引き継ぎ、入学式から始まります。だれかがゴールした周のおわりに、うさぎの緊急ミッション → 卒業式（1 位の子）→ お金の清算と進み、おわりです。</small></li>   <!-- 2026-12-23「小学期を通しにつなげて」 -->
@@ -93,7 +93,7 @@ function tsuzukiDasu() {
     d.S.kids.forEach((k, j) => { const s = el('span'), i = el('i'); i.style.background = k.color; s.append(i, `${k.name}ちゃん ${k.goal ? 'ゴール' : d.doko ? d.doko[j] : k.pos ? k.pos + ' マス目' : 'スタート'}`); ko.append(s); });
     btn.onclick = () => { location.href = b.url + '?tsuzuki=1'; };
     st.append(btn, el('p', 'note', `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')} に保存`));
-    p.append(el('div', 'ki', b.ki + 'の双六'), el('div', 'doko', b.ten[d.ten] || `${d.S.round} 周目・${d.S.kids[d.S.turn].name}ちゃんの番から`), ko, st); return p;
+    p.append(el('div', 'ki', b.ki + 'の双六・遊ぶ長さ：' + (d.mode === 'mijikai' ? 'みじかい' : '標準')), el('div', 'doko', b.ten[d.ten] || `${d.S.round} 周目・${d.S.kids[d.S.turn].name}ちゃんの番から`), ko, st); return p;
   }));
   document.getElementById('go').textContent = aru.length ? 'はじめから' : '通しで始める'; document.getElementById('go').classList.toggle('sub', !!aru.length);
   if (aru.length) document.getElementById('goNote').textContent = '新しい 4 人で、タイトルから始めます。前の続きは、その盤に着くまで残り、着いた時に、続けるか消すかを選べます。';
@@ -102,7 +102,7 @@ addEventListener('pageshow', tsuzukiDasu);           // 盤から「戻る」で
 
 // 押すと、前に通しで覚えた物を消してから、はじまりのページへ（前の入口 ../preview/tooshi.html と同じ）
 document.getElementById('go').onclick = () => {
-  try { sessionStorage.removeItem('oyako_handoff'); sessionStorage.removeItem('sugoroku_handoff'); sessionStorage.removeItem('sugoroku_handoff_shou'); } catch (e) { /* 消せなくても始められる */ }
+  try { sessionStorage.removeItem('oyako_handoff'); sessionStorage.removeItem('sugoroku_handoff'); sessionStorage.removeItem('sugoroku_handoff_shou'); sessionStorage.removeItem('sugoroku_settei'); } catch (e) { /* 消せなくても始められる */ }
   location.href = 'hajime.html?flow=1';
 };
 </script>

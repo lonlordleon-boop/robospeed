@@ -35,6 +35,19 @@
   .logoWrap{margin:0;line-height:0}
   .logoWrap img{width:min(82cqw,1100px);height:auto;display:block}
 
+  /* 遊ぶ長さ（双六案 2026-12-24） */
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:2cqw;width:min(80cqw,820px)}
+  .mode{font:inherit;text-align:left;padding:1.8cqw 2.2cqw;background:#fff;border:3px solid var(--line);border-radius:14px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:.4cqw}
+  .mode:hover{border-color:#b6bdca}
+  .mode.on{border-color:var(--accent);background:#f2f7ff}
+  .mode b{font-size:clamp(17px,2.8cqw,34px);line-height:1.3}
+  .mode strong{font-size:clamp(15px,2.2cqw,27px);color:var(--accent)}
+  .mode span{font-size:clamp(12px,1.5cqw,18px);color:var(--sub);line-height:1.5}
+  .hayasa{display:flex;align-items:center;gap:1cqw;font-size:clamp(13px,1.7cqw,20px);font-weight:600}
+  .hayasa[hidden]{display:none}
+  .hayasa button{font:inherit;padding:.25em 1.2em;border:2px solid var(--line);background:#fff;border-radius:99px;cursor:pointer;color:var(--ink)}
+  .hayasa button.on{border-color:var(--accent);background:var(--accent);color:#fff}
+
   /* 名前 */
   .nameBox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:2.2cqw 3cqw;display:grid;grid-template-columns:auto 1fr;gap:1.4cqw 2cqw;align-items:center;width:min(78cqw,760px)}
   .nameBox label{font-size:clamp(13px,1.7cqw,20px);font-weight:600}
@@ -120,6 +133,17 @@
       <p class="ttl">何人で遊びますか？</p>
       <p class="sub">人数ぶん、1人ずつ「名前 → 誕生 → 願い」を進めます</p>
       <div class="row" id="countBtns"></div>
+    </section>
+
+    <!-- 遊ぶ長さ（双六案 2026-12-24） -->
+    <section class="scr soft" id="sMode" hidden>
+      <p class="ttl">どのくらい遊びますか？</p>
+      <div class="modes" id="modeBtns" role="group" aria-label="遊ぶ長さ">
+        <button type="button" class="mode" data-m="mijikai"><b>みじかい</b><strong></strong><span>小学期は、駅前のゴールまでの道が短くなります</span></button>
+        <button type="button" class="mode" data-m="hyoujun"><b>標準</b><strong></strong><span>小学期は長い道。出来事がたくさん起きます</span></button>
+      </div>
+      <div class="hayasa" id="hayasa" role="group" aria-label="CPU の番の速さ">CPU の番<button type="button" data-f="1">速い</button><button type="button" data-f="0">普通</button></div>
+      <div class="row"><button class="btn" id="modeBack">人数にもどる</button><button class="btn primary" id="modeOk">決定</button></div>
     </section>
 
     <!-- 1. 名前 -->
@@ -243,7 +267,7 @@ $('sTitle').onclick = () => show('sCount');   // 「はじめる」も画面の�
 // ---- 人数 ----
 [1, 2, 3, 4].forEach(n => {
   const b = document.createElement('button'); b.className = 'btn' + (n === 1 ? ' primary' : ''); b.textContent = n + '人';
-  b.onclick = () => startGame(n);
+  b.onclick = () => modeHe(n);   // 双六案：人数の次は、遊ぶ長さ（前：startGame(n)）
   $('countBtns').appendChild(b);
 });
 function startGame(n) {
@@ -251,6 +275,24 @@ function startGame(n) {
   cur = 0; $('times').textContent = '';
   askName();
 }
+
+// ---- 遊ぶ長さと、CPU の番の速さ（双六案 2026-12-24）----
+const SETTEI = { mode: 'hyoujun', fast: true };
+const MODE_FUN = { mijikai: { hito1: 22.8, hito: 9, osoi: 2.3 }, hyoujun: { hito1: 25, hito: 10.1, osoi: 2.8 } };   // 目安の分：1 人の時／人が 1 人増えるごと／CPU を普通の速さにした時の、CPU 1 人ごと
+let modeN = 1;
+function modeDasu() {
+  document.querySelectorAll('#modeBtns .mode').forEach(b => {
+    const f = MODE_FUN[b.dataset.m], on = b.dataset.m === SETTEI.mode; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    b.querySelector('strong').textContent = '約 ' + Math.round((f.hito1 + f.hito * (modeN - 1) + (SETTEI.fast ? 0 : f.osoi * (4 - modeN)))) + ' 分';
+  });
+  document.querySelectorAll('#hayasa button').forEach(b => { const on = (b.dataset.f === '1') === SETTEI.fast; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  $('hayasa').hidden = modeN === 4;   // 4 人とも人の時は、CPU がいない
+}
+function modeHe(n) { modeN = n; modeDasu(); show('sMode'); $('modeOk').focus(); }
+document.querySelectorAll('#modeBtns .mode').forEach(b => b.onclick = () => { SETTEI.mode = b.dataset.m; modeDasu(); });
+document.querySelectorAll('#hayasa button').forEach(b => b.onclick = () => { SETTEI.fast = b.dataset.f === '1'; modeDasu(); });
+$('modeBack').onclick = () => show('sCount');
+$('modeOk').onclick = () => startGame(modeN);
 
 // ---- 1. 名前 ----
 function fillCands(boxId, pool, inputId) {
@@ -597,6 +639,7 @@ $('again').onclick = () => {
   if (!FLOW) return show('sCount');
   // 名前・役（お父さん／お母さん）・願い・最初の能力を、乳児期の双六へ引き継ぐ（ユーザーの指示 2026-09-26）。このタブの間だけ覚える
   try {
+    sessionStorage.setItem('sugoroku_settei', JSON.stringify(SETTEI));   // 双六案：遊ぶ長さと CPU の番の速さ
     sessionStorage.setItem('oyako_handoff', JSON.stringify(players.map(p => ({ name: p.mei, sei: p.sei, sex: p.sex, genre: p.wish.genre, stat: p.wish.stat, stats: p.stats }))));
   } catch (e) { /* 覚えられない時（プライベートな窓など）は、乳児期の双六が仮の名前で始まる */ }
   location.href = '../sugoroku/board_nyuuji.html?flow=1';   // 双六案：このフォルダの乳児期の盤へ（前：babysugoroku.html?flow=1。その次は ../sugoroku/nyuuji.html?flow=1）
