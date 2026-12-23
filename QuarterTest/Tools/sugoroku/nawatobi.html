@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>双六案：縄跳び（対決・試し）</title>
+<!-- 2026-12-24「OK、縄跳びの試しのページを作って」：小学期の「対決」の体力の種目の試し。（はじめは盤につながない試しだった）
+     → 同じ日「OK、縄跳びを小学期の盤の「対決」につないで」：board_shou.html が ?ban=1 で重ねて出す（4 人は # の後で受け取る）。能力は盤が足し、本当に動いた数を返してもらって結果の表に出す。単独で開いた時は、仮の 4 人で同じ道（人を選ぶ札だけが多い）
+     ・1 台で多人数：1P から順番に交代（「一台で多人数の場合は、１Pから順番に交代でやるのが望ましい」）。CPU の子は待たせず、記録だけを出す
+     ・多台数：それぞれの画面で同時（「多台数でのプレイの場合は、それぞれの画面で同時プレイにしたい」）→ 通信はまだ無い。ルールの計算（nawatobi_kimari.js）を画面と分けてあるので、そのまま使える
+     ・背景は「二重とびができた」と同じ校庭の絵（event_e/bg_shou_koutei_ki.webp）。娘は盤と同じ 3D モデル（まだ幼稚園児の体）。腕・脚の動きと縄はコードで動かす。新しい絵・3D は作っていない -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<style>
+  :root{ --ink:#1c1f26; --sub:#5b6472; --line:#d8dce4; --accent:#2f6fd0; --up:#1f7a4d; --upbg:#e6f4ec; --down:#b42318; --downbg:#fdecea; }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#cfe6f3;color:var(--ink);font:15px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  body{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  [hidden]{display:none!important}
+  #e{position:absolute} #e img,#e canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  button,select{font:inherit;color:inherit}
+  .big{border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:17px;padding:11px 22px;cursor:pointer;width:100%}
+  .big:disabled{background:#9aa6b8;cursor:default}
+  .shiro{border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;padding:9px 14px;cursor:pointer;width:100%}
+  button:focus-visible,select:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
+  /* 上：4 人の記録 */
+  #ue{position:absolute;left:0;right:0;top:max(8px,env(safe-area-inset-top));display:flex;justify-content:center;gap:6px;padding:0 60px 0 8px;pointer-events:none}
+  .fuda{background:rgba(255,255,255,.93);border:2px solid transparent;border-radius:10px;padding:3px 10px;min-width:92px;display:flex;gap:7px;align-items:baseline;justify-content:space-between}
+  .fuda.ima{border-color:var(--c)} .fuda i{width:10px;height:10px;border-radius:50%;background:var(--c);align-self:center;flex:none}
+  .fuda span{font-weight:600;font-size:13.5px;white-space:nowrap;margin-right:auto} .fuda b{font-size:16px;font-variant-numeric:tabular-nums}
+  #oto{position:absolute;right:8px;top:max(8px,env(safe-area-inset-top));width:auto;padding:5px 9px;font-size:13px}
+  /* 遊んでいる間の数 */
+  #kazu{position:absolute;left:0;right:0;top:66px;text-align:center;pointer-events:none;text-shadow:0 0 6px #fff,0 0 6px #fff,0 0 3px #fff}
+  #kazu b{font-size:64px;line-height:1;font-variant-numeric:tabular-nums} #kazu small{font-size:20px;font-weight:700}
+  #kazu div{font-size:17px;font-weight:700;min-height:27px}
+  #jikan{position:absolute;left:50%;top:53px;width:min(420px,70vw);height:9px;margin-left:calc(min(420px,70vw)/-2);background:rgba(255,255,255,.85);border-radius:6px;overflow:hidden} #jikan i{display:block;height:100%;background:var(--accent);transform-origin:left}
+  #tobu{position:absolute;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));width:124px;height:124px;border-radius:50%;border:5px solid #fff;background:var(--accent);color:#fff;font-weight:700;font-size:24px;line-height:1.2;box-shadow:0 3px 12px rgba(0,0,0,.25);touch-action:none}
+  #tobu small{display:block;font-size:11.5px;font-weight:600} #tobu.ima{background:#e07b00} #tobu.osu{transform:scale(.94)}
+  /* 札 */
+  #maku{position:absolute;inset:0;display:grid;place-items:center;padding:12px;overflow:auto;touch-action:pan-y}
+  .hako{background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(20,30,50,.25);padding:16px 18px;width:min(440px,100%)}
+  .hako h1,.hako h2{margin:0 0 8px;font-size:20px;line-height:1.35} .hako h2 i{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);margin-right:7px}
+  .hako p{margin:0 0 10px;color:var(--sub)} .hako ul{margin:0 0 12px;padding-left:1.2em} .hako li b{color:var(--ink)}
+  .gyou{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;margin-bottom:7px} .gyou b{white-space:nowrap} .gyou b i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:5px}
+  .gyou select{width:100%;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .kiroku{text-align:center;font-size:58px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums} .kiroku small{font-size:20px}
+  table{width:100%;border-collapse:collapse;margin-bottom:12px} td{padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap} td:nth-child(1){font-weight:700;width:3em} td:nth-child(3){text-align:right;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums} td:nth-child(4){text-align:right}
+  td i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:6px} td small{display:block;color:var(--sub);font-weight:400;font-size:12px;line-height:1.3}
+  .ten{border-radius:6px;padding:2px 8px;font-weight:700;background:#eef0f4;color:var(--sub)} .ten.p{background:var(--upbg);color:var(--up)} .ten.m{background:var(--downbg);color:var(--down)}
+  .futatsu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (min-width:1000px){ #maku{justify-items:start;padding-left:max(24px,calc(50vw - 610px))} }   /* 広い画面では、札を左に寄せて、娘が見えるように */
+  @media (max-width:560px){ #ue{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding-right:66px} #jikan{top:94px} #kazu{top:106px} }
+  @media (max-height:480px){ #kazu{top:58px} #kazu b{font-size:44px} #jikan{top:50px} .hako{padding:11px 16px;width:min(520px,100%)} .hako h1,.hako h2{font-size:18px;margin-bottom:4px} .hako p,.hako ul{margin-bottom:6px;font-size:14px;line-height:1.45} .gyou{margin-bottom:4px} .gyou select{padding:4px} td{padding:3px 4px} .kiroku{font-size:42px} #tobu{width:104px;height:104px} }
+</style>
+</head>
+<body>
+<div id="e"><img src="event_e/bg_shou_koutei_ki.webp" alt=""></div>
+<div id="ue"></div>
+<button id="oto" class="shiro" aria-pressed="true">音 あり</button>
+<div id="jikan" hidden><i></i></div>
+<div id="kazu" hidden><b>0</b><small> 回</small><div></div></div>
+<button id="tobu" hidden>跳ぶ<small>長押しで二重</small></button>
+<div id="maku"></div>
+<script src="nawatobi_kimari.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const N = window.NAWATOBI, $ = id => document.getElementById(id), sleep = ms => new Promise(r => setTimeout(r, ms));
+const COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'];
+// 仮の 4 人（小学期の盤を直接開いた時と同じ）
+const kids = [['さくら', '元気少女'], ['ひなた', '秀才少女'], ['みお', 'お嬢様'], ['りん', 'ギャル少女']].map(([name, genre], i) => ({ i, name, genre, cpu: i > 1, color: COLORS[i], kekka: null }));
+const BAN = new URLSearchParams(location.search).has('ban'), oyaHe = m => { try { parent.postMessage(m, '*'); } catch (x) { /* 単独で開いた時は相手がいない */ } };
+if (BAN) try { JSON.parse(decodeURIComponent(location.hash.slice(1))).forEach((q, i) => { if (kids[i]) Object.assign(kids[i], { name: String(q.name), genre: String(q.genre), cpu: !!q.cpu }); }); } catch (x) { /* 読めない時は、仮の 4 人のまま */ }
+const R = { phase: 'youi', ban: -1, S: null, C: null, hajime: 0, oto: true, V: null, hayasa: 1 };
+
+// ---- 絵：校庭の絵（1 枚）の上に、透明の 3D を重ねる ----
+const e = $('e'), renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); e.appendChild(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 16 / 9, 0.1, 50);
+const CAM = { y: 0.95, z: 5.0, ue: 0.04 };   // 絵の地平線（上から 46%）と、カメラの高さをそろえる：カメラは水平のまま、絵の中心を下へずらす
+scene.add(new THREE.HemisphereLight(0xffffff, 0xe8d8b8, 2.1)); const hi = new THREE.DirectionalLight(0xfff4e0, 1.5); hi.position.set(-2.5, 5, 4); scene.add(hi);
+function ookisa() {                        // 絵を画面いっぱいに敷く（はみ出す分は、上下は 6:4 で切る。足もとが切れないように）
+  const w = innerWidth, h = innerHeight, k = Math.max(w / 16, h / 9), W = k * 16, H = k * 9; Object.assign(e.style, { width: W + 'px', height: H + 'px', left: (w - W) / 2 + 'px', top: (h - H) * 0.6 + 'px' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(W, H, false); cam.aspect = 16 / 9; cam.position.set(0, CAM.y, CAM.z); cam.rotation.set(0, 0, 0); cam.setViewOffset(1600, 900, 0, 900 * CAM.ue, 1600, 900); cam.updateProjectionMatrix();
+}
+addEventListener('resize', ookisa); ookisa();
+const oya = new THREE.Group(); oya.rotation.y = 0.42; scene.add(oya);          // 娘と縄の入れ物。少しななめ向き（縄の前後が分かるように）
+const kage = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(70,50,30,.55)'); r.addColorStop(.6, 'rgba(70,50,30,.32)'); r.addColorStop(1, 'rgba(70,50,30,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.004; oya.add(m); return m; })();
+
+// ---- 娘（盤・公園と同じモデルと色違いの絵。CDN）----
+const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
+const KID_SRC = {
+  '元気少女': ['dd7f5a33-0465-4541-bd62-943f79ee48c3', ['4f258e40-0432-463b-9ec7-3dcfa1a7f084', '4f73fa66-88c5-42f9-be6c-84e3e4769529', 'd2f4dc56-5a7b-47fc-9420-bf3a936f8b65', '573ebf75-11d5-48e3-b045-199965c0d9c3']],
+  'お嬢様': ['cd9879f4-d9ab-443d-8131-cdc62176d3b5', ['41269e65-6526-44e3-8adf-67e8549be27c', '4c0e4618-d63f-40ce-ae96-edfc9a4163c6', '44b2374e-c245-499b-bff7-3554f820e84f', '34018bf6-cca6-46d4-a479-0734855bfe3a']],
+  '秀才少女': ['c3aacf9a-a6b5-438a-abbc-f21d23820e16', ['09ee78a4-49f5-45fd-8bb3-dfdae0e37b7d', 'f8e2d31b-5647-4e72-ba55-38c60e5bef72', 'b6579905-6729-4612-a3e5-d2f17bca569a', '9f20aefd-79f0-4889-b4a2-b13094a73cca']],
+  'ギャル少女': ['c26b1fb0-c327-4ca4-983c-c4842fcec0aa', ['85dede86-8943-4649-be18-4b83a42341f9', '01a5fd79-dc14-4c49-9779-1c17c70a524c', 'b2c66b52-0055-492c-b661-0c020856a163', '038752d7-0157-408a-9298-c6a31e6092b1']],
+  '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef', ['1611bbc0-8db9-43bb-af26-cdd9485b75cb', 'a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4', '1a7ccda4-77a7-4992-b936-9b8d7d7b1739', '8bd2d185-1cca-4ef3-810b-1d4a2a42c48b']],
+  'わんぱく少女': ['a0b675fb-d663-4b2c-aabb-e1d9b2f86f80', ['a3847206-2c0f-41e4-a791-bb8cddc001cb', 'bdd98594-1704-42a7-8d89-a6b4547d0861', '3f8395f3-044c-4650-84b0-1c8fd8ae5814', 'f2796fbc-fabc-47c9-9064-2436c809a0d6']],
+};
+const KID_H = 1.2, MODEL = new Map();      // 背（この 3D の中の長さ）
+function yomu(k) {
+  const key = k.genre + k.i; if (MODEL.has(key)) return MODEL.get(key);
+  const src = KID_SRC[k.genre] || KID_SRC['元気少女'], p = (async () => {
+    const [g, tex] = await Promise.all([new GLTFLoader().loadAsync(CDN + src[0] + '.zip'), new THREE.TextureLoader().loadAsync(CDN + src[1][k.i] + '.jpg')]);
+    const m = g.scene, box = new THREE.Box3(); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace;
+    m.traverse(o => { if (!o.isMesh) return; if (/^Icosphere/.test(o.name)) { o.visible = false; return; } o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); o.frustumCulled = false;
+      [].concat(o.material).forEach(x => { x.map = tex; x.metalness = 0; x.roughness = 1; x.metalnessMap = x.roughnessMap = x.emissiveMap = null; x.emissive.setRGB(0, 0, 0); x.needsUpdate = true; }); });
+    const sc = KID_H / (box.max.y - box.min.y); m.scale.setScalar(sc); m.position.y = -box.min.y * sc;
+    const B = {}; m.traverse(o => { if (o.isBone) B[o.name] = o; });
+    const mixer = new THREE.AnimationMixer(m), act = {}; g.animations.forEach(c => { act[c.name] = mixer.clipAction(c); }); act.Idle.play(); mixer.update(0);
+    m.updateMatrixWorld(true); const wp = b => b.getWorldPosition(new THREE.Vector3()), ashi0 = Math.min(wp(B.LeftFoot).y, wp(B.RightFoot).y);   // 立っている時の足首の高さ
+    return { m, B, mixer, act, y0: m.position.y, ashi0, cur: 'Idle', chaku: 1 };
+  })();
+  MODEL.set(key, p); p.catch(() => MODEL.delete(key)); return p;
+}
+function play(V, name) { if (V.cur === name || !V.act[name]) return; const a = V.act[name]; a.reset().play(); V.act[V.cur].crossFadeTo(a, 0.2, false); V.cur = name; }
+
+// ---- 体の動き：待っている動き（Idle）の上から、腕と脚の骨の向きだけを決め直す（骨の軸はモデルで違うので、「次の骨のある向き」を合わせる）----
+const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), q3 = new THREE.Quaternion();
+const OQ = new THREE.Quaternion();
+function mukeru(b, ko, x, y, z) {         // 骨 b を、その先の骨 ko が (x, y, z)（娘から見た向き。z が前）にあるように回す
+  b.updateWorldMatrix(true, false); ko.updateWorldMatrix(false, false); b.getWorldPosition(v1); ko.getWorldPosition(v2); v2.sub(v1).normalize(); v3.set(x, y, z).normalize().applyQuaternion(OQ);
+  q1.setFromUnitVectors(v2, v3); b.getWorldQuaternion(q2).premultiply(q1); b.parent.getWorldQuaternion(q3).invert(); b.quaternion.copy(q3.multiply(q2)); b.updateMatrixWorld(true);
+}
+const nawa = { th: 0.2, mage: 0, kata: 0 };   // th：縄の向き（0＝足元、π＝頭の上。足元 → うしろ → 上 → 前 → 足元）
+const HL = new THREE.Vector3(), HR = new THREE.Vector3(), GL = new THREE.Vector3(), GR = new THREE.Vector3();
+const nawaM = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ color: '#e5484d' })); nawaM.frustumCulled = false; oya.add(nawaM);
+const motte = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.15, 10), new THREE.MeshLambertMaterial({ color: '#f7f4ea' })); oya.add(m); return m; });
+function sugata(V, S, dt) {
+  const { B } = V;
+  if (V.moto) for (const n in V.moto) B[n].quaternion.copy(V.moto[n]);                       // 前のコマで曲げた分を、元の動きの形へ戻してから進める（動きの側は、値が変わらない骨を書き直さないので、そのまま足すと曲がり続ける）
+  V.mixer.update(dt); V.moto = V.moto || Object.fromEntries(Object.keys(B).map(n => [n, new THREE.Quaternion()])); for (const n in B) V.moto[n].copy(B[n].quaternion); V.m.position.y = V.y0; oya.updateMatrixWorld(true); oya.getWorldQuaternion(OQ);
+  const h = S ? N.takasa(S) : 0, uku = h > 0, dai = S && S.jump && S.jump.dai, kokeru = S && S.kokeru > 0;
+  // ひざ：立つ時は少しゆるめ、浮いている間は曲げ、着地で沈む
+  const want = kokeru ? 0.3 : uku ? 0.16 + h * (dai ? 1.75 : 1.5) : 0.12 + 0.3 * Math.max(0, 1 - V.chaku / 0.12); V.chaku = uku ? 0 : V.chaku + dt;
+  nawa.mage += (want - nawa.mage) * Math.min(1, dt * 28); const a = nawa.mage;
+  for (const [s, sx] of [['Left', 1], ['Right', -1]]) {
+    const f = B[s + 'Foot'], fq = f.getWorldQuaternion(new THREE.Quaternion());
+    mukeru(B[s + 'UpLeg'], B[s + 'Leg'], sx * 0.05, -Math.cos(a), Math.sin(a)); mukeru(B[s + 'Leg'], f, sx * 0.02, -Math.cos(a * 1.05), -Math.sin(a * 1.05));
+    f.parent.getWorldQuaternion(q3).invert(); f.quaternion.copy(q3.multiply(fq)); f.updateMatrixWorld(true);
+    // 腕：ひじを体の横に付け、手首で小さく回す
+    const c = Math.cos(nawa.th) * 0.16, d = -Math.sin(nawa.th) * 0.16, up = kokeru ? 0.55 : 0;
+    mukeru(B[s + 'Arm'], B[s + 'ForeArm'], sx * (0.42 + up * 0.5), -1 + up, -0.12); mukeru(B[s + 'ForeArm'], B[s + 'Hand'], sx * 0.95, -0.22 - c + up, 0.5 + d);
+  }
+  V.mae = (V.mae || 0) + ((kokeru ? 0.16 : 0) - (V.mae || 0)) * Math.min(1, dt * 14);          // ひっかかった時は、少し前かがみ（首と背中を、娘から見て前へ倒す）
+  if (V.mae > 0.002) for (const n of ['Spine02', 'neck']) { const b = B[n]; b.updateWorldMatrix(true, false); q1.setFromAxisAngle(v1.set(1, 0, 0).applyQuaternion(OQ), V.mae); b.getWorldQuaternion(q2).premultiply(q1); b.parent.getWorldQuaternion(q3).invert(); b.quaternion.copy(q3.multiply(q2)); b.updateMatrixWorld(true); }
+  V.m.updateMatrixWorld(true); const ay = Math.min(B.LeftFoot.getWorldPosition(v1).y, B.RightFoot.getWorldPosition(v2).y); V.m.position.y = V.y0 + V.ashi0 + h - ay; V.m.updateMatrixWorld(true);
+  const s = 0.72 - h * 0.6; kage.scale.set(s, s * 0.72, 1); kage.material.opacity = 1 - h * 1.1;
+  // 手と、持ち手の先
+  for (const [H, G, n, sx, mo] of [[HL, GL, 'Left', 1, motte[0]], [HR, GR, 'Right', -1, motte[1]]]) {
+    B[n + 'Hand'].getWorldPosition(H); B[n + 'ForeArm'].getWorldPosition(v1); oya.worldToLocal(H); oya.worldToLocal(v1); v2.copy(H).sub(v1).normalize(); H.addScaledVector(v2, 0.055);
+    v3.set(sx, -0.12 - 0.35 * Math.cos(nawa.th), 0.12 - 0.35 * Math.sin(nawa.th)).normalize(); G.copy(H).addScaledVector(v3, 0.1); mo.position.copy(H).addScaledVector(v3, 0.045); mo.quaternion.setFromUnitVectors(v1.set(0, 1, 0), v3);
+  }
+  nawaKaku();
+}
+class Nawa extends THREE.Curve { getPoint(u, o = new THREE.Vector3()) {   // 縄：左の持ち手 → 右の持ち手。まん中が平らな U の形
+  const th = nawa.th, ue = (1 - Math.cos(th)) / 2, te = (GL.y + GR.y) / 2, r = (te - 0.015) * (1 - ue) + (KID_H * 1.13 - te) * ue + 0.06 * Math.abs(Math.sin(th)), k = Math.pow(1 - Math.pow(Math.abs(2 * u - 1), 3.2), 0.75);
+  o.lerpVectors(GL, GR, u); o.x += Math.sin(u * Math.PI * 2) * 0.06 * k; o.y += -Math.cos(th) * r * k; o.z += (-Math.sin(th) * r * 0.95) * k; o.y = Math.max(0.014, o.y); return o; } }
+const nawaC = new Nawa(); nawaC.arcLengthDivisions = 60;
+function nawaKaku() { nawaC.needsUpdate = true; nawaC.updateArcLengths(); nawaM.geometry.dispose(); nawaM.geometry = new THREE.TubeGeometry(nawaC, 56, 0.0125, 6, false); }
+
+// ---- 音（ブラウザの機能だけ）----
+let AC = null; const oto = (f, d, type, vol, to) => { if (!R.oto || !AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02); };
+const otoOki = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (x) { /* 鳴らせなくても遊べる */ } };
+const OTO = { tobu: () => oto(420, 0.1, 'sine', 0.08, 700), toutta: () => oto(170, 0.08, 'triangle', 0.3, 80), nijuu: () => { oto(880, 0.12, 'sine', 0.12); setTimeout(() => oto(1320, 0.16, 'sine', 0.12), 80); }, kokeru: () => oto(240, 0.3, 'sawtooth', 0.09, 90), owari: () => oto(784, 0.5, 'sine', 0.18), kazoe: () => oto(520, 0.1, 'sine', 0.14), hajime: () => oto(1040, 0.25, 'sine', 0.16) };
+$('oto').onclick = () => { R.oto = !R.oto; $('oto').textContent = R.oto ? '音 あり' : '音 なし'; $('oto').setAttribute('aria-pressed', R.oto); };
+
+// ---- 進め方：用意 →（1P から順番に）番の札 → 縄跳び → 記録 → … → 結果 ----
+const moji = t => t.replace(/[<>&"]/g, ''), chan = k => moji(k.name) + 'ちゃん', fuda = h => { $('maku').innerHTML = h; $('maku').hidden = !h; };
+function ueKaku() { $('ue').innerHTML = kids.map(k => `<div class="fuda${R.ban === k.i ? ' ima' : ''}" style="--c:${k.color}"><i></i><span>${moji(k.name)}</span><b>${k.kekka ? k.kekka.n + '回' : '－'}</b></div>`).join(''); }
+function youi() {
+  R.phase = 'youi'; R.ban = -1; R.S = null; kids.forEach(k => { k.kekka = null; }); ueKaku();
+  fuda(`<div class="hako"><h1>対決：縄跳び</h1><p>15 秒で何回跳べるかを競います。1 台で遊ぶ時は、1P から順番に交代します。</p>${kids.map(k => `<div class="gyou" style="--c:${k.color}"><b><i></i>${k.i + 1}P ${moji(k.name)}</b>
+    <select data-g="${k.i}" aria-label="${k.i + 1}P のキャラ">${Object.keys(KID_SRC).map(g => `<option${g === k.genre ? ' selected' : ''}>${g}</option>`).join('')}</select><select data-c="${k.i}" aria-label="${k.i + 1}P を動かすのは"><option value="0">自分で跳ぶ</option><option value="1"${k.cpu ? ' selected' : ''}>CPU</option></select></div>`).join('')}
+    <button class="big" id="bYoui" style="margin-top:6px">この 4 人で遊ぶ</button></div>`);
+  $('maku').querySelectorAll('select').forEach(s => { s.onchange = () => { if (s.dataset.g) { kids[s.dataset.g].genre = s.value; if (s.dataset.g === '0') miseru(kids[0]); } else kids[s.dataset.c].cpu = s.value === '1'; }; });
+  $('bYoui').onclick = () => { otoOki(); kids.filter(k => !k.cpu).forEach(k => yomu(k).catch(() => {})); tsugi(); };
+  miseru(kids[0]);
+}
+let miseruN = 0;
+async function miseru(k) { const n = ++miseruN; let V = null; try { V = await yomu(k); } catch (x) { /* 下で、娘なしのまま進む */ } if (n !== miseruN) return null; if (R.V) oya.remove(R.V.m); R.V = V; if (V) { oya.add(V.m); play(V, 'Idle'); } Object.assign(nawa, { th: 0.2, mage: 0.12 }); return V; }
+async function tsugi() {
+  const k = kids.find(x => !x.cpu && !x.kekka); if (!k) return kekka();
+  const hajimete = !kids.some(x => x.kekka), hitori = kids.filter(x => !x.cpu).length === 1; R.phase = 'fuda'; R.ban = k.i; R.S = null; ueKaku();
+  fuda(`<div class="hako" style="--c:${k.color}"><h2><i></i>${chan(k)}の番</h2>${hajimete ? `<ul><li><b>縄が足元に来る前に押す</b>と跳びます。</li><li><b>長く押す</b>と高く跳んで、<b>二重跳び</b>（2 回分）。</li><li>続けて跳ぶほど、縄が速くなります。</li><li>ひっかかっても、すぐ跳び直せます。</li></ul>` : `<p>${hitori ? '' : `${k.i + 1}P の人に替わってから、押してください。`}</p>`}<button class="big" id="bHajime" disabled>読み込み中…</button></div>`);
+  const b = $('bHajime'), V = await miseru(k); if (R.phase !== 'fuda' || R.ban !== k.i) return;
+  b.disabled = false; b.textContent = V ? 'はじめる' : 'はじめる（娘の 3D は読めませんでした）'; b.focus({ preventScroll: true }); b.onclick = () => { otoOki(); hajimeru(k); };
+}
+function hajimeru(k) {
+  fuda(''); R.phase = 'kazoe'; R.hajime = 1.6; R.S = N.make(); R.C = null; R.osu = false; $('kazu').hidden = $('jikan').hidden = $('tobu').hidden = false; $('kazu').firstChild.textContent = '0'; hitokoto('よーい…', 9); $('jikan').firstChild.style.transform = 'scaleX(1)'; OTO.kazoe();
+}
+let hitoT = 0; const hitokoto = (t, s = 0.8) => { $('kazu').lastChild.textContent = t; hitoT = s; };
+function owari() {
+  const k = kids[R.ban]; k.kekka = N.kiroku(R.S); R.phase = 'kiroku'; ueKaku(); $('kazu').hidden = $('jikan').hidden = $('tobu').hidden = true; if (R.V) play(R.V, 'Wave');
+  const ato = kids.find(x => !x.cpu && !x.kekka), r = k.kekka;
+  fuda(`<div class="hako" style="--c:${k.color}"><h2><i></i>${chan(k)}の記録</h2><div class="kiroku">${r.n}<small> 回</small></div><p style="text-align:center">いちばん長く続いたのは ${r.saikou} 回${r.nijuu ? `・二重跳び ${r.nijuu} 回` : ''}</p><button class="big" id="bTsugi">${ato ? `つぎは ${chan(ato)}` : '結果を見る'}</button></div>`);
+  $('bTsugi').onclick = tsugi; setTimeout(() => { if (R.phase === 'kiroku') $('bTsugi')?.focus({ preventScroll: true }); }, 500);   // すぐには選ばない（スペースの押し過ぎで飛ばさないように）
+}
+function kekka() {
+  kids.forEach(k => { if (k.cpu && !k.kekka) k.kekka = N.cpuKiroku(); }); R.phase = 'kekka'; R.ban = -1; ueKaku();
+  R.J = N.junni(kids.map(k => ({ i: k.i, ...k.kekka }))).sort((a, b) => a.juni - b.juni || a.i - b.i);
+  if (BAN) oyaHe({ type: 'nawa-kekka', list: R.J.map(a => ({ i: a.i, n: a.n, juni: a.juni, d: a.ten ? { [N.STAT]: a.ten } : {} })) }); else kekkaHyou(R.J.map(a => (a.ten ? { [N.STAT]: a.ten } : {})));   // 盤の時は、本当に動いた数（私立・学資保険・習い事を入れた数）が返ってから出す
+}
+function kekkaHyou(D) {                    // D：順位の並びごとの、動いた能力
+  const J = R.J, chip = d => Object.entries(d).map(([s, v]) => `<span class="ten ${v > 0 ? 'p' : 'm'}">${s} ${v > 0 ? '+' + v : '－' + -v}</span>`).join(' ') || '<span class="ten">±0</span>';
+  fuda(`<div class="hako"><h1>縄跳びの結果</h1><table>${J.map((a, x) => { const k = kids[a.i]; return `<tr style="--c:${k.color}"><td>${a.juni}位</td><td><i></i>${chan(k)}${k.cpu ? '<small>CPU</small>' : ''}</td><td>${a.n} 回</td><td>${chip(D[x])}</td></tr>`; }).join('')}</table>
+    ${BAN ? '<button class="big" id="bModoru">双六へもどる</button>' : '<div class="futatsu"><button class="shiro" id="bYoui2">人を選び直す</button><button class="big" id="bMou">もう一度</button></div>'}</div>`);
+  if (BAN) { let sumi = false; const modoru = () => { if (!sumi) { sumi = true; oyaHe({ type: 'nawa-owari' }); } }; $('bModoru').onclick = modoru; if (kids.every(k => k.cpu)) setTimeout(modoru, 1800); else $('bModoru').focus({ preventScroll: true }); }   // 全員 CPU の時は、少し見せて自分で戻る
+  else { $('bYoui2').onclick = youi; $('bMou').onclick = () => { kids.forEach(k => { k.kekka = null; }); tsugi(); }; }
+  const saki = kids.find(k => k.i === J[0].i); if (!saki.cpu) miseru(saki).then(V => { if (V && R.phase === 'kekka') play(V, 'Wave'); });
+}
+if (BAN) addEventListener('message', ev => { if (ev.source !== parent || !ev.data) return; const m = ev.data;
+  if (m.type === 'nawa-hajime') { m.kids.forEach((q, i) => { kids[i].cpu = !!q.cpu; kids[i].kekka = null; }); R.yasumi = false; ookisa(); kids.filter(k => !k.cpu).forEach(k => yomu(k).catch(() => {})); tsugi(); }
+  if (m.type === 'nawa-d' && R.phase === 'kekka') kekkaHyou(m.d);
+  if (m.type === 'nawa-yasumu') { R.yasumi = true; R.phase = 'yasumi'; fuda(''); } });
+
+// ---- 操作：画面のどこを押しても跳ぶ。スペースキーでも跳ぶ。離すまでの長さで、二重跳びになる ----
+const asobi = () => R.phase === 'asobi' && R.S;
+const osu = () => { if (asobi()) { N.osu(R.S); $('tobu').classList.add('osu'); } }, hanasu = () => { if (R.S) N.hanasu(R.S); $('tobu').classList.remove('osu'); };
+addEventListener('pointerdown', ev => { if (ev.target.closest('#oto')) return; if (asobi() || R.phase === 'kazoe') ev.preventDefault(); osu(); });
+['pointerup', 'pointercancel', 'blur'].forEach(n => addEventListener(n, hanasu)); addEventListener('contextmenu', ev => ev.preventDefault());
+addEventListener('keydown', ev => { if (ev.code !== 'Space' || !(asobi() || R.phase === 'kazoe')) return; ev.preventDefault(); if (!ev.repeat) osu(); }); addEventListener('keyup', ev => { if (ev.code === 'Space') { if (asobi()) ev.preventDefault(); hanasu(); } });
+
+function koma(dt) {
+  if (R.phase === 'kazoe') { R.hajime -= dt; if (R.hajime <= 0) { R.phase = 'asobi'; hitokoto('はじめ！'); OTO.hajime(); } }
+  else if (asobi()) {
+    const S = R.S; if (R.C) N.cpuUgoku(R.C, S);
+    for (const x of N.step(S, dt)) { if (OTO[x]) OTO[x](); if (x === 'nijuu') hitokoto('二重跳び！'); if (x === 'kokeru') hitokoto('ひっかかった', N.K.KOKERU); if (x === 'saikai') hitokoto('もう一度', 0.5); }
+    $('kazu').firstChild.textContent = S.n; $('jikan').firstChild.style.transform = `scaleX(${Math.max(0, 1 - S.t / N.K.LIMIT)})`; $('tobu').classList.toggle('ima', N.imada(S));
+    if (hitoT > 0 && (hitoT -= dt) <= 0) $('kazu').lastChild.textContent = '';
+    // 縄の向き。ひっかかった時は、前のすねで止め、最後に足の下をくぐらせてから回し直す
+    if (S.kokeru > 0) { const u = Math.max(0, 1 - S.kokeru / 0.2); nawa.th = Math.PI * 2 - 0.3 * (1 - u); } else nawa.th = S.phi * Math.PI * 2;
+    if (S.owari) owari();
+  } else nawa.th += (0.2 - nawa.th % (Math.PI * 2)) * Math.min(1, dt * 6);
+  if (R.V) sugata(R.V, R.phase === 'asobi' ? R.S : null, dt); nawaM.visible = motte[0].visible = motte[1].visible = kage.visible = !!R.V && !/^(kiroku|kekka)$/.test(R.phase); kage.visible = !!R.V;
+}
+let mae = 0; renderer.setAnimationLoop(t => { const dt = Math.min(0.1, (t - mae) / 1000 || 0); mae = t; if (R.yasumi) return; if (!R.tome) koma(dt); renderer.render(scene, cam); });
+window.NAWA = { R, kids, koma, kaku: () => renderer.render(scene, cam), nawa, oya, cam, miseru, tsugi, THREE };   // 確かめ用
+if (BAN) { R.phase = 'yasumi'; R.yasumi = true; ueKaku(); oyaHe({ type: 'nawa-junbi' }); } else youi();
+</script>
+</body>
+</html>

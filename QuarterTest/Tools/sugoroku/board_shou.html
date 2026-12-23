@@ -6,7 +6,7 @@
 <title>双六の盤（小学期）</title>
 <!-- 2026-12-23「小学期の盤にもスロットを組み込んで」→「OK、その範囲で小学期の盤を作って」
      幼児期の盤（board.html）と同じ画面・同じスロットで、小学期の街（machi3d_shou.js）を進む。ちがうのは、分かれ道（近道／遠回り）と、近道の踏切。
-     まだ入れていない物：対決のマスの中身、中学の前の育児ポートフォリオ（中高一貫が決まってから）
+     まだ入れていない物：対決の種目の続き（今は縄跳びだけ。2026-12-24）、中学の前の育児ポートフォリオ（中高一貫が決まってから）
      （私立小学校・学資保険・習い事の効き目、入学式、幼児期からの引き継ぎは、2026-12-23「OK、端数は半々で、小学期を通しにつなげて」で入れた。
       うさぎの緊急ミッション・卒業式・占い・お金の清算・スクラッチ宝くじは、2026-12-23「OK、この流れと額で小学期の終わりを作って」で入れた） -->
 <script type="importmap">
@@ -212,6 +212,8 @@
   /* みんなで：学校（gakkou_asobi.html を重ねる）。使わない間も読んだまま隠しておく */
   #gakkou{position:fixed;inset:0;z-index:44;background:#c6e4a4;visibility:hidden;pointer-events:none} #gakkou.on{visibility:visible;pointer-events:auto}
   #gakkou iframe{position:absolute;inset:0;width:100%;height:100%;border:0} #gakkouTobasu{position:absolute;left:50%;bottom:16px;transform:translateX(-50%)} #gakkouTobasu[hidden]{display:none}
+  /* 対決：縄跳び（nawatobi.html を重ねる） */
+  #nawa{position:fixed;inset:0;z-index:44;background:#cfe6f3;display:none} #nawa.on{display:block} #nawa iframe{position:absolute;inset:0;width:100%;height:100%;border:0} #nawaTobasu{position:absolute;left:50%;bottom:16px;transform:translateX(-50%)} #nawaTobasu[hidden]{display:none}
   #usagiTobasu{position:absolute;left:50%;bottom:16px;transform:translateX(-50%)} #usagiTobasu[hidden]{display:none}
   #hoFoot{display:flex;justify-content:flex-end;margin-top:14px}
   #evBox{background:#fff;border-radius:14px;width:min(100%,680px);max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 10px 36px rgba(0,0,0,.3)}
@@ -382,7 +384,7 @@
     <section class="win" id="wAsobi" aria-label="あそびかた"><div class="wh"><b>あそびかた</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <p class="note">スロット：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1・<img class="slClo" src="slot_e/sodatsu2.png" alt="金">＝2 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 7 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、はじめに願いを込めた能力が +1、<img class="slClo" src="slot_e/sodatsu2.png" alt="金"> が 3 つなら +2。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
       <p class="note">分かれ道：着いた時に、近道か遠回りを選びます。目が余っていれば、そのまま続けて進みます。ぴったり止まった時は、そのマスのイベントを見て、次の番のはじめに選びます。　踏切：近道へ入ると、目がいくつでも、踏切の前のマスで止まります。電車が通り、そのマスのイベントを見て、番がおわります。</p>
-      <p class="note">晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　みんなでのマス：全員で学校へ行き、1 回ずつ、着いた場所の出来事が起きます（止まった子は結果が 2 倍）。　対決のマス：まだ何も起きません（これから作ります）。　ゴール：誰かが着いたら、その周の残りの子が回して、おわりです。同じ周に着いた子は同じ順位です。</p>
+      <p class="note">晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　みんなでのマス：全員で学校へ行き、1 回ずつ、着いた場所の出来事が起きます（止まった子は結果が 2 倍）。　対決のマス：全員で縄跳びをし、跳んだ回数の順位で体力が動きます（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。　ゴール：誰かが着いたら、その周の残りの子が回して、おわりです。同じ周に着いた子は同じ順位です。</p>
     </div></section>
     <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast" checked> CPU の番を速く</label>
@@ -403,6 +405,7 @@
 
 <!-- みんなで：学校（2026-12-24） -->
 <div id="gakkou"><button class="btn sub" id="gakkouTobasu" hidden>読み込めないので、とばす</button></div>
+<div id="nawa"><button class="btn sub" id="nawaTobasu" hidden>読み込めないので、とばす</button></div>
 
 <!-- うさぎの緊急ミッション（2026-12-23） -->
 <div id="usagi"><button class="btn sub" id="usagiTobasu" hidden>読み込めないので、とばす</button></div>
@@ -511,7 +514,7 @@ const chips = d => Object.entries(d || {}).map(([s, v]) => `<span class="chip ${
 const TENKI = { hare: { name: '晴れ', note: '止まると、晴れのイベントが 1 つ出て、能力が上がる' }, kumori: { name: '曇り', note: '止まると、曇りのイベントが 1 つ出る。親としての答えを選ぶと、能力が上がるか下がるかが決まる' }, ame: { name: '雨', note: '止まると、雨のイベントが 1 つ出て、能力が下がる' } };
 function masuTip(id, i) {                               // 街のマスに矢印を乗せた時の字（machi3d_shou.js が呼ぶ）
   const q = { id, i, kind: JI[KUKAN[id][i]] }, d = dokoText(q), t = TENKI[q.kind];
-  return `<b>${q.kind === 'goal' || q.kind === 'start' ? d : `${KNAME[q.kind]}（${d}）`}</b>${id === 'S' && i === WAKARE ? '<br>近道か遠回りを選ぶ' : ''}${id === 'R' && i === 0 ? '<br>踏切の前。近道へ入ると、必ずここで止まる' : ''}${t ? '<br>' + t.note : q.kind === 'minna' ? '<br>止まると、全員で学校へ行く。止まった子は、結果が 2 倍' : q.kind === 'taiketsu' ? '<br>まだ何も起きない（これから作る）' : ''}`;
+  return `<b>${q.kind === 'goal' || q.kind === 'start' ? d : `${KNAME[q.kind]}（${d}）`}</b>${id === 'S' && i === WAKARE ? '<br>近道か遠回りを選ぶ' : ''}${id === 'R' && i === 0 ? '<br>踏切の前。近道へ入ると、必ずここで止まる' : ''}${t ? '<br>' + t.note : q.kind === 'minna' ? '<br>止まると、全員で学校へ行く。止まった子は、結果が 2 倍' : q.kind === 'taiketsu' ? '<br>止まると、全員で縄跳びの対決。順位で体力が動く（+3・+1・−1・−3）' : ''}`;
 }
 if (!window.MASU_E) { const s = document.createElement('script'); s.src = 'machi_masu_data.js'; s.onload = () => { if (S.kids.length) buildBoard(); }; document.head.appendChild(s); }   // マスの印の絵（街の札と同じ物）
 const masuE = kind => (window.MASU_E && MASU_E.c && MASU_E.c[kind]) || '';
@@ -677,7 +680,7 @@ const SL = { spd: 11, phase: 'off', candReel: 2, timer: 0, done: null,
   reels: [...document.querySelectorAll('.slReel')].map(el => ({ el, strip: [0, 1, 2], p: Math.random() * 3, stop: null, t0: 0, p0: 0, d: 0, val: null, syms: [] })) };
 const SL_MK = ['銅', '銀', '金'].map((a, v) => `<img class="slClo" src="slot_e/sodatsu${v}.png" alt="${a}">`), SL_IMG = ['銅', '銀', '金'].map((a, v) => `<img class="slCoin" src="slot_e/sodatsu${v}.png" alt="${a}">`), SL_NAME = ['左', '中', '右'];
 const SL_FACE = { '元気少女': 'genki', 'お嬢様': 'ojou', '秀才少女': 'shusai', 'ギャル少女': 'gal', '芸術少女': 'art', 'わんぱく少女': 'wanpaku' };
-const SL_CPU_LIKE = { hare: 5, goal: 6, kumori: 2, minna: 4, taiketsu: 1.5, ame: 0, start: 0 };   // 対決は、まだ何も起きないので、雨よりは良い、くらい。みんなでは、幼児期の公園と同じ 4（2026-12-24。前は 1.5）
+const SL_CPU_LIKE = { hare: 5, goal: 6, kumori: 2, minna: 4, taiketsu: 2, ame: 0, start: 0 };   // 対決は、幼児期と同じ 2（2026-12-24。前は、まだ何も起きないので 1.5）。みんなでは、幼児期の公園と同じ 4（2026-12-24。前は 1.5）
 const slTotal = (a, b, c) => a + b + c === 0 ? 7 : a + b + c;
 const slIki = n => { const k = S.kids[S.turn]; return (!k.michi && k.pos + n > WAKARE ? ['R', 'L'] : [k.michi]).map(m => ({ michi: m, q: masuOf(m, saki(m, k.pos, n)) })); };   // 行き先（分かれ道を越える時は 2 つ）
 const slRivals = q => S.kids.map((k, i) => i).filter(i => i !== S.turn && kagi(masuOfKid(S.kids[i])) === kagi(q));
@@ -831,7 +834,7 @@ function land() {
   if (q.kind === 'goal') return goalIn(n);
   if (TENKI[q.kind]) return landEvent(n, q.kind);
   if (q.kind === 'minna') return gakkouHe(n);
-  // 対決：中身は、まだ決まっていない（止まるだけ）
+  if (q.kind === 'taiketsu') return nawaHe(n);                     // 2026-12-24。前は、止まるだけだった
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${KNAME[q.kind]}のマス（まだ何も起きません）</span>`;
   log(`${k.name}ちゃん：${doko(k)}・${KNAME[q.kind]}のマス`);
   S.phase = 'event'; draw(); evTsugi(k.cpu);
@@ -867,6 +870,29 @@ addEventListener('message', ev => { if (!G.f || ev.source !== G.f.contentWindow 
   if (m.type === 'gakkou-owari') gakkouOwari(); });
 $('gakkouTobasu').onclick = () => { log('学校は、読み込めないのでとばした'); G.f.remove(); G.f = null; G.junbi = false; gakkouOwari(); };   // 次に止まった時は、読み直す
 
+// ---- 対決：縄跳び（2026-12-24「OK、縄跳びを小学期の盤の「対決」につないで」）----
+//   縄跳びのページ（nawatobi.html?ban=1）を重ねて出す。1 台なので 1P から順番に交代し、CPU は記録だけ。順位で体力が +3・+1・−1・−3（同じ回数の子どうしは動かない）。私立・学資保険・習い事は、幼児期の対決と同じように効く。
+//   今は種目が 1 つなので、選ぶ画面は出さない。種目が増えたら、幼児期と同じに、止まった子が決める（直前と同じ種目は選べない）。
+//   ページは、はじめて止まった時に読み、隠しておいて使い回す（隠れている間は描かない）
+const NW = { f: null, junbi: false, on: null, jikan: 0 };
+function nawaHe(n) {
+  const k = S.kids[n]; S.phase = 'event'; turnText('全員で対決', '対決：縄跳び');
+  S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：対決のマスに止まった。全員で縄跳び</span>`; log(`${k.name}ちゃん：${doko(k)}・対決のマス`); draw();
+  setTimeout(() => { S.chg = {}; NW.on = n; $('nawaTobasu').hidden = true; $('nawa').classList.add('on'); $('mapWrap').style.display = 'none';   // 街は隠して、描くのを休ませる
+    if (!NW.f) { const f = NW.f = document.createElement('iframe'); f.title = '縄跳び'; f.src = 'nawatobi.html?ban=1#' + encodeURIComponent(JSON.stringify(S.kids.map(x => ({ name: x.name, genre: x.genre, cpu: x.cpu })))); $('nawa').prepend(f); }
+    NW.jikan = setTimeout(() => { $('nawaTobasu').hidden = false; }, 20000); if (NW.junbi) nawaHajime(); }, ms(WAIT.event, k.cpu));
+}
+function nawaHajime() { clearTimeout(NW.jikan); $('nawaTobasu').hidden = true; NW.f.contentWindow.postMessage({ type: 'nawa-hajime', kids: S.kids.map(k => ({ cpu: k.cpu })) }, '*'); NW.f.focus(); }
+function nawaOwari(moji) { if (NW.on === null) return; const n = NW.on; NW.on = null; clearTimeout(NW.jikan); $('nawa').classList.remove('on'); $('mapWrap').style.display = ''; if (NW.junbi) NW.f.contentWindow.postMessage({ type: 'nawa-yasumu' }, '*');
+  S.last = `${dot(S.kids[n])}<span>${moji}双六の続きです。</span>`; draw(); evTsugi(S.kids.every(k => k.cpu)); }
+addEventListener('message', ev => { if (!NW.f || ev.source !== NW.f.contentWindow || !ev.data) return; const m = ev.data;
+  if (m.type === 'nawa-junbi') { NW.junbi = true; if (NW.on !== null) nawaHajime(); }
+  if (NW.on === null) return;
+  if (m.type === 'nawa-kekka') { const D = m.list.map(a => { const k = S.kids[a.i], d = pfAdj(k, a.d); Object.entries(d).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[a.i + s] = k.stats[s] - b; });
+      log(`対決：${k.name}ちゃん${k.cpu ? '（CPU）' : ''}・縄跳び ${a.n} 回（${a.juni} 着） ${chips(d)}`); return d; }); draw(); ev.source.postMessage({ type: 'nawa-d', d: D }, '*'); }
+  if (m.type === 'nawa-owari') nawaOwari('対決の結果を能力に入れました。'); });
+$('nawaTobasu').onclick = () => { log('対決は、読み込めないのでとばした'); NW.f.remove(); NW.f = null; NW.junbi = false; nawaOwari('対決は、読み込めないのでとばしました。'); };   // 次に止まった時は、読み直す
+
 // ---- ゴールの周（幼児期の盤と同じ）：誰かがゴールしたら、その周の残りの子が回して、おわり。同じ周でゴールした子は、同じ 1 位 ----
 function goalIn(n) {
   const k = S.kids[n], ato = S.kids.length - 1 - S.turn;
@@ -892,7 +918,7 @@ function tsugiNoBan() {
 function owari() {
   S.phase = 'end'; $('rollBtn').disabled = true; turnText('おわり', `${S.round} 周目でゴール`);
   log(`${S.round} 周目でおわり。順位：${S.kids.slice().sort((a, b) => a.juni - b.juni).map(k => `${k.juni} 位 ${k.name}`).join('／')}`);
-  hozon('usagi'); S.last = '<b>みんなで学校へ！</b>'; draw(); if (G.f) { G.f.remove(); G.f = null; G.junbi = false; } usagiHe();   // もう学校へは行かないので、みんなでのページは片づける
+  hozon('usagi'); S.last = '<b>みんなで学校へ！</b>'; draw(); if (G.f) { G.f.remove(); G.f = null; G.junbi = false; } if (NW.f) { NW.f.remove(); NW.f = null; NW.junbi = false; } usagiHe();   // もう学校へは行かないので、みんなでのページは片づける
 }
 // ---- 緊急ミッション：うさぎをつかまえろ（gakkou_usagi.html?ban=1 を重ねて出す。4 人は # の後で渡す）----
 //   おわると、ページから順位（usagi-owari）が届く。能力（1〜4 位で体力 +3・+2・+1・0）に育児ポートフォリオの効き目を掛けて足し、足した数をページへ返す（表に、本当の数を出すため）。
