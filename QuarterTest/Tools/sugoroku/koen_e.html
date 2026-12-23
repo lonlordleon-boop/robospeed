@@ -6315,8 +6315,33 @@ function startWatch() {
   watchCards();
   try { parent.postMessage({ type: 'kansatsu-ready' }, '*'); } catch (e) { /* 単独で開いた時は相手がいない */ }
 }
+// ---- 1 回だけの出来事が済んだか（2026-12-23「OK、公園の出来事も保存に入れて」）----
+//   双六の盤（board.html）の「途中の保存」に入れるため、済んだ物が変わるたびに盤へ知らせ（kansatsu-sumi）、続きから始めた時は、盤から受け取って（kansatsu-stats の sumi）同じ形にもどす。
+//   grandma・grandpa・boy：その出来事を見た子の番号（まだなら null）／takara：お爺ちゃんの宝物が見つかったか／bar・yahoo：1 人に 1 回だけの一枚絵（鉄棒・てっぺん）を見たか
+const WATCH_SUMI = { on: false, boy: false, sig: '' };   // on：盤から 1 度受け取ったか（受け取る前に知らせると、保存してあった印を「まだ」で上書きしてしまう）／boy：男の子を消すのを待っている（モデルを読み込むのが、知らせより後になることがある）
+const watchSumi = () => ({ grandma: ELDER_EV.grandma.by, grandpa: ELDER_EV.grandpa.by, takara: ELDER_EV.grandpa.found, boy: FRIEND.by,
+  bar: CHARS.map(ch => !!(ch.barSeen && ch.barSeen.size)), yahoo: CHARS.map(ch => !!(ch.yahooSeen && ch.yahooSeen.size)) });
+function watchSumiTell() {
+  if (!WATCH_SUMI.on) return;
+  const d = watchSumi(), sig = JSON.stringify(d); if (sig === WATCH_SUMI.sig) return; WATCH_SUMI.sig = sig;
+  try { parent.postMessage({ type: 'kansatsu-sumi', sumi: d }, '*'); } catch (e) { /* 単独で開いた時は相手がいない */ }
+}
+function watchSumiIreru(d) {                         // もう済んでいる物は、そのまま（続けて遊んでいる時に届いても、何も変わらない）
+  WATCH_SUMI.on = true; if (!d) return;
+  const ko = v => Number.isInteger(v) && !!CHARS[v];
+  ['grandma', 'grandpa'].forEach(k => { if (ELDER_EV[k].by === null && ko(d[k])) { ELDER_EV[k].by = d[k]; if (k === 'grandpa') ELDER_EV.grandpa.found = !!d.takara; } });
+  if (FRIEND.by === null && ko(d.boy)) { FRIEND.by = d.boy; WATCH_SUMI.boy = true; }
+  [['bar', 'barSeen'], ['yahoo', 'yahooSeen']].forEach(([a, b]) => CHARS.forEach((ch, i) => { if (Array.isArray(d[a]) && d[a][i]) (ch[b] = ch[b] || new Set()).add(GENRES[ch.genre].name); }));
+  watchSumiBoy();
+}
+function watchSumiBoy() {                            // 男の子は、出来事のあとは居ない（startFriendEvent の終わりと同じ）
+  if (!WATCH_SUMI.boy || !FRIEND.on) return;
+  WATCH_SUMI.boy = false; FRIEND.on = false; if (FRIEND.obj) FRIEND.obj.visible = false;
+  if (SEESAW.users[FRIEND.side] === 'friend') { SEESAW.users[FRIEND.side] = null; SEESAW.seated[FRIEND.side] = false; }
+}
 function updateWatch(dt) {
   if (!WATCH_ST.on) return;
+  watchSumiBoy(); watchSumiTell();
   CHARS.forEach((ch, i) => {
     const a = ch.act;
     if (!WATCH_ST.ev[i]) {                           // 出来事が始まったか（お年寄りの前で止まった・男の子とシーソーに乗った）。向かっていた行き先と関係なく、たまたま止まった時も同じ
@@ -6368,6 +6393,7 @@ addEventListener('message', ev => {                  // 双六の盤（board.htm
     return;
   }
   if (m.type !== 'kansatsu-stats') return;
+  watchSumiIreru(m.sumi);                            // 途中の保存から始めた時：済んだ出来事（2026-12-23）
   watchSetStats(m.stats);
   if (typeof m.mission === 'boolean') WATCH_MISSION.want = m.mission;   // 最終の公園かどうか
   WATCH_NEXT.acts = Number.isInteger(m.acts) && m.acts >= 0 ? m.acts : WATCH_ACTS;   // この回の中身：遊ぶ回数・止まった子・対決の種目

@@ -32,6 +32,12 @@
   .srow b{display:flex;align-items:center;gap:5px;font-size:13.5px}
   .srow input,.srow select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;min-width:0}
 
+  /* 続きから（2026-12-23）：前に遊んだ途中の保存がある時だけ、4 人の設定の上に出す */
+  #tsuzuki{max-width:720px;margin-bottom:12px;border:2px solid var(--accent)}
+  #tsuzuki .doko{font-size:19px;font-weight:700;margin:2px 0 8px}
+  #tsuzuki .ko{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14.5px;margin-bottom:12px}
+  #tsuzuki .ko span{display:inline-flex;align-items:center;gap:6px}
+
   /* 遊ぶ画面 */
   #game{display:none;grid-template-columns:minmax(0,1fr) 380px;gap:12px;align-items:start}
   @media (max-width:980px){ #game{grid-template-columns:1fr} }
@@ -389,6 +395,13 @@
     <a href="index.html">← 双六案ハブへ</a>
   </header>
 
+  <!-- 2026-12-23「OK、幼児期の盤にセーブを試しに入れて」：途中の保存がある時だけ出す（下の「途中の保存」） -->
+  <div class="panel" id="tsuzuki" hidden>
+    <h2>前の続きがあります</h2>
+    <div class="doko" id="tsDoko"></div><div class="ko" id="tsKo"></div>
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><button class="btn" id="tsBtn">続きから</button><p class="note" id="tsAt" style="margin:0"></p></div>
+  </div>
+
   <!-- はじめる前：4 人の名前・キャラ・人か CPU か（最初から入っているので、そのまま「はじめる」でよい） -->
   <div class="panel" id="setup">
     <h2>4 人の子ども</h2>
@@ -452,6 +465,7 @@
     </div></section>
     <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast"> CPU の番を速く</label>
+      <p class="note" id="hozonNote">番が変わるたびに、自動で保存します。画面を閉じても、次に開いた時に「続きから」遊べます。</p>
     </div></section>
   </div>
 </div>
@@ -857,6 +871,7 @@ document.addEventListener('keydown', e => {
 // ---- 手番 ----
 function startTurn() {
   const k = S.kids[S.turn];
+  hozon('turn');                                     // 途中の保存（2026-12-23）
   S.phase = 'roll'; S.dice = null; $('die').textContent = '–';
   // turnText(undefined, k.cpu ? 'CPU が振ります…' : 'サイコロを振ってください');   // 前（サイコロ）。2026-12-20 スロットに
   turnText(undefined, k.cpu ? 'CPU がスロットを回します…' : 'スロットを回してください');
@@ -951,7 +966,7 @@ function tsugiNoBan() {                              // 次の子の番へ。周
   }
   S.turn = (S.turn + 1) % S.kids.length; startTurn();
 }
-function goalOwari() { startScene('final', S.goals[0]); }   // 全員で最終の公園（犬から逃げろ）
+function goalOwari() { hozon('final'); startScene('final', S.goals[0]); }   // 全員で最終の公園（犬から逃げろ）
 
 // ---- ステージクリア：国の補助金（2026-12-12「補助金はゴールの順位で出して」）----
 //   前の企画（../preview/design.html の確定・park12.html）は、能力の合計が多い子から順に 500万・400万・350万・300万円。
@@ -1526,6 +1541,7 @@ addEventListener('message', ev => {
   if (!S.frame || ev.source !== S.frame.contentWindow || !ev.data) return;
   if (ev.data.type === 'kansatsu-gain') return watchGain(ev.data);
   if (ev.data.type === 'kansatsu-finished') return watchAutoBack();
+  if (ev.data.type === 'kansatsu-sumi') { S.sumi = ev.data.sumi; return; }   // 公園の 1 回だけの出来事が済んだか（2026-12-23。途中の保存に入れる）
   if (ev.data.type === 'kansatsu-shiji') {             // 公園で、親がマスを押して指示した（2026-12-11）
     const k = S.kids[ev.data.i]; if (k && S.phase === 'watch') { log(shijiText(k, String(ev.data.name || '').replace(/[<>&]/g, '').slice(0, 20), ev.data.react)); draw(); }
     return;
@@ -1580,7 +1596,7 @@ function showWatchNow() {
   const sc = S.scene;                                  // この回の中身を知らせる：1 人 1 回・止まった子（結果 2 倍）・最終の公園なら犬から逃げろ・対決マスなら種目
   $('watchNote').textContent = sc.note;
   tellWatch({ type: 'kansatsu-stats', stats: S.kids.map(k => k.stats), label: sc.kind === 'duel' ? '対決' : sc.kind === 'final' ? '最終の公園' : '全員で 1 回ずつ遊びます',
-              acts: sc.kind === 'final' ? 0 : 1, host: sc.host, mission: sc.kind === 'final', duel: sc.kind === 'duel' ? sc.game : null, orders: sc.orders, react: sc.react });
+              acts: sc.kind === 'final' ? 0 : 1, host: sc.host, mission: sc.kind === 'final', duel: sc.kind === 'duel' ? sc.game : null, orders: sc.orders, react: sc.react, sumi: S.sumi });
   tellWatch({ type: 'kansatsu-show', on: true });
   setTimeout(() => $('watch').classList.remove('hold'), 300);
 }
@@ -1591,14 +1607,56 @@ $('watchBack').onclick = () => {
   const sc = S.scene, host = S.kids[sc.host];
   log(`${sc.kind === 'duel' ? '対決' : sc.kind === 'final' ? '最終の公園' : '公園'}がおわった`);
   if (sc.kind === 'final') {                                            // 最終の公園まで済んだ：おわり
-    S.phase = 'end';                                                    // ステージクリア：卒園式（1 位の子だけ。2026-12-13）→ お金の清算（人の子 1 人ずつ）→ 全員の清算のまとめ → 育児ポートフォリオ（2026-12-12）
-    shikiAll('sotsuen', S.kids.map((k, i) => i).filter(i => S.kids[i].juni === 1)).then(seisan).then(hojokin).then(pfAll);   // 前：seisan().then(hojokin).then(pfAll)
-    S.last = `<b>おわり</b><span>${goalNames()}がゴールしました。順位：${juniText()}。能力の表が、この双六での育ち具合です。</span><button class="btn sub" onclick="location.reload()">もう一度</button>`;
-    turnText('おわり', `${goalNames()}がゴールしました`); $('die').textContent = '–'; return draw();
+    hozon('end'); return owari();                                       // 2026-12-23：中身は下の owari へ移した（途中の保存から、清算の始めに戻れるように）
   }
   S.last = `<span>${sc.kind === 'duel' ? '対決' : '公園'}の結果を能力に入れました（緑・赤の数字）。双六の続きです。</span>`;
   tsugiNoBan();                   // 止まった子の次の子の番から続ける
 };
+function owari() {                                   // おわり（前は、上の watchBack の中）
+  S.phase = 'end';                                                    // ステージクリア：卒園式（1 位の子だけ。2026-12-13）→ お金の清算（人の子 1 人ずつ）→ 全員の清算のまとめ → 育児ポートフォリオ（2026-12-12）
+  shikiAll('sotsuen', S.kids.map((k, i) => i).filter(i => S.kids[i].juni === 1)).then(seisan).then(hojokin).then(pfAll).then(hozonKesu);   // 前：seisan().then(hojokin).then(pfAll)
+  S.last = `<b>おわり</b><span>${goalNames()}がゴールしました。順位：${juniText()}。能力の表が、この双六での育ち具合です。</span><button class="btn sub" onclick="location.reload()">もう一度</button>`;
+  turnText('おわり', `${goalNames()}がゴールしました`); $('die').textContent = '–'; return draw();
+}
+
+// ---- 途中の保存（2026-12-23「ゲームを途中でセーブするのも入れたい」→「OK、幼児期の盤にセーブを試しに入れて」）----
+//   番が変わるたびに、自動で 1 つだけ保存する（ボタンは無い）。次に開いた時、4 人の設定の上に「続きから」を出す。
+//   覚える時点は 3 つ：手番の始め（turn）・最終の公園の前（final）・おわりの式と清算の前（end）。対決・公園・歩いている途中で閉じた時は、その手番の始めにもどる。
+//   育児ポートフォリオまで決めたら消す。「はじめから」で始めた時は、新しい回の最初の番で上書きする。?auto=1（確かめ用）の時は、保存も「続きから」もしない。
+//   残る所は、遊んだ機械のブラウザの中だけ（localStorage）。公園の 1 回だけの出来事（お年寄り・男の子・鉄棒の一枚絵）が済んだかは、公園のページから S.sumi に届く（kansatsu-sumi）。
+const HOZON_KEY = 'sugoroku_save_youji', HOZON_V = 1;   // 保存の形を変えたら HOZON_V を上げる（古い形は「続きから」に出さない）
+const HOZON_ON = !new URLSearchParams(location.search).has('auto');
+function hozon(ten) {
+  if (!HOZON_ON) return;
+  const { kids, turn, round, goals, lastGame, visits, log, last, sumi } = S, at = Date.now(); let ok = true;
+  try { localStorage.setItem(HOZON_KEY, JSON.stringify({ v: HOZON_V, masu: SQUARES.length, ten, at, fast: $('optFast').checked, S: { kids, turn, round, goals, lastGame, visits, log, last, sumi } })); } catch (e) { ok = false; }
+  $('hozonNote').textContent = ok ? `番が変わるたびに、自動で保存しています（最後の保存 ${hozonJi(at)}）。画面を閉じても、次に開いた時に「続きから」遊べます。` : 'このブラウザでは、途中の保存ができません。画面を閉じると、はじめからになります。';
+}
+function hozonKesu() { if (HOZON_ON) try { localStorage.removeItem(HOZON_KEY); } catch (e) { /* 消せなくても、遊びには関わらない */ } }
+function hozonYomu() {                               // 使える保存が無ければ null（盤のマスの数が変わった物・こわれた物は使わない）
+  if (!HOZON_ON) return null;
+  try { const d = JSON.parse(localStorage.getItem(HOZON_KEY) || 'null');
+    return d && d.v === HOZON_V && d.masu === SQUARES.length && d.S && Array.isArray(d.S.kids) && d.S.kids.length === FIRST.length && d.S.kids[d.S.turn] ? d : null; } catch (e) { return null; }
+}
+const hozonJi = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
+function tsuzukeru(d) {                              // 保存した所から始める
+  Object.assign(S, d.S); S.chg = {}; S.slChg = {}; $('optFast').checked = !!d.fast;
+  $('tsuzuki').hidden = true; $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
+  buildBoard(); loadWatch();
+  if (d.ten === 'final') goalOwari(); else if (d.ten === 'end') { S.scene = { kind: 'final', host: S.goals[0] }; owari(); } else startTurn();
+}
+const HOZON = hozonYomu();
+if (HOZON) {
+  const h = HOZON.S, k = h.kids[h.turn];
+  $('tsDoko').textContent = HOZON.ten === 'final' ? '最終の公園から' : HOZON.ten === 'end' ? 'ゴールのあと、お金の清算から' : `${h.round} 周目・${k.name}ちゃんの番から`;
+  h.kids.forEach(o => { const e = document.createElement('span'), i = document.createElement('i'); i.className = 'dot'; i.style.background = o.color; e.append(i, `${o.name}ちゃん ${o.goal ? 'ゴール' : o.pos + ' マス目'}`); $('tsKo').append(e); });
+  $('tsAt').textContent = `${hozonJi(HOZON.at)} に保存`;
+  $('tsBtn').onclick = () => tsuzukeru(HOZON);
+  $('startBtn').textContent = 'はじめから'; $('startBtn').classList.add('sub'); $('startBtn').style.cssText = 'flex:none;white-space:nowrap';
+  $('startBtn').nextElementSibling.textContent = '上の 4 人で、新しく始めます。前の続きは、最初の番が来た時に消えます。';
+  $('tsuzuki').hidden = false;
+}
+
 // ---- 通し（2026-12-12）----
 // 「スタートから乳児期、小学期を繋げて欲しい」（小学期＝この盤のこと、と決めてもらった）：通しの入口（tooshi.html）→ はじまり（hajime.html）→ 乳児期の双六（nyuuji.html）→ この盤。
 //   board.html?flow=1 で開いた時だけ、乳児期の双六が覚えた 4 人（sugoroku_handoff：名前・お父さん役かお母さん役か・キャラ・能力・CPU かどうか）を受け取り、
@@ -1619,7 +1677,7 @@ if (new URLSearchParams(location.search).has('flow')) {
       $('sCpu' + i).value = h.cpu ? '1' : '0';
       $('sOya' + i).value = h.sex === '女' ? 'mama' : 'papa';   // 乳児期の双六の sex：'男'＝お父さん役／'女'＝お母さん役
     });
-    $('startBtn').click();
+    if (!HOZON) $('startBtn').click();   // 前：いつもすぐ始めた。2026-12-23：途中の保存がある時は、黙って上書きしないように、続きからか、はじめからかを選んでもらう
   }
 }
 // 確かめ用：board.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める（ゴールまで手を触れずに進む）
