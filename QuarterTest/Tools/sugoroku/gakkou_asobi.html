@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<title>小学校で遊ぶ（試し）</title>
+<title>小学校で遊ぶ</title>
 <!-- 2026-12-15「まずはこのまま、これを使用してみたい。指示できる場所をラベリングして、それをクリックするとそこへ娘が移動。
      もちろん娘に任せるもある。しかし、絆が低ければ違う場所に行くこともある。」
      → レイヤー置き場（gakkou_layer.html）の並びのまま絵を重ね、行ける場所に名札を付ける。名札を押すと指示、「おまかせ」で娘が自分で決める。
        指示を聞くかどうかは絆で決める（低いと、ほかの場所へ行ってしまう）。数はどれも仮。
-     娘は公園（koen_e.html）と同じ 3D のモデルを、絵と同じ向きのカメラで重ねて描く。今は幼稚園児の体のまま（小学生の体はまだ無い） -->
+     娘は公園（koen_e.html）と同じ 3D のモデルを、絵と同じ向きのカメラで重ねて描く。今は幼稚園児の体のまま（小学生の体はまだ無い）
+     2026-12-24「OK、今ある学校を「みんなで」につないで」→ 小学期の盤（board_shou.html の gakkouHe）が ?ban=1 を付けて重ねる。「みんなで」のマスに誰かが止まるたびに、4 人が 1 回ずつ行き先へ行き、
+       着いた場所の出来事（gakkou_basho.js）が起きる。決まりは幼児期の公園と同じ：全員 1 回ずつ・指示かおまかせ・止まった子は結果が 2 倍。能力は盤が足し、本当に動いた数を返す。
+       単独で開いた時は、仮の 4 人で同じ道を通す（右の記録と確かめ用の札は、単独の時だけ）。娘 1 人で歩かせる前の形は dougu/_bak_gakkou_asobi_1224_minna.html -->
 <style>
 body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;background:#f4f5f7;color:#222}
 .wrap{display:flex;gap:12px;padding:12px 16px 16px;align-items:flex-start}
@@ -40,11 +43,30 @@ body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;background:#f4f5f7;
 .lab.goal{background:#2f6fd6;color:#fff}
 .lab.here{border-color:#e8618c;color:#b02a5b}
 .lab.here:hover{background:#e8618c;color:#fff}
-#fuki{position:absolute;z-index:960;transform:translate(-50%,-100%);background:#fff;border:2px solid #e8618c;border-radius:12px;padding:4px 10px;
+.fukiK{position:absolute;z-index:960;transform:translate(-50%,-100%);background:#fff;border:2px solid var(--c,#e8618c);border-radius:12px;padding:4px 10px;
       font:bold clamp(10px,0.85cqw,15px) "Yu Gothic UI","Meiryo",sans-serif;white-space:nowrap;display:none;pointer-events:none}
 #msg{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:970;background:rgba(30,30,30,.82);color:#fff;font-size:13px;padding:6px 14px;border-radius:6px;display:none}
+/* 2026-12-24 盤の「みんなで」：4 人の名前・番の札・出来事の窓・結果の表 */
+body.ban{background:#c6e4a4;overflow:hidden} body.ban .wrap{padding:0;display:block} body.ban .side{display:none}
+body.ban .stageBox{padding:0;border-radius:0;box-shadow:none;background:none;height:100vh;display:flex;align-items:center;justify-content:center}
+body.ban #stage{width:min(100vw,calc(100vh * 2720 / 1530));border-radius:0}
+.fukiK{text-align:center;line-height:1.4} .fukiK .chips{justify-content:center;display:flex;gap:4px;flex-wrap:wrap}
+.na{position:absolute;z-index:940;transform:translate(-50%,-100%);background:var(--c);color:#fff;font:bold clamp(10px,.8cqw,14px) "Yu Gothic UI","Meiryo",sans-serif;padding:0 .6em;border-radius:999px;white-space:nowrap;pointer-events:none}
+#stage:not(.erabu) .lab{pointer-events:none;opacity:.45} .lab.saki{pointer-events:none;opacity:.45}
+#ban{position:absolute;left:1.2cqw;top:1.2cqw;z-index:980;background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.2);padding:10px 14px;width:clamp(170px,23cqw,290px);box-sizing:border-box}
+#ban .big[hidden]{display:none}
+@container (max-width:900px){ #ban{padding:6px 9px;width:172px} #ban .now{display:none} #ban .who{font-size:12.5px} #ban .big{margin-top:5px;padding:6px;font-size:13px} }   /* スマホの横向き：砂場の名札を隠さないように小さく */
+#mado,#matome{position:fixed;inset:0;z-index:990;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:10px} #mado.on,#matome.on{display:flex}
+#evB{background:#fff;border-radius:14px;width:min(100%,680px,calc((100vh - 230px) * 16 / 9));min-width:min(100%,380px);max-height:100%;overflow:auto;box-shadow:0 10px 36px rgba(0,0,0,.3)}
+#evPic{position:relative;aspect-ratio:16/9;background:#eef0f4;overflow:hidden;border-radius:14px 14px 0 0;container-type:size} #evPic.none{display:none}
+#evPic img{position:absolute;max-width:none;user-select:none} #evPic .bg{left:0;top:0;width:100%;height:100%;object-fit:cover} #evPic img.lay{left:0;top:0;width:100%;height:100%} #evPic svg.sen{position:absolute;left:0;top:0;width:100%;height:100%}
+#evPic .fuki{position:absolute;background:#fff;border:.25cqw solid #1c1f26;border-radius:2.2cqw;padding:1cqw 1.6cqw;font-weight:700;font-size:2.7cqw;line-height:1.35;color:#1c1f26;box-shadow:.3cqw .3cqw 0 rgba(0,0,0,.25)}
+#evB .tx{padding:12px 18px 16px} .dare{display:flex;align-items:center;gap:8px;font-size:13px;color:#6b7280} .dare i,#mtTable i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px} .bai{background:#fff4d6;color:#8a5a00;border-radius:4px;padding:0 6px;font-weight:700}
+#evB h2,#matome h2{font-size:19px;margin:4px 0} #evB p{font-size:15px;margin:0 0 8px;line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:5px} .chip{font-weight:700;border-radius:5px;padding:0 8px;white-space:nowrap} .chip.up{color:#1f7a4d;background:#e6f4ec} .chip.down{color:#b42318;background:#fdecea}
+#matome>div{background:#fff;border-radius:14px;padding:16px 20px;max-width:720px;max-height:100%;overflow:auto} #mtTable{border-collapse:collapse;font-size:14px;width:100%} #mtTable td{padding:7px 8px;border-bottom:1px solid #e5e7eb} #mtTable td:first-child{white-space:nowrap;font-weight:700}
 </style>
-<script src="gakkou_michi_data.js"></script><!-- 地面の通れる所の地図（dougu/gakkou_michi.mjs で作る） -->
+<script src="gakkou_basho.js"></script><script src="gakkou_michi_data.js"></script><!-- 地面の通れる所の地図（dougu/gakkou_michi.mjs で作る） -->
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -55,14 +77,10 @@ body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;background:#f4f5f7;
 <div class="wrap">
   <div class="side">
     <div class="card">
-      <h1>小学校で遊ぶ（試し）</h1>
-      <p class="note">絵の上の名札を押すと、娘にその場所へ行くよう指示します。「おまかせ」を押すと、娘が自分で行き先を決めます。指示しても、言うことを聞かずに別の場所へ行くことがあります。</p>
+      <h1>小学校で遊ぶ</h1>
+      <p class="note">小学期の盤の「みんなで」のマスと同じ動きです（仮の 4 人）。絵の上の名札を押すと、娘にその場所へ行くよう指示します。「おまかせ」を押すと、娘が自分で行き先を決めます。指示しても、言うことを聞かずに別の場所へ行くことがあります。</p>
     </div>
-    <div class="card">
-      <div class="who"><i id="dot"></i><span id="nm">さくらちゃん</span></div>
-      <div class="now" id="now">読み込み中…</div>
-      <button class="big" id="bOmakase">おまかせ</button>
-    </div>
+    <!-- 2026-12-24：だれの番か・おまかせのボタンは、盤に重ねた時も使うので、絵の上（#ban）へ移した -->
     <div class="card">
       <h2>記録</h2>
       <ul id="log"></ul>
@@ -74,8 +92,11 @@ body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;background:#f4f5f7;
       <div style="font-size:11.5px;color:#777;margin-top:4px">建物の並びは <a href="gakkou_layer.html">レイヤー置き場</a> と同じです（そこで動かした並びも、このブラウザーなら反映します）。</div>
     </div>
   </div>
-  <div class="stageBox"><div id="stage"><canvas id="cv"></canvas><svg id="michi" viewBox="0 0 2720 1530"></svg><div id="fuki"></div><div id="msg"></div></div></div>
+  <div class="stageBox"><div id="stage"><canvas id="cv"></canvas><svg id="michi" viewBox="0 0 2720 1530"></svg><div id="msg"></div>
+    <div id="ban"><div class="who"><i id="dot"></i><span id="nm">読み込み中…</span></div><div class="now" id="now"></div><button class="big" id="bOmakase" hidden>おまかせ</button></div></div></div>
 </div>
+<div id="mado"><div id="evB"><div id="evPic"></div><div class="tx"><div class="dare" id="evDare"></div><h2 id="evName"></h2><p id="evTx"></p><div class="chips" id="evChips"></div><button class="big" id="evNext">つぎへ</button></div></div></div>
+<div id="matome"><div><h2>学校での結果</h2><table id="mtTable"></table><button class="big" id="mtNext">双六へもどる</button></div></div>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -201,7 +222,7 @@ const NB = {}; KEYS.forEach(k => NB[k] = []); EDGES.forEach(([a, b]) => { NB[a].
 const AT = new Map(); KEYS.forEach(k => { if (!N[k].ground) return; const c = cellOf(N[k].x, N[k].y); AT.set(c, [...(AT.get(c) || []), k]); });   // マス → そこにある地面の点
 const STEPS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1], [2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]];   // 桂馬とびも入れて、斜めの道をなめらかに
 // 道を探す（マスと点をまとめたダイクストラ）。from・to は { key } か { cell }。戻りは歩く点の並び（{x,y,key?}）。from の点は入れない
-function route(from, to) {
+function route(from, to) {                           // 2026-12-24：4 人がそれぞれの場所から呼ぶ
   const n = NCELL + KEYS.length, d = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1);   // Float32 だと丸めで候補が捨てられ、道が見つからなかった
   const s = from.key ? KI[from.key] : from.cell, g = KI[to.key];
   const heap = []; const push = (v, w) => { heap.push([w, v]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
@@ -241,14 +262,20 @@ function smooth(pts) {                               // まっすぐ並んだ点
 }
 const PLACES = KEYS.filter(k => N[k].name);
 
-// ---- 娘（受け取るデータ。単独で開いた時は仮の娘）----
-// 通しで来る時は ?name=・?genre=・?kizuna= で受け取る予定。単独の時も同じ道を通し、仮の数で代える
-const Q = new URLSearchParams(location.search);
-const KID = { name: Q.get('name') || 'さくら', genre: Q.get('genre') || '元気少女', color: 0, kizuna: Number.isFinite(+Q.get('kizuna')) && Q.get('kizuna') !== null ? +Q.get('kizuna') : 0 };
+// ---- 娘たち（受け取るデータ。単独で開いた時は仮の 4 人）----
+// 盤から来る時は、# の後の JSON で 4 人の名前とジャンルを受け取り（モデルを先に読む）、「みんなで」に止まるたびに gakkou-hajime で、その時の絆・能力・学校・出た出来事の回数が届く
+// 前（2026-12-24 まで）：?name=・?genre=・?kizuna= で 1 人だけ受け取る形だった
+const Q = new URLSearchParams(location.search), BAN = Q.get('ban') === '1' && parent !== window; document.body.classList.toggle('ban', BAN);
+const banHe = m => { if (BAN) parent.postMessage(m, '*'); };   // ファイルとして開いた時は相手の origin が 'null' になるので '*'
+const KARI = [{ name: 'さくら', genre: '元気少女', cpu: false }, { name: 'ひなた', genre: '芸術少女', cpu: true }, { name: 'みお', genre: '秀才少女', cpu: true }, { name: 'りん', genre: 'ギャル少女', cpu: true }];
+const KIDS_IN = (() => { try { const a = JSON.parse(decodeURIComponent(location.hash.slice(1))); return BAN && Array.isArray(a) && a.length ? a.slice(0, 4) : null; } catch (e) { return null; } })() || KARI;
 const COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'];
 // 指示を聞く確率（仮）：絆 0 で半々、1 につき 8% ずつ上がる。下は 15%、上は 95%
 const KIZUNA_KIKU = k => Math.min(0.95, Math.max(0.15, 0.5 + 0.08 * k));
 const REACT = { kiku: 'はーい！', kikanai: 'やだ、こっちがいい！', omakase: 'どこに行こうかな〜' };
+const CPU_SHIJI = 0.4;       // CPU の親が指示する確率（公園の KARMA.cpu と同じ）。いちばん低い能力が上がる場所を指示する
+const YOI = 0.5;             // 良い出来事になる確率（仮。残りは悪い出来事）
+const HOST_MUL = 2;          // 止まった子の結果の倍率（公園と同じ）
 
 // ---- 3D（娘だけ）：絵と同じ向きのカメラ ----
 // 絵の地面の線は、右下がり 1：1 と、右上がり 3：1。そうなる真上からでない（平行投影の）カメラは、向き 60 度・見下ろし 35.3 度
@@ -281,8 +308,9 @@ const KIDS_M7 = {
   'わんぱく少女': ['a0b675fb-d663-4b2c-aabb-e1d9b2f86f80.zip', ['a3847206-2c0f-41e4-a791-bb8cddc001cb.jpg', 'bdd98594-1704-42a7-8d89-a6b4547d0861.jpg', '3f8395f3-044c-4650-84b0-1c8fd8ae5814.jpg', 'f2796fbc-fabc-47c9-9064-2436c809a0d6.jpg']],
 };
 const KID_H = 62;            // 絵の上での娘の背（画素。仮）。平行投影で縮む分を割り戻してモデルの背にする
-const SPEED = 150;           // 歩く速さ（地面の上で 1 秒に進む量。仮）
-const ch = { at: 'gate', last: { key: 'gate' }, path: [], goal: null, pos: toWorld(N.gate.x, N.gate.y), root: null, mixer: null, act: {}, cur: null };   // last：最後に通った点
+const SPEED = 150, HASHIRU = 235;   // 歩く・走る動きの、足が滑らない速さ（地面の上で 1 秒に進む量。HASHIRU は、うさぎのミッションと同じ）
+const TSUKU = 7;             // 遠い所ほど急ぐ：だいたいこの秒数で着く速さにする（SPEED〜330 の間）
+const kids = KIDS_IN.map((q, i) => ({ ...q, i, color: COLORS[i], kizuna: 0, stats: {}, kai: {}, school: 'public', at: null, last: null, path: [], goal: null, pos: null, root: null, mixer: null, act: {}, cur: null, sp: SPEED, fukiT: 0 }));
 
 // ---- 娘より手前に来る物 ----
 // 2026-12-15「物の後ろを通ったら娘が隠れるようにして」→ 橋の手前の手すりを切り抜いた絵（gakkou_michi_data.js の GAKKOU_MAE）を、
@@ -290,31 +318,51 @@ const ch = { at: 'gate', last: { key: 'gate' }, path: [], goal: null, pos: toWor
 const MAE = (window.GAKKOU_MAE || []).map(m => { const im = new Image(); im.src = m.src; im.className = 'mae';
   Object.assign(im.style, { left: pct(m.x, W), top: pct(m.y, H), width: pct(m.w, W), height: pct(m.h, H), display: 'none' }); stage.appendChild(im); return { ...m, im }; });
 function showMae() {
-  const a = ch.last && ch.last.key, b = ch.path[0] && ch.path[0].key;
-  MAE.forEach(m => { const on = ch.path.length ? m.keys.includes(a) && m.keys.includes(b) : m.keys.includes(ch.at);
+  MAE.forEach(m => { const on = kids.some(k => k.path.length ? k.last && m.keys.includes(k.last.key) && m.keys.includes(k.path[0].key) : m.keys.includes(k.at));
     if (m.on !== on) { m.on = on; m.im.style.display = on ? '' : 'none'; } });
 }
-const M = KIDS_M7[KID.genre] || KIDS_M7['元気少女'];
-new GLTFLoader().load(CDN + M[0], g => {
-  const root = g.scene, box = new THREE.Box3();
-  root.traverse(o => { if (o.isMesh) { if (/^Icosphere/.test(o.name)) o.visible = false; else { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); } o.frustumCulled = false; } });
-  const k = (KID_H / Math.cos(EL)) / (box.max.y - box.min.y);
-  root.scale.setScalar(k); ch.footY = box.min.y * k;
-  // 材質は公園と同じ（金属 0・ざらつき 1・光らせない）にして、その子の色の絵を貼る
-  root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.metalness = 0; m.roughness = 1; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive && m.emissive.setRGB(0, 0, 0); m.needsUpdate = true; }); });
-  new THREE.TextureLoader().load(CDN + M[1][KID.color], t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
-    root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.map = t; m.needsUpdate = true; }); }); });
-  ch.mixer = new THREE.AnimationMixer(root);
-  g.animations.forEach(c => { ch.act[c.name] = ch.mixer.clipAction(c); });
-  if (!ch.act.Walk_Child && ch.act.Walk) ch.act.Walk_Child = ch.act.Walk;
-  ch.root = root; scene.add(root); faceTo(1, 1); anim('Idle');
-  setNow(); log(`${KID.name}ちゃんが${N.gate.name}に来た`);
-}, undefined, () => { $('now').textContent = '娘のモデルが読み込めませんでした（ネット接続が要ります）'; });
-function anim(name) {
-  const a = ch.act[name] || ch.act.Idle; if (!a || ch.cur === a) return;
-  if (ch.cur) ch.cur.fadeOut(0.2); a.reset().fadeIn(0.2).play(); ch.cur = a;
+kids.forEach(k => {
+  const M = KIDS_M7[k.genre] || KIDS_M7['元気少女'];
+  const el = c => { const d = document.createElement('div'); d.className = c; d.style.setProperty('--c', k.color); d.style.display = 'none'; stage.appendChild(d); return d; };
+  k.na = el('na'); k.na.textContent = k.name; k.fuki = el('fukiK');
+  new GLTFLoader().load(CDN + M[0], g => {
+    const root = g.scene, box = new THREE.Box3();
+    root.traverse(o => { if (o.isMesh) { if (/^Icosphere/.test(o.name)) o.visible = false; else { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); } o.frustumCulled = false; } });
+    const r = (KID_H / Math.cos(EL)) / (box.max.y - box.min.y);
+    root.scale.setScalar(r); k.footY = box.min.y * r;
+    // 材質は公園と同じ（金属 0・ざらつき 1・光らせない）にして、その子の色の絵を貼る
+    root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.metalness = 0; m.roughness = 1; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive && m.emissive.setRGB(0, 0, 0); m.needsUpdate = true; }); });
+    new THREE.TextureLoader().load(CDN + M[1][k.i], t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
+      root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.map = t; m.needsUpdate = true; }); }); });
+    k.mixer = new THREE.AnimationMixer(root);
+    g.animations.forEach(c => { k.act[c.name] = k.mixer.clipAction(c); });
+    if (!k.act.Walk_Child && k.act.Walk) k.act.Walk_Child = k.act.Walk;
+    k.root = root; root.visible = false; scene.add(root); junbi();
+  }, undefined, () => { $('nm').textContent = '娘のモデルが読み込めませんでした'; $('now').textContent = 'ネット接続が要ります'; });
+});
+function anim(k, name) {
+  const a = k.act[name] || k.act.Idle; if (!a || k.cur === a) return;
+  if (k.cur) k.cur.fadeOut(0.2); a.reset().fadeIn(0.2).play(); k.cur = a;
 }
-function faceTo(dx, dz) { if (ch.root && (dx || dz)) ch.yawGoal = Math.atan2(dx, dz); }
+function faceTo(k, dx, dz) { if (dx || dz) k.yawGoal = Math.atan2(dx, dz); }
+
+// ---- 1 回ぶん（盤の「みんなで」のマスに、誰かが止まるたび）----
+//   正門に 4 人が集まる → 人の子が 1 人ずつ行き先を決め、決めた子から歩き出す → CPU の子が、残った場所から決める（人の行きたい所を、先に取らない）→ 着いた子から出来事 → 4 人すんだら結果の表 → 盤へもどる。
+//   人の子の出来事は窓（絵・文）で、CPU の子は頭の上の吹き出しだけ（盤の天気のマスと同じ分け方）。1 つの場所へ行けるのは 1 人（重なって立たないように）
+const NARABI = [[-50, 62], [28, 84], [106, 74], [184, 60]];   // 正門の前に並ぶ所（門の点からのずれ。通れる所へ寄せる）
+const chikai = (x, y) => { const c0 = cellOf(x, y); if (LINK[c0]) return c0; let b = c0, bd = Infinity; for (let c = 0; c < NCELL; c++) if (LINK[c]) { const q = cellXY(c), d = Math.hypot(q.x - x, q.y - y); if (d < bd) { bd = d; b = c; } } return b; };
+const R = { phase: 'mae', host: 0, fast: true, sel: null, machi: [], mado: false };   // phase：mae（始まる前）｜asobi｜matome｜owari。machi：窓を出すのを待っている子
+let yonda = 0; function junbi() { if (++yonda < kids.length) return; banHe({ type: 'gakkou-junbi' }); if (!BAN) hajimeru({ host: 0, fast: true }); }
+function hajimeru(m) {                               // m：{ host, fast, kids: [{ kizuna, stats, school, kai, cpu }] }
+  Object.assign(R, { phase: 'asobi', host: m.host, fast: !!m.fast, sel: null, machi: [], mado: false }); $('matome').classList.remove('on'); $('mado').classList.remove('on');
+  resize(); kids.forEach((k, i) => { Object.assign(k, (m.kids || [])[i] || {}, { goal: null, at: null, last: null, path: [], kekka: null, kimeta: false, fukiT: 0 });
+    k.cell = chikai(N.gate.x + NARABI[i][0], N.gate.y + NARABI[i][1]); const q = cellXY(k.cell); k.pos = toWorld(q.x, q.y);
+    k.root.visible = true; k.na.style.display = ''; k.fuki.style.display = 'none'; anim(k, 'Idle'); k.yawGoal = 0.7; });
+  ugoku(true); markLabs(); log(`4 人が学校に来た（止まったのは${kids[R.host].name}ちゃん）`);
+  kids.filter(k => k.cpu).forEach((k, n) => { k.matsu = 0.3 + n * 0.4; });
+  tsugiErabu();
+}
+function tsugiErabu() { R.sel = kids.find(k => !k.cpu && !k.kimeta) || null; $('stage').classList.toggle('erabu', !!R.sel); markLabs(); setNow(); if (!R.sel) madoTsugi(); }
 
 // ---- 名札 ----
 const labs = {};
@@ -322,45 +370,104 @@ PLACES.forEach(k => {
   const b = document.createElement('button'); b.className = 'lab'; b.textContent = N[k].name;
   const lx = N[k].lx ?? N[k].x, ly = N[k].ly ?? N[k].y;   // 名札だけ別の所に出したい時は lx, ly
   Object.assign(b.style, { left: pct(lx, W), top: pct(ly - KID_H - 14, H) });
-  b.onclick = () => order(k); stage.appendChild(b); labs[k] = b;
+  b.onclick = () => order(R.sel, k); stage.appendChild(b); labs[k] = b;
 });
-function markLabs() { PLACES.forEach(k => { labs[k].classList.toggle('goal', k === ch.goal); labs[k].classList.toggle('here', k === ch.at && !ch.goal); }); }
+const iruKo = p => kids.find(k => (k.goal || k.at) === p);     // その場所へ向かっている・居る子
+function markLabs() { PLACES.forEach(p => labs[p].classList.toggle('saki', !!iruKo(p))); }
 
 // ---- 指示・おまかせ ----
-const pickOther = (...not) => { const c = PLACES.filter(k => !not.includes(k)); return c[Math.floor(Math.random() * c.length)]; };
-function order(k) {
-  if (!ch.root) return;
-  if (k === ch.at && !ch.goal) return flash(`もう${N[k].name}にいます`);
-  if (k === ch.goal) return flash(`今、${N[k].name}へ向かっています`);
-  if (Math.random() < KIZUNA_KIKU(KID.kizuna)) { say(REACT.kiku); log(`「${N[k].name}」を指示した → はーい！`); go(k); }
-  else { const o = pickOther(k, ch.at, ch.goal); say(REACT.kikanai); log(`「${N[k].name}」を指示した → 聞かずに${N[o].name}へ行った`, true); go(o); }
+const aki = (...not) => PLACES.filter(p => !iruKo(p) && !not.includes(p)), kuji = a => a[Math.floor(Math.random() * a.length)];
+function order(k, p) {
+  if (!k || k.kimeta) return;
+  if (iruKo(p)) return flash(`${N[p].name}へは、${iruKo(p).name}ちゃんが行きます`);
+  banHe({ type: 'gakkou-shiji', i: k.i });
+  if (Math.random() < KIZUNA_KIKU(k.kizuna)) { say(k, REACT.kiku); log(`${k.name}：「${N[p].name}」を指示した → はーい！`); go(k, p); }
+  else { const o = kuji(aki(p)); say(k, REACT.kikanai); log(`${k.name}：「${N[p].name}」を指示した → 聞かずに${N[o].name}へ行った`, true); go(k, o); }
 }
-function omakase() {
-  if (!ch.root) return;
-  const o = pickOther(ch.at, ch.goal); say(REACT.omakase); log(`任せた → ${N[o].name}へ行った`); go(o);
+function omakase(k) {
+  if (!k || k.kimeta) return;
+  const o = kuji(aki()); say(k, REACT.omakase); log(`${k.name}：任せた → ${N[o].name}へ行った`); go(k, o);
 }
-function go(k) {
-  // 歩いている途中なら、今向かっている点まで行ってから、新しい道へ
-  const nx = ch.path[0], from = !nx ? { key: ch.at } : nx.key ? { key: nx.key } : { cell: cellOf(nx.x, nx.y) };
-  const r = route(from, { key: k }); if (!r.length) return flash(`${N[k].name}へ行く道が見つかりません`);
-  ch.path = nx ? [nx, ...r] : r;
-  ch.goal = k; markLabs(); setNow(); drawMichi();
+function cpuKimeru(k) {                              // CPU の親：ときどき、いちばん低い能力が上がる場所を指示する
+  const s = Object.keys(k.stats).sort((a, b) => k.stats[a] - k.stats[b])[0], c = s && Math.random() < CPU_SHIJI ? aki().filter(p => dekigoto(p).some(e => (e.ks ? e.kekka.yoi.d : e.yoi ? e.d : {})[s] > 0)) : [];
+  if (c.length) order(k, kuji(c)); else omakase(k);
 }
-function arrive() { ch.at = ch.goal; ch.goal = null; anim('Idle'); markLabs(); setNow(); log(`${N[ch.at].name}に着いた`); }
-$('bOmakase').onclick = omakase;
+function go(k, p) {
+  const c = cellOf(N.gate.x, N.gate.y), r = p === 'gate' && k.cell === c ? [{ x: N.gate.x, y: N.gate.y, key: 'gate' }] : route({ cell: k.cell }, { key: p });
+  let len = 0, a = k.pos; r.forEach(q => { const w = toWorld(q.x, q.y); len += w.distanceTo(a); a = w; });
+  k.sp = Math.min(330, Math.max(SPEED, len / TSUKU)); k.path = r; k.goal = p; k.kimeta = true; drawMichi();
+  if (!r.length) arrive(k);                          // 道が見つからない時も、止まらずに出来事へ
+  if (!k.cpu) tsugiErabu(); else markLabs();
+}
+$('bOmakase').onclick = () => omakase(R.sel);
+
+// ---- 着いた場所の出来事（gakkou_basho.js）----
+//   良い・悪いを先に決め（YOI）、その中から、その子に出た回数がいちばん少ない物を選ぶ。「1 回だけ」の物は、2 回目は出ない。サッカー勝負は、良い・悪いのどちらにも入る
+const dekigoto = p => (window.GAKKOU_BASHO.find(b => b.basho === N[p].name) || { ev: [] }).ev;
+function erabuEv(k, p) {
+  const yoi = Math.random() < YOI, all = dekigoto(p).filter(e => !(/1 回だけ/.test(e.deru || '') && k.kai[e.id])), c = all.filter(e => e.ks || e.yoi === yoi), pool = c.length ? c : all;
+  const min = Math.min(...pool.map(e => k.kai[e.id] || 0)), e = kuji(pool.filter(e => (k.kai[e.id] || 0) === min)), dochi = yoi ? 'yoi' : 'warui';
+  return e.ks ? { e, dochi, name: `${e.name}：${e.kekka[dochi].name}`, d: e.kekka[dochi].d } : { e, dochi: null, name: e.name, d: e.d };
+}
+function arrive(k) {
+  k.at = k.goal; k.goal = null; anim(k, 'Idle'); markLabs(); log(`${k.name}：${N[k.at].name}に着いた`);
+  const r = erabuEv(k, k.at); k.kai[r.e.id] = (k.kai[r.e.id] || 0) + 1; k.kekka = r;
+  const d = Object.fromEntries(Object.entries(r.d).map(([s, v]) => [s, v * (k.i === R.host ? HOST_MUL : 1)]));
+  if (BAN) banHe({ type: 'gakkou-kekka', i: k.i, id: r.e.id, basho: N[k.at].name, name: r.name, d }); else todoita(k.i, d);   // 盤が、育児ポートフォリオの効き目を掛けて能力に足し、本当に動いた数（gakkou-d）を返す
+}
+function todoita(i, d) {
+  const k = kids[i]; if (!k || !k.kekka || k.kekka.jd) return; k.kekka.jd = d; log(`${k.name}：${k.kekka.name} ${Object.entries(d).map(([s, v]) => s + (v > 0 ? '+' : '−') + Math.abs(v)).join('・')}`, Object.values(d).some(v => v < 0));
+  if (k.cpu) { k.fuki.innerHTML = `${esc(k.kekka.name)}<div class="chips">${chips(d)}</div>`; k.fuki.style.display = 'block'; k.fukiT = Infinity; k.sumi = true; owariKa(); }
+  else { k.sumi = false; R.machi.push(k); madoTsugi(); }
+}
+addEventListener('message', ev => { if (!BAN || ev.source !== parent || !ev.data) return;
+  if (ev.data.type === 'gakkou-hajime') hajimeru(ev.data); if (ev.data.type === 'gakkou-d') todoita(ev.data.i, ev.data.d); if (ev.data.type === 'gakkou-yasumu') ugoku(false); });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const chips = d => Object.entries(d).map(([s, v]) => `<span class="chip ${v > 0 ? 'up' : 'down'}">${esc(s)} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('') || '<span class="chip">変わらない</span>';
+const EKEY = { '元気少女': 'genki', '秀才少女': 'shusai', 'お嬢様': 'ojou', 'ギャル少女': 'gal', '芸術少女': 'art', 'わんぱく少女': 'wanpaku' };
+function evE(e, k) {                                 // 出来事の絵：背景 → 間の絵 → 娘（学校のイベントのページと同じ重ね方）
+  const q = e.e, key = EKEY[k.genre] || 'genki'; if (!q) return '';
+  const bg = typeof q.bg === 'string' ? q.bg : q.bg[k.school === 'private' ? 'shiritsu' : 'kouritsu'];
+  return `<img class="bg" src="event_e/${bg}.webp" alt="">` + (q.naka ? `<img class="lay" src="event_e/${q.naka}.webp" alt="">` : '') + `<img src="event_e/${q.ch}_${key}.webp" style="${typeof q.st === 'string' ? q.st : q.st[key]}" alt="">`;
+}
+const yomu = html => { const t = document.createElement('div'); t.innerHTML = html; return Promise.race([Promise.all([...t.querySelectorAll('img')].map(i => i.decode().then(() => true, () => false))), new Promise(ok => setTimeout(ok, 2500, null))]).then(a => !a || a.every(Boolean)); };   // 絵がそろってから出す。読めない時は、字だけで進む
+async function madoTsugi() {                         // 行き先を選んでいる間は、窓で隠さない（選び終わってから出す）
+  if (R.mado || R.sel || !R.machi.length) return; R.mado = true;
+  const k = R.machi.shift(), { e, dochi, jd } = k.kekka, tomo = kuji(kids.filter(o => o !== k)), moji = t => String(t || '').replace(/○○/g, k.name).replace(/△△/g, tomo.name);
+  $('evDare').innerHTML = `<span><i style="background:${k.color}"></i>${esc(k.name)}ちゃん・${esc(N[k.at].name)}</span>${k.i === R.host ? '<span class="bai">止まった子：結果 2 倍</span>' : ''}`;
+  const koma = e.ks ? e.koma.filter(q => !q.kekka || q.kekka === dochi) : [null];
+  for (let i = 0; i < koma.length; i++) {
+    const q = koma[i], sue = i === koma.length - 1, html = q ? window.GAKKOU_KOMA(e, q, EKEY[k.genre] || 'genki') : evE(e, k), ok = html && await yomu(html);
+    $('evPic').classList.toggle('none', !ok); $('evPic').innerHTML = ok ? html : ''; $('evName').textContent = moji(e.ks && sue ? e.kekka[dochi].name : e.name); $('evTx').textContent = e.ks && i ? '' : moji(e.tx); $('evChips').innerHTML = sue ? chips(jd) : '';
+    $('mado').classList.add('on'); $('evB').scrollTop = 0; $('evNext').focus(); await new Promise(ok2 => { $('evNext').onclick = ok2; }); $('evNext').onclick = null;
+  }
+  $('mado').classList.remove('on'); R.mado = false; k.fuki.innerHTML = `<div class="chips">${chips(jd)}</div>`; k.fuki.style.display = 'block'; k.fukiT = Infinity; k.sumi = true; madoTsugi(); owariKa();
+}
+function owariKa() {
+  if (R.phase !== 'asobi' || !kids.every(k => k.kekka && k.kekka.jd && k.sumi)) return; R.phase = 'matome'; setNow();
+  const jidou = kids.every(k => k.cpu), t = jidou ? (R.fast ? 600 : 1500) : 700;   // 最後の子の吹き出しを読む間
+  setTimeout(() => {
+    $('mtTable').innerHTML = kids.map(k => `<tr><td><i style="background:${k.color}"></i>${esc(k.name)}ちゃん</td><td>${esc(N[k.at].name)}：${esc(k.kekka.name)}${k.i === R.host ? ' <span class="bai">2 倍</span>' : ''}</td><td><span class="chips">${chips(k.kekka.jd)}</span></td></tr>`).join('');
+    $('mtNext').textContent = BAN ? '双六へもどる' : 'もう一度'; $('matome').classList.add('on'); $('mtNext').focus(); if (jidou) setTimeout(modoru, R.fast ? 900 : 2500);
+  }, t);
+}
+function modoru() { if (R.phase !== 'matome') return; R.phase = 'owari'; if (BAN) banHe({ type: 'gakkou-owari' }); else hajimeru({ host: (R.host + 1) % kids.length, fast: true }); }
+$('mtNext').onclick = modoru;
 
 // ---- 表示 ----
-function setNow() { $('nm').textContent = KID.name + 'ちゃん'; $('dot').style.background = COLORS[KID.color];
-  $('now').textContent = ch.goal ? `${N[ch.goal].name}へ向かっています` : `${N[ch.at].name || ''}にいます`; }
+function setNow() { const k = R.sel; $('bOmakase').hidden = !k; $('ban').style.display = R.phase === 'matome' ? 'none' : ''; $('dot').style.display = k ? '' : 'none';
+  if (k) { $('dot').style.background = k.color; $('nm').textContent = `${k.name}ちゃん、どこへ行く？`; $('now').textContent = '行かせたい所の名札を押すか、おまかせで。' + (k.i === R.host ? '止まった子なので、結果は 2 倍です。' : ''); }
+  else { $('nm').textContent = '学校のようす'; $('now').textContent = '着いた場所で、出来事が起きます。'; } showKizuna(); }
 function log(t, no) { const li = document.createElement('li'); li.textContent = t; if (no) li.className = 'no'; $('log').prepend(li); while ($('log').children.length > 30) $('log').lastChild.remove(); }
-let fukiT = 0; function say(t) { $('fuki').textContent = t; $('fuki').style.display = 'block'; fukiT = 2.4; }
+function say(k, t) { k.fuki.textContent = t; k.fuki.style.display = 'block'; k.fukiT = 2.4; }
 let msgT = null; function flash(t) { $('msg').textContent = t; $('msg').style.display = 'block'; clearTimeout(msgT); msgT = setTimeout(() => $('msg').style.display = 'none', 1800); }
-function showKizuna() { $('kNum').textContent = KID.kizuna; $('kPct').textContent = `指示を聞く ${Math.round(KIZUNA_KIKU(KID.kizuna) * 100)}%`; }
-$('kMinus').onclick = () => { KID.kizuna--; showKizuna(); }; $('kPlus').onclick = () => { KID.kizuna++; showKizuna(); }; showKizuna();
+const kizunaKo = () => R.sel || kids[0];             // 確かめ用の絆は、選んでいる子の物
+function showKizuna() { $('kNum').textContent = kizunaKo().kizuna; $('kPct').textContent = `指示を聞く ${Math.round(KIZUNA_KIKU(kizunaKo().kizuna) * 100)}%`; }
+$('kMinus').onclick = () => { kizunaKo().kizuna--; showKizuna(); }; $('kPlus').onclick = () => { kizunaKo().kizuna++; showKizuna(); }; showKizuna();
 // 道すじ（確かめ用）：建物の中・階段・橋の線（点線）、点、今歩いている道（太い線）
 function drawMichi() {
   if ($('michi').style.display !== 'block') return;
-  const cur = ch.path.length ? `<polyline points="${[toPic(ch.pos), ...ch.path].map(p => p.x.toFixed(0) + ',' + p.y.toFixed(0)).join(' ')}" fill="none" stroke="#e8618c" stroke-width="7" stroke-linejoin="round" opacity=".85"/>` : '';
+  const cur = kids.filter(k => k.path.length).map(k => `<polyline points="${[toPic(k.pos), ...k.path].map(p => p.x.toFixed(0) + ',' + p.y.toFixed(0)).join(' ')}" fill="none" stroke="${k.color}" stroke-width="7" stroke-linejoin="round" opacity=".85"/>`).join('');
   $('michi').innerHTML = EDGES.map(([a, b]) => `<line x1="${N[a].x}" y1="${N[a].y}" x2="${N[b].x}" y2="${N[b].y}" stroke="#2f6fd6" stroke-width="5" stroke-dasharray="14 8" opacity=".8"/>`).join('') + cur
     + Object.entries(N).map(([k, p]) => `<circle cx="${p.x}" cy="${p.y}" r="${p.name ? 11 : 7}" fill="${p.name ? '#e8618c' : '#2f6fd6'}" stroke="#fff" stroke-width="3"/>`).join('');
 }
@@ -368,22 +475,28 @@ $('cMichi').onchange = e => { $('michi').style.display = e.target.checked ? 'blo
 
 // ---- 毎こま ----
 const clock = new THREE.Clock();
+const okuEl = (el, p, dy) => Object.assign(el.style, { left: pct(p.x, W), top: pct(p.y - KID_H - dy, H) });
 function step(dt) {
-  if (!ch.root) return;
-  if (ch.path.length) {
-    const nx = ch.path[0], t = toWorld(nx.x, nx.y), d = t.clone().sub(ch.pos), len = d.length(), mv = SPEED * dt;
-    anim('Walk_Child'); faceTo(d.x, d.z);
-    if (len <= mv) { ch.pos.copy(t); ch.last = ch.path.shift(); if (!ch.path.length) arrive(); drawMichi(); }
-    else ch.pos.add(d.multiplyScalar(mv / len));
-  }
-  if (ch.yawGoal !== undefined) { let a = ch.yawGoal - ch.root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); ch.root.rotation.y += a * Math.min(1, dt * 10); }
-  ch.root.position.set(ch.pos.x, -ch.footY, ch.pos.z); showMae();
-  ch.mixer.update(dt);
-  if (fukiT > 0) { fukiT -= dt; const p = toPic(ch.pos); Object.assign($('fuki').style, { left: pct(p.x, W), top: pct(p.y - KID_H - 8, H) }); if (fukiT <= 0) $('fuki').style.display = 'none'; }
+  if (R.phase === 'mae' || R.phase === 'owari') return;
+  if (kids.every(k => k.cpu) && R.fast) dt *= 2;     // 4 人とも CPU で「CPU の番を速く」の時は、倍の速さで進める
+  kids.forEach(k => {
+    if (k.matsu > 0 && !k.kimeta && !R.sel && (k.matsu -= dt) <= 0) cpuKimeru(k);
+    let mv = k.sp * dt; const aruku = k.path.length > 0;
+    while (k.path.length && mv > 0) {
+      const nx = k.path[0], t = toWorld(nx.x, nx.y), d = t.clone().sub(k.pos), len = d.length(); faceTo(k, d.x, d.z);
+      if (len <= mv) { mv -= len; k.pos.copy(t); k.last = k.path.shift(); } else { k.pos.add(d.multiplyScalar(mv / len)); mv = 0; }
+    }
+    if (aruku) { const run = k.sp > 200; anim(k, run ? 'Run' : 'Walk_Child'); if (k.cur) k.cur.setEffectiveTimeScale(k.sp / (run ? HASHIRU : SPEED)); if (!k.path.length) { faceTo(k, 1, 1); arrive(k); } drawMichi(); }
+    if (k.yawGoal !== undefined) { let a = k.yawGoal - k.root.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); k.root.rotation.y += a * Math.min(1, dt * 10); }
+    k.root.position.set(k.pos.x, -k.footY, k.pos.z); k.mixer.update(dt);
+    const p = toPic(k.pos); okuEl(k.na, p, 4); if (k.fukiT > 0) { k.fukiT -= dt; okuEl(k.fuki, p, 30); const f = k.fuki.offsetWidth / 2 + 4, x = p.x / W * stage.clientWidth; k.fuki.style.left = Math.min(stage.clientWidth - f, Math.max(f, x)) + 'px'; if (k.fukiT <= 0) k.fuki.style.display = 'none'; }
+  });
+  showMae();
 }
-renderer.setAnimationLoop(() => { step(Math.min(0.05, clock.getDelta())); renderer.render(scene, cam); });
+const koma = () => { step(Math.min(0.05, clock.getDelta())); renderer.render(scene, cam); };
+function ugoku(on) { clock.getDelta(); renderer.setAnimationLoop(on ? koma : null); }   // 盤を見ている間は、描くのを休む
 
 // 確かめ用（画面なしで動かす時）
-window.ASOBI = { ready: () => !!ch.root && imgLeft === 0, ch, N, order, omakase, go, step, KID, route, PLACES, scene, toWorld };
+window.ASOBI = { ready: () => kids.every(k => k.root) && imgLeft === 0, kids, R, N, order, omakase, go, step, route, PLACES, scene, toWorld, hajimeru, dekigoto };
 </script>
 </body></html>
