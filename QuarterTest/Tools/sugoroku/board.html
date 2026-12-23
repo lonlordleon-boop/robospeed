@@ -1686,6 +1686,13 @@ if (new URLSearchParams(location.search).has('flow')) {
     if (!HOZON) $('startBtn').click();   // 前：いつもすぐ始めた。2026-12-23：途中の保存がある時は、黙って上書きしないように、続きからか、はじめからかを選んでもらう
   }
 }
+// 通しの入口（tooshi.html）の「続きから」で来た時（?tsuzuki=1。2026-12-23「OK、通しの入口に「続きから」を入れて」）：3D が読めたら、もう一度押さなくても続きを始める。
+//   読めない時は 15 秒で始める。使える保存が無ければ、いつもの設定の画面のまま
+if (HOZON && new URLSearchParams(location.search).has('tsuzuki')) (async () => {
+  $('tsBtn').disabled = true; $('tsBtn').textContent = '読み込んでいます…'; $('startBtn').disabled = true;
+  for (const o = performance.now() + 15000; !window.MAP3D && performance.now() < o;) await new Promise(r => setTimeout(r, 100));
+  tsuzukeru(HOZON);
+})();
 // 確かめ用：board.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める（ゴールまで手を触れずに進む）
 if (new URLSearchParams(location.search).has('auto')) { FIRST.forEach((k, i) => { $('sCpu' + i).value = '1'; }); $('optFast').checked = true; $('startBtn').click(); }
 </script>

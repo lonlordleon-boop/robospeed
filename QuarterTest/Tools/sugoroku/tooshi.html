@@ -28,6 +28,15 @@
   .start{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px}
   .btn{font:inherit;font-size:16px;font-weight:700;padding:.6em 1.8em;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
   .btn:hover{filter:brightness(1.05)}
+  .btn.sub{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:400;font-size:14px}
+  /* 続きから（2026-12-23）：途中の保存がある盤だけ、新しい順に並べる */
+  .tsuzuki{border:2px solid var(--accent)}
+  .tsuzuki .ki{font-size:13px;color:var(--sub)}
+  .tsuzuki .doko{font-size:19px;font-weight:700;line-height:1.5}
+  .tsuzuki .ko{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14.5px;margin:6px 0 12px}
+  .tsuzuki .ko span{display:inline-flex;align-items:center;gap:6px}
+  .tsuzuki .ko i{width:12px;height:12px;border-radius:50%;flex:none}
+  .tsuzuki .start{margin-top:0}
   .note{color:var(--sub);font-size:12.5px;margin:0}
   ul.note{padding-left:1.3em;margin:6px 0 0}
 </style>
@@ -38,6 +47,9 @@
   <p class="lead">タイトルから幼児期の双六まで、決めた名前・キャラ・能力を引き継いで、続けて遊べます。</p>
   <a class="back" href="index.html">← 双六案ハブへ</a>
 
+  <!-- 2026-12-23「OK、通しの入口に「続きから」を入れて」：乳児期・幼児期の盤の途中の保存を、ここに出す（下の tsuzukiDasu） -->
+  <div id="tsuzuki"></div>
+
   <div class="panel">
     <b>流れ</b>
     <ol class="flow">
@@ -47,7 +59,7 @@
     </ol>
     <div class="start">
       <button class="btn" id="go">通しで始める</button>
-      <p class="note">押すと、前に通しで覚えた名前などを消してから始めます（このタブの間だけ覚えます）。</p>
+      <p class="note" id="goNote">押すと、前に通しで覚えた名前などを消してから始めます（このタブの間だけ覚えます）。</p>
     </div>
   </div>
 
@@ -61,6 +73,29 @@
   </div>
 </main>
 <script>
+// ---- 続きから（2026-12-23）：乳児期の盤（board_nyuuji.html）・幼児期の盤（board.html）が自動で残した保存を読んで出す。ここでは読むだけで、書きも消しもしない。
+//   押すと ?tsuzuki=1 を付けて盤を開き、盤の側がそのまま続きを始める。小学期の盤は、まだ通しにつながっていないので出さない
+const BAN = [
+  { ki: '乳児期', key: 'sugoroku_save_nyuuji', url: 'board_nyuuji.html', ten: { race: 'ハイハイレースから', tanjoubi: '1 歳の誕生日から', pf: '育児ポートフォリオから', tsugi: '幼児期の双六へ進む所から' } },
+  { ki: '幼児期', key: 'sugoroku_save_youji', url: 'board.html', ten: { final: '最終の公園から', end: 'ゴールのあと、お金の清算から' } },
+];
+const HOZON_V = 1;                                   // 盤の側の HOZON_V と同じ数（盤で上げたら、ここも上げる）
+function tsuzukiDasu() {
+  const aru = BAN.map(b => { try { const d = JSON.parse(localStorage.getItem(b.key) || 'null'); return d && d.v === HOZON_V && d.S && Array.isArray(d.S.kids) && d.S.kids[d.S.turn] ? { b, d } : null; } catch (e) { return null; } })
+    .filter(Boolean).sort((x, y) => y.d.at - x.d.at);
+  const el = (tag, cls, tx) => { const e = document.createElement(tag); if (cls) e.className = cls; if (tx) e.textContent = tx; return e; };
+  document.getElementById('tsuzuki').replaceChildren(...aru.map(({ b, d }, n) => {
+    const p = el('div', 'panel tsuzuki'), ko = el('div', 'ko'), st = el('div', 'start'), btn = el('button', 'btn' + (n ? ' sub' : ''), '続きから'), t = new Date(d.at);
+    d.S.kids.forEach(k => { const s = el('span'), i = el('i'); i.style.background = k.color; s.append(i, `${k.name}ちゃん ${k.goal ? 'ゴール' : k.pos ? k.pos + ' マス目' : 'スタート'}`); ko.append(s); });
+    btn.onclick = () => { location.href = b.url + '?tsuzuki=1'; };
+    st.append(btn, el('p', 'note', `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')} に保存`));
+    p.append(el('div', 'ki', b.ki + 'の双六'), el('div', 'doko', b.ten[d.ten] || `${d.S.round} 周目・${d.S.kids[d.S.turn].name}ちゃんの番から`), ko, st); return p;
+  }));
+  document.getElementById('go').textContent = aru.length ? 'はじめから' : '通しで始める'; document.getElementById('go').classList.toggle('sub', !!aru.length);
+  if (aru.length) document.getElementById('goNote').textContent = '新しい 4 人で、タイトルから始めます。前の続きは、その盤に着くまで残り、着いた時に、続けるか消すかを選べます。';
+}
+addEventListener('pageshow', tsuzukiDasu);           // 盤から「戻る」で帰ってきた時も、新しい保存で出し直す
+
 // 押すと、前に通しで覚えた物を消してから、はじまりのページへ（前の入口 ../preview/tooshi.html と同じ）
 document.getElementById('go').onclick = () => {
   try { sessionStorage.removeItem('oyako_handoff'); sessionStorage.removeItem('sugoroku_handoff'); } catch (e) { /* 消せなくても始められる */ }
