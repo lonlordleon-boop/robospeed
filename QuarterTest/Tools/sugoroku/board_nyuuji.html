@@ -49,6 +49,12 @@
 
   /* はじめる前 */
   #setup{max-width:720px}
+  /* 続きから（2026-12-23）：途中の保存がある時だけ、4 人の設定の上に出す（幼児期の盤と同じ） */
+  #tsuzuki{max-width:720px;margin-bottom:12px;border:2px solid var(--accent)}
+  #startBtn.sub{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:400;font-size:14px}   /* 「はじめから」の時は白（青は「続きから」だけ） */
+  #tsuzuki .doko{font-size:19px;font-weight:700;margin:2px 0 8px}
+  #tsuzuki .ko{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14.5px;margin-bottom:12px}
+  #tsuzuki .ko span{display:inline-flex;align-items:center;gap:6px}
   .srow{display:grid;grid-template-columns:34px 1fr 150px 110px 78px;gap:8px;align-items:center;margin:6px 0}
   .srow b{display:flex;align-items:center;gap:5px;font-size:13.5px}
   .srow input,.srow select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:#fff;min-width:0}
@@ -368,6 +374,13 @@
     <a href="index.html">← 双六案ハブへ</a>
   </header>
 
+  <!-- 2026-12-23「乳児期の盤のセーブの入れ方を調べて」→「直して」：途中の保存がある時だけ出す（下の「途中の保存」） -->
+  <div class="panel" id="tsuzuki" hidden>
+    <h2>前の続きがあります</h2>
+    <div class="doko" id="tsDoko"></div><div class="ko" id="tsKo"></div>
+    <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><button class="btn" id="tsBtn">続きから</button><p class="note" id="tsAt" style="margin:0"></p></div>
+  </div>
+
   <!-- はじめる前：4 人の名前・願いのキャラ・人か CPU か・パパかママか（幼児期の盤と同じ形。そのまま「はじめる」でよい） -->
   <div class="panel" id="setup">
     <h2>4 人の赤ちゃん</h2>
@@ -429,6 +442,7 @@
     </div></section>
     <section class="swin" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast"> CPU の番を速く</label>
+      <p class="note" id="hozonNote">番が変わるたびに、自動で保存します。画面を閉じても、次に開いた時に「続きから」遊べます。</p>
       <!-- 2026-12-12「回転しなければ、絵でも行けるような気がするんだけど、どう？」→「すすめて」：背景は絵が正式。ポリゴンの部屋（?e=0。くらべる用）との切り替え。開き直すので、遊んでいる途中の時は、はじめからになる -->
       <p style="margin:12px 0 0"><a id="eLink" href="#" style="font-size:13.5px"></a></p>
     </div></section>
@@ -730,6 +744,7 @@ document.addEventListener('keydown', e => {
 // ---- 手番 ----
 function startTurn() {
   const k = S.kids[S.turn];
+  hozon('turn');                                     // 途中の保存（2026-12-23）
   S.phase = 'roll'; S.dice = null; $('die').textContent = '–';
   if (S.kids.some(o => o.pos >= Math.ceil(GOAL / 2))) tip('goal');   // だれかが半分まで来たら、ゴールの決まりを知らせる
   // turnText(undefined, k.cpu ? 'CPU が振ります…' : 'サイコロを振ってください');   // 前（サイコロ）。2026-12-23 スロットに
@@ -808,7 +823,7 @@ function tsugiNoBan() {                              // 次の子の番へ。周
   }
   S.turn = (S.turn + 1) % S.kids.length; startTurn();
 }
-function goalOwari() { finish(S.goals[0]); }         // ハイハイレース → 1 歳の誕生日 → おわりの窓
+function goalOwari() { hozon('race'); finish(S.goals[0]); }         // ハイハイレース → 1 歳の誕生日 → おわりの窓
 
 // ---- イベント（決まりは幼児期の盤と同じ）----
 //   晴れ・曇り・雨のマスに止まると、その天気の候補（masu_nyuuji.js）からランダムに 1 つ。同じ子には、ひととおり出るまで同じ物を出さない。
@@ -876,16 +891,17 @@ function showEvent(n, e, tenki, pic) {
 // ---- おわり：だれかがゴール（1 歳の誕生日）に着いた ----
 // 「ゴールしたら、そのまま幼児期の盤へ」（選び取りのカード・変身を入れるかは、まだ決めていない）
 //   2026-12-12「ハイハイレースを乳児期の盤に入れて」：ゴールの後、1 歳になる前に、緊急ミッションのハイハイレース（託児コーナーの 3D がある時だけ）
-async function finish(n) {
+async function finish(n, kara) {                     // kara：途中の保存から始める所（'tanjoubi'：1 歳の誕生日から／'pf'：おわりの窓から。無ければ、はじめのレースから。2026-12-23）
   const k = S.kids[n];
   S.phase = 'race'; S.chg = {};                      // 前：'end'（レースのあとで 'end' にする）
   S.last = `${dot(k)}<span><b>${goalNames()}</b>がゴール（1 歳の誕生日）。順位：${juniText()}</span>`;
   turnText('ゴール', `${goalNames()}がゴールしました`); $('die').textContent = '–'; $('rollBtn').disabled = true; draw();
-  if (window.MAP3D && MAP3D.race) { await sleep(ms(WAIT.event, k.cpu)); await haihaiRace(); }
-  await tanjoubi();                                  // 1 歳の誕生日：選び取りのカード → 変身（2026-12-12）
+  if (!kara && window.MAP3D && MAP3D.race) { await sleep(ms(WAIT.event, k.cpu)); await haihaiRace(); }   // 前：if (window.MAP3D && MAP3D.race)
+  if (kara !== 'pf') hozon('tanjoubi');
+  if (kara !== 'pf') await tanjoubi();                                  // 1 歳の誕生日：選び取りのカード → 変身（2026-12-12）
   S.phase = 'end';
   S.last = `${dot(k)}<span><b>${goalNames()}</b>がゴール。みんな、1 歳になりました。</span>`;
-  log('みんな、1 歳になりました');
+  if (kara !== 'pf') { log('みんな、1 歳になりました'); hozon('pf'); }   // 前：いつも log
   turnText('おわり', `${goalNames()}がゴールしました`); draw();
   $('owName').textContent = 'みんな、1 歳になりました';
   $('owTx').textContent = `${goalNames()}がゴールしました（順位：${juniText()}）。乳児期はおわりです。このあと、育児ポートフォリオ（幼稚園・学資保険・プレゼント）を選んでから、幼児期の双六へ進みます。`;
@@ -1331,12 +1347,15 @@ $('owNext').onclick = async () => {
   S.kids.forEach(k => { if (k.cpu) pfCpu(k); }); draw();   // CPU の子は、おまかせで先に決める（2026-12-12）
   for (const [k, i] of hito) await pfPick(k, i);         // 人の子は、1 人ずつ窓で選ぶ
   for (let j = 0; j < hito.length; j++) await nyuenScene(hito[j][0], hito[j][1], j + 1, hito.length);
+  hozon('tsugi'); watasu();                            // 2026-12-23：渡す所は、下の watasu へ分けた（途中の保存から、幼児期の盤へ進み直せるように）
+};
+function watasu() {
   // 2026-12-12：所持金と、育児ポートフォリオで選んだ物（幼稚園・学資保険・プレゼント）も渡す（幼児期の盤で効き目を入れる）
   const kids = S.kids.map(k => ({ name: k.name, sex: k.oya === 'mama' ? '女' : '男', genre: k.genre, stats: k.stats, cpu: k.cpu, money: k.money, kinder: k.kinder, insurance: k.insurance, gift: k.gift,
     kizuna: k.kizuna, karma: k.karma || 0 }));   // 裏の数（絆・カルマ）も渡す（2026-12-12。前は渡さず、幼児期の盤で 0 から）
   try { sessionStorage.setItem('sugoroku_handoff', JSON.stringify(kids)); } catch (e) { /* 覚えられない時は、盤が 4 人の設定の画面から始まる */ }
   location.href = 'board.html?flow=1';
-};
+}
 
 // ---- 託児コーナーの 3D（takuji3d.js）----
 let mapView = 'list';
@@ -1353,6 +1372,46 @@ $('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView
 { const q = new URLSearchParams(location.search), on = q.get('e') !== '0'; if (on) q.set('e', '0'); else q.delete('e');
   $('eLink').textContent = on ? '背景をポリゴンにする（くらべる用）' : '背景を絵にもどす'; $('eLink').href = location.pathname.split('/').pop() + (q.toString() ? '?' + q : ''); }
 
+// ---- 途中の保存（2026-12-23「乳児期の盤のセーブの入れ方を調べて」→「直して」。幼児期の盤 board.html と同じ形）----
+//   自動で 1 つだけ保存する。覚える時点：手番の始め（turn）・ハイハイレースの前（race）・1 歳の誕生日の前（tanjoubi）・おわりの窓と育児ポートフォリオの前（pf）・幼児期の盤へ渡す時（tsugi）。
+//   tsugi の保存は、幼児期の盤が最初の番を保存した時に、あちらで消す（幼児期の入園式・紹介・願いの間に閉じても、乳児期の分が消えないように）。
+//   ?auto=1（確かめ用）の時は、保存も「続きから」もしない。残る所は、遊んだブラウザの中だけ（localStorage）
+const HOZON_KEY = 'sugoroku_save_nyuuji', HOZON_V = 1;   // 保存の形を変えたら HOZON_V を上げる（古い形は「続きから」に出さない）
+const HOZON_ON = !new URLSearchParams(location.search).has('auto');
+const hozonJi = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
+function hozon(ten) {
+  if (!HOZON_ON) return;
+  const { kids, turn, round, goals, log, last, tips } = S, at = Date.now(); let ok = true;
+  try { localStorage.setItem(HOZON_KEY, JSON.stringify({ v: HOZON_V, masu: SQUARES.length, ten, at, fast: $('optFast').checked, S: { kids, turn, round, goals, log, last, tips } })); } catch (e) { ok = false; }
+  $('hozonNote').textContent = ok ? `番が変わるたびに、自動で保存しています（最後の保存 ${hozonJi(at)}）。画面を閉じても、次に開いた時に「続きから」遊べます。` : 'このブラウザでは、途中の保存ができません。画面を閉じると、はじめからになります。';
+}
+function hozonYomu() {                               // 使える保存が無ければ null（盤のマスの数が変わった物・こわれた物は使わない）
+  if (!HOZON_ON) return null;
+  try { const d = JSON.parse(localStorage.getItem(HOZON_KEY) || 'null');
+    return d && d.v === HOZON_V && d.masu === SQUARES.length && d.S && Array.isArray(d.S.kids) && d.S.kids.length === FIRST.length && d.S.kids[d.S.turn] ? d : null; } catch (e) { return null; }
+}
+async function tsuzukeru(d) {                        // 保存した所から始める
+  Object.assign(S, d.S); S.chg = {}; S.slChg = {}; $('optFast').checked = !!d.fast;
+  if (d.ten === 'tsugi') return watasu();
+  $('tsuzuki').hidden = true; $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
+  $('guide').hidden = true; buildBoard();            // 案内の札は、次の新しい案内が出る時まで隠す（前に出した案内は、もう出ないので空になる）
+  if (d.ten === 'turn') return startTurn();
+  S.phase = 'race'; turnText('託児コーナーを読み込んでいます…', '少しお待ちください'); $('rollBtn').disabled = true;   // レースと変身は 3D が要るので、読めるまで待つ（読めない時は、今までどおり 3D 無しで進む）
+  for (const o = performance.now() + 25000; !window.MAP3D && performance.now() < o;) await sleep(100);
+  finish(S.goals[0], d.ten === 'race' ? undefined : d.ten);
+}
+const HOZON = hozonYomu();
+if (HOZON) {
+  const h = HOZON.S;
+  $('tsDoko').textContent = { race: 'ハイハイレースから', tanjoubi: '1 歳の誕生日から', pf: '育児ポートフォリオから', tsugi: '幼児期の双六へ進む所から' }[HOZON.ten] || `${h.round} 周目・${h.kids[h.turn].name}ちゃんの番から`;
+  h.kids.forEach(o => { const e = document.createElement('span'), i = document.createElement('i'); i.className = 'dot'; i.style.background = o.color; e.append(i, `${o.name}ちゃん ${o.goal ? 'ゴール' : o.pos ? o.pos + ' マス目' : 'スタート'}`); $('tsKo').append(e); });
+  $('tsAt').textContent = `${hozonJi(HOZON.at)} に保存`;
+  $('tsBtn').onclick = () => tsuzukeru(HOZON);
+  $('startBtn').textContent = 'はじめから'; $('startBtn').classList.add('sub'); $('startBtn').style.cssText = 'flex:none;white-space:nowrap';
+  $('startBtn').nextElementSibling.textContent = '上の 4 人で、新しく始めます。前の続きは消えます。';
+  $('tsuzuki').hidden = false;
+}
+
 // ---- 通し ----
 // board_nyuuji.html?flow=1 で開いた時だけ、はじまりのページ（hajime.html）が覚えた人（oyako_handoff：名前・お父さん役かお母さん役か・願いのキャラ・最初の能力）を受け取り、
 // 設定の画面を飛ばして、すぐに始める（足りない人数は CPU）。直接開いた時は、前に覚えた物が残っていても使わない。2026-12-12「通しの乳児期を新しい盤に切り替えて」から、通しはここを通る（前は、前の乳児期の双六 nyuuji.html を通っていた）。
@@ -1368,7 +1427,7 @@ if (new URLSearchParams(location.search).has('flow')) {
       if (GENRES.some(g => g.name === h.genre)) $('sGenre' + i).value = h.genre;
       $('sCpu' + i).value = '0'; $('sOya' + i).value = h.sex === '女' ? 'mama' : 'papa';
     });
-    $('startBtn').click();
+    if (!HOZON) $('startBtn').click();   // 前：いつもすぐ始めた。2026-12-23：途中の保存がある時は、黙って上書きしないように、選んでもらう
   }
 }
 // 確かめ用：board_nyuuji.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める

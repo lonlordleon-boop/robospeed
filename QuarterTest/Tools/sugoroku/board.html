@@ -1630,7 +1630,12 @@ function hozon(ten) {
   if (!HOZON_ON) return;
   const { kids, turn, round, goals, lastGame, visits, log, last, sumi } = S, at = Date.now(); let ok = true;
   try { localStorage.setItem(HOZON_KEY, JSON.stringify({ v: HOZON_V, masu: SQUARES.length, ten, at, fast: $('optFast').checked, S: { kids, turn, round, goals, lastGame, visits, log, last, sumi } })); } catch (e) { ok = false; }
+  if (ok) nyuujiKesu();
   $('hozonNote').textContent = ok ? `番が変わるたびに、自動で保存しています（最後の保存 ${hozonJi(at)}）。画面を閉じても、次に開いた時に「続きから」遊べます。` : 'このブラウザでは、途中の保存ができません。画面を閉じると、はじめからになります。';
+}
+function nyuujiKesu() {                              // 乳児期の盤の「幼児期へ進む所」の保存は、通しで来て、こちらの最初の番を保存できたら消す（2026-12-23）
+  if (!HANDOFF) return; HANDOFF = null;
+  try { const d = JSON.parse(localStorage.getItem('sugoroku_save_nyuuji') || 'null'); if (d && d.ten === 'tsugi') localStorage.removeItem('sugoroku_save_nyuuji'); } catch (e) { /* 消せなくても、遊びには関わらない */ }
 }
 function hozonKesu() { if (HOZON_ON) try { localStorage.removeItem(HOZON_KEY); } catch (e) { /* 消せなくても、遊びには関わらない */ } }
 function hozonYomu() {                               // 使える保存が無ければ null（盤のマスの数が変わった物・こわれた物は使わない）
@@ -1640,6 +1645,7 @@ function hozonYomu() {                               // 使える保存が無け
 }
 const hozonJi = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
 function tsuzukeru(d) {                              // 保存した所から始める
+  HANDOFF = null;                                    // 前の続きを選んだ時は、乳児期から来た 4 人は使わない（乳児期の保存も消さない）
   Object.assign(S, d.S); S.chg = {}; S.slChg = {}; $('optFast').checked = !!d.fast;
   $('tsuzuki').hidden = true; $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
   buildBoard(); loadWatch();
