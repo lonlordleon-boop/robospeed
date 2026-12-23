@@ -284,6 +284,9 @@
   #raceTime{left:50%;transform:translateX(-50%)}
   #raceUI:not([hidden]) ~ #last,#raceUI:not([hidden]) ~ #hudBtns{visibility:hidden}   /* レースの間は、下の出来事の字とサイコロのボタンを隠す（手を叩くボタンの後ろに透けて見えた） */
   #raceUI button:disabled{opacity:1;cursor:default}
+  /* 順番に連打する時（2026-12-24）：その子のボタンを 1 つだけ、大きく出す */
+  #raceUI.hitori{grid-template-columns:minmax(0,1fr);width:min(560px,calc(100% - 20px));left:50%;right:auto;transform:translateX(-50%)}
+  #raceUI.hitori button{min-height:clamp(96px,24vh,170px);font-size:20px} #raceUI.hitori button b{display:block;font-size:clamp(34px,8vh,56px);line-height:1.15;font-variant-numeric:tabular-nums} #raceUI.hitori button small{font-size:13.5px}
   #menu{position:absolute;top:64px;right:10px;z-index:16;width:256px;max-height:calc(100% - 74px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.2);transform:translateX(calc(100% + 24px));visibility:hidden;transition:transform .22s,visibility .22s}
   #menu.on{transform:none;visibility:visible}
   #menu .mi{display:block;width:100%;text-align:left;font:inherit;font-size:14.5px;padding:10px 16px;border:0;border-top:1px solid #eef0f3;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none}
@@ -438,7 +441,7 @@
     <section class="swin" id="wLog" aria-label="出来事の記録"><div class="wh"><b>出来事の記録</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><ul id="log"></ul></div></section>
     <section class="swin" id="wAsobi" aria-label="あそびかた"><div class="wh"><b>あそびかた</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <p class="note">スロット：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 4 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、願いのキャラの能力が +1（2026-12-23）。2 本止めると、残りの 1 本の硬貨ごとの行き先が出ます。</p>
-      <p class="note">晴れのマス：能力が上がる出来事。　曇りのマス：親としての答えを選ぶ（上がるか下がるかは、選んでから決まる）。　雨のマス：能力が下がる出来事。　だれかがゴールに着くと、1 歳になる前に、緊急ミッションのハイハイレース（自分の色のボタンを速く押すほど、赤ちゃんが速く進む）。そのあと 1 歳の誕生日に、選び取りのカードを引いて、願いのキャラに変身。　CPU の番は、能力の変化だけを出します。　赤ちゃんのサイコロは 1〜3 です。マスの数・出来事・数字は、どれも仮です。託児コーナーの背景は 1 枚の絵で、柵・マス・赤ちゃんだけが立体です。柵は、赤ちゃんと重なった所だけ透けます。</p>
+      <p class="note">晴れのマス：能力が上がる出来事。　曇りのマス：親としての答えを選ぶ（上がるか下がるかは、選んでから決まる）。　雨のマス：能力が下がる出来事。　だれかがゴールに着くと、1 歳になる前に、緊急ミッションのハイハイレース（自分の色のボタンを速く押すほど、赤ちゃんが速く進む。2 人以上の時は、1P から順番に押してから、全員で走る）。そのあと 1 歳の誕生日に、選び取りのカードを引いて、願いのキャラに変身。　CPU の番は、能力の変化だけを出します。　赤ちゃんのサイコロは 1〜3 です。マスの数・出来事・数字は、どれも仮です。託児コーナーの背景は 1 枚の絵で、柵・マス・赤ちゃんだけが立体です。柵は、赤ちゃんと重なった所だけ透けます。</p>
     </div></section>
     <section class="swin" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast" checked> CPU の番を速く</label>
@@ -529,6 +532,7 @@ const TIPS = {
   cpu:    'CPU の子の番は、出来事を見せずに、能力の変化だけを出します。',
   goal:   'だれかがゴールに着いたら、その周の残りの子が振ってから、乳児期はおわりです（同じ周で着いた子は、同じ 1 位）。みんなでハイハイレースをして、1 歳の誕生日に選び取りのカードを引き、願いのキャラに変身してから、幼児期の双六へ進みます。',   // 前：'…みんな 1 歳になって、幼児期の双六へ進みます。'（ハイハイレースを入れた 2026-12-12）→ '…1 歳の誕生日の前に、みんなでハイハイレースをして、幼児期の双六へ進みます。'（選び取り・変身を入れた 2026-12-12）
   tanjoubi: '1 歳の誕生日：伏せたカードを 1 枚引く「選び取り」で、カードの能力が +1 か +2 上がります。そのあと、願いのキャラに変身して、親の呼ばれ方も変わります。CPU の子は、カードを引くだけです。',
+  raceJun:'ハイハイレース：1P から順番に、5 秒ずつボタンを連打します。そのあと、全員でいっせいに走ります。出た子は全ステータス +1、1 位の子は、さらに全ステータス +1。',   // 人が 2 人以上の時（2026-12-24）
   race:   'ハイハイレース：自分の色のボタンを押す（キーボードは 1P A・2P F・3P J・4P L）と、手を叩く音で赤ちゃんが進みます。速く叩くほど速く進みます。出た子は全ステータス +1、1 位の子は、さらに全ステータス +1。',
 };
 
@@ -922,7 +926,10 @@ async function finish(n, kara) {                     // kara：途中の保存�
 // ---- 緊急ミッション：ハイハイレース（2026-12-12「ハイハイレースを乳児期の盤に入れて」。決まりは前の乳児期の双六 ../preview/babysugoroku.html と同じ）----
 //   警報 → コースが敷かれる → （人の子がいれば「レースをはじめる」）→ 3、2、1 → 自分の色のボタン（キー）を押して手を叩く → 全員ゴールか 30 秒 → 結果
 //   出た子は全ステータス +1、1 位の子はさらに全ステータス +1（前の乳児期の双六と同じ。ユーザーの指示 2026-09-26）。CPU の子は、ひとりでに叩く。
-const RACE_KEYS = ['a', 'f', 'j', 'l'];
+//   2026-12-24「OK、ハイハイレースをその形に直して」：1 台を何人もで同時に連打するのは、手がぶつかって無理がある。人が 2 人以上の時は、
+//     1P から順番に 5 秒ずつ連打（大きなボタン 1 つ・スペースキー）→ その記録で、4 人がいっせいに走る。人が 1 人（か 0 人）の時は、今までどおり、走りながら叩く。
+//     同じ回数の時は、先にその回数に届いた子が少し速い。
+const RACE_KEYS = ['a', 'f', 'j', 'l'], RACE_BYOU = 5, RJ = { i: -1, n: 0, saigo: 0, t0: 0, on: false };   // RJ：今、順番に連打している子
 const sleep = t => new Promise(r => setTimeout(r, t));
 let AC = null, clapBuf = null;
 function clapSound() {                               // 手を叩く音（前の乳児期の双六と同じ作り：短い雑音を帯で絞る。音のファイルは無し）
@@ -937,26 +944,48 @@ function clapSound() {                               // 手を叩く音（前の
   } catch (e) { /* 音が出せない時は黙って進める */ }
 }
 function raceClap(i) {                               // 人の子の手を叩く（ボタン・キー）
-  const k = S.kids[i]; if (!k || k.cpu || !MAP3D.race.clap(i)) return;
+  const k = S.kids[i]; if (!k || k.cpu) return;
+  if (RJ.i >= 0) { const t = (performance.now() - RJ.t0) / 1000; if (!RJ.on || i !== RJ.i || t >= RACE_BYOU) return; RJ.n++; RJ.saigo = t; document.querySelector('#raceUI button b').textContent = RJ.n + ' 回'; }   // 順番に連打している時は、数えるだけ
+  else if (!MAP3D.race.clap(i)) return;
   clapSound();
   const b = document.querySelector(`#raceUI button[data-i="${i}"]`);
   if (b) { b.classList.add('hit'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('hit'), 90); }
 }
 addEventListener('keydown', e => {
   if (S.phase !== 'race' || e.ctrlKey || e.altKey || e.metaKey) return;
-  const i = RACE_KEYS.indexOf(e.key.toLowerCase()); if (i < 0) return;
+  const i = e.key === ' ' && RJ.on ? RJ.i : RACE_KEYS.indexOf(e.key.toLowerCase()); if (i < 0) return;
   e.preventDefault(); if (!e.repeat) raceClap(i);
 });
+async function raceJunban() {                        // 人が 2 人以上の時：1P から順番に連打して、記録 [{ n（回数）, rate（1 秒に何回） }] を返す
+  const kiroku = S.kids.map(k => { const n = k.cpu ? RACE_BYOU * 5 + Math.floor(Math.random() * (RACE_BYOU * 4 + 1)) : 0; return { n, rate: n ? (n + Math.random() * 0.9) / RACE_BYOU : 0 }; });   // CPU は 1 秒に 5〜9 回（今までと同じ）
+  const ui = $('raceUI'), big = $('raceBig'), go = $('raceGo'); ui.classList.add('hitori');
+  for (const [i, k] of S.kids.entries()) {
+    if (k.cpu) continue;
+    Object.assign(RJ, { i, n: 0, saigo: 0, on: false }); turnText('ハイハイレース', `${k.name}ちゃんの番`); $('raceTime').hidden = false; $('raceTime').textContent = `${RACE_BYOU} 秒間の連打`;
+    ui.innerHTML = `<button data-i="${i}" style="--pc:${k.color}" disabled>${i + 1}P ${k.name}ちゃん<b>0 回</b><small>速く押すほど、赤ちゃんが速く走る（スペースキーでも）</small></button>`;
+    const b = ui.firstChild; b.addEventListener('pointerdown', e => { e.preventDefault(); raceClap(i); });
+    go.textContent = `${i + 1}P ${k.name}ちゃん：はじめる`; go.hidden = false; go.focus(); await new Promise(r => { go.onclick = r; }); go.hidden = true; go.onclick = null;
+    b.disabled = false; for (const t of ['3', '2', '1']) { big.textContent = t; big.hidden = false; await sleep(500); }
+    big.textContent = '押して！'; RJ.t0 = performance.now(); RJ.on = true; setTimeout(() => { if (big.textContent === '押して！') big.hidden = true; }, 700);
+    const tick = setInterval(() => { $('raceTime').textContent = `あと ${Math.max(0, RACE_BYOU - (performance.now() - RJ.t0) / 1000).toFixed(1)} 秒`; }, 100);
+    await sleep(RACE_BYOU * 1000); clearInterval(tick); RJ.on = false; b.disabled = true; $('raceTime').textContent = 'おわり';
+    kiroku[i] = { n: RJ.n, rate: RJ.n ? (RJ.n + 0.9 * (1 - RJ.saigo / RACE_BYOU)) / RACE_BYOU : 0 };
+    big.textContent = `${RJ.n} 回！`; big.hidden = false; await sleep(1200); big.hidden = true;   // 押していた勢いで、次の人の「はじめる」を押さないように、少し間をあける
+  }
+  RJ.i = -1; go.textContent = 'レースをはじめる'; ui.classList.remove('hitori'); $('raceTime').hidden = true; turnText('緊急ミッション', 'ハイハイレース'); return kiroku;
+}
 async function haihaiRace() {
   const R = MAP3D.race, ninnzu = S.kids.filter(k => !k.cpu).length, hayaku = !ninnzu && $('optFast').checked;
   setMapView('room'); turnText('緊急ミッション', 'ハイハイレース');
   $('raceWarn').hidden = false; await sleep(hayaku ? 800 : 1800); $('raceWarn').hidden = true;
   R.start(S.kids.map(k => ({ cpu: k.cpu, color: k.color })));
-  $('raceUI').innerHTML = S.kids.map((k, i) => `<button data-i="${i}" style="--pc:${k.color}"${k.cpu ? ' disabled' : ''}>${i + 1}P ${k.name}ちゃん<small>${k.cpu ? 'CPU が手を叩きます' : `押して手を叩く（${RACE_KEYS[i].toUpperCase()} キー）`}</small></button>`).join('');
+  let kiroku = null;
+  if (ninnzu > 1) { $('raceUI').hidden = false; tip('raceJun'); kiroku = await raceJunban(); R.start(S.kids.map((k, i) => ({ cpu: k.cpu, color: k.color, rate: kiroku[i].rate }))); }   // 記録の速さで走る形に、並べ直す
+  $('raceUI').innerHTML = kiroku ? S.kids.map((k, i) => `<button data-i="${i}" style="--pc:${k.color}" disabled>${i + 1}P ${k.name}ちゃん<small>${k.cpu ? 'CPU　' : ''}${kiroku[i].n} 回</small></button>`).join('') : S.kids.map((k, i) => `<button data-i="${i}" style="--pc:${k.color}"${k.cpu ? ' disabled' : ''}>${i + 1}P ${k.name}ちゃん<small>${k.cpu ? 'CPU が手を叩きます' : `押して手を叩く（${RACE_KEYS[i].toUpperCase()} キー）`}</small></button>`).join('');
   $('raceUI').querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); raceClap(+b.dataset.i); }));
-  $('raceUI').hidden = false; tip('race');
+  $('raceUI').hidden = false; if (!kiroku) tip('race');
   log('緊急ミッション：ハイハイレース'); draw();
-  if (ninnzu) { $('raceGo').hidden = false; $('raceGo').focus(); await new Promise(r => { $('raceGo').onclick = r; }); $('raceGo').hidden = true; $('raceGo').onclick = null; }   // 人の子がいる時は、手を構えてから始める
+  if (ninnzu && !kiroku) { $('raceGo').hidden = false; $('raceGo').focus(); await new Promise(r => { $('raceGo').onclick = r; }); $('raceGo').hidden = true; $('raceGo').onclick = null; }   // 人の子がいる時は、手を構えてから始める
   for (const t of ['3', '2', '1']) { $('raceBig').textContent = t; $('raceBig').hidden = false; await sleep(hayaku ? 350 : 700); }
   $('raceBig').textContent = 'スタート！'; setTimeout(() => { if ($('raceBig').textContent === 'スタート！') $('raceBig').hidden = true; }, 700);
   $('raceTime').hidden = false;
@@ -964,7 +993,7 @@ async function haihaiRace() {
   const res = await R.go();
   clearInterval(tick); $('raceTime').textContent = `ハイハイレース　${R.t.toFixed(1)} 秒`; $('raceBig').hidden = true;
   // 結果：速く着いた順。着かなかった子は、進んだ長さの順
-  const ranked = res.slice().sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9) || b.x - a.x), win = ranked[0];
+  const ranked = res.slice().sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9) || b.x - a.x || (kiroku ? kiroku[b.i].rate - kiroku[a.i].rate : 0)), win = ranked[0];
   const fmt = r => r.time != null ? `${r.time.toFixed(1)} 秒` : 'とちゅうまで';
   S.chg = {};
   S.kids.forEach((k, i) => STATS.forEach(s => { const v = i === win.i ? 2 : 1; k.stats[s] += v; S.chg[i + s] = v; }));

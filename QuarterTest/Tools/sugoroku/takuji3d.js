@@ -252,6 +252,7 @@
   //   決まりと数は、前の乳児期の双六（../preview/babysugoroku.html）と同じ：手を叩く（押す）と速さ +0.32、毎秒ゆるむ（2.0）、いちばん速くて 2.4。1 秒に 7 回叩くと、端から端まで 8 秒ほど。30 秒で打ち切り。
   //   前は託児所の部屋へ移っていたが、この盤は託児コーナーそのものなので、同じマットの上にコースを敷く（マスとケーキは、レースの間だけ隠す）。
   //   コースは 1 人 1 本（マスの段 0〜3 の上）。すべり台の前から、手前の右の柵の方へ這う（赤ちゃんの顔が、カメラから見える向き）。CPU の子は、1 秒に 5〜9 回叩く。
+  //   2026-12-24「OK、ハイハイレースをその形に直して」：list に rate（1 秒に何回）がある子は、その速さでひとりでに叩く（人が 2 人以上の時。先に順番に連打した記録で走る）。0 回の子は動かないので、その子は待たずに終わる。
   const RACE = { on: false, phase: 'off', lanes: [], t: 0, limit: 30, x0: -0.7 * SP, len: 3.8 * SP, done: null, kick: 0.32, decay: 2.0, vmax: 2.4, g: new THREE.Group() };
   scene.add(RACE.g);
   const laneZ = k => -k * SP * (HAIKEI ? 1 : 0.85);   // ポリゴンの部屋は奥行きが狭いので、コースの間を少しつめる（4 本目が奥の壁にかからないように）
@@ -274,7 +275,7 @@
     const bd = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.7), new THREE.MeshStandardMaterial({ map: sg })); bd.position.set(x0 + L, 1.9, z1 - 0.2); bd.rotation.y = Math.atan2(cam.position.x - bd.position.x, cam.position.z - bd.position.z); RACE.g.add(bd);   // 奥の柱の看板（カメラの方へ向ける。絵の部屋とポリゴンの部屋でカメラがちがうので、計算する）
     RACE.lanes = KIDS.map((K, k) => {
       K.move = null; K.obj.position.set(x0 - 0.35, 0.04, laneZ(k)); K.obj.rotation.y = Math.PI / 2; K.action.paused = true;   // +x（ゴールの方）を向く
-      return { i: k, v: 0, x: 0, done: false, time: null, claps: 0, cpu: !!(list[k] && list[k].cpu), rate: 5 + Math.random() * 4, acc: 0 };
+      return { i: k, v: 0, x: 0, done: false, time: null, claps: 0, cpu: !!(list[k] && (list[k].cpu || list[k].rate !== undefined)), rate: list[k] && list[k].rate !== undefined ? list[k].rate : 5 + Math.random() * 4, acc: 0 };
     });
     RACE.on = true; RACE.phase = 'ready'; RACE.t = 0;
   }
@@ -296,7 +297,7 @@
       if (L.v > 0.03) { K.action.paused = false; K.action.timeScale = L.v * ANIM_PER_V; K.mixer.update(dt); } else K.action.paused = true;
       if (L.x >= RACE.len) { L.done = true; L.time = RACE.t; K.action.paused = true; }
     });
-    if (RACE.lanes.every(L => L.done) || RACE.t >= RACE.limit) {
+    if (RACE.lanes.every(L => L.done || (L.cpu && !L.rate)) || RACE.t >= RACE.limit) {
       RACE.phase = 'end'; RACE.lanes.forEach(L => { KIDS[L.i].action.paused = true; });
       const f = RACE.done; RACE.done = null;
       setTimeout(() => f && f(RACE.lanes.map(L => ({ i: L.i, time: L.time, x: L.x, claps: L.claps }))), 1200);
