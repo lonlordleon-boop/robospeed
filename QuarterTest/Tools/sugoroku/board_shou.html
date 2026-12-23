@@ -6,8 +6,9 @@
 <title>双六の盤（小学期）</title>
 <!-- 2026-12-23「小学期の盤にもスロットを組み込んで」→「OK、その範囲で小学期の盤を作って」
      幼児期の盤（board.html）と同じ画面・同じスロットで、小学期の街（machi3d_shou.js）を進む。ちがうのは、分かれ道（近道／遠回り）と、近道の踏切。
-     まだ入れていない物：対決・みんなでのマスの中身、卒業式、お金の清算、うさぎの緊急ミッション
-     （私立小学校・学資保険・習い事の効き目、入学式、幼児期からの引き継ぎは、2026-12-23「OK、端数は半々で、小学期を通しにつなげて」で入れた） -->
+     まだ入れていない物：対決・みんなでのマスの中身、中学の前の育児ポートフォリオ（中高一貫が決まってから）
+     （私立小学校・学資保険・習い事の効き目、入学式、幼児期からの引き継ぎは、2026-12-23「OK、端数は半々で、小学期を通しにつなげて」で入れた。
+      うさぎの緊急ミッション・卒業式・占い・お金の清算・スクラッチ宝くじは、2026-12-23「OK、この流れと額で小学期の終わりを作って」で入れた） -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
 </script>
@@ -144,13 +145,71 @@
   #evWin.on{display:flex}
   #hoWin{position:fixed;inset:0;z-index:46;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
   #hoWin.on{display:flex}
-  #hoBox{background:#fff;border-radius:14px;width:min(100%,560px);padding:16px 20px 18px;box-shadow:0 10px 36px rgba(0,0,0,.3)}
+  #hoBox{background:#fff;border-radius:14px;width:min(100%,660px);max-height:calc(100vh - 24px);overflow:auto;padding:16px 20px 18px;box-shadow:0 10px 36px rgba(0,0,0,.3)}
   #hoBox h2{font-size:19px;margin:0 0 2px} #hoBox p{margin:0 0 12px;color:var(--sub);font-size:13.5px}
   #hoTable{width:100%;border-collapse:collapse;font-size:15px}
   #hoTable th{font-size:12px;font-weight:400;color:var(--sub);text-align:left;padding:0 8px 4px;border-bottom:1px solid var(--line)}
   #hoTable td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap} #hoTable .num{text-align:right;font-variant-numeric:tabular-nums}
   #hoTable th.num{text-align:right} #hoTable .juni{font-weight:700;width:3.2em} #hoTable .gain{color:var(--up);font-weight:700}
   #hoTable small{color:var(--sub);font-size:12px;margin-left:6px} #hoTable .dot{margin-right:6px;vertical-align:-1px}
+  /* お金の清算・占い・スクラッチの窓（2026-12-23。幼児期の盤 board.html の写し） */
+  #seWin{position:fixed;inset:0;z-index:46;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
+  #seWin.on{display:flex}
+  #seBox{background:#fff;border-radius:14px;width:min(100%,820px);max-height:calc(100vh - 24px);display:flex;flex-direction:column;box-shadow:0 10px 36px rgba(0,0,0,.3);overflow:hidden}
+  #seHead{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line)}
+  #seHead h2{font-size:19px;margin:0} #seHead span{font-size:13px;color:var(--sub)}
+  #seBody{display:grid;grid-template-columns:200px 1fr;gap:18px;padding:16px 20px;min-height:0;flex:1}
+  @media (max-width:640px){ #seBody{grid-template-columns:1fr} }
+  #seWho{display:flex;flex-direction:column;gap:4px}
+  #seWho b{font-size:18px;display:flex;align-items:center;gap:6px} #seWho small{font-size:13px;color:var(--sub)}
+  #seWho .lb{margin-top:10px;font-size:12.5px;color:var(--sub)} #seMoney{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+  #seScroll{overflow:auto;height:min(56vh,470px);   /* 高さを決めておく：清算からスクラッチに変わっても、窓の大きさが跳ねない（前：max-height） */
+    border:1px solid var(--line);border-radius:10px;background:#fafbfc;padding:4px 12px}
+  #seLedger{width:100%;border-collapse:collapse;font-size:14.5px}
+  #seLedger td{padding:6px 2px;border-bottom:1px solid #e6e8ee} #seLedger .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+  #seLedger .minus{color:var(--down)} #seLedger .plus{color:var(--up)} #seLedger .free{color:var(--sub);font-weight:400}
+  #seLedger tr.head td{font-size:12.5px;color:var(--sub);padding-top:12px} #seLedger tr.sum td{border-top:2px solid var(--ink)}
+  #seFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 20px;border-top:1px solid var(--line);background:#fafbfc}
+  #seHint{font-size:13px;color:var(--sub)}
+  #seSt{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;margin-top:12px;font-size:13px}
+  #seSt div{display:flex;justify-content:space-between;padding:3px 6px;border-radius:5px;background:#f4f5f8} #seSt b{font-variant-numeric:tabular-nums}
+  #seSt div.up{background:var(--upbg);color:var(--up);font-weight:700} #seSt i{font-style:normal;font-size:11.5px;margin-left:3px}
+  #seCards{display:flex;flex-direction:column;justify-content:center;gap:14px;height:100%} #seCards[hidden],#seLedger[hidden]{display:none}
+  #tcRow{display:flex;justify-content:center;align-items:center;height:230px;perspective:1000px}
+  .tcard{width:92px;aspect-ratio:480/808;margin:0 7px;padding:0;border:0;background:none;cursor:pointer;transform:rotate(var(--r));transition:transform .45s,opacity .35s,width .45s .15s,margin .45s .15s}
+  .tcard:hover{transform:rotate(var(--r)) translateY(-8px)}
+  .tcard .in{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .8s}
+  .tcard .back,.tcard .front{position:absolute;inset:0;width:100%;height:100%;border-radius:7px;backface-visibility:hidden;box-shadow:0 4px 12px rgba(0,0,0,.22);overflow:hidden}
+  .tcard .back{object-fit:cover}
+  .tcard .front{transform:rotateY(180deg);display:block}
+  .tcard .front img{width:100%;height:100%;object-fit:cover;display:block}
+  .tcard .rib{position:absolute;left:9%;width:47%;top:81.5%;height:6.5%;display:flex;align-items:center;justify-content:center;font-size:9px;color:#5b2f36;white-space:nowrap}
+  .tcard.chosen{transform:rotate(0) scale(1.45);cursor:default}
+  .tcard.rest{opacity:0;width:0;margin:0;pointer-events:none}
+  .tcard.flip .in{transform:rotateY(180deg)}
+  #tcMsg{margin:0;min-height:1.5em;font-size:14.5px;text-align:center} #tcMsg .tcUp{color:var(--up);font-weight:700}
+  #seBtns{display:flex;gap:8px;min-height:46px}   /* ボタンが無い間も、下の帯の高さを変えない（窓が跳ねないように） */ #seLedger tr.atari td{background:#fff4d6} #seLedger tr.atari td:first-child{font-weight:700}   /* スクラッチの当たりの表：出た段 */
+  .chip.money{color:#7a5b00;background:#fff4d6} .chip.money.minus{color:var(--down);background:var(--downbg)}
+  #scWin{position:fixed;inset:0;z-index:50;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
+  #scWin.on{display:flex}
+  #scBox{background:#fff;border-radius:14px;width:min(100%,500px);max-height:calc(100vh - 24px);overflow:auto;padding:14px 20px 18px;text-align:center;box-shadow:0 10px 36px rgba(0,0,0,.3)}
+  #scWho{margin:0;font-size:13px;color:var(--sub)}
+  .ticket{position:relative;height:min(58vh,430px);aspect-ratio:680/1024;margin:6px auto;background:center/100% 100% no-repeat;filter:drop-shadow(0 4px 12px rgba(0,0,0,.25))}
+  .ticket.plain{background:#fff7e0;border:2px solid #e7d9a8;border-radius:14px;filter:none}
+  .ticket .ttl{position:absolute;left:14%;right:14%;top:11.5%;height:7.5%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#8a1c12;font-size:17px;letter-spacing:.04em}
+  #scGrid{position:absolute;left:17.5%;right:17.5%;top:31%;bottom:25.5%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:5%}
+  .sc{position:relative;border-radius:8px;background:#fffaf0;border:2px solid #d9b45a;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .sc canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;touch-action:none;transition:opacity .35s}
+  .sc > img{width:80%;height:80%;object-fit:contain;pointer-events:none}
+  .sc .missw{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%} .sc .missw img{width:62%;height:auto} .sc .missw b{font-size:10px;color:var(--sub);font-weight:600;line-height:1.2}
+  .sc .mk{font-size:26px} .sc .mk.miss{font-size:12px;color:var(--sub)}
+  .sc.opened{border-color:#f2b544;box-shadow:0 0 0 3px #f2b544 inset,0 0 12px #ffd76a} .sc.rest{opacity:.55}
+  #scMsg{margin:4px 0;font-size:14.5px;min-height:1.5em} #scChips{display:flex;justify-content:center;gap:6px;min-height:1.6em} #scChips .chip{font-size:14px;padding:1px 8px}
+  #scBtns{display:flex;justify-content:center;margin-top:8px}
+  /* うさぎの緊急ミッション（gakkou_usagi.html を重ねる） */
+  #usagi{position:fixed;inset:0;z-index:44;background:#c6e4a4;display:none} #usagi.on{display:block}
+  #usagi iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  #usagiTobasu{position:absolute;left:50%;bottom:16px;transform:translateX(-50%)} #usagiTobasu[hidden]{display:none}
   #hoFoot{display:flex;justify-content:flex-end;margin-top:14px}
   #evBox{background:#fff;border-radius:14px;width:min(100%,680px);max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 10px 36px rgba(0,0,0,.3)}
   #evPic{aspect-ratio:16/9;background:#eef0f4;border-radius:14px 14px 0 0;overflow:hidden}
@@ -337,10 +396,30 @@
   <div id="evFoot"><button class="btn" id="evNext">つぎへ</button></div>
 </div></div></div>
 
-<!-- おわりの窓：順位 -->
+<!-- うさぎの緊急ミッション（2026-12-23） -->
+<div id="usagi"><button class="btn sub" id="usagiTobasu" hidden>読み込めないので、とばす</button></div>
+
+<!-- お金の清算の窓（人の子 1 人ずつ）と、スクラッチ宝くじ（2026-12-23。幼児期の盤 board.html と同じ） -->
+<div id="seWin" role="dialog" aria-modal="true" aria-labelledby="seTtl"><div id="seBox">
+  <div id="seHead"><h2 id="seTtl">小学期にかかったお金</h2><span id="seSub">どの家も同じ額です。引いたあとに、国の補助金と、給料からの分を足します。</span></div>
+  <div id="seBody">
+    <div id="seWho"><b id="seName"></b><small id="seGenre"></small><span class="lb">所持金</span><span id="seMoney"></span><div id="seSt"></div></div>
+    <div id="seScroll"><div id="seCards" hidden><div id="tcRow"></div><p id="tcMsg"></p></div><table id="seLedger"></table></div>
+  </div>
+  <div id="seFoot"><span id="seHint"></span><div id="seBtns"></div></div>   <!-- 前：次へのボタン 1 つ（seNext）。スクラッチの「買う・買わない」も出すので、入れ物にした -->
+</div></div>
+<!-- スクラッチ宝くじ（2026-12-12）：清算の窓の上に重ねる -->
+<div id="scWin" role="dialog" aria-modal="true" aria-label="スクラッチ宝くじ"><div id="scBox">
+  <p id="scWho"></p>
+  <div class="ticket" id="scTicket"><div class="ttl">スクラッチ宝くじ</div><div id="scGrid"></div></div>
+  <p id="scMsg"></p><div id="scChips"></div><div id="scBtns"></div>
+</div></div>
+
+
+<!-- おわりの窓：全員のまとめ（前は、順位だけ） -->
 <div id="hoWin" role="dialog" aria-modal="true" aria-labelledby="hoName"><div id="hoBox">
-  <h2 id="hoName">ゴール！　小学期の順位</h2>
-  <p>同じ周にゴールした子は、同じ順位です。ゴールしていない子は、ゴールに近い順です。</p>
+  <h2 id="hoName">ステージクリア！　小学期のまとめ</h2>
+  <p>小学期にかかったお金（どの家も 120万円）を引き、ゴールの順位で国の補助金を、給料から 200万円を足しました。同じ周にゴールした子は同じ順位で、補助金も同じ額です。</p>
   <table id="hoTable"></table>
   <div id="hoFoot" style="gap:8px"><button class="btn sub" id="hoMiru">盤を見る</button><button class="btn" id="hoOk">もう一度</button></div>
 </div></div>
@@ -349,7 +428,8 @@
 <script src="event_e_data.js"></script>
 <script src="event_kouho.js"></script>
 <script src="event_kouho_shou.js"></script>
-<script src="shiki_kimari.js"></script>   <!-- 入学式の絵の置き方（2026-12-23） -->
+<script src="shiki_kimari.js"></script>   <!-- 入学式・卒業式の絵の置き方（2026-12-23） -->
+<script src="../preview/scratchart_data.js"></script>   <!-- スクラッチ宝くじの絵（幼児期の盤と同じ物） -->
 <script>
 // ---- 決めごと（数は、幼児期の盤 board.html と同じ）----
 const STATS = ['体力', '知性', '魅力', '品格', '感性', '精神力'];
@@ -440,19 +520,24 @@ $('startBtn').onclick = () => {
 
 // ---- 入学式（2026-12-23。幼児期の盤の入園式 shikiMiseru と同じ形）----
 //   人の子を 1P から順に 1 人ずつ。CPU の子の絵は出さない。背景は、選んだ小学校（公立・私立）。能力は動かない。絵が読めない時は、字だけで進む。文は Claude の仮
-async function nyugakuAll() {
-  for (const k of S.kids) {
+//   卒業式（2026-12-23「OK、この流れと額で小学期の終わりを作って」）：1 位でゴールした子だけ（同じ周なら全員）。見た子は絆 +3（2026-12-13 に決めてもらった。CPU の子は絆だけ。画面には出さない）
+const SHIKI_KIZUNA = 3;
+const SHIKI_TX = { nyugaku: k => `春。${k.name}ちゃんの、小学校の入学式。`, sotsugyou: k => `1 位でゴール！　${k.name}ちゃんは、校長先生から卒業証書を受け取りました。` };
+const nyugakuAll = () => shikiAll('nyugaku', S.kids), sotsugyouAll = () => shikiAll('sotsugyou', S.kids.filter(k => k.juni === 1));
+async function shikiAll(s, ko) {                        // 前：nyugakuAll の中身。卒業式でも使うので分けた
+  for (const k of ko) {
+    if (s === 'sotsugyou') k.kizuna += SHIKI_KIZUNA;
     const key = evKey(k), bg = k.school === 'private' ? 'shiritsu' : 'kouritsu';
-    k.rireki.push({ id: 'shiki_nyugaku', tenki: 'shiki', key, masu: 0, kotae: null, muki: 0, mita: !k.cpu, bg });
-    log(`${k.name}ちゃん${k.cpu ? '（CPU）' : ''}：入学式`);
+    k.rireki.push({ id: 'shiki_' + s, tenki: 'shiki', key, masu: k.pos, kotae: null, muki: 0, mita: !k.cpu, bg });
+    log(`${k.name}ちゃん${k.cpu ? '（CPU）' : ''}：${SHIKI[s].name}${s === 'sotsugyou' ? '（1 位でゴール）' : ''}`);
     if (k.cpu) continue;
-    turnText('入学式', `${k.name}ちゃん`); $('rollBtn').disabled = true;
+    turnText(SHIKI[s].name, `${k.name}ちゃん`); $('rollBtn').disabled = true;
     const yomu = src => new Promise(done => { const im = new Image(); im.onload = () => done(true); im.onerror = () => done(false); im.src = src; });
-    const ok = await Promise.race([Promise.all(shikiSrcs('nyugaku', bg, key).map(yomu)), matsu(8000).then(() => null)]), aru = !ok || ok.every(Boolean);
+    const ok = await Promise.race([Promise.all(shikiSrcs(s, bg, key).map(yomu)), matsu(8000).then(() => null)]), aru = !ok || ok.every(Boolean);
     $('evBox').classList.toggle('shiki', aru); $('evPic').classList.toggle('none', !aru);
-    $('evPic').innerHTML = aru ? `<div class="stage shiki">${shikiStage('nyugaku', bg, key)}</div>` : '';
+    $('evPic').innerHTML = aru ? `<div class="stage shiki">${shikiStage(s, bg, key)}</div>` : '';
     $('evWho').innerHTML = `${dot(k)}<span>${k.name}ちゃん・${SHIKI_BG[bg]}小学校</span>`;
-    $('evName').textContent = SHIKI.nyugaku.name; $('evTx').textContent = `春。${k.name}ちゃんの、小学校の入学式。`;
+    $('evName').textContent = SHIKI[s].name; $('evTx').textContent = SHIKI_TX[s](k);
     $('evKotae').innerHTML = ''; $('evChips').innerHTML = ''; $('evNext').style.display = '';
     await new Promise(done => { $('evNext').onclick = () => { $('evWin').classList.remove('on'); $('evBox').classList.remove('shiki'); $('evNext').onclick = null; done(); }; $('evWin').classList.add('on'); $('evBox').scrollTop = 0; $('evNext').focus(); });
   }
@@ -740,14 +825,273 @@ function tsugiNoBan() {
   }
   S.turn = (S.turn + 1) % S.kids.length; startTurn();
 }
+// ---- 小学期の終わり（2026-12-23「OK、この流れと額で小学期の終わりを作って」）----
+//   順位 → 緊急ミッション（うさぎ）→ 卒業式（1 位の子）→ 1 人ずつの窓（占い → 清算 → スクラッチ）→ 全員のまとめ → おわり。幼児期の盤の終わりと同じ順。
+//   中学の前の育児ポートフォリオは、中高一貫にするかが決まってから足す
 function owari() {
+  S.phase = 'end'; $('rollBtn').disabled = true; turnText('おわり', `${S.round} 周目でゴール`);
+  log(`${S.round} 周目でおわり。順位：${S.kids.slice().sort((a, b) => a.juni - b.juni).map(k => `${k.juni} 位 ${k.name}`).join('／')}`);
+  hozon('usagi'); S.last = '<b>みんなで学校へ！</b>'; draw(); usagiHe();
+}
+// ---- 緊急ミッション：うさぎをつかまえろ（gakkou_usagi.html?ban=1 を重ねて出す。4 人は # の後で渡す）----
+//   おわると、ページから順位（usagi-owari）が届く。能力（1〜4 位で体力 +3・+2・+1・0）に育児ポートフォリオの効き目を掛けて足し、足した数をページへ返す（表に、本当の数を出すため）。
+//   能力を足したら、その場で「清算から」に保存し直す（閉じて開いても、二度は足さない）。20 秒たっても始められない時は、とばせる（能力は動かない）
+function usagiHe() {
+  const f = document.createElement('iframe'); f.title = 'うさぎの緊急ミッション';
+  f.src = 'gakkou_usagi.html?ban=1' + (S.kids.every(k => k.cpu) ? '&auto=1' : '') + '#' + encodeURIComponent(JSON.stringify(S.kids.map(k => ({ name: k.name, genre: k.genre, cpu: k.cpu }))));
+  $('usagiTobasu').hidden = true; $('usagi').prepend(f); $('usagi').classList.add('on'); $('mapWrap').style.display = 'none';   // 街は隠して、描くのを休ませる
+  let sunda = false; const jikan = setTimeout(() => { $('usagiTobasu').hidden = false; }, 20000);
+  const oku = kekka => { if (sunda) return []; sunda = true;
+    const ds = S.kids.map((k, i) => { const r = kekka.find(o => o.i === i), d = r ? pfAdj(k, r.d) : {}; Object.entries(d).forEach(([s, v]) => { k.stats[s] = Math.max(0, k.stats[s] + v); }); if (r) log(`${k.name}ちゃん${k.cpu ? '（CPU）' : ''}：うさぎを ${r.toru} 匹（${r.juni} 位） ${chips(d)}`); return d; });
+    hozon('end'); draw(); return ds; };
+  const tojiru = () => { clearTimeout(jikan); removeEventListener('message', kiku); f.remove(); $('usagi').classList.remove('on'); $('mapWrap').style.display = ''; shimekukuri(); };
+  const kiku = ev => { if (ev.source !== f.contentWindow || !ev.data) return; const t = ev.data.type;
+    if (t === 'usagi-junbi') { clearTimeout(jikan); $('usagiTobasu').hidden = true; }
+    if (t === 'usagi-owari' && Array.isArray(ev.data.kekka)) { const ds = oku(ev.data.kekka); f.contentWindow.postMessage({ type: 'usagi-d', ds }, '*'); }
+    if (t === 'usagi-tsugi' && sunda) tojiru(); };
+  addEventListener('message', kiku);
+  $('usagiTobasu').onclick = () => { oku([]); log('うさぎの緊急ミッションは、読み込めないのでとばした'); tojiru(); };
+}
+const shimekukuri = () => { S.last = '<b>ステージクリア！</b>'; draw(); return sotsugyouAll().then(() => { turnText('お金の清算', '占い → 清算 → スクラッチ宝くじ'); return seisan(); }).then(matome); };
+
+// ---- お金の清算（2026-12-23「OK、この流れと額で小学期の終わりを作って」）----
+//   幼児期の盤と同じ形：かかったお金（どの家も同じ。合計 120万円）→ 国の補助金（ゴールの順位。幼児期と同じ額）→ 給料から +200万円（乳児期 100・幼児期 150 の続き）。
+//   小学校の学費は、入る前の育児ポートフォリオで 6 年分を払ったと考えて、ここでは引かない
+const SHOU_COSTS = [
+  { item: '給食', money: 30 }, { item: '洋服・くつ', money: 18 }, { item: '学用品・教材', money: 12 }, { item: 'おこづかい', money: 10 }, { item: '本・おもちゃ・ゲーム', money: 10 },
+  { item: '子ども用の携帯電話', money: 6 }, { item: '遠足・運動会', money: 4 }, { item: '修学旅行', money: 4 }, { item: '自転車の買いかえ', money: 4 }, { item: '子どもの医療費', money: 0, note: '無料（公費の助成）' },
+  { item: '卒業アルバム・記念写真', money: 5, head: '卒業と、中学校に入る準備' }, { item: '卒業式の服', money: 5 }, { item: '中学の制服', money: 7 }, { item: '中学のかばん・体操着', money: 5 },
+];
+const SHOU_COSTS_TOTAL = SHOU_COSTS.reduce((a, c) => a + c.money, 0);   // 120
+const SALARY_SHOU = 200, HOJOKIN = [700, 600, 500, 400];               // 万円。補助金は 1 位・2 位・3 位・4 位
+const hojoOf = k => HOJOKIN[Math.min(HOJOKIN.length, k.juni) - 1], seNet = gain => -SHOU_COSTS_TOTAL + gain + SALARY_SHOU;
+// ↓ ここから scratchGame の終わりまで、幼児期の盤（board.html）の写し（音・占い・清算・スクラッチ）。文の「幼児期」だけ「小学期」にした
+const pm = v => (v >= 0 ? '+' : '−') + fmtMoney(Math.abs(v));
+const seSleep = t => new Promise(r => setTimeout(r, t));
+let AC = null;
+function tone(freq, dur, type = 'sine', vol = 0.15) {  // 短い音ひとつ（乳児期の盤と同じ）
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime;
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) { /* 音が出せない時は黙って進める */ }
+}
+function noise(dur, freq, q, vol, type = 'bandpass', delay = 0) {   // 雑音を帯で絞った音（クリック・ガチャン用）
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const n = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5);
+    const src = AC.createBufferSource(); src.buffer = buf;
+    const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = freq; fl.Q.value = q;
+    const g = AC.createGain(); g.gain.value = vol;
+    src.connect(fl).connect(g).connect(AC.destination); src.start(AC.currentTime + delay);
+  } catch (e) { /* 音が出せない時は黙って進める */ }
+}
+let calcTickN = 0;
+function calcTick() { const hi = calcTickN++ % 2; noise(0.025, hi ? 4200 : 3400, 1.2, 0.5); tone(hi ? 330 : 280, 0.035, 'triangle', 0.12); }   // キーを叩く「カチャ」
+function calcChing() {                               // 締めの「チーン」→ 引き出しの「ガチャン」
+  tone(2800, 1.4, 'sine', 0.22); tone(4200, 1.0, 'sine', 0.1); tone(5600, 0.6, 'sine', 0.05); noise(0.02, 6000, 1, 0.3);
+  noise(0.09, 700, 0.8, 0.9, 'lowpass', 0.32); noise(0.05, 2500, 1.5, 0.35, 'bandpass', 0.34); noise(0.12, 400, 0.7, 0.5, 'lowpass', 0.42);
+}
+function seCount(from, to, t) {                      // 所持金の数字を from から to へ数えながら動かす（数えている間「カチャカチャ」）
+  return new Promise(res => {
+    const t0 = performance.now(), tick = setInterval(calcTick, 60);
+    const f = now => { const p = Math.min(1, (now - t0) / t); $('seMoney').textContent = fmtMoney(Math.round(from + (to - from) * p));
+      if (p < 1) requestAnimationFrame(f); else { clearInterval(tick); res(); } };
+    requestAnimationFrame(f);
+  });
+}
+const CARD_DIR = '../preview/cards/';
+const TAROT = [
+  { img: 'int1', name: '書庫の猫',   stat: '知性',   v: 1, luck: '本が大好きな子に育つかも' },
+  { img: 'int2', name: '星読み',     stat: '知性',   v: 2, luck: 'なんでも知りたがる、かしこい子に育つかも' },
+  { img: 'sen1', name: '花冠',       stat: '感性',   v: 1, luck: '小さな美しさに気づく子に育つかも' },
+  { img: 'sen2', name: '月の竪琴',   stat: '感性',   v: 2, luck: '心で感じたものを表せる子に育つかも' },
+  { img: 'str1', name: '若駒',       stat: '体力',   v: 1, luck: '元気に駆け回る子に育つかも' },
+  { img: 'str2', name: '太陽の獅子', stat: '体力',   v: 2, luck: 'たくましく、力持ちの子に育つかも' },
+  { img: 'dig1', name: '白鳥',       stat: '品格',   v: 1, luck: 'しとやかで、ていねいな子に育つかも' },
+  { img: 'dig2', name: '小さな王',   stat: '品格',   v: 2, luck: '堂々として、みんなに慕われる子に育つかも' },
+  { img: 'cha1', name: '鏡',         stat: '魅力',   v: 1, luck: 'おしゃれが大好きな子に育つかも' },
+  { img: 'cha2', name: '虹の踊り子', stat: '魅力',   v: 2, luck: 'まわりを明るくする人気者に育つかも' },
+  { img: 'wil1', name: '嵐の灯',     stat: '精神力', v: 1, luck: 'くじけずに頑張れる子に育つかも' },
+  { img: 'wil2', name: '大樹',       stat: '精神力', v: 2, luck: 'どっしり構えた、心の強い子に育つかも' },
+];
+TAROT.forEach(c => { const im = new Image(); im.src = CARD_DIR + c.img + '.jpg'; });   // 先に読んでおく（めくった時に絵が遅れて出ないように）
+const pickCard = () => TAROT[Math.floor(Math.random() * TAROT.length)];
+const sleep = seSleep;                               // 下の cardDraw（乳児期の盤から写した）が使う
+function seStats(k, up, v) { $('seSt').innerHTML = STATS.map(s => `<div class="${s === up ? 'up' : ''}"><span>${s}</span><b>${k.stats[s]}${s === up ? `<i>+${v}</i>` : ''}</b></div>`).join(''); }
+function cardDraw() {                                // 伏せた 4 枚を並べ、押した 1 枚がめくれる。引いたカードを返す
+  return new Promise(res => {
+    const deck = TAROT.slice().sort(() => Math.random() - 0.5).slice(0, 4), row = $('tcRow');
+    $('tcMsg').textContent = '伏せたカードを 1 枚えらんでね';
+    row.innerHTML = deck.map((c, j) => `<button class="tcard" data-j="${j}" style="--r:${(j - 1.5) * 3}deg" aria-label="${j + 1} 枚目のカード"><span class="in"><img class="back" src="${CARD_DIR}back.jpg" alt=""><span class="front"><img src="${CARD_DIR}${c.img}.jpg" alt=""><b class="rib">${c.stat} +${c.v}</b></span></span></button>`).join('');
+    const cards = [...row.querySelectorAll('.tcard')]; let done = false;
+    cards.forEach(el => el.onclick = async () => {
+      if (done) return; done = true;
+      const c = deck[+el.dataset.j];
+      cards.forEach(o => o.classList.add(o === el ? 'chosen' : 'rest'));
+      $('tcMsg').textContent = '…';
+      await sleep(450); el.classList.add('flip'); await sleep(800);
+      $('tcMsg').innerHTML = `<b>「${c.name}」</b>のカード　<span class="tcUp">${c.stat} +${c.v}</span>`;
+      res(c);
+    });
+  });
+}
+async function seTarot(k) {
+  $('seTtl').textContent = 'タロット占い'; $('seSub').textContent = `${k.name}ちゃん、ステージクリア！　小学期を終えました。まずは占い。`;
+  $('seLedger').hidden = true; $('seCards').hidden = false; $('seHint').textContent = 'カードの能力が +1 か +2 上がります。';
+  const c = await cardDraw();
+  k.stats[c.stat] += c.v; seStats(k, c.stat, c.v); draw();
+  $('tcMsg').innerHTML += `<br><small style="color:var(--sub)">${c.luck}</small>`;
+  log(`${k.name}ちゃん：占いのカード「${c.name}」 ${chips({ [c.stat]: c.v })}`);
+  $('seHint').textContent = 'つぎは、小学期にかかったお金の清算です。';
+  await seButtons([{ label: '次へ', v: true }]);
+  $('seCards').hidden = true; $('seLedger').hidden = false;
+}
+
+async function seisan() {
+  for (const k of S.kids) {
+    const gain = hojoOf(k), net = seNet(gain);
+    if (k.cpu) { const c = pickCard(); k.stats[c.stat] += c.v; log(`${k.name}ちゃん（CPU）：占いのカード ${chips({ [c.stat]: c.v })}`); }   // CPU の子の占い（2026-12-12）
+    if (!k.cpu) await seWindow(k, gain);             // 人の子：清算の記録は、窓の中（スクラッチの前）で書く
+    else { k.money += net; log(`${k.name}ちゃん：小学期にかかったお金 −${fmtMoney(SHOU_COSTS_TOTAL)}・国の補助金（${k.juni} 位）+${fmtMoney(gain)}・給料から +${fmtMoney(SALARY_SHOU)}（所持金 ${fmtMoney(k.money)}）`);
+      scratchCpu(k); }                               // CPU の子のスクラッチ宝くじ（2026-12-12）
+    draw();
+  }
+}
+async function seWindow(k, gain) {
+  const row = (a, b, cls, sum) => { const tr = document.createElement('tr'); if (sum) tr.className = 'sum'; tr.innerHTML = `<td>${a}</td><td class="num ${cls}">${b}</td>`; $('seLedger').appendChild(tr); $('seScroll').scrollTop = $('seScroll').scrollHeight; };
+  $('seName').innerHTML = `<i class="dot" style="background:${k.color}"></i>${k.name}ちゃん`; $('seGenre').textContent = k.genre;
+  $('seTtl').textContent = '小学期にかかったお金'; $('seSub').textContent = 'どの家も同じ額です。引いたあとに、国の補助金と、給料からの分を足します。';
+  $('seMoney').textContent = fmtMoney(k.money); $('seLedger').innerHTML = ''; $('seBtns').innerHTML = ''; seStats(k);
+  $('seWin').classList.add('on');
+  await seTarot(k);                                  // まずはタロット占い（2026-12-12）
+  $('seTtl').textContent = '小学期にかかったお金'; $('seSub').textContent = 'どの家も同じ額です。引いたあとに、国の補助金と、給料からの分を足します。';
+  $('seHint').textContent = 'お金を数えています…'; await seSleep(500);
+  let bal = k.money;
+  for (const c of SHOU_COSTS) {
+    if (c.head) { const tr = document.createElement('tr'); tr.className = 'head'; tr.innerHTML = `<td colspan="2">${c.head}</td>`; $('seLedger').appendChild(tr); }
+    row(c.item, c.money ? '−' + fmtMoney(c.money) : (c.note || '無料'), c.money ? 'minus' : 'free');
+    if (c.money) { await seCount(bal, bal - c.money, 420); bal -= c.money; }
+    await seSleep(200);
+  }
+  row('合計', '−' + fmtMoney(SHOU_COSTS_TOTAL), 'minus', true); calcChing(); await seSleep(600);
+  row(`国の補助金（ゴールの順位 ${k.juni} 位）`, '+' + fmtMoney(gain), 'plus');
+  await seCount(bal, bal + gain, 700); bal += gain; await seSleep(400);
+  row('給料から', '+' + fmtMoney(SALARY_SHOU), 'plus');
+  await seCount(bal, bal + SALARY_SHOU, 600); bal += SALARY_SHOU;
+  row('差し引き', pm(seNet(gain)), seNet(gain) >= 0 ? 'plus' : 'minus', true); calcChing();
+  k.money = bal; log(`${k.name}ちゃん：小学期にかかったお金 −${fmtMoney(SHOU_COSTS_TOTAL)}・国の補助金（${k.juni} 位）+${fmtMoney(gain)}・給料から +${fmtMoney(SALARY_SHOU)}（所持金 ${fmtMoney(k.money)}）`);
+  $('seHint').textContent = 'つぎは、スクラッチ宝くじです。';
+  await seButtons([{ label: '次へ', v: true }]);
+  await seScratch(k);                                // スクラッチ宝くじ（2026-12-12）
+  $('seHint').textContent = S.kids.some(o => !o.cpu && S.kids.indexOf(o) > S.kids.indexOf(k)) ? 'つぎは、次の子の清算です。' : 'つぎは、全員の清算のまとめです。';
+  await seButtons([{ label: '次へ', v: true }]);
+  $('seWin').classList.remove('on');
+}
+function seButtons(list) {                           // 清算の窓の下の帯にボタンを並べ、押された物の v を返す
+  return new Promise(res => {
+    $('seBtns').innerHTML = '';
+    list.forEach((o, j) => { const b = document.createElement('button'); b.className = 'btn' + (o.sub ? ' sub' : ''); b.textContent = o.label; b.disabled = !!o.off;
+      b.onclick = () => { $('seBtns').innerHTML = ''; res(o.v); }; $('seBtns').appendChild(b); if (!j) b.focus(); });
+  });
+}
+
+const SCRATCH_BET = 100, SCRATCH_MUL = [0, 1, 5, 10];
+const SA = window.SCRATCHART || null;
+const SCRATCH_FOIL = SA ? Object.assign(new Image(), { src: SA.foil }) : null;   // 削る銀の膜の絵（先に読んでおく）
+const SCRATCH_ROWS = () => [3, 2, 1, 0].map(n => [`王冠 ${n} つ`, `×${SCRATCH_MUL[n]} → ${SCRATCH_MUL[n] ? fmtMoney(SCRATCH_BET * SCRATCH_MUL[n]) : '0円'}${n === 1 ? '（買った分が返る）' : ''}`, n]);
+async function seScratch(k) {
+  const i = S.kids.indexOf(k);
+  $('seTtl').textContent = 'スクラッチ宝くじ';
+  $('seSub').textContent = `${k.name}ちゃんの分で、スクラッチ宝くじを買いますか？（1 枚 ${fmtMoney(SCRATCH_BET)}）`;
+  $('seLedger').innerHTML = '<tr class="head"><td colspan="2">当たり（削った 3 マスの王冠の数）</td></tr>' + SCRATCH_ROWS().map(([a, b, n]) => `<tr data-n="${n}"><td>${a}</td><td class="num">${b}</td></tr>`).join('');
+  $('seHint').textContent = '9 マスのうち 3 マスを選んで削ります。王冠は 9 マスに 3 つ。';
+  const buy = await seButtons([{ label: `買う（${fmtMoney(SCRATCH_BET)}）`, v: true, off: k.money < SCRATCH_BET }, { label: '買わない', v: false, sub: true }]);
+  if (buy) { const r = await scratchGame(k, i); $('seSub').innerHTML = r.text; const tr = $('seLedger').querySelector(`tr[data-n="${r.crowns}"]`); if (tr) tr.className = 'atari'; }
+  else { $('seSub').textContent = 'スクラッチ宝くじは、買わなかった。'; log(`${k.name}ちゃん：スクラッチ宝くじは買わなかった`); }
+  $('seMoney').textContent = fmtMoney(k.money); draw();
+}
+function scratchCpu(k) {                             // CPU の子：半々で買う（仮。乳児期の盤と同じ）
+  if (k.money < SCRATCH_BET || Math.random() >= 0.5) return;
+  const marks = Array.from({ length: 9 }, (_, j) => j < 3).sort(() => Math.random() - 0.5), crowns = marks.slice(0, 3).filter(Boolean).length, diff = SCRATCH_BET * SCRATCH_MUL[crowns] - SCRATCH_BET;
+  k.money += diff; k.karma = (k.karma || 0) + 1;
+  log(`${k.name}ちゃん（CPU）：スクラッチ宝くじ 王冠 ${crowns} つ <span class="chip money${diff < 0 ? ' minus' : ''}">${diff >= 0 ? '+' : '−'}${fmtMoney(Math.abs(diff))}</span>`);
+}
+// 下の scratchGame は、乳児期の盤（board_nyuuji.html）の物をそのまま写した（削る窓を出し、終わったら結果を返す）
+function scratchGame(k, i) {                         // 削る窓を出し、終わったら結果の文を返す
+  return new Promise(res => {
+    const marks = Array.from({ length: 9 }, (_, j) => j < 3).sort(() => Math.random() - 0.5);   // true＝王冠
+    let opened = 0, done = false;
+    $('scTicket').classList.toggle('plain', !SA); $('scTicket').style.backgroundImage = SA ? `url(${SA.card})` : '';
+    $('scWho').textContent = `${i + 1}P ・ ${k.name}ちゃん`;   // 乳児期の盤では親の呼ばれ方。この盤では子の名前
+    $('scMsg').textContent = '9 マスのうち 3 マスを選んで、指（マウス）でこすって削ろう';
+    $('scChips').innerHTML = ''; $('scBtns').innerHTML = '';
+    const grid = $('scGrid'); grid.innerHTML = '';
+    const cells = marks.map(crown => {
+      const d = document.createElement('div'); d.className = 'sc';
+      d.innerHTML = (SA ? (crown ? `<img src="${SA.crown}" alt="王冠">` : `<span class="missw"><img src="${SA.miss}" alt=""><b>ハズレ</b></span>`)
+        : `<span class="mk ${crown ? 'crown' : 'miss'}">${crown ? '👑' : 'ハズレ'}</span>`) + '<canvas width="120" height="120"></canvas>';
+      grid.appendChild(d);
+      const cv = d.querySelector('canvas'), g = cv.getContext('2d');
+      const coat = () => {                             // 削る膜：銀の絵（読めていなければ灰色の点々）に「けずる」
+        if (SCRATCH_FOIL && SCRATCH_FOIL.complete && SCRATCH_FOIL.naturalWidth) g.drawImage(SCRATCH_FOIL, 0, 0, 120, 120);
+        else { g.fillStyle = '#b9bec8'; g.fillRect(0, 0, 120, 120); g.fillStyle = '#9aa0ab'; for (let y = 6; y < 120; y += 12) for (let x = (y / 12) % 2 ? 0 : 6; x < 120; x += 12) g.fillRect(x, y, 3, 3); }
+        g.font = 'bold 20px "Yu Gothic UI", "Meiryo", sans-serif'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.85)'; g.strokeText('けずる', 60, 67);
+        g.fillStyle = '#4b5563'; g.fillText('けずる', 60, 67);
+      };
+      coat();
+      const c = { d, cv, g, crown, open: false, rub: 0 };
+      if (SCRATCH_FOIL && !SCRATCH_FOIL.complete) SCRATCH_FOIL.addEventListener('load', () => { if (!c.rub) coat(); }, { once: true });
+      return c;
+    });
+    const openCell = c => { if (c.open) return; c.open = true; c.d.classList.add('opened'); c.cv.style.opacity = 0; opened++; if (opened === 3) finish(); };
+    const rubAt = (c, e) => {                          // こすった所を消す。4 割こすれば、そのマスが開く
+      if (done || c.open || opened >= 3) return;
+      const r = c.cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 120, y = (e.clientY - r.top) / r.height * 120;
+      const from = c.last || { x, y };
+      c.g.globalCompositeOperation = 'destination-out'; c.g.lineCap = 'round'; c.g.lineWidth = 34;
+      c.g.beginPath(); c.g.moveTo(from.x, from.y); c.g.lineTo(x + 0.01, y); c.g.stroke(); c.g.globalCompositeOperation = 'source-over';
+      c.last = { x, y };
+      if (++c.rub % 3 === 0) { const a = c.g.getImageData(0, 0, 120, 120).data; let clear = 0; for (let j = 3; j < a.length; j += 16) if (a[j] < 20) clear++; if (clear / (a.length / 16) > 0.4) openCell(c); }
+    };
+    let down = null;
+    cells.forEach(c => {
+      c.cv.addEventListener('pointerdown', e => { e.preventDefault(); down = c; c.last = null; c.cv.setPointerCapture(e.pointerId); rubAt(c, e); });
+      c.cv.addEventListener('pointermove', e => { if (down === c) rubAt(c, e); });
+      c.cv.addEventListener('pointerup', e => { if (down === c) rubAt(c, e); down = null; c.last = null; });
+    });
+    function finish() {
+      done = true;
+      const crowns = cells.filter(c => c.open && c.crown).length, mul = SCRATCH_MUL[crowns], pay = SCRATCH_BET * mul, diff = pay - SCRATCH_BET;
+      setTimeout(() => {                               // 残りのマスも全部見せる（「ここを削ってれば！」）
+        cells.filter(c => !c.open).forEach(c => { c.d.classList.add('rest'); c.cv.style.opacity = 0; });
+        k.money += diff; k.karma = (k.karma || 0) + 1;   // カルマは数字を見せない（前と同じ。1 回で 1）→ 2026-12-12「スクラッチはギャンブルなので裏ステータスのカルマに１を足して」
+        const missed = cells.filter(c => !c.open && c.crown).length;
+        $('scMsg').textContent = (crowns === 3 ? '王冠が 3 つ！ 大当たり！' : crowns ? `王冠が ${crowns} つ！` : '王冠は出なかった…') + (missed ? `　ここを削ってれば…（残りに王冠 ${missed} つ）` : '');
+        const ch = `<span class="chip money${diff < 0 ? ' minus' : ''}">×${mul} → ${fmtMoney(pay)}（${diff >= 0 ? '+' : '−'}${fmtMoney(Math.abs(diff))}）</span>`;
+        $('scChips').innerHTML = ch + `<span class="chip money">所持金 ${fmtMoney(k.money)}</span>`;
+        log(`${k.name}ちゃん：スクラッチ宝くじ 王冠 ${crowns} つ ${ch}`); draw();
+        const b = document.createElement('button'); b.className = 'btn'; b.textContent = '次へ';
+        b.onclick = () => { $('scWin').classList.remove('on'); res({ crowns, text: `スクラッチ宝くじ：王冠 ${crowns} つ ${ch}` }); }; $('scBtns').appendChild(b); b.focus();
+      }, 800);
+    }
+    $('scWin').classList.add('on');
+  });
+}
+
+// ↑ 写しはここまで
+function matome() {                                   // 前の owari：順位の窓。お金も入れて、最後のまとめにした（2026-12-23）
   const rows = S.kids.map((k, n) => ({ k, n })).sort((a, b) => a.k.juni - b.k.juni || a.n - b.n);
-  hozonKesu();                                        // 途中の保存は、順位が決まったら消す（2026-12-23）
-  S.phase = 'end'; turnText('おわり', `${S.round} 周目でゴール`); $('rollBtn').disabled = true;
-  log(`${S.round} 周目でおわり。順位：${rows.map(r => `${r.k.juni} 位 ${r.k.name}`).join('／')}`);
-  $('hoTable').innerHTML = '<tr><th>順位</th><th>子</th><th>道</th><th class="num">能力の合計</th></tr>' + rows.map(({ k }) =>
-    `<tr><td class="juni">${k.juni} 位</td><td>${dot(k)}${k.name}ちゃん<small>${k.goal ? 'ゴール' : `あと ${nokori(k)} マス`}</small></td><td>${k.michi ? MICHI_NAME[k.michi] : '–'}</td><td class="num">${STATS.reduce((a, s) => a + k.stats[s], 0)}</td></tr>`).join('');
-  S.last = `<b>おわり</b><button class="btn sub" onclick="$('hoWin').classList.add('on')">順位を見る</button>`; draw();
+  hozonKesu();                                        // 途中の保存は、清算まで済んだら消す（前：順位が決まったら）
+  turnText('おわり', `${S.round} 周目でゴール`);
+  $('hoTable').innerHTML = '<tr><th>順位</th><th>子</th><th class="num">能力の合計</th><th class="num">補助金</th><th class="num">差し引き</th><th class="num">所持金</th></tr>' + rows.map(({ k }) =>
+    `<tr><td class="juni">${k.juni} 位</td><td>${dot(k)}${k.name}ちゃん<small>${k.goal ? 'ゴール' : `あと ${nokori(k)} マス`}</small></td><td class="num">${STATS.reduce((a, s) => a + k.stats[s], 0)}</td><td class="num gain">+${fmtMoney(hojoOf(k))}</td><td class="num">${pm(seNet(hojoOf(k)))}</td><td class="num">${fmtMoney(k.money)}</td></tr>`).join('');
+  S.last = `<b>おわり</b><button class="btn sub" onclick="$('hoWin').classList.add('on')">まとめを見る</button>`; draw();
   $('hoWin').classList.add('on'); $('hoOk').focus();
 }
 $('hoOk').onclick = () => location.reload(); $('hoMiru').onclick = () => $('hoWin').classList.remove('on');
@@ -847,14 +1191,15 @@ $('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView
 
 // ---- 途中の保存（2026-12-23「OK、小学期の盤にもセーブを入れて」。幼児期の盤 board.html と同じ形）----
 //   手番の始めに、自動で 1 つだけ保存する。途中で閉じた時は、その手番の始めにもどる（分かれ道で選んでいる途中なら、選ぶ所から）。
-//   選んだ道（近道・遠回り）は、子どものデータの michi に入っている。この盤には清算が無いので、覚える時点は手番の始めだけ。順位が決まったら消す。
+//   選んだ道（近道・遠回り）は、子どものデータの michi に入っている。覚える時点は、手番の始め（turn）・うさぎの前（usagi）・卒業式と清算の前（end）。全員のまとめまで済んだら消す（2026-12-23。前は手番の始めだけで、順位が決まったら消した）。
 //   ?auto=1（確かめ用）の時は、保存も「続きから」もしない。残る所は、遊んだブラウザの中だけ（localStorage）
 const HOZON_KEY = 'sugoroku_save_shou', HOZON_V = 1, HOZON_MICHI = JSON.stringify([GOAL, WAKARE, FUMIKIRI]);   // HOZON_V：保存の形を変えたら上げる／HOZON_MICHI：道の長さを変えたら、古い保存は使わない
 const hozonJi = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
-function hozon() {
+const HOZON_TEN = { usagi: '緊急ミッション（うさぎ）から', end: 'ゴールのあと、卒業式とお金の清算から' };
+function hozon(ten = 'turn') {
   if (AUTO) return;
   const { kids, turn, round, goals, log, last } = S, at = Date.now(); let ok = true;
-  try { localStorage.setItem(HOZON_KEY, JSON.stringify({ v: HOZON_V, michi: HOZON_MICHI, doko: kids.map(doko), at, fast: $('optFast').checked, S: { kids, turn, round, goals, log, last } })); } catch (e) { ok = false; }   // doko：居る場所の字（通しの入口 tooshi.html の「続きから」に出す）
+  try { localStorage.setItem(HOZON_KEY, JSON.stringify({ v: HOZON_V, michi: HOZON_MICHI, ten, doko: kids.map(doko), at, fast: $('optFast').checked, S: { kids, turn, round, goals, log, last } })); } catch (e) { ok = false; }   // doko：居る場所の字（通しの入口 tooshi.html の「続きから」に出す）
   if (ok) youjiKesu();
   $('hozonNote').textContent = ok ? `番が変わるたびに、自動で保存しています（最後の保存 ${hozonJi(at)}）。画面を閉じても、次に開いた時に「続きから」遊べます。` : 'このブラウザでは、途中の保存ができません。画面を閉じると、はじめからになります。';
 }
@@ -871,7 +1216,7 @@ function hozonYomu() {                                 // 使える保存が無�
 const HOZON = hozonYomu();
 if (HOZON) {
   const h = HOZON.S;
-  $('tsDoko').textContent = `${h.round} 周目・${h.kids[h.turn].name}ちゃんの番から`;
+  $('tsDoko').textContent = HOZON_TEN[HOZON.ten] || `${h.round} 周目・${h.kids[h.turn].name}ちゃんの番から`;
   h.kids.forEach(o => { const e = document.createElement('span'), i = document.createElement('i'); i.className = 'dot'; i.style.background = o.color; e.append(i, `${o.name}ちゃん ${o.goal ? 'ゴール' : doko(o)}`); $('tsKo').append(e); });
   $('tsAt').textContent = `${hozonJi(HOZON.at)} に保存`;
   $('tsBtn').onclick = () => {                         // 保存した所から始める（街が読めるのを待ってから、番を始める）
@@ -879,7 +1224,9 @@ if (HOZON) {
     h.kids.forEach(k => { for (const p in PF_TRIAL) if (k[p] === undefined) k[p] = PF_TRIAL[p]; });   // 引き継ぎを入れる前の保存には、所持金などが無い
     Object.assign(S, h); S.chg = {}; S.slChg = {}; $('optFast').checked = !!HOZON.fast;
     $('tsuzuki').hidden = true; $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
-    buildBoard(); S.phase = 'shoukai'; draw(); machiMatsu().then(startTurn);
+    buildBoard();
+    if (HOZON_TEN[HOZON.ten]) { S.phase = 'end'; $('rollBtn').disabled = true; draw(); return HOZON.ten === 'usagi' ? usagiHe() : shimekukuri(); }   // ゴールの後から（街は待たない）
+    S.phase = 'shoukai'; draw(); machiMatsu().then(startTurn);
   };
   $('startBtn').textContent = 'はじめから'; $('startBtn').classList.add('sub'); $('startBtn').style.cssText = 'flex:none;white-space:nowrap';
   $('startBtn').nextElementSibling.textContent = '上の 4 人で、新しく始めます。前の続きは、最初の番が来た時に消えます。';

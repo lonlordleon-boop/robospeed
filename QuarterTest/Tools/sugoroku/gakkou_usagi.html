@@ -10,7 +10,8 @@
      数（時間・速さ・匹数・上がる能力）はどれも仮。
      うさぎは Meshy 7.5 で作った 3D（「うさぎの見た目を作って」2026-12-23。usagi_data.js。元は usagi_e/、軽くする道具は dougu/usagi_karui.py）。
      前の物：丸い形を組んだ物 dougu/_gakkou_usagi_1223_kata.html／絵の板の物 dougu/_gakkou_usagi_1223_e.html（usagi_data.js は dougu/_usagi_data_1223_e.js）
-     ?auto=1 で開くと、4 人とも自動で、すぐ始まる -->
+     ?auto=1 で開くと、4 人とも自動で、すぐ始まる
+     → 2026-12-23「OK、この流れと額で小学期の終わりを作って」：小学期の盤（board_shou.html の usagiHe）が ?ban=1 を付けて重ねる。4 人は # の後で受け取り、結果は postMessage で返す -->
 <style>
 :root{--ink:#1c1f26;--sub:#6b7280;--accent:#2f6fd0}
 *{box-sizing:border-box}
@@ -50,6 +51,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mado table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:14.5px}
 .mado td,.mado th{border-bottom:1px solid #e4e7ec;padding:7px 4px;text-align:left}
 .mado th{font-size:12px;color:var(--sub);font-weight:400}
+.mado .big[hidden]{display:none}
 .mado .big{border:0;border-radius:9px;background:var(--accent);color:#fff;font-weight:700;font-size:16px;padding:11px 26px;float:right}
 #ue button{pointer-events:auto}
 @media (max-width:560px){ #fudaBox{left:8px;right:8px;transform:none;gap:5px} .fuda{flex:1;min-width:0;padding:5px 6px} .fuda b{font-size:13px} .fuda small{font-size:10.5px} #bZen{top:64px} }
@@ -75,7 +77,7 @@ button{font:inherit;color:inherit;cursor:pointer}
       <p>飼育小屋のうさぎが 20 匹、学校中に逃げました。いちばん多くつかまえた子の勝ちです。</p>
       <ul><li><b>うさぎを押す</b>と、その子がつかまえに走ります。</li><li>走る途中にいるうさぎも、いっしょにつかまえます。</li><li>校舎の中や屋上は遠いので、近くから取るか、まとめて取りに行くかが勝負です。</li></ul>
       <button class="big" id="bStart" disabled>読み込み中…</button></div></div>
-    <div id="owari" class="mado"><div><h1 id="oTitle"></h1><p id="oText"></p><table id="oTable"></table><button class="big" id="bMou">もう一度</button></div></div>
+    <div id="owari" class="mado"><div><h1 id="oTitle"></h1><p id="oText"></p><table id="oTable"></table><button class="big" id="bMou">もう一度</button><button class="big" id="bTsugi" hidden>つぎへ</button></div></div>
   </div>
 </div>
 <script type="module">
@@ -210,10 +212,13 @@ const KIDS_M7 = {
 };
 
 // ==== ここから、うさぎのミッション ====
-const Q = new URLSearchParams(location.search), AUTO = Q.get('auto') === '1';
+const Q = new URLSearchParams(location.search), AUTO = Q.get('auto') === '1', BAN = Q.get('ban') === '1' && parent !== window;   // BAN：小学期の盤に重ねて出している時
+const banHe = m => { if (BAN) parent.postMessage(m, '*'); };   // ファイルとして開いた時は相手の origin が 'null' になるので '*'（公園のページと同じ）
 const COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'];
 // 遊ぶ 4 人。盤から来る時は window.USAGI_KIDS（{ name, genre, cpu }）で受け取る予定。単独の時も同じ道を通し、仮の 4 人で代える（盤の最初の 4 人と同じ）
-const KIDS_IN = window.USAGI_KIDS || [{ name: 'さくら', genre: '元気少女', cpu: false }, { name: 'ひなた', genre: '芸術少女', cpu: true }, { name: 'みお', genre: '秀才少女', cpu: true }, { name: 'りん', genre: 'ギャル少女', cpu: true }];
+//   → 2026-12-23：盤からは # の後の JSON で受け取る（ファイルとして開くと、親のページの変数は読めないため）
+const HASH_KIDS = (() => { try { const a = JSON.parse(decodeURIComponent(location.hash.slice(1))); return BAN && Array.isArray(a) && a.length ? a.slice(0, 4) : null; } catch (e) { return null; } })();
+const KIDS_IN = HASH_KIDS || window.USAGI_KIDS || [{ name: 'さくら', genre: '元気少女', cpu: false }, { name: 'ひなた', genre: '芸術少女', cpu: true }, { name: 'みお', genre: '秀才少女', cpu: true }, { name: 'りん', genre: 'ギャル少女', cpu: true }];
 const RULE = {               // 数はどれも仮
   byou: 60, usagi: 20, naka: 7,   // 時間（秒）・匹数・そのうち校舎の中や屋上にいる数
   kid: 235,                  // 娘の走る速さ（地面の 1 秒ぶん。娘の背が 76）
@@ -341,13 +346,18 @@ function owari() {
   const kachi = kekka.filter(r => r.juni === 1), nokori = usagi.filter(nige).length;
   $('oTitle').textContent = `${kachi.map(r => r.name + 'ちゃん').join('と')}の勝ち！`;
   $('oText').textContent = nokori ? `時間切れ。残りの ${nokori} 匹は、先生たちがつかまえてくれました。` : '20 匹みんな、飼育小屋にもどりました。';
-  $('oTable').innerHTML = '<tr><th>順位</th><th>子</th><th>つかまえた</th><th>上がった能力</th></tr>' + kekka.slice().sort((a, b) => a.juni - b.juni).map(r => `<tr><td>${r.juni} 位</td><td><span style="color:${COLORS[r.i]}">●</span> ${r.name}ちゃん</td><td>${r.toru} 匹</td><td>${Object.entries(r.d).map(([s, v]) => `${s} +${v}`).join('・') || '–'}</td></tr>`).join('');
+  const hyou = kekka => { $('oTable').innerHTML = '<tr><th>順位</th><th>子</th><th>つかまえた</th><th>上がった能力</th></tr>' + kekka.slice().sort((a, b) => a.juni - b.juni).map(r => `<tr><td>${r.juni} 位</td><td><span style="color:${COLORS[r.i]}">●</span> ${r.name}ちゃん</td><td>${r.toru} 匹</td><td>${Object.entries(r.d).map(([s, v]) => `${s} +${v}`).join('・') || '–'}</td></tr>`).join(''); };
+  hyou(kekka);
   G.kekka = kekka; setTimeout(() => $('owari').classList.add('on'), AUTO ? 0 : 900);
-  if (parent !== window) parent.postMessage({ type: 'usagi-owari', kekka }, location.origin);   // 盤に組み込む時に受け取る
+  if (BAN) {                                         // 盤が、育児ポートフォリオの効き目を掛けて能力に足し、足した数（usagi-d）を返す。表は、その数で書き直す
+    addEventListener('message', ev => { if (ev.source === parent && ev.data && ev.data.type === 'usagi-d') hyou(kekka.map(r => ({ ...r, d: ev.data.ds[r.i] || {} }))); }, { once: true });
+    banHe({ type: 'usagi-owari', kekka }); $('bMou').hidden = true; $('bTsugi').hidden = false;
+    if (AUTO) setTimeout(() => $('bTsugi').click(), 4000);   // 全員 CPU の時は、結果を 4 秒見せて進む
+  }
 }
 let nokoriYomi = 0;
- function junbi() { if (++nokoriYomi < kids.length) return; $('bStart').disabled = false; $('bStart').textContent = 'はじめる'; if (AUTO) hajimeru(); }
-$('bStart').onclick = $('bMou').onclick = hajimeru;
+ function junbi() { if (++nokoriYomi < kids.length) return; $('bStart').disabled = false; $('bStart').textContent = 'はじめる'; banHe({ type: 'usagi-junbi' }); if (AUTO) hajimeru(); }
+$('bStart').onclick = $('bMou').onclick = hajimeru; $('bTsugi').onclick = () => banHe({ type: 'usagi-tsugi' });
 
 // ---- うさぎ（はじめに散らばった後は、その場から動かない。ときどき、向きを変えてぴょんとする）----
 function usagiStep(u, dt) {
