@@ -98,6 +98,7 @@ const KID_SRC = {
   '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef', ['1611bbc0-8db9-43bb-af26-cdd9485b75cb', 'a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4', '1a7ccda4-77a7-4992-b936-9b8d7d7b1739', '8bd2d185-1cca-4ef3-810b-1d4a2a42c48b']],
   'わんぱく少女': ['a0b675fb-d663-4b2c-aabb-e1d9b2f86f80', ['a3847206-2c0f-41e4-a791-bb8cddc001cb', 'bdd98594-1704-42a7-8d89-a6b4547d0861', '3f8395f3-044c-4650-84b0-1c8fd8ae5814', 'f2796fbc-fabc-47c9-9064-2436c809a0d6']],
 };
+const SKIRT = ['お嬢様', '秀才少女', 'ギャル少女'], MOMO = 0.2;   // 2026-12-24「スカートから膝が飛び出る」：この子たちは、太ももを前へ上げるのを MOMO（ラジアン）までにし、浮いている間の脚は、かかとを後ろへ曲げてたたむ。前は、みんな太ももを前へ（二重跳びで 0.79）
 const KID_H = 1.2, MODEL = new Map();      // 背（この 3D の中の長さ）
 function yomu(k) {
   const key = k.genre + k.i; if (MODEL.has(key)) return MODEL.get(key);
@@ -110,7 +111,7 @@ function yomu(k) {
     const B = {}; m.traverse(o => { if (o.isBone) B[o.name] = o; });
     const mixer = new THREE.AnimationMixer(m), act = {}; g.animations.forEach(c => { act[c.name] = mixer.clipAction(c); }); act.Idle.play(); mixer.update(0);
     m.updateMatrixWorld(true); const wp = b => b.getWorldPosition(new THREE.Vector3()), ashi0 = Math.min(wp(B.LeftFoot).y, wp(B.RightFoot).y);   // 立っている時の足首の高さ
-    return { m, B, mixer, act, y0: m.position.y, ashi0, cur: 'Idle', chaku: 1 };
+    return { m, B, mixer, act, skirt: SKIRT.includes(k.genre), y0: m.position.y, ashi0, cur: 'Idle', chaku: 1 };
   })();
   MODEL.set(key, p); p.catch(() => MODEL.delete(key)); return p;
 }
@@ -134,10 +135,11 @@ function sugata(V, S, dt) {
   const h = S ? N.takasa(S) : 0, uku = h > 0, dai = S && S.jump && S.jump.dai, kokeru = S && S.kokeru > 0;
   // ひざ：立つ時は少しゆるめ、浮いている間は曲げ、着地で沈む
   const want = kokeru ? 0.3 : uku ? 0.16 + h * (dai ? 1.75 : 1.5) : 0.12 + 0.3 * Math.max(0, 1 - V.chaku / 0.12); V.chaku = uku ? 0 : V.chaku + dt;
-  nawa.mage += (want - nawa.mage) * Math.min(1, dt * 28); const a = nawa.mage;
+  nawa.mage += (want - nawa.mage) * Math.min(1, dt * 28); const am = nawa.mage, a = V.skirt ? Math.min(am, MOMO) : am;   // a：太もも（前へ）／b：すね（後ろへ）
+  nawa.ushiro = (nawa.ushiro || 0) + ((V.skirt && uku ? 1 : 0) - (nawa.ushiro || 0)) * Math.min(1, dt * 28); const b0 = am * 1.05, b = V.skirt ? b0 + (Math.max(b0, Math.acos(Math.max(-1, 2 * Math.cos(am) - Math.cos(a)))) - b0) * nawa.ushiro : b0;   // 足が上がる高さは、太ももを上げる子と同じになるように
   for (const [s, sx] of [['Left', 1], ['Right', -1]]) {
     const f = B[s + 'Foot'], fq = f.getWorldQuaternion(new THREE.Quaternion());
-    mukeru(B[s + 'UpLeg'], B[s + 'Leg'], sx * 0.05, -Math.cos(a), Math.sin(a)); mukeru(B[s + 'Leg'], f, sx * 0.02, -Math.cos(a * 1.05), -Math.sin(a * 1.05));
+    mukeru(B[s + 'UpLeg'], B[s + 'Leg'], sx * 0.05, -Math.cos(a), Math.sin(a)); mukeru(B[s + 'Leg'], f, sx * 0.02, -Math.cos(b), -Math.sin(b)); if (V.skirt) fq.premultiply(q1.setFromAxisAngle(v1.set(1, 0, 0).applyQuaternion(OQ), Math.max(0, b - b0) * 1.2));   // 後ろへ曲げた分は、つま先を下げる
     f.parent.getWorldQuaternion(q3).invert(); f.quaternion.copy(q3.multiply(fq)); f.updateMatrixWorld(true);
     // 腕：ひじを体の横に付け、手首で小さく回す
     const c = Math.cos(nawa.th) * 0.16, d = -Math.sin(nawa.th) * 0.16, up = kokeru ? 0.55 : 0;
