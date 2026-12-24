@@ -6,25 +6,40 @@
 <title>双六案 ハブ</title>
 <style>
   /* 色は QuarterTest ハブ（../preview/index.html）とそろえる */
-  :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
+  :root{ --ink:#1c1f26; --sub:#5f6775; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-       font:14px/1.7 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
-  .wrap{max-width:1120px;margin:0 auto;padding:22px 24px 60px}
-  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:6px}
-  h1{font-size:21px;margin:0}
+  html{scroll-behavior:smooth;scroll-padding-top:60px}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  .wrap{max-width:1160px;margin:0 auto;padding:20px 24px 60px}
+  header{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;margin-bottom:12px}
+  h1{font-size:24px;margin:0;line-height:1.4}
   header .meta{color:var(--sub);font-size:13px}
-  h2{font-size:16px;margin:28px 0 10px}
-  .note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:14px 0 0;font-size:13.5px}
-  .note ul{margin:4px 0 0;padding-left:20px}
-  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-  a.card{display:flex;flex-direction:column;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:8px;
-         padding:11px 14px 12px;color:var(--ink);text-decoration:none}
-  a.card:hover{border-color:var(--accent)}
-  a.card .name{font-weight:600;font-size:14.5px}
-  a.card .file{color:var(--sub);font-size:12px;font-family:Consolas,"Yu Gothic UI",monospace}
-  a.card .desc{font-size:13px;color:#3d4350;line-height:1.6}
+  a:focus-visible,summary:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
+  /* ジャンルの色：見出しの印と、上の行き先だけに使う */
+  .asobu{--c:#2f6fd0} .minna{--c:#2e8b57} .taiketsu{--c:#d4553a} .event{--c:#8455b8} .card_{--c:#b87a10}
+  nav{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding:8px 0;margin-bottom:8px;scrollbar-width:none}
+  nav a{flex:none;display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 14px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
+  nav a::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)} nav a:hover{border-color:var(--c)}
+  /* いちばん上：通しで遊ぶ */
+  .ooki{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .ooki .e{display:block;aspect-ratio:16/9;background:#f7ece3} .ooki img{width:100%;height:100%;object-fit:cover;display:block}
+  .ooki .ji{padding:22px 26px;display:flex;flex-direction:column;justify-content:center;gap:10px;align-items:flex-start}
+  .ooki h2{margin:0;font-size:23px;line-height:1.4} .ooki p{margin:0;color:#3d4350} .ooki .nagare{font-weight:600;color:var(--ink)}
+  .btn{display:inline-block;background:var(--accent);color:#fff;font-weight:700;font-size:17px;border-radius:10px;padding:10px 34px;text-decoration:none} .btn:hover{background:#255bb0}
+  section>h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;font-size:19px;margin:34px 0 12px;padding-left:12px;border-left:5px solid var(--c);line-height:1.4} section>h2 small{font-weight:400;font-size:13.5px;color:var(--sub)}
+  .cards{display:grid;gap:14px;align-items:start} .n3{grid-template-columns:repeat(3,minmax(0,1fr))} .n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden} .card:hover{border-color:var(--c);box-shadow:0 3px 12px rgba(30,40,60,.1)}
+  .card>a{display:block;color:var(--ink);text-decoration:none} .card .e{display:block;aspect-ratio:16/9;background:#e9ecf1} .card img{width:100%;height:100%;object-fit:cover;display:block}
+  .card .ji{display:block;padding:10px 14px 2px} .name{font-weight:700;font-size:16px;margin-right:8px} .toki{display:inline-block;font-size:12px;line-height:1.5;color:var(--c);border:1px solid currentColor;border-radius:5px;padding:0 6px;vertical-align:2px;white-space:nowrap}
+  .mijikai{display:block;font-size:13.5px;color:#3d4350;line-height:1.6;margin-top:2px;min-height:3.2em}
+  details>summary{cursor:pointer;color:var(--sub);font-size:13px;padding:5px 0} .card details{padding:0 14px 6px} details p{margin:2px 0 6px;font-size:13px;line-height:1.65;color:#3d4350;overflow-wrap:anywhere} details code{font:12px Consolas,"Yu Gothic UI",monospace;color:var(--sub);overflow-wrap:anywhere}
+  .kono{margin-top:38px;border-top:1px solid var(--line);padding-top:8px}
+  .note{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:13.5px} .note ul{margin:4px 0 0;padding-left:20px}
   .empty{color:var(--sub);font-size:13px}
+  @media (max-width:980px){ .n4{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:760px){ .ooki{grid-template-columns:1fr} .ooki .ji{padding:14px 18px 18px} .btn{width:100%;text-align:center}
+    /* スマホ：写真を左に小さく置き、1 画面に多く見せる */
+    .n3,.n4{grid-template-columns:1fr;gap:10px} .card>a{display:grid;grid-template-columns:132px 1fr} .card .e{aspect-ratio:auto;min-height:88px} .card .ji{padding:8px 12px 4px} .mijikai{min-height:0} .wrap{padding:14px 14px 40px} }
 </style>
 </head>
 <body>
@@ -39,84 +54,55 @@
        ・今のゲームのページ（Tools/preview の中）は書き換えない。使いたい物は読むだけにする。
        ・キャラの 3D や絵は CDN の同じ物を読む（コピーしない。キャラを直せば両方に効く）。
        ・始める前の状態は git の 373e388 に残してある。 -->
-  <div class="note">
-    <b>試す案</b>：ふつうの双六で進み、公園マス・対決マスにぴったり止まると、全員で公園へ行く（公園では娘たちが自分で遊ぶ。対決は、止まった子が種目を決める）。誰か 1 人がゴールすると、全員で最終の公園へ行っておわり。
-    <ul>
-      <li>まだ決めていない案です。今のゲームはそのまま残してあり、このフォルダの中だけで試します。</li>
-      <li>今のゲームの入口は <a href="../preview/index.html">QuarterTest ハブ</a> です。</li>
-    </ul>
+  <!-- 2026-12-24「ハブをジャンルごとに分けて、もっと見栄えを良くして」：1 つに並べていたのを 5 つのジャンルに分け、実際の画面の写真（hub_e/。dougu/hub_e.mjs で撮る）を付けた。前の長い説明は「くわしく」の中。前の形は dougu/_bak_index_1224_hub.html
+       ページを作ったら、合うジャンルの cards の中に <article class="card"> を足し、dougu/hub_e.mjs の L に 1 行足して写真を撮る -->
+  <nav aria-label="ジャンル">
+    <a class="asobu" href="#asobu">双六で遊ぶ</a>
+    <a class="minna" href="#minna">みんなでのマス・緊急ミッション</a>
+    <a class="taiketsu" href="#taiketsu">対決</a>
+    <a class="event" href="#event">イベント・式・エンディング</a>
+    <a class="card_" href="#card">カード・街</a>
+  </nav>
+
+  <div class="ooki">
+    <a class="e" href="tooshi.html" tabindex="-1" aria-hidden="true"><img src="hub_e/tooshi.webp" alt="" onerror="this.remove()"></a>
+    <div class="ji">
+      <h2>通しで遊ぶ</h2>
+      <p class="nagare">スタート → 乳児期 → 幼児期 → 小学期</p>
+      <p>名前・キャラ・能力・お金を引き継いで、続けて遊びます。途中の保存があれば、続きから遊べます。</p>
+      <a class="btn" href="tooshi.html">遊ぶ</a>
+      <details><summary>くわしく</summary><p>タイトル → 名前・誕生・願い（hajime.html）→ 乳児期の双六（board_nyuuji.html）→ 幼児期の双六（board.html）→ 小学期の双六（board_shou.html）を、名前・キャラ・能力・お金を引き継いで続けて遊ぶ。途中の保存があれば「続きから」遊べる。はじまりのページは、前のページ（../preview）から make_hajime.mjs で作る写し。</p><code>tooshi.html</code></details>
+    </div>
   </div>
 
-  <h2>ページ</h2>
-  <!-- ページを作ったら、下の cards の中に <a class="card" href="○○.html"> を足す -->
-  <div class="cards">
-    <a class="card" href="tooshi.html">
-      <span class="name">通しで遊ぶ（スタート → 乳児期 → 幼児期 → 小学期の双六）</span>
-      <span class="file">tooshi.html</span>
-      <span class="desc">タイトル → 名前・誕生・願い（hajime.html）→ 乳児期の双六（board_nyuuji.html）→ 幼児期の双六（board.html）→ 小学期の双六（board_shou.html）を、名前・キャラ・能力・お金を引き継いで続けて遊ぶ。途中の保存があれば「続きから」遊べる。はじまりのページは、前のページ（../preview）から make_hajime.mjs で作る写し。</span>
-    </a>
+  <section id="asobu" class="asobu">
+  <h2>双六で遊ぶ<small>時期ごとの盤だけを開いて遊ぶ</small></h2>
+  <div class="cards n3">
     <!-- 2026-12-12「新たに「双六の盤（乳児期）」の入り口を作って欲しい。マップは豪華な託児コーナーをイメージしている。乳児期はチュートリアルなのでマス目は少なくていい。」 -->
-    <a class="card" href="board_nyuuji.html">
-      <span class="name">双六の盤（乳児期）</span>
-      <span class="file">board_nyuuji.html</span>
-      <span class="desc">チュートリアルの双六（作り直し中）。託児コーナーの 10 マスを、4 人の赤ちゃんがハイハイで進む。マスは晴れ・曇り・雨とゴールだけで、幼児期の決まりを小さく教える（スロットは銅と銀だけで、進むのは 1〜4 マス）。出来事は赤ちゃんの節目で、17 個とも絵つき。だれかがゴールに着くと、ハイハイレース → 1 歳の誕生日（選び取り・変身・お金・スクラッチ宝くじ）→ 育児ポートフォリオと進み、幼児期の盤へ。背景は 1 枚の絵（遊具つきの託児コーナー）で、柵・マス・赤ちゃんだけがポリゴン。柵は、赤ちゃんと重なった所だけ透ける。くらべる用に、ポリゴンの部屋（遊具なし。board_nyuuji.html?e=0）も残してある。マスの数・出来事・数字は仮。</span>
-    </a>
-    <a class="card" href="board.html">
-      <span class="name">双六の盤（幼児期）</span>   <!-- 2026-12-12「現在の「双六の盤（試作）」を「双六の盤（幼児期）」にし」：前は「双六の盤（試作）」 -->
-      <span class="file">board.html</span>
-      <span class="desc">30 マスの一本道を 4 人で進む。盤は、街並みを歩く 3D マップ（右上のメニューで、街の全体・マスの一覧にも切り替えられる）。公園マス（3 つ）に止まると全員が 1 回ずつ遊び、止まった子は結果が 2 倍。対決マス（2 つ）は止まった子が種目を決めて全員で対決。だれかがゴールした周のおわりに最終の公園。そのあと、お金の清算と育児ポートフォリオを通って、小学期の盤へ。マスの出来事・数字は仮。</span>
-    </a>
+    <article class="card">
+      <a href="board_nyuuji.html"><span class="e"><img src="hub_e/nyuuji.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">双六の盤（乳児期）</span><span class="mijikai">託児コーナーの 10 マスを、赤ちゃんがハイハイで進む。遊び方をおぼえる盤。</span></span></a>
+      <details><summary>くわしく</summary><p>チュートリアルの双六（作り直し中）。託児コーナーの 10 マスを、4 人の赤ちゃんがハイハイで進む。マスは晴れ・曇り・雨とゴールだけで、幼児期の決まりを小さく教える（スロットは銅と銀だけで、進むのは 1〜4 マス）。出来事は赤ちゃんの節目で、17 個とも絵つき。だれかがゴールに着くと、ハイハイレース → 1 歳の誕生日（選び取り・変身・お金・スクラッチ宝くじ）→ 育児ポートフォリオと進み、幼児期の盤へ。背景は 1 枚の絵（遊具つきの託児コーナー）で、柵・マス・赤ちゃんだけがポリゴン。柵は、赤ちゃんと重なった所だけ透ける。くらべる用に、ポリゴンの部屋（遊具なし。board_nyuuji.html?e=0）も残してある。マスの数・出来事・数字は仮。</p><code>board_nyuuji.html</code></details>
+    </article>
+    <!-- 2026-12-12「現在の「双六の盤（試作）」を「双六の盤（幼児期）」にし」：前は「双六の盤（試作）」 -->
+    <article class="card">
+      <a href="board.html"><span class="e"><img src="hub_e/youji.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">双六の盤（幼児期）</span><span class="mijikai">30 マスの一本道の街。公園と対決のマスがある。</span></span></a>
+      <details><summary>くわしく</summary><p>30 マスの一本道を 4 人で進む。盤は、街並みを歩く 3D マップ（右上のメニューで、街の全体・マスの一覧にも切り替えられる）。公園マス（3 つ）に止まると全員が 1 回ずつ遊び、止まった子は結果が 2 倍。対決マス（2 つ）は止まった子が種目を決めて全員で対決。だれかがゴールした周のおわりに最終の公園。そのあと、お金の清算と育児ポートフォリオを通って、小学期の盤へ。マスの出来事・数字は仮。</p><code>board.html</code></details>
+    </article>
     <!-- 2026-12-23「入口のページに小学期の盤へのリンクを付けて」 -->
-    <a class="card" href="board_shou.html">
-      <span class="name">双六の盤（小学期）</span>
-      <span class="file">board_shou.html</span>
-      <span class="desc">団地から駅前のゴールまでを 4 人で進む。途中の分かれ道で、近道（ゴールまで 46 マス）か遠回り（59 マス・跨線橋を渡る）を選ぶ。近道は、入ってすぐの踏切で必ず止まる。スロットは幼児期と同じ。晴れ・曇り・雨のマスで小学期のイベントが出る。みんなでのマスは全員で学校へ、対決のマスは、止まった子が縄跳び・そろばん・大砲スイッチから選んで全員で対決。幼児期の盤から能力・お金・選んだ小学校を引き継ぎ、入学式から始まる。だれかがゴールした周のおわりに、うさぎの緊急ミッション → 卒業式 → お金の清算。子どもの体は幼稚園児のまま。</span>
-    </a>
-    <!-- 2026-12-12「ハブに決まったカードとその性能を解説するHTMLを追加して」 -->
-    <a class="card" href="card.html">
-      <span class="name">双六を有利に運ぶカード</span>
-      <span class="file">card.html</span>
-      <span class="desc">小学期の前のカード売り場で売る 17 枚の一覧と、それぞれの効き目。進み方を変える・じゃま（使うとカルマ +1）・全員シャッフル・天気に効く・対決／順位／お金・絆を使う、に分けて並べた。絵は絵本の水彩（B）に決定。値段・枚数・使い方の決まりと、売り場そのものは、まだ。</span>
-    </a>
-    <!-- 2026-12-12「ハブにタクシーのページの入口も足して」 -->
-    <a class="card" href="norimono.html">
-      <span class="name">乗り物カードの試し（タクシー・キックボード・自転車）</span>
-      <span class="file">norimono.html</span>
-      <span class="desc">乗り物カードを使った時の動きを試す。子どもを選んで行き先（12 マス先まで）を押すと、黄色のタクシーが来て乗せ、速く走って角ではドリフト（「ギャァァーッ」とタイヤの音）、行き先で降ろして走り去る。通り道にいるほかの子は走ってよけ、走る間はカメラが上がって見下ろす。乗り物は、キックボード（蹴って進む）と自転車（座ってこぐ）にも替えられる。</span>
-    </a>
-    <a class="card" href="machi.html">
-      <span class="name">街のマップ（見るだけ）</span>
-      <span class="file">machi.html</span>
-      <span class="desc">双六の盤と同じ街を、子どもを出さずに映す。ドラッグで回す・ホイールで拡大縮小・右ドラッグで見る場所を動かす（上のボタンからもできる）。建物や塀の出来を見るためのページ。</span>
-    </a>
-    <a class="card" href="event.html">
-      <span class="name">天候イベント</span>   <!-- 2026-12-16「イベント候補を天候イベントって名前に変えて」：前は「イベント候補」。
-           2026-12-12「イベント候補（event.html）を乳児・幼児、切り替えられるようにして欲しい。」：前は「イベント候補（幼児期）」
-           → 2026-12-12「イベント候補（乳児期・幼児期）のタイトルは、もうイベント候補だけでいいよ」：「イベント候補（乳児期・幼児期）」から、かっこを外した -->
-      <span class="file">event.html</span>
-      <span class="desc">ステータスマス（晴れ・曇り・雨）に止まった時に出す、絵つきのイベントの候補。イベント名・コメント・能力の上がり下がり・絵を、晴れ・曇り・雨で分けて見る。盤（board.html）も、同じ候補を読んで、止まったマスの天気からランダムに 1 つ出す（2026-12-12。前は「盤には、まだ入れていない」）。上の「乳児期／幼児期／小学期」で、それぞれの盤の候補に切り替えられる。</span>
-    </a>
-    <!-- 2026-12-13「式の絵のチェックをしたいから、ハブにHTMLを追加して」 -->
-    <a class="card" href="shiki.html">
-      <span class="name">式の絵のチェック</span>
-      <span class="file">shiki.html</span>
-      <span class="desc">入園式・入学式・卒園式・卒業式の絵を、背景（公立・私立）と娘を切り替えて見る。背景は固定の 1 枚で、その上に看板・両親・娘を別々の透明の絵で重ねている。看板は縦書きの筆文字（赤い「祝」）。まだ作っていない絵は「まだ」と出る。</span>
-    </a>
-    <a class="card" href="koen_e.html?host=0">
-      <span class="name">公園マス：全員で 1 回ずつ遊ぶ</span>
-      <span class="file">koen_e.html?host=0</span>
-      <span class="desc">公園で 4 人が自分で行き先を決めて、1 回ずつ遊ぶのを見る場面。能力が高いほど、その能力に合った遊びを選びやすい。マスに止まった子（ここでは 1P）は、結果が 2 倍。単独で開くと仮の 4 人で動く。公園は 1 枚絵＋遊具はポリゴンの版（2026-12-15 に入れ替え。前の 3D の公園は kansatsu.html に残してある）。</span>
-    </a>
-    <a class="card" href="koen_e.html?taiketsu=balloon&amp;host=0">
-      <span class="name">対決マス：全員で対決</span>
-      <span class="file">koen_e.html?taiketsu=balloon&amp;host=0</span>
-      <span class="desc">止まった子が決めた種目で、全員が対決する。順位で、種目ごとの能力が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。taiketsu= は balloon（風船）・amida（鉄骨あみだ）・daruma（だるまさんが転んだ）・nawa（大縄跳び）。</span>
-    </a>
-    <a class="card" href="koen_e.html?mission=1&amp;host=0">
-      <span class="name">最終の公園（犬から逃げろ）</span>
-      <span class="file">koen_e.html?mission=1&amp;host=0</span>
-      <span class="desc">4 人が公園の真ん中に並んだ所から、すぐに緊急ミッション「犬から逃げろ」が始まる（遊びは挟まない）。案内のあと、札で娘を選び、マス目を押して逃がす。双六の盤では、最初の 1 人がゴールした時に起きる。</span>
-    </a>
+    <article class="card">
+      <a href="board_shou.html"><span class="e"><img src="hub_e/shou.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">双六の盤（小学期）</span><span class="mijikai">団地から駅前まで。近道か遠回りかを選ぶ。</span></span></a>
+      <details><summary>くわしく</summary><p>団地から駅前のゴールまでを 4 人で進む。途中の分かれ道で、近道（ゴールまで 46 マス）か遠回り（59 マス・跨線橋を渡る）を選ぶ。近道は、入ってすぐの踏切で必ず止まる。スロットは幼児期と同じ。晴れ・曇り・雨のマスで小学期のイベントが出る。みんなでのマスは全員で学校へ、対決のマスは、止まった子が縄跳び・そろばん・大砲スイッチから選んで全員で対決。幼児期の盤から能力・お金・選んだ小学校を引き継ぎ、入学式から始まる。だれかがゴールした周のおわりに、うさぎの緊急ミッション → 卒業式 → お金の清算。子どもの体は幼稚園児のまま。</p><code>board_shou.html</code></details>
+    </article>
+  </div>
+  </section>
+
+  <section id="minna" class="minna">
+  <h2>みんなでのマス・緊急ミッション<small>全員がいっしょに出かける場面</small></h2>
+  <div class="cards n3">
+    <article class="card">
+      <a href="koen_e.html?host=0"><span class="e"><img src="hub_e/koen.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">公園で遊ぶ</span><span class="toki">幼児期</span><span class="mijikai">4 人が自分で行き先を決めて、1 回ずつ遊ぶ。</span></span></a>
+      <details><summary>くわしく</summary><p>公園で 4 人が自分で行き先を決めて、1 回ずつ遊ぶのを見る場面。能力が高いほど、その能力に合った遊びを選びやすい。マスに止まった子（ここでは 1P）は、結果が 2 倍。単独で開くと仮の 4 人で動く。公園は 1 枚絵＋遊具はポリゴンの版（2026-12-15 に入れ替え。前の 3D の公園は kansatsu.html に残してある）。</p><code>koen_e.html?host=0</code></details>
+    </article>
     <!-- 2026-12-15「見取り図とレイヤー置きをハブから除き、学校のイベントを追加して」→ 見取り図（gakkou_mitori.html）とレイヤー置き場（gakkou_layer.html）の入口を外した（ページは残してある）。前の入口：
     ( 2026-12-15「ハブに上からの見取り図と、校舎のイメージ絵を見れるHTMLを作って繋いで」 )
     <a class="card" href="gakkou_mitori.html">
@@ -132,46 +118,103 @@
     </a>
     -->
     <!-- 2026-12-15「まずはこのまま、これを使用してみたい。指示できる場所をラベリングして、それをクリックするとそこへ娘が移動。もちろん娘に任せるもある。しかし、絆が低ければ違う場所に行くこともある。」 -->
-    <a class="card" href="gakkou_asobi.html">
-      <span class="name">小学校で遊ぶ（みんなでのマス）</span>
-      <span class="file">gakkou_asobi.html</span>
-      <span class="desc">小学期の盤の「みんなで」のマスで開く学校。4 人が 1 回ずつ、名札の場所へ行き、着いた場所の出来事が起きる（止まった子は結果が 2 倍）。名札を押すと指示、「おまかせ」で娘が自分で決める。絆が低いと指示を聞かずに別の所へ行く（絆 0 で半々。数は仮）。単独で開くと、仮の 4 人で同じ動き。娘は公園と同じ 3D のモデル（まだ幼稚園児の体）。</span>
-    </a>
+    <article class="card">
+      <a href="gakkou_asobi.html"><span class="e"><img src="hub_e/gakkou.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">小学校で遊ぶ</span><span class="toki">小学期</span><span class="mijikai">名札の場所へ行くと、出来事が起きる。指示もおまかせもできる。</span></span></a>
+      <details><summary>くわしく</summary><p>小学期の盤の「みんなで」のマスで開く学校。4 人が 1 回ずつ、名札の場所へ行き、着いた場所の出来事が起きる（止まった子は結果が 2 倍）。名札を押すと指示、「おまかせ」で娘が自分で決める。絆が低いと指示を聞かずに別の所へ行く（絆 0 で半々。数は仮）。単独で開くと、仮の 4 人で同じ動き。娘は公園と同じ 3D のモデル（まだ幼稚園児の体）。</p><code>gakkou_asobi.html</code></details>
+    </article>
+    <article class="card">
+      <a href="koen_e.html?mission=1&amp;host=0"><span class="e"><img src="hub_e/inu.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">緊急ミッション：犬から逃げろ</span><span class="toki">幼児期</span><span class="mijikai">だれかがゴールすると始まる。マスを押して娘を逃がす。</span></span></a>
+      <details><summary>くわしく</summary><p>4 人が公園の真ん中に並んだ所から、すぐに緊急ミッション「犬から逃げろ」が始まる（遊びは挟まない）。案内のあと、札で娘を選び、マス目を押して逃がす。双六の盤では、最初の 1 人がゴールした時に起きる。</p><code>koen_e.html?mission=1&amp;host=0</code></details>
+    </article>
+  </div>
+  </section>
+
+  <section id="taiketsu" class="taiketsu">
+  <h2>対決<small>順位で能力が動く勝負</small></h2>
+  <div class="cards n4">
+    <article class="card">
+      <a href="koen_e.html?taiketsu=balloon&amp;host=0"><span class="e"><img src="hub_e/taiketsu.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">風船ふくらまし ほか</span><span class="toki">幼児期</span><span class="mijikai">風船・鉄骨あみだ・だるまさんが転んだ・大縄跳び。</span></span></a>
+      <details><summary>くわしく</summary><p>止まった子が決めた種目で、全員が対決する。順位で、種目ごとの能力が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。taiketsu= は balloon（風船）・amida（鉄骨あみだ）・daruma（だるまさんが転んだ）・nawa（大縄跳び）。</p><code>koen_e.html?taiketsu=balloon&amp;host=0</code></details>
+    </article>
     <!-- 2026-12-24「OK、縄跳びを小学期の盤の「対決」につないで」 -->
-    <a class="card" href="nawatobi.html">
-      <span class="name">縄跳び（対決のマス）</span>
-      <span class="file">nawatobi.html</span>
-      <span class="desc">小学期の盤の「対決」のマスで開く縄跳び。15 秒で跳んだ回数を競い、順位で体力が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。1 台で遊ぶので、1P から順番に交代する。長押しで二重跳び。単独で開くと、仮の 4 人で遊べる。</span>
-    </a>
+    <article class="card">
+      <a href="nawatobi.html"><span class="e"><img src="hub_e/nawatobi.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">縄跳び</span><span class="toki">小学期</span><span class="mijikai">15 秒で跳んだ回数を競う。体力が動く。</span></span></a>
+      <details><summary>くわしく</summary><p>小学期の盤の「対決」のマスで開く縄跳び。15 秒で跳んだ回数を競い、順位で体力が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。1 台で遊ぶので、1P から順番に交代する。長押しで二重跳び。単独で開くと、仮の 4 人で遊べる。</p><code>nawatobi.html</code></details>
+    </article>
     <!-- 2026-12-24「OK、そろばんを盤の「対決」につないで」 -->
-    <a class="card" href="soroban.html">
-      <span class="name">そろばん（対決のマス）</span>
-      <span class="file">soroban.html</span>
-      <span class="desc">小学期の盤の「対決」のマスで開くそろばん。30 秒でできた問題の数を競い、順位で知性が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。玉は、押しても、指ではじいても動く。1P から順番に交代する。単独で開くと、仮の 4 人で遊べる。</span>
-    </a>
+    <article class="card">
+      <a href="soroban.html"><span class="e"><img src="hub_e/soroban.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">そろばん</span><span class="toki">小学期</span><span class="mijikai">30 秒で解いた数を競う。知性が動く。</span></span></a>
+      <details><summary>くわしく</summary><p>小学期の盤の「対決」のマスで開くそろばん。30 秒でできた問題の数を競い、順位で知性が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。玉は、押しても、指ではじいても動く。1P から順番に交代する。単独で開くと、仮の 4 人で遊べる。</p><code>soroban.html</code></details>
+    </article>
     <!-- 2026-12-24「OK、大砲スイッチを小学期の盤の「対決」につないで」 -->
-    <a class="card" href="taihou.html">
-      <span class="name">大砲スイッチ（対決のマス）</span>
-      <span class="file">taihou.html</span>
-      <span class="desc">小学期の盤の「対決」のマスで開く。10 個のスイッチを順番に 1 つずつ押し、3 個ある当たりを押した子は大砲でプールへ飛ばされる。最後まで残った子が 1 着で、順位で精神力が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。押す順番はくじ。単独で開くと、仮の 4 人で遊べる。</span>
-    </a>
+    <article class="card">
+      <a href="taihou.html"><span class="e"><img src="hub_e/taihou.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">大砲スイッチ</span><span class="toki">小学期</span><span class="mijikai">当たりを押すとプールへ。最後まで残れば 1 位。精神力が動く。</span></span></a>
+      <details><summary>くわしく</summary><p>小学期の盤の「対決」のマスで開く。10 個のスイッチを順番に 1 つずつ押し、3 個ある当たりを押した子は大砲でプールへ飛ばされる。最後まで残った子が 1 着で、順位で精神力が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。押す順番はくじ。単独で開くと、仮の 4 人で遊べる。</p><code>taihou.html</code></details>
+    </article>
+  </div>
+  </section>
+
+  <section id="event" class="event">
+  <h2>イベント・式・エンディング<small>出来事の中身と絵を見る</small></h2>
+  <div class="cards n4">
+    <!-- 2026-12-16「イベント候補を天候イベントって名前に変えて」：前は「イベント候補」。
+           2026-12-12「イベント候補（event.html）を乳児・幼児、切り替えられるようにして欲しい。」：前は「イベント候補（幼児期）」
+           → 2026-12-12「イベント候補（乳児期・幼児期）のタイトルは、もうイベント候補だけでいいよ」：「イベント候補（乳児期・幼児期）」から、かっこを外した -->
+    <article class="card">
+      <a href="event.html"><span class="e"><img src="hub_e/event.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">天候イベント</span><span class="toki">乳児期〜小学期</span><span class="mijikai">晴れ・曇り・雨のマスで起きる出来事の一覧。</span></span></a>
+      <details><summary>くわしく</summary><p>ステータスマス（晴れ・曇り・雨）に止まった時に出す、絵つきのイベントの候補。イベント名・コメント・能力の上がり下がり・絵を、晴れ・曇り・雨で分けて見る。盤（board.html）も、同じ候補を読んで、止まったマスの天気からランダムに 1 つ出す（2026-12-12。前は「盤には、まだ入れていない」）。上の「乳児期／幼児期／小学期」で、それぞれの盤の候補に切り替えられる。</p><code>event.html</code></details>
+    </article>
     <!-- 2026-12-15「学校のイベントは別のHTMLを用意して、そこに置いて欲しい」。同日「並びを変えて」→ 小学校で遊ぶの下へ -->
-    <a class="card" href="gakkou_event.html">
-      <span class="name">学校のイベント</span>
-      <span class="file">gakkou_event.html</span>
-      <span class="desc">学校の箱庭の名札 15 か所ごとに、学校で起こる特別なイベントの案（良い出来事・悪い出来事）を並べる。天候マスの札とは別。絵は 6 人とも、「遅刻して怒られた」「あいさつ運動で、校長先生にほめられた」（公立・私立で門と先生を切り替え。校長先生は卒業式と同じ人）と、校庭の「キーパーの男子とサッカー勝負」（紙芝居 3 コマ。3 コマ目で入った／止められたに分かれる。集中線と吹き出しはページで重ねる）。飼育小屋の 2 つ（うさぎの赤ちゃん／指をかまれた）と、池の 2 つ（鯉が跳ねた／上ばきを落とした。学校の箱庭の池を手本に描いた）、奥の校舎の 2 つ（男子にラブレターを渡された＝結婚のフラグ／友だちあてだった）、屋上プールの「長い距離を泳げるようになった」（天候マスの晴れから移した）も 6 人とも。能力の数は仮。</span>
-      <!-- 2026-12-15 その前の終わり：「…奥の校舎の 2 つ（男子にラブレターを渡された＝結婚のフラグ／友だちあてだった）も 6 人とも。能力の数は仮。」 -->
-      <!-- 2026-12-15 その前の終わり：「…池の 2 つ（鯉が跳ねた／上ばきを落とした。学校の箱庭の池を手本に描いた）も 6 人とも。能力の数は仮。」 -->
-    </a>
+    <!-- 2026-12-15 その前の終わり：「…奥の校舎の 2 つ（男子にラブレターを渡された＝結婚のフラグ／友だちあてだった）も 6 人とも。能力の数は仮。」 -->
+    <!-- 2026-12-15 その前の終わり：「…池の 2 つ（鯉が跳ねた／上ばきを落とした。学校の箱庭の池を手本に描いた）も 6 人とも。能力の数は仮。」 -->
+    <article class="card">
+      <a href="gakkou_event.html"><span class="e"><img src="hub_e/gakkou_event.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">学校のイベント</span><span class="toki">小学期</span><span class="mijikai">学校の 15 か所で起きる、特別な出来事の案。</span></span></a>
+      <details><summary>くわしく</summary><p>学校の箱庭の名札 15 か所ごとに、学校で起こる特別なイベントの案（良い出来事・悪い出来事）を並べる。天候マスの札とは別。絵は 6 人とも、「遅刻して怒られた」「あいさつ運動で、校長先生にほめられた」（公立・私立で門と先生を切り替え。校長先生は卒業式と同じ人）と、校庭の「キーパーの男子とサッカー勝負」（紙芝居 3 コマ。3 コマ目で入った／止められたに分かれる。集中線と吹き出しはページで重ねる）。飼育小屋の 2 つ（うさぎの赤ちゃん／指をかまれた）と、池の 2 つ（鯉が跳ねた／上ばきを落とした。学校の箱庭の池を手本に描いた）、奥の校舎の 2 つ（男子にラブレターを渡された＝結婚のフラグ／友だちあてだった）、屋上プールの「長い距離を泳げるようになった」（天候マスの晴れから移した）も 6 人とも。能力の数は仮。</p><code>gakkou_event.html</code></details>
+    </article>
+    <!-- 2026-12-13「式の絵のチェックをしたいから、ハブにHTMLを追加して」 -->
+    <article class="card">
+      <a href="shiki.html"><span class="e"><img src="hub_e/shiki.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">式の絵のチェック</span><span class="toki">幼児期・小学期</span><span class="mijikai">入園・卒園・入学・卒業の絵を、公立／私立と娘を替えて見る。</span></span></a>
+      <details><summary>くわしく</summary><p>入園式・入学式・卒園式・卒業式の絵を、背景（公立・私立）と娘を切り替えて見る。背景は固定の 1 枚で、その上に看板・両親・娘を別々の透明の絵で重ねている。看板は縦書きの筆文字（赤い「祝」）。まだ作っていない絵は「まだ」と出る。</p><code>shiki.html</code></details>
+    </article>
     <!-- 2026-12-18「エンディングの絵を元に動画化したい。…出来たらエンディングリストに動画欄を付けて欲しい。あと、今のハブにもつなげて欲しい。」
          エンディング一覧は今のゲームの側（../preview/endings.html）にあるので、ここからは開くだけ。#douga は動画の欄 -->
-    <a class="card" href="../preview/endings.html#douga">
-      <span class="name">エンディング一覧（動画つき）</span>
-      <span class="file">../preview/endings.html</span>
-      <span class="desc">今のゲームのエンディング候補リスト。図鑑の一枚絵に加えて、絵を元に動かした動画の欄を付けた（試しはペットトリマーの 1 本。図鑑のマスの「▶」が動画あり）。</span>
-    </a>
+    <article class="card">
+      <a href="../preview/endings.html#douga"><span class="e"><img src="hub_e/endings.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">エンディング一覧</span><span class="toki">今のゲーム</span><span class="mijikai">図鑑の一枚絵と、試しの動画。</span></span></a>
+      <details><summary>くわしく</summary><p>今のゲームのエンディング候補リスト。図鑑の一枚絵に加えて、絵を元に動かした動画の欄を付けた（試しはペットトリマーの 1 本。図鑑のマスの「▶」が動画あり）。</p><code>../preview/endings.html</code></details>
+    </article>
+  </div>
+  </section>
+
+  <section id="card" class="card_">
+  <h2>カード・街<small>双六で使う道具と、舞台の街</small></h2>
+  <div class="cards n3">
+    <!-- 2026-12-12「ハブに決まったカードとその性能を解説するHTMLを追加して」 -->
+    <article class="card">
+      <a href="card.html"><span class="e"><img src="hub_e/card.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">双六を有利に運ぶカード</span><span class="mijikai">小学期の前の売り場で売る 17 枚と、その効き目。</span></span></a>
+      <details><summary>くわしく</summary><p>小学期の前のカード売り場で売る 17 枚の一覧と、それぞれの効き目。進み方を変える・じゃま（使うとカルマ +1）・全員シャッフル・天気に効く・対決／順位／お金・絆を使う、に分けて並べた。絵は絵本の水彩（B）に決定。値段・枚数・使い方の決まりと、売り場そのものは、まだ。</p><code>card.html</code></details>
+    </article>
+    <!-- 2026-12-12「ハブにタクシーのページの入口も足して」 -->
+    <article class="card">
+      <a href="norimono.html"><span class="e"><img src="hub_e/norimono.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">乗り物カードの試し</span><span class="mijikai">タクシー・キックボード・自転車で、12 マス先まで進む動き。</span></span></a>
+      <details><summary>くわしく</summary><p>乗り物カードを使った時の動きを試す。子どもを選んで行き先（12 マス先まで）を押すと、黄色のタクシーが来て乗せ、速く走って角ではドリフト（「ギャァァーッ」とタイヤの音）、行き先で降ろして走り去る。通り道にいるほかの子は走ってよけ、走る間はカメラが上がって見下ろす。乗り物は、キックボード（蹴って進む）と自転車（座ってこぐ）にも替えられる。</p><code>norimono.html</code></details>
+    </article>
+    <article class="card">
+      <a href="machi.html"><span class="e"><img src="hub_e/machi.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">街のマップ（見るだけ）</span><span class="mijikai">子どもを出さずに、街だけを回して見る。</span></span></a>
+      <details><summary>くわしく</summary><p>双六の盤と同じ街を、子どもを出さずに映す。ドラッグで回す・ホイールで拡大縮小・右ドラッグで見る場所を動かす（上のボタンからもできる）。建物や塀の出来を見るためのページ。</p><code>machi.html</code></details>
+    </article>
+  </div>
+  </section>
+
+  <details class="kono"><summary>この双六案について</summary>
+  <div class="note">
+    <b>試す案</b>：ふつうの双六で進み、公園マス・対決マスにぴったり止まると、全員で公園へ行く（公園では娘たちが自分で遊ぶ。対決は、止まった子が種目を決める）。誰か 1 人がゴールすると、全員で最終の公園へ行っておわり。
+    <ul>
+      <li>まだ決めていない案です。今のゲームはそのまま残してあり、このフォルダの中だけで試します。</li>
+      <li>今のゲームの入口は <a href="../preview/index.html">QuarterTest ハブ</a> です。</li>
+    </ul>
   </div>
   <p class="empty">観察のページは、公園のページ（../preview/park12.html）から make_kansatsu.mjs で作っています。直す時は make_kansatsu.mjs と kansatsu_add.js を直して作り直します。</p>
+  </details>
 </div>
 </body>
 </html>
