@@ -225,6 +225,7 @@ function watchSession() {
 //   対決の場面（VS の画面・種目の場面）が出ていない間は、公園の絵の上に札をかぶせる：始まる前は種目の名前、終わったあとは結果の表。負けた子が公園で 1 マスどく動きも、対決の回ではしない
 function watchDuelCover() {
   const D = WATCH_DUEL; let el = $('duelCover');
+  if (el && el.style.position) el.style.position = el.style.zIndex = '';   // ページの始めの、全体をおおう札から、いつもの札へ（2026-12-24）
   if (!D.want || VS.active || BALLOON.active || AM.active || DR.active || NW.active) { if (el) el.style.display = 'none'; return; }
   if (!el) { el = document.createElement('div'); el.id = 'duelCover'; view.appendChild(el); }
   const done = D.state === 'done', key = D.want + (done ? ':done:' + D.rows.length : ':ready:' + WATCH_ST.host);

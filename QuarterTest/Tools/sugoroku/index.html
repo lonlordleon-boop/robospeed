@@ -91,7 +91,7 @@
     <!-- 2026-12-23「入口のページに小学期の盤へのリンクを付けて」 -->
     <article class="card">
       <a href="board_shou.html"><span class="e"><img src="hub_e/shou.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">双六の盤（小学期）</span><span class="mijikai">団地から駅前まで。近道か遠回りかを選ぶ。</span></span></a>
-      <details><summary>くわしく</summary><p>団地から駅前のゴールまでを 4 人で進む。途中の分かれ道で、近道（ゴールまで 46 マス）か遠回り（59 マス・跨線橋を渡る）を選ぶ。近道は、入ってすぐの踏切で必ず止まる。スロットは幼児期と同じ。晴れ・曇り・雨のマスで小学期のイベントが出る。みんなでのマスは全員で学校へ、対決のマスは、止まった子が縄跳び・そろばん・大砲スイッチから選んで全員で対決。幼児期の盤から能力・お金・選んだ小学校を引き継ぎ、入学式から始まる。だれかがゴールした周のおわりに、うさぎの緊急ミッション → 卒業式 → お金の清算。子どもの体は幼稚園児のまま。</p><code>board_shou.html</code></details>
+      <details><summary>くわしく</summary><p>団地から駅前のゴールまでを 4 人で進む。途中の分かれ道で、近道（ゴールまで 46 マス）か遠回り（59 マス・跨線橋を渡る）を選ぶ。近道は、入ってすぐの踏切で必ず止まる。スロットは幼児期と同じ。晴れ・曇り・雨のマスで小学期のイベントが出る。みんなでのマスは全員で学校へ、対決のマスは、止まった子が縄跳び・そろばん・大砲スイッチ・鉄骨あみだから選んで全員で対決。幼児期の盤から能力・お金・選んだ小学校を引き継ぎ、入学式から始まる。だれかがゴールした周のおわりに、うさぎの緊急ミッション → 卒業式 → お金の清算。子どもの体は幼稚園児のまま。</p><code>board_shou.html</code></details>
     </article>
   </div>
   </section>
@@ -132,9 +132,22 @@
   <section id="taiketsu" class="taiketsu">
   <h2>対決<small>順位で能力が動く勝負</small></h2>
   <div class="cards n4">
+    <!-- 2026-12-24「対決の「風船ふくらましほか」ではなくて、１項目で並べて欲しい」：1 枚にまとめていた 4 種目を分けた。「鉄骨あみだは小学期にも入れる」 -->
     <article class="card">
-      <a href="koen_e.html?taiketsu=balloon&amp;host=0"><span class="e"><img src="hub_e/taiketsu.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">風船ふくらまし ほか</span><span class="toki">幼児期</span><span class="mijikai">風船・鉄骨あみだ・だるまさんが転んだ・大縄跳び。</span></span></a>
-      <details><summary>くわしく</summary><p>止まった子が決めた種目で、全員が対決する。順位で、種目ごとの能力が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。taiketsu= は balloon（風船）・amida（鉄骨あみだ）・daruma（だるまさんが転んだ）・nawa（大縄跳び）。</p><code>koen_e.html?taiketsu=balloon&amp;host=0</code></details>
+      <a href="koen_e.html?taiketsu=balloon&amp;host=0"><span class="e"><img src="hub_e/taiketsu.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">風船ふくらまし</span><span class="toki">幼児期</span><span class="mijikai">割れるぎりぎりまで、風船をふくらませる。知性が動く。</span></span></a>
+      <details><summary>くわしく</summary><p>止まった子が決めた種目で、全員が対決する。順位で、種目ごとの能力が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。</p><code>koen_e.html?taiketsu=balloon&amp;host=0</code></details>
+    </article>
+    <article class="card">
+      <a href="koen_e.html?taiketsu=amida&amp;host=0"><span class="e"><img src="hub_e/amida.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">鉄骨あみだ</span><span class="toki">幼児期・小学期</span><span class="mijikai">夜のビルの間を、鉄骨のあみだで渡る。精神力が動く。</span></span></a>
+      <details><summary>くわしく</summary><p>止まった子が決めた種目で、全員が対決する。渡りきった子は落ちた子の数だけ上がり、落ちた子は 3 下がる。人が 2 人以上の時は、順番に自分の鉄骨を選ぶ。</p><code>koen_e.html?taiketsu=amida&amp;host=0</code></details>
+    </article>
+    <article class="card">
+      <a href="koen_e.html?taiketsu=daruma&amp;host=0"><span class="e"><img src="hub_e/daruma.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">だるまさんが転んだ</span><span class="toki">幼児期</span><span class="mijikai">見られていない間に進む。体力が動く。</span></span></a>
+      <details><summary>くわしく</summary><p>止まった子が決めた種目で、全員が対決する。順位で、種目ごとの能力が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。</p><code>koen_e.html?taiketsu=daruma&amp;host=0</code></details>
+    </article>
+    <article class="card">
+      <a href="koen_e.html?taiketsu=nawa&amp;host=0"><span class="e"><img src="hub_e/nawa.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">大縄跳び</span><span class="toki">幼児期</span><span class="mijikai">回る大縄を、合わせて跳ぶ。感性が動く。</span></span></a>
+      <details><summary>くわしく</summary><p>止まった子が決めた種目で、全員が対決する。順位で、種目ごとの能力が動く（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。</p><code>koen_e.html?taiketsu=nawa&amp;host=0</code></details>
     </article>
     <!-- 2026-12-24「OK、縄跳びを小学期の盤の「対決」につないで」 -->
     <article class="card">

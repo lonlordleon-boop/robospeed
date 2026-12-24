@@ -110,6 +110,10 @@ rep("  actOnTile(p.userData.tile);\n});", "  if (WATCH) return watchTap(p.userDa
 rep("  if (!byUser) setTimeout(stageEndFlow, 1800);", "  if (WATCH) return watchMissionEnd();\n  if (!byUser) setTimeout(stageEndFlow, 1800);", 'ミッションの終わり');
 // 一枚絵が出ている間は、公園の時間を止める（絵で隠れている間に、ほかの子の遊びを見逃さないように）
 rep("  const dt = rawDt * ($('optSlow').checked && !introActive() ? 0.4 : 1);", "  const dt = WATCH && document.querySelector('.evscene') ? 0 : rawDt * ($('optSlow').checked && !introActive() ? 0.4 : 1);", '一枚絵の間は止める');
+// 2026-12-24「公園の絵がちらっと映るのをやめて欲しい」：対決だけを開いた時（?taiketsu=…）は、キャラを読み込んでいる間も公園が見えていた。ページのいちばん始めから、札で全体をおおう（中身は watchDuelCover が入れ替える）
+rep('<div id="view">\n', `<div id="view">
+    <script>if (['balloon', 'amida', 'daruma', 'nawa'].includes(new URLSearchParams(location.search).get('taiketsu'))) { const c = document.createElement('div'); c.id = 'duelCover'; c.style.cssText = 'position:fixed;z-index:99'; c.innerHTML = '<div class="dcBox"><div class="dcTtl">対決</div><div class="dcSub">用意しています…</div></div>'; document.getElementById('view').appendChild(c); }</script>
+`, '対決だけの時の始めの札');
 rep("  updateTurn(dt);\n  updateRace(dt);\n", "  updateTurn(dt);\n  updateWatch(dt);\n  updateRace(dt);\n", '描画の輪');
 rep("// ---- 描画 ----\n", add + "// ---- 描画 ----\n", '描画の前');
 // 描画の輪に名前を付ける（隠れている間は止め、見せる時にまた回すため）
