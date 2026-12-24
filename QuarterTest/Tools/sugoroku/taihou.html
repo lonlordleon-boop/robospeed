@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>双六案：大砲スイッチ（対決・試し）</title>
+<!-- 2026-12-24「昔作ったゲームでは、大砲に娘を詰めて、下にスイッチが10個ほど並び…当たると娘が発射し、着地点のプールにプカプカと浮かぶ」「３Dで無くても良い」：「対決」の種目の試し。（はじめは盤につながない試しだった）
+     → 同じ日「OK、大砲スイッチを小学期の盤の「対決」につないで」：board_shou.html が ?ban=1 で重ねて出す。やりとり（taiketsu-*）は縄跳び・そろばんと同じ
+     ・1 台を順番に 1 回ずつ押すだけ。CPU の子も、同じ画面で自分の番に押す（見ていて楽しい所なので、記録だけにしない）
+     ・ルールの計算（taihou_kimari.js）は画面と分けてある
+     ・2026-12-24「この動画の4:10から見て欲しい。当時作ったゲームの大砲だ」（人間大砲対決）：見せ方を当時のゲームに寄せた。大砲は斜めで横一列、娘は大砲の横で待ち、番の子だけが大砲に入る。
+       はずれなら横に戻り、当たりなら飛んで、奥の水に小さく浮かぶ。ちがう所：押す順番はくじ（当時は 1P から）・海でなくプール。前（4 人とも大砲から顔を出す・大砲はまっすぐ）は dougu/_bak_taihou_1224_tate.html
+     ・絵は、今ある物だけ：娘＝event_e/pool_<キャラ>.webp（大砲の中と飛ぶ時は、水から上だけ）、背景＝event_e/bg_pool.webp。大砲・スイッチ・けむり・しぶきはコードで描く
+     ・2026-12-24「絵的に下半身無いのは違和感あるから、これ専用の絵を描いて欲しい。大砲に関しても、それに合わせて描き直して欲しい。」「大砲は、向こうを向いていて欲しい」「奥がプールなので、横に飛び出すのは変」「飛び出すのが斜めなら、大砲もその角度になってないと違和感ある」
+       → 専用の絵に替えた：event_e/th_<キャラ>_tatsu（横で待つ）・_naka（大砲の中。後ろ姿で振り返る）・_tobu（奥へ飛ぶ後ろ姿）・_uku（浮き輪）、大砲は th_taihou_1〜4（1P〜4P の色）。作り方は dougu/taihou_kiri.mjs。
+         大砲は奥を向き（外側の大砲ほど少しだけ内側へ）、娘も砲身と同じ角度で奥へ飛んで、自分の大砲の先に落ちる。前（斜めの大砲・今ある絵の使い回し）は dougu/_bak_taihou_1224_yoko.html -->
+<style>
+  :root{ --ink:#1c1f26; --sub:#5b6472; --line:#d8dce4; --accent:#2f6fd0; --up:#1f7a4d; --upbg:#e6f4ec; --down:#b42318; --downbg:#fdecea; --u:min(12.5vw,21vh,190px); }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+  body{display:flex;flex-direction:column;background:#e9dfcc;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  [hidden]{display:none!important}
+  button,select{font:inherit;color:inherit}
+  .big{border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:17px;padding:11px 22px;cursor:pointer;width:100%}
+  .shiro{border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:600;padding:9px 14px;cursor:pointer;width:100%}
+  button:focus-visible,select:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
+  #oto{position:absolute;right:8px;top:max(8px,env(safe-area-inset-top));width:auto;padding:5px 9px;font-size:13px;z-index:6}
+  /* 舞台：奥がプール、手前がプールサイド。大砲は手前に並び、プールへ向けて飛ばす */
+  #ba{position:relative;flex:1;min-height:0;overflow:hidden}
+  #ike{position:absolute;inset:0 0 calc(var(--u)*.5 + 26px) 0;background:#7cc8e8 url(event_e/bg_pool.webp) center 62%/cover}
+  #ba::after{content:"";position:absolute;left:0;right:0;bottom:0;height:27px;background:#5d6b7e;border-top:3px solid #8492a6;z-index:3}   /* スイッチの台のふち。名前の札をここに置く */
+  #yuka{position:absolute;left:0;right:0;bottom:26px;height:calc(var(--u)*.5);background:repeating-linear-gradient(90deg,transparent 0 78px,#cdbfa5 78px 80px),linear-gradient(#f7f1e4 0 14%,#d8cbb2 14% 17%,#e9dfcc 17%);border-top:4px solid #6db7d6}
+  #hyou{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(255,255,255,.95);border-radius:10px;padding:4px 14px;font-weight:700;white-space:nowrap;z-index:5;font-size:16px;text-align:center} #hyou i{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:6px} #hyou small{display:block;font-weight:400;font-size:12.5px;color:var(--sub);line-height:1.35}
+  #taihou{position:absolute;left:0;right:0;bottom:32px;display:flex;justify-content:center;gap:min(1.2vw,24px);z-index:4}
+  .tai{position:relative;width:calc(var(--u)*1.62);height:calc(var(--u)*1.62)}
+  .kage{position:absolute;bottom:calc(var(--u)*-.03);height:calc(var(--u)*.13);border-radius:50%;background:rgba(80,62,36,.28)}
+  .tsutsu{position:absolute;left:0;bottom:0;width:calc(var(--u)*1.04);height:calc(var(--u)*1.176);transform:rotate(var(--m,0rad));transform-origin:50% 100%}   /* 大砲。奥を向く。--m は、自分の飛ぶ道すじの角度 */
+  .tsutsu .hou{position:absolute;inset:0;width:100%;height:100%;display:block}
+  /* 娘：待つ子は大砲の横に全身で立ち、番の子は大砲の中（砲身の向こう側。腰から下は砲身のかげ） */
+  .kao{position:absolute;pointer-events:none} .kao img{width:100%;display:block}
+  .tsutsu .kao{width:calc(var(--u)*.654);left:50%;margin-left:calc(var(--u)*-.35);top:calc(var(--u)*-.61);transform-origin:50% 100%} .machi{width:calc(var(--u)*.691);left:calc(var(--u)*.975);bottom:0;transform-origin:50% 100%}
+  .tai:not(.ima) .tsutsu .kao,.tai.ima .machi{visibility:hidden}
+  .tai.ima .tsutsu .kao{animation:hairu .28s ease-out,doki .5s .28s ease-in-out infinite alternate} .tai:not(.ima) .machi{animation:hairu .28s ease-out} @keyframes hairu{from{transform:translateY(38%)}60%{transform:translateY(-5%)}to{transform:none}} @keyframes doki{from{transform:translateY(0)}to{transform:translateY(4%)}}
+  .tai.kachi .machi{animation:kachi .4s ease-in-out infinite alternate} @keyframes kachi{from{transform:none}to{transform:translateY(-9%)}}
+  .tai.furue .tsutsu{animation:furue .07s linear infinite} @keyframes furue{0%{transform:rotate(calc(var(--m,0rad) - 1deg)) translate(-3px,1px)}50%{transform:rotate(calc(var(--m,0rad) + 1.2deg)) translate(3px,-2px)}100%{transform:rotate(var(--m,0rad)) translate(-2px,2px)}}
+  .fuda{position:absolute;left:50%;bottom:-31px;transform:translateX(-50%);background:#fff;border:2px solid var(--c);border-radius:8px;padding:0 7px;font-weight:700;font-size:13px;white-space:nowrap;line-height:19px;z-index:2}
+  .tai.ima .fuda{background:var(--c);color:#fff}
+  .tobu{position:absolute;left:0;top:0;z-index:3;pointer-events:none;will-change:transform} .tobu .kao{position:relative;width:calc(var(--u)*1.12)}
+  .kemu{position:absolute;border-radius:50%;background:radial-gradient(circle at 45% 40%,#fff 0 35%,rgba(240,244,248,.85) 60%,rgba(230,236,242,0) 72%);pointer-events:none;z-index:4}
+  .uku{position:absolute;width:var(--w);margin-left:calc(var(--w)*-.5);margin-top:calc(var(--w)*-.6);pointer-events:none} .uku img{width:100%;display:block;animation:puka 1.9s ease-in-out infinite alternate} @keyframes puka{from{transform:translateY(-3%) rotate(-2.5deg)}to{transform:translateY(3%) rotate(2.5deg)}}
+  .uku .fuda{bottom:auto;top:92%}
+  .shibu{position:absolute;width:10px;height:14px;border-radius:50%;background:#dff4ff;border:1px solid #8ccbe8;pointer-events:none;z-index:4}
+  #don{position:absolute;z-index:5;font-weight:900;font-size:calc(var(--u)*.6);color:#e8482f;-webkit-text-stroke:8px #fff;paint-order:stroke fill;pointer-events:none;transform:translate(-50%,-50%) rotate(-8deg);white-space:nowrap}
+  /* スイッチ */
+  #ban{position:relative;background:#5d6b7e;padding:9px max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));z-index:3}
+  #sw{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;max-width:1000px;margin:0 auto}
+  .sw{height:clamp(50px,12vh,84px);border:0;border-radius:12px;background:#3f4a5a;padding:5px;cursor:pointer;position:relative;touch-action:manipulation}
+  .sw b{display:grid;place-items:center;height:calc(100% - 7px);border-radius:9px;background:#ffd34d;box-shadow:0 7px 0 #c89412;font-size:22px;font-variant-numeric:tabular-nums}
+  .sw.oshita b{transform:translateY(6px);box-shadow:0 1px 0 #6d7785;background:#97a2b1;color:#3f4a5a;font-size:14px} .sw.oshita.atari b{font-size:20px;background:#e8482f;color:#fff;box-shadow:0 1px 0 #8e2312} .sw:disabled{cursor:default} #sw.mada .sw:not(.oshita){opacity:.6}
+  .sw.oshiteru b{transform:translateY(6px);box-shadow:0 1px 0 #c89412}
+  /* 札（用意・結果） */
+  #maku{position:absolute;inset:0;display:grid;place-items:center;padding:12px;overflow:auto;background:rgba(20,40,60,.25);z-index:10} #maku:empty{display:none}
+  .hako{background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(20,30,50,.25);padding:16px 18px;width:min(490px,100%)}
+  .hako h1{margin:0 0 6px;font-size:20px;line-height:1.35} .hako p{margin:0 0 10px;color:var(--sub)} .hako ul{margin:0 0 12px;padding-left:1.2em}
+  .gyou{display:grid;grid-template-columns:7.2em 1fr 1fr;gap:8px;align-items:center;margin-bottom:7px} .gyou b i,td i{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:5px} .gyou select{width:100%;padding:7px 6px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  table{width:100%;border-collapse:collapse;margin-bottom:12px} td{padding:8px 4px;border-bottom:1px solid var(--line);white-space:nowrap} td:first-child{font-weight:700;width:3em} td:last-child{text-align:right} td small{color:var(--sub)}
+  .ten{border-radius:6px;padding:2px 8px;font-weight:700;background:#eef0f4;color:var(--sub)} .ten.p{background:var(--upbg);color:var(--up)} .ten.m{background:var(--downbg);color:var(--down)}
+  .futatsu{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (orientation:portrait){ :root{--u:min(14.6vw,12vh,170px)} #sw{grid-template-columns:repeat(5,minmax(0,1fr))} .sw{height:clamp(50px,8vh,84px)} #hyou{left:8px;right:76px;transform:none;padding:4px 8px} #hyou small{white-space:normal} }
+  @media (max-height:480px){ .hako{padding:10px 16px;width:min(560px,100%)} .hako h1{font-size:18px;margin-bottom:2px} .hako p,.hako ul{margin-bottom:6px;font-size:14px;line-height:1.45} .gyou{margin-bottom:4px} .gyou select{padding:4px} td{padding:4px} #ban{padding-top:6px;padding-bottom:6px} #hyou{font-size:14px;padding:2px 12px} }
+  @media (prefers-reduced-motion:reduce){ .tai.furue .tsutsu,.tai .kao,.uku img{animation:none!important} }
+</style>
+</head>
+<body>
+<div id="ba"><div id="ike"></div><div id="yuka"></div><div id="hyou" hidden></div><div id="taihou"></div></div>
+<button id="oto" class="shiro" aria-pressed="true">音 あり</button>
+<div id="ban"><div id="sw" class="mada"></div></div>
+<div id="maku"></div>
+<script src="taihou_kimari.js"></script>
+<script>
+const T = window.TAIHOU, $ = id => document.getElementById(id), sleep = s => new Promise(r => setTimeout(r, s * 1000));
+const COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'], E = { 元気少女: 'genki', 秀才少女: 'shusai', お嬢様: 'ojou', ギャル少女: 'gal', 芸術少女: 'art', わんぱく少女: 'wanpaku' };
+// 仮の 4 人（小学期の盤を直接開いた時と同じ）
+const kids = [['さくら', '元気少女'], ['ひなた', '秀才少女'], ['みお', 'お嬢様'], ['りん', 'ギャル少女']].map(([name, genre], i) => ({ i, name, genre, cpu: i > 1, color: COLORS[i] }));
+const BAN = new URLSearchParams(location.search).has('ban'), oyaHe = m => { try { parent.postMessage(m, '*'); } catch (x) { /* 単独で開いた時は相手がいない */ } };
+if (BAN) try { JSON.parse(decodeURIComponent(location.hash.slice(1))).forEach((q, i) => { if (kids[i]) Object.assign(kids[i], { name: String(q.name), genre: E[q.genre] ? q.genre : '元気少女', cpu: !!q.cpu }); }); } catch (x) { /* 読めない時は、仮の 4 人のまま */ }
+const R = { phase: 'youi', S: null, kai: 0, oto: true };
+const moji = t => t.replace(/[<>&"]/g, ''), chan = k => moji(k.name) + 'ちゃん', fuda = h => { $('maku').innerHTML = h; };
+const e = (k, sugata) => `event_e/th_${E[k.genre]}_${sugata}.webp`;
+
+// ---- 音（ブラウザの機能だけ）----
+let AC = null; const otoOki = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (x) { /* 鳴らせなくても遊べる */ } };
+const oto = (f, d, type, vol, to) => { if (!R.oto || !AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02); };
+const zatsu = (d, f, vol) => { if (!R.oto || !AC) return; const n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5); const s = AC.createBufferSource(), l = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; l.type = 'lowpass'; l.frequency.value = f; g.gain.value = vol; s.connect(l).connect(g).connect(AC.destination); s.start(); };
+const OTO = { osu: () => oto(900, 0.05, 'square', 0.08, 500), hazure: () => oto(660, 0.18, 'sine', 0.14, 880), furue: () => oto(90, 0.7, 'sawtooth', 0.1, 260), don: () => { zatsu(0.6, 700, 0.6); oto(120, 0.35, 'sine', 0.4, 40); }, hyuu: () => oto(1400, 1.2, 'sine', 0.07, 420), zabun: () => zatsu(0.7, 2600, 0.35), kachi: () => [784, 988, 1175].forEach((f, i) => setTimeout(() => oto(f, 0.3, 'sine', 0.14), i * 120)) };
+$('oto').onclick = () => { R.oto = !R.oto; $('oto').textContent = R.oto ? '音 あり' : '音 なし'; $('oto').setAttribute('aria-pressed', R.oto); };
+
+// ---- 絵 ----
+const kaoE = (k, sugata, c = '') => `<div class="kao ${c}"><img src="${e(k, sugata)}" alt=""></div>`;
+const houE = k => `<img class="hou" src="event_e/th_taihou_${k.i + 1}.webp" alt="">`;
+function narabe() {
+  $('ba').querySelectorAll('.uku,.tobu,.kemu,.shibu,#don').forEach(x => x.remove());
+  $('taihou').innerHTML = kids.map(k => `<div class="tai" data-i="${k.i}" style="--c:${k.color}"><div class="kage" style="left:4%;width:58%"></div><div class="kage" style="left:64%;width:30%"></div><div class="tsutsu">${kaoE(k, 'naka')}${houE(k)}</div>${kaoE(k, 'tatsu', 'machi')}<div class="fuda">${moji(k.name)}</div></div>`).join('');
+  $('sw').innerHTML = Array.from({ length: T.K.SW }, (_, i) => `<button class="sw" data-i="${i}" aria-label="スイッチ ${i + 1}" disabled><b>${i + 1}</b></button>`).join(''); $('sw').className = 'mada'; $('hyou').hidden = true; mukeru();
+}
+const tai = i => $('taihou').querySelector(`[data-i="${i}"]`), sw = i => $('sw').querySelector(`[data-i="${i}"]`);
+// 0→1 の動き。画面が隠れて止まっても、時間で終わる
+const ugoku = (byou, f) => new Promise(r => { const t0 = performance.now(), n = () => { const t = Math.min(1, (performance.now() - t0) / 1000 / byou); f(t); if (t < 1) (document.hidden ? setTimeout : requestAnimationFrame)(n, 16); else r(); }; n(); });
+function kemuri(x, y, d, n, hiro) { for (let i = 0; i < n; i++) { const q = document.createElement('div'), a = Math.random() * 7, v = hiro * (0.4 + Math.random() * 0.6), s = d * (0.6 + Math.random() * 0.7); q.className = 'kemu'; q.style.cssText = `width:${s}px;height:${s}px;left:${x - s / 2}px;top:${y - s / 2}px`; $('ba').append(q); ugoku(0.9, t => { const o = 1 - (1 - t) ** 3; q.style.transform = `translate(${Math.cos(a) * v * o}px,${Math.sin(a) * v * o * 0.7 - v * 0.4 * t}px) scale(${0.6 + o * 0.8})`; q.style.opacity = 1 - t * t; }).then(() => q.remove()); } }
+function shibuki(x, y, d) { for (let i = 0; i < 18; i++) { const q = document.createElement('div'), vx = (Math.random() - 0.5) * d * 1.7, vy = d * (0.6 + Math.random() * 0.8); q.className = 'shibu'; q.style.left = x + 'px'; q.style.top = y + 'px'; $('ba').append(q); ugoku(0.75, t => { q.style.transform = `translate(${vx * t}px,${-vy * 4 * t * (1 - t) * 0.6 + d * 0.15 * t}px)`; q.style.opacity = t < 0.7 ? 1 : (1 - t) / 0.3; }).then(() => q.remove()); } }
+const OCHIRU = 0.66;                       // 着水する所の奥行き（プールの絵の中の割合）。横は、自分の大砲のまっすぐ先
+const ikeY = fy => { const W = $('ike').offsetWidth, H = $('ike').offsetHeight, k = Math.max(W / 1920, H / 1080); return fy * 1080 * k - 0.62 * (1080 * k - H); };   // 絵は cover・縦 62% で切り出しているので、画面の大きさから計算する
+// 大砲ごとの道すじ。外側の大砲ほど少しだけ内側（プールの真ん中）を向く。muki＝その角度で、大砲・飛び始め・体の向きが、ぴったり同じになるように出す
+const A = 0.45;                            // いちばん高い所に着く時（飛ぶ時間の中の割合）
+function michi(i) { const el = tai(i), U = el.offsetWidth / 1.62, ts = el.querySelector('.tsutsu'), x = el.offsetLeft + ts.offsetWidth / 2, ne = $('taihou').offsetTop + el.offsetTop + el.offsetHeight, y0 = ne - ts.offsetHeight, y1 = Math.min(ikeY(OCHIRU), y0 - U * 0.4 - 24), ue = Math.max(U * 0.55, Math.min(y0, y1) - U * 2.1), dx = [0.45, 0.15, -0.15, -0.45][i] * U, muki = Math.atan2(dx * A, 2 * (y0 - ue)); return { U, x0: x + ts.offsetHeight * Math.sin(muki), y0, y1, ue, dx, muki }; }
+const mukeru = () => kids.forEach(k => tai(k.i)?.querySelector('.tsutsu').style.setProperty('--m', michi(k.i).muki + 'rad'));
+addEventListener('resize', mukeru);
+async function hassha(k, juni) {
+  const el = tai(k.i), ba = $('ba').getBoundingClientRect(), { U, x0, y0, y1, ue, dx, muki } = michi(k.i);
+  el.classList.add('ima', 'furue'); OTO.furue(); await sleep(0.75); el.classList.remove('furue');
+  el.querySelectorAll('.kao').forEach(x => x.remove()); const f = document.createElement('div'); f.className = 'tobu'; f.innerHTML = kaoE(k, 'tobu'); $('ba').append(f); const w = f.offsetWidth, h = f.offsetHeight;
+  OTO.don(); kemuri(x0, y0 + U * 0.05, U * 0.7, 14, U * 0.9); const d = document.createElement('div'); d.id = 'don'; d.textContent = 'ドン！'; d.style.left = Math.min(ba.width - U, Math.max(U, x0)) + 'px'; d.style.top = Math.max(U * 0.5, y0 - U * 0.9) + 'px'; $('ba').append(d); setTimeout(() => d.remove(), 650); setTimeout(OTO.hyuu, 150);
+  // 砲身の線にそって上がり、奥へ行くほど小さくなる。いちばん高い所で前へくるりと返り、頭から水へ
+  let mae = 0; await ugoku(1.5, t => { const a = A, x = x0 + dx * t, y = t < a ? y0 + (ue - y0) * (1 - (1 - t / a) ** 2) : ue + (y1 - ue) * ((t - a) / (1 - a)) ** 2, s = 1 - 0.5 * t, m = Math.cos(Math.PI * Math.min(1, Math.max(0, (t - 0.4) / 0.24))); f.style.transform = `translate(${x - w / 2}px,${y - h / 2}px) rotate(${muki}rad) scale(${s},${s * m}) rotate(-37deg)`; if (t - mae > 0.055 && t < 0.5) { mae = t; kemuri(x, y + U * 0.5 * s, U * 0.5 * s, 2, U * 0.12); } });
+  f.remove(); OTO.zabun(); shibuki(x0 + dx, y1, U); const u = document.createElement('div'); u.className = 'uku'; u.dataset.i = k.i; u.style.cssText = `--c:${k.color};--w:${Math.max(U * 0.9, 74)}px;left:${x0 + dx}px;top:${y1}px;z-index:1`; u.innerHTML = `<img src="${e(k, 'uku')}" alt=""><div class="fuda">${moji(k.name)}　${juni}位</div>`; $('ba').append(u); await sleep(0.7);
+}
+
+// ---- 進め方：用意 → 順番くじ → 1 人ずつ押す → … → 残った子が 1 着 → 結果 ----
+const SETSU = `<ul><li>順番に、スイッチを 1 つずつ押します。</li><li>${T.K.SW} 個のうち <b>${T.K.ATARI} 個が当たり</b>。押した子がプールへ飛んでいきます。</li><li><b>最後まで残った子が 1 位</b>です。押す順番は、くじで決まります。</li></ul>`;
+// 盤から始める時：人の子がいれば、遊び方の札から。全員 CPU なら、見る人がいないので、すぐ結果（ほかの種目と同じ）
+function banHajime() {
+  R.kai++; narabe(); if (kids.every(k => k.cpu)) { const S = R.S = T.make(); while (!S.owari) T.osu(S, T.cpuErabu(S)); return kekka(); }
+  R.phase = 'fuda'; fuda(`<div class="hako"><h1>対決：大砲スイッチ</h1>${SETSU}<button class="big" id="bHajime">はじめる</button></div>`); $('bHajime').onclick = () => { otoOki(); hajimeru(); }; $('bHajime').focus({ preventScroll: true });
+}
+function youi() {
+  R.phase = 'youi'; R.kai++; R.S = null; narabe();
+  fuda(`<div class="hako"><h1>対決：大砲スイッチ</h1>${SETSU}${kids.map(k => `<div class="gyou" style="--c:${k.color}"><b><i></i>${k.i + 1}P ${moji(k.name)}</b>
+    <select data-g="${k.i}" aria-label="${k.i + 1}P のキャラ">${Object.keys(E).map(g => `<option${g === k.genre ? ' selected' : ''}>${g}</option>`).join('')}</select><select data-c="${k.i}" aria-label="${k.i + 1}P のスイッチを押すのは"><option value="0">自分で押す</option><option value="1"${k.cpu ? ' selected' : ''}>CPU</option></select></div>`).join('')}<button class="big" id="bHajime" style="margin-top:6px">はじめる</button></div>`);
+  $('maku').querySelectorAll('select').forEach(s => { s.onchange = () => { if (s.dataset.g) { kids[s.dataset.g].genre = s.value; narabe(); } else kids[s.dataset.c].cpu = s.value === '1'; }; }); $('bHajime').onclick = () => { otoOki(); hajimeru(); };
+}
+const hyou = (k, a, b) => { $('hyou').hidden = false; $('hyou').style.setProperty('--c', k ? k.color : 'transparent'); $('hyou').innerHTML = `${k ? '<i></i>' : ''}${a}<small>${b}</small>`; };
+async function hajimeru() { fuda(''); narabe(); R.S = T.make(); R.phase = 'kuji'; const kai = ++R.kai; hyou(null, '押す順番：' + R.S.jun.map(i => moji(kids[i].name)).join(' → '), 'くじで決まりました'); await sleep(2); if (kai === R.kai) ban(); }
+const haya = S => kids.some(k => !k.cpu && !S.juni[k.i]) ? 1 : 0.35;      // 人の子がみんな飛んだ後は、残りの CPU の番を早く進める
+function ban() {
+  const S = R.S, k = kids[T.dare(S)], kai = R.kai; R.phase = 'ban'; $('taihou').querySelectorAll('.tai').forEach(t => t.classList.toggle('ima', +t.dataset.i === k.i));
+  hyou(k, `${chan(k)}の番`, `${k.cpu ? 'CPU が選んでいます' : 'スイッチを 1 つ押してください'}　残り ${T.akari(S).length} 個・当たり ${T.atariNokori(S)} 個`);
+  $('sw').className = k.cpu ? 'mada' : ''; $('sw').querySelectorAll('.sw').forEach((b, i) => { b.disabled = k.cpu || S.sw[i].osu >= 0; });
+  if (k.cpu) setTimeout(() => { if (kai === R.kai && R.phase === 'ban') osu(T.cpuErabu(S)); }, 900 * haya(S));
+}
+async function osu(i) {
+  const S = R.S, kai = R.kai; if (R.phase !== 'ban' || !S || !S.sw[i] || S.sw[i].osu >= 0) return; R.phase = 'osu'; const h = haya(S), k = kids[T.osu(S, i).dare], w = S.sw[i], b = sw(i);
+  $('sw').className = 'mada'; $('sw').querySelectorAll('.sw').forEach(x => { x.disabled = true; }); b.classList.add('oshiteru'); OTO.osu(); hyou(k, `${chan(k)}：${i + 1} 番`, '……'); await sleep(0.8 * h); if (kai !== R.kai) return;   // 当たりか、はずれか。少しだけ間をあける
+  b.classList.remove('oshiteru'); b.classList.add('oshita'); b.classList.toggle('atari', w.atari); b.firstChild.textContent = w.atari ? '当' : '－';
+  if (!w.atari) { OTO.hazure(); tai(k.i).classList.remove('ima'); hyou(k, `${chan(k)}：セーフ！`, '次の人へ'); await sleep(0.8 * h); if (kai === R.kai) ban(); return; }
+  hyou(k, `${chan(k)}：当たり！`, '発射します'); await hassha(k, S.juni[k.i]); if (kai !== R.kai) return; if (!S.owari) return ban();
+  const w1 = kids[S.juni.indexOf(1)]; R.phase = 'kachi'; OTO.kachi(); $('taihou').querySelectorAll('.tai').forEach(t => { t.classList.remove('ima'); t.classList.toggle('kachi', +t.dataset.i === w1.i); }); hyou(w1, `${chan(w1)}が残った！`, '1 位です'); await sleep(2.2); if (kai === R.kai) kekka();
+}
+function kekka() {
+  R.phase = 'kekka'; R.J = T.junni(R.S).sort((a, b) => a.juni - b.juni);
+  if (BAN) oyaHe({ type: 'taiketsu-kekka', list: R.J.map(a => ({ i: a.i, juni: a.juni, d: { [T.STAT]: a.ten } })) }); else kekkaHyou(R.J.map(a => ({ [T.STAT]: a.ten })));   // 盤の時は、本当に動いた数（私立・学資保険・習い事を入れた数）が返ってから出す
+}
+function kekkaHyou(D) {                    // D：順位の並びごとの、動いた能力
+  const chip = d => Object.entries(d).map(([s, v]) => `<span class="ten ${v > 0 ? 'p' : 'm'}">${s} ${v > 0 ? '+' + v : '－' + -v}</span>`).join(' ') || '<span class="ten">±0</span>';
+  fuda(`<div class="hako"><h1>大砲スイッチの結果</h1><table>${R.J.map((a, x) => { const k = kids[a.i]; return `<tr style="--c:${k.color}"><td>${a.juni}位</td><td><i></i>${chan(k)}${k.cpu ? ' <small>CPU</small>' : ''}</td><td>${chip(D[x])}</td></tr>`; }).join('')}</table>${BAN ? '<button class="big" id="bModoru">双六へもどる</button>' : '<div class="futatsu"><button class="shiro" id="bYoui">人を選び直す</button><button class="big" id="bMou">もう一度</button></div>'}</div>`);
+  if (BAN) { let sumi = false; const modoru = () => { if (!sumi) { sumi = true; oyaHe({ type: 'taiketsu-owari' }); } }; $('bModoru').onclick = modoru; if (kids.every(k => k.cpu)) setTimeout(modoru, 1800); else $('bModoru').focus({ preventScroll: true }); return; }
+  $('bYoui').onclick = youi; $('bMou').onclick = hajimeru;
+}
+if (BAN) addEventListener('message', ev => { if (ev.source !== parent || !ev.data) return; const m = ev.data;
+  if (m.type === 'taiketsu-hajime') { m.kids.forEach((q, i) => { kids[i].cpu = !!q.cpu; }); banHajime(); }
+  if (m.type === 'taiketsu-d' && R.phase === 'kekka') kekkaHyou(m.d);
+  if (m.type === 'taiketsu-yasumu') { R.kai++; R.phase = 'yasumi'; fuda(''); narabe(); } });
+$('sw').addEventListener('click', ev => { const b = ev.target.closest('.sw'); if (b && !b.disabled) osu(+b.dataset.i); });
+addEventListener('keydown', ev => { if (ev.repeat || R.phase !== 'ban' || kids[T.dare(R.S)].cpu || !/^[0-9]$/.test(ev.key)) return; osu((+ev.key + 9) % 10); });   // 1〜9 と、0（10 番）
+kids.forEach(k => ['tatsu', 'naka', 'tobu', 'uku'].forEach(g => { new Image().src = e(k, g); }));
+window.TAI = { R, kids, osu };   // 確かめ用
+if (BAN) { R.phase = 'yasumi'; narabe(); oyaHe({ type: 'taiketsu-junbi' }); } else youi();
+</script>
+</body>
+</html>

@@ -6,7 +6,7 @@
 <title>双六の盤（小学期）</title>
 <!-- 2026-12-23「小学期の盤にもスロットを組み込んで」→「OK、その範囲で小学期の盤を作って」
      幼児期の盤（board.html）と同じ画面・同じスロットで、小学期の街（machi3d_shou.js）を進む。ちがうのは、分かれ道（近道／遠回り）と、近道の踏切。
-     まだ入れていない物：対決の種目の続き（今は縄跳びとそろばん。2026-12-24）、中学の前の育児ポートフォリオ（中高一貫が決まってから）
+     まだ入れていない物：対決の種目の続き（今は縄跳び・そろばん・大砲スイッチ。2026-12-24）、中学の前の育児ポートフォリオ（中高一貫が決まってから）
      （私立小学校・学資保険・習い事の効き目、入学式、幼児期からの引き継ぎは、2026-12-23「OK、端数は半々で、小学期を通しにつなげて」で入れた。
       うさぎの緊急ミッション・卒業式・占い・お金の清算・スクラッチ宝くじは、2026-12-23「OK、この流れと額で小学期の終わりを作って」で入れた） -->
 <script type="importmap">
@@ -212,7 +212,7 @@
   /* みんなで：学校（gakkou_asobi.html を重ねる）。使わない間も読んだまま隠しておく */
   #gakkou{position:fixed;inset:0;z-index:44;background:#c6e4a4;visibility:hidden;pointer-events:none} #gakkou.on{visibility:visible;pointer-events:auto}
   #gakkou iframe{position:absolute;inset:0;width:100%;height:100%;border:0} #gakkouTobasu{position:absolute;left:50%;bottom:16px;transform:translateX(-50%)} #gakkouTobasu[hidden]{display:none}
-  /* 対決：種目のページ（nawatobi.html・soroban.html）を重ねる。今の種目だけを見せる */
+  /* 対決：種目のページ（nawatobi.html・soroban.html・taihou.html）を重ねる。今の種目だけを見せる */
   #taiketsu{position:fixed;inset:0;z-index:44;background:#cfe6f3;display:none} #taiketsu.on{display:block} #taiketsu iframe:not(.ima){display:none} #taiketsu iframe{position:absolute;inset:0;width:100%;height:100%;border:0} #taiketsuTobasu{position:absolute;left:50%;bottom:16px;transform:translateX(-50%)} #taiketsuTobasu[hidden]{display:none}
   #usagiTobasu{position:absolute;left:50%;bottom:16px;transform:translateX(-50%)} #usagiTobasu[hidden]{display:none}
   #hoFoot{display:flex;justify-content:flex-end;margin-top:14px}
@@ -384,7 +384,7 @@
     <section class="win" id="wAsobi" aria-label="あそびかた"><div class="wh"><b>あそびかた</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <p class="note">スロット：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1・<img class="slClo" src="slot_e/sodatsu2.png" alt="金">＝2 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 7 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、はじめに願いを込めた能力が +1、<img class="slClo" src="slot_e/sodatsu2.png" alt="金"> が 3 つなら +2。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
       <p class="note">分かれ道：着いた時に、近道か遠回りを選びます。目が余っていれば、そのまま続けて進みます。ぴったり止まった時は、そのマスのイベントを見て、次の番のはじめに選びます。　踏切：近道へ入ると、目がいくつでも、踏切の前のマスで止まります。電車が通り、そのマスのイベントを見て、番がおわります。</p>
-      <p class="note">晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　みんなでのマス：全員で学校へ行き、1 回ずつ、着いた場所の出来事が起きます（止まった子は結果が 2 倍）。　対決のマス：止まった子が種目（縄跳び＝体力・そろばん＝知性）を決め、全員で対決します。順位で能力が動きます（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。　ゴール：誰かが着いたら、その周の残りの子が回して、おわりです。同じ周に着いた子は同じ順位です。</p>
+      <p class="note">晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　みんなでのマス：全員で学校へ行き、1 回ずつ、着いた場所の出来事が起きます（止まった子は結果が 2 倍）。　対決のマス：止まった子が種目（縄跳び＝体力・そろばん＝知性・大砲スイッチ＝精神力。直前と同じ種目は選べません）を決め、全員で対決します。順位で能力が動きます（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。　ゴール：誰かが着いたら、その周の残りの子が回して、おわりです。同じ周に着いた子は同じ順位です。</p>
     </div></section>
     <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast" checked> CPU の番を速く</label>
@@ -879,6 +879,7 @@ $('gakkouTobasu').onclick = () => { log('学校は、読み込めないのでと
 const TAIKETSU = [
   { key: 'nawa', name: '縄跳び', stat: '体力', src: 'nawatobi.html', tani: '回', how: '15 秒で何回跳べるか。縄に合わせて押す' },
   { key: 'soro', name: 'そろばん', stat: '知性', src: 'soroban.html', tani: '問', how: '30 秒で何問できるか。玉を動かして答えを作る' },
+  { key: 'taihou', name: '大砲スイッチ', stat: '精神力', src: 'taihou.html', tani: '', how: '順番にスイッチを押す。当たりを押すと飛ばされ、最後まで残れば勝ち' },   // 2026-12-24「OK、大砲スイッチを小学期の盤の「対決」につないで」。tani が空：回数の無い種目
 ];
 const TK = { p: {}, g: null, on: null, jikan: 0 };   // p：種目ごとのページ { f, junbi }／g：今の種目／on：止まった子
 function taiketsuHe(n) {
@@ -906,7 +907,7 @@ addEventListener('message', ev => { const q = Object.values(TK.p).find(x => x.f.
   if (m.type === 'taiketsu-junbi') { q.junbi = true; if (ima) taiketsuHajime(); }
   if (!ima) return;
   if (m.type === 'taiketsu-kekka') { const D = m.list.map(a => { const k = S.kids[a.i], d = pfAdj(k, a.d); Object.entries(d).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[a.i + s] = k.stats[s] - b; });
-      log(`対決：${k.name}ちゃん${k.cpu ? '（CPU）' : ''}・${TK.g.name} ${a.n} ${TK.g.tani}（${a.juni} 着） ${chips(d)}`); return d; }); draw(); ev.source.postMessage({ type: 'taiketsu-d', d: D }, '*'); }
+      log(`対決：${k.name}ちゃん${k.cpu ? '（CPU）' : ''}・${TK.g.name}${TK.g.tani ? ` ${a.n} ${TK.g.tani}` : ''}（${a.juni} 着） ${chips(d)}`); return d; }); draw(); ev.source.postMessage({ type: 'taiketsu-d', d: D }, '*'); }
   if (m.type === 'taiketsu-owari') taiketsuOwari('対決の結果を能力に入れました。'); });
 $('taiketsuTobasu').onclick = () => { log('対決は、読み込めないのでとばした'); const q = TK.p[TK.g.key]; delete TK.p[TK.g.key]; q.f.remove(); taiketsuOwari('対決は、読み込めないのでとばしました。'); };   // 次にその種目をする時は、読み直す
 const taiketsuKatazuke = () => { Object.values(TK.p).forEach(q => q.f.remove()); TK.p = {}; };
