@@ -1461,9 +1461,11 @@ $('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView
 
 // ---- 対決マス：止まった子が種目を決める ----
 // 直前と同じ種目は選べない（毎回いちばん得な種目ばかりにならないように）。CPU の子は、自分のいちばん高い能力が動く種目を選ぶ（選べる中で）
+// 2026-12-24「だるまさんと大縄跳びは保留にする」「プレイヤー１人のみの場合だけ、解放するのはできる？」：手で動かせるのが 1 人だけの種目（hand）は、人の子が 2 人以上の時は出さない。
+//   残りが 2 つの間は、直前と同じ種目も選べる（小学期の盤と同じ決まり。効かせると、選べる物が 1 つだけになる）
 function pickGame(n) {
   const k = S.kids[n]; S.phase = 'pick';
-  const can = GAMES.filter(g => g.key !== S.lastGame);
+  const deru = GAMES.filter(g => !g.hand || S.kids.filter(x => !x.cpu).length < 2), dame = g => deru.length > 2 && g.key === S.lastGame, can = deru.filter(g => !dame(g));
   if (k.cpu) {
     const g = can.slice().sort((a, b) => k.stats[b.stat] - k.stats[a.stat])[0];
     S.last = `<i class="dot" style="background:${k.color}"></i><span><b>${k.name}ちゃん</b>（CPU）は「${g.name}」を選んだ</span>`; draw();
@@ -1471,7 +1473,7 @@ function pickGame(n) {
   }
   $('pickTitle').innerHTML = `<i class="dot" style="background:${k.color}"></i> ${k.name}ちゃん：対決の種目を選んでください`;
   $('pickNote').textContent = `全員で対決します。順位で、種目ごとの能力が動きます（${DUEL_PTS}）。`; $('pickFoot').innerHTML = '';
-  $('pickList').innerHTML = GAMES.map(g => { const off = g.key === S.lastGame;
+  $('pickList').innerHTML = deru.map(g => { const off = dame(g);
     return `<button class="pk" data-g="${g.key}"${off ? ' disabled' : ''}><b>${g.name}</b><em>動く能力：${g.stat}（${k.name}ちゃんは今 ${k.stats[g.stat]}）</em><span>${off ? '直前の対決と同じ種目は選べません' : g.how + (g.hand ? `（${k.name}ちゃん）` : '')}</span></button>`; }).join('');
   $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => { $('pick').classList.remove('on'); startScene('duel', n, b.dataset.g); });
   $('pick').classList.add('on'); draw();
