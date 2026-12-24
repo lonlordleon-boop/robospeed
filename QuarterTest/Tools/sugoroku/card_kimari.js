@@ -2,14 +2,26 @@
 //   カードの一覧と、案の効き目は card.html。ここには、盤で動く物だけを書く。遊ぶ人に見せる文に、裏のステータスの言葉は入れない
 //   obi：絵の下の帯の場所（%。card.html と同じ数）
 window.CARD = {
-  norimono: { na: '乗り物', e: 'card_e/norimono_B.png', obi: [21, 58, 81.9], keitou: '進む', max: 12, koka: '12 マス先までの、好きなマスまで乗り物で行けます。', chuui: 'その番は、スロットを回しません。赤信号では止まります。' },
+  norimono: { na: '乗り物', e: 'card_e/norimono_B.png', obi: [21, 58, 81.9], keitou: '進む', max: 12, koka: '12 マス先までの、好きなマスまで乗り物で行けます。', chuui: 'その番は、スロットを回しません。信号は、そのまま通れます。' },
+  // ↓ 残りの 7 枚（2026-12-25「残りの7枚も入れて」）。jama：相手を選ぶ、じゃまのカード／jidou：持っているだけで効くので「使う」が無い
+  ohirune: { na: 'お昼寝', e: 'card_e/ohirune_B.png', obi: [20.7, 58.7, 82], keitou: 'じゃま', jama: true, koka: '選んだ子は、次の番を 1 回休みます。', chuui: '' },
+  yorimichi: { na: '寄り道', e: 'card_e/yorimichi_B.png', obi: [24.3, 53, 84.5], keitou: 'じゃま', jama: true, modoru: 3, koka: '選んだ子を、3 マス戻します。', chuui: '戻ったマスの出来事は起きません。' },
+  gouu: { na: 'ゲリラ豪雨', e: 'card_e/gouu_B.png', obi: [21, 58, 85.9], keitou: 'じゃま', jama: true, koka: '選んだ子が次に止まる晴れか曇りのマスが、雨になります。', chuui: '「晴れ間」を持っている子に使うと、打ち消し合って、どちらも消えます。' },
+  omamori: { na: 'お守り', e: 'card_e/omamori_B.png', obi: [19.7, 60.7, 81.3], keitou: 'じゃま', jidou: true, koka: '「お昼寝」「寄り道」「ゲリラ豪雨」を、1 回防ぎます。', chuui: '「全員シャッフル」は防げません。' },
+  shuffle: { na: '全員シャッフル', e: 'card_e/shuffle_B.png', obi: [24.7, 50.7, 85.2], keitou: 'みんなを動かす', koka: '全員の居場所を、ばらばらに入れかえます。', chuui: '入れかわった場所から、スロットを回します。ゴールした子は動きません。' },
+  harema: { na: '晴れ間', e: 'card_e/harema_B.png', obi: [20.3, 59, 82], keitou: '天気', koka: '次に止まる曇りか雨のマスが、晴れになります。', chuui: '' },
+  nijuumaru: { na: '二重丸', e: 'card_e/nijuumaru_B.png', obi: [22.3, 55.3, 85.6], keitou: '天気', koka: '次の晴れのマスで、上がる分が 2 倍になります。', chuui: '' },
 };
+// 名札などに出す印（子どものデータの名前 → 字と色）。お守りだけは、持っている間ずっと出す
+window.CARD_SHIRUSHI = { omamori: ['お守り', '#b8486c'], harema: ['晴れ間', '#b86e00'], nijuumaru: ['二重丸', '#b86e00'], ohirune: ['お昼寝', '#6257ad'], gouu: ['ゲリラ豪雨', '#41607f'] };
 (() => {
   const st = document.createElement('style'); st.textContent = `
   .cd{position:relative;display:block;container-type:inline-size;aspect-ratio:832/1248;border-radius:10px;overflow:hidden} .cd img{display:block;width:100%;height:100%}
-  .cd .na{position:absolute;transform:translateY(-52%);display:flex;justify-content:center;white-space:nowrap;line-height:1;font-size:9.6cqw;font-weight:700;color:#8a5a3c;font-family:"Yu Gothic UI","Hiragino Maru Gothic ProN",sans-serif}
-  .cardMai{display:grid;grid-template-columns:112px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)} .cardMai:first-of-type{border-top:0} .cardMai h3{margin:0 0 4px;font-size:17px} .cardMai p{margin:0 0 6px;font-size:14px;line-height:1.6} .cardMai .ko{font-size:12.5px;color:var(--sub)}
+  .cd .na{position:absolute;transform:translateY(-52%);display:flex;justify-content:center;white-space:nowrap;line-height:1;font-size:var(--fs,9.6cqw);font-weight:700;color:#8a5a3c;font-family:"Yu Gothic UI","Hiragino Maru Gothic ProN",sans-serif}
+  .cardMai{display:grid;grid-template-columns:72px 1fr;gap:12px;padding:8px 0;align-items:center;border-top:1px solid var(--line)} .cardMai:first-of-type{border-top:0} .cardMai>div{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center} .cardMai>div>*{grid-column:1} .cardMai h3{margin:0 0 2px;font-size:16px} .cardMai p{margin:0 0 2px;font-size:14px;line-height:1.5} .cardMai .ko{font-size:12.5px;color:var(--sub)} .cardMai .btn{grid-column:2;grid-row:1/4;padding:9px 14px}
   .cardKo{font-size:14.5px;font-weight:700;margin:12px 0 2px;display:flex;align-items:center;gap:6px} .cardKo:first-child{margin-top:0}
+  .kou,.pk .kou{display:inline-block;font-size:11.5px;font-weight:700;line-height:1;color:#fff;border-radius:9px;padding:3px 7px 4px;margin-left:4px;white-space:nowrap;vertical-align:1px}
+  .cardMai .ji{font-size:13px;font-weight:700;color:var(--sub);margin:0}
   #cardFx{position:fixed;inset:0;z-index:43;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(24,30,46,.42);overflow:hidden} #cardFx.on{display:flex}
   #cardFx .wa{position:absolute;left:50%;top:46%;width:min(78%,560px);aspect-ratio:1;margin:calc(min(78%,560px) / -2) 0 0 calc(min(78%,560px) / -2);border-radius:50%;background:radial-gradient(circle,rgba(255,246,208,.9) 0,rgba(255,232,150,.4) 42%,rgba(255,232,150,0) 68%)}
   #cardFx .cd{height:58%;max-height:420px;box-shadow:0 12px 30px rgba(0,0,0,.35)} #cardFx .hikari{position:absolute;inset:0;overflow:hidden}
@@ -18,16 +30,16 @@ window.CARD = {
   #ikiBar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:14;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.2);padding:8px 10px 8px 16px;width:max-content;max-width:calc(100% - 20px)} #ikiBar[hidden]{display:none}
   #ikiBar .tx{font-size:15px;line-height:1.4} #ikiBar .tx b{font-size:17px} #ikiBar .btn{white-space:nowrap;flex:none} @media (max-width:600px){ #ikiBar{flex-wrap:wrap;justify-content:center;padding:8px 12px} #ikiBar .tx{flex:1 0 100%;text-align:center} #ikiBar .tx br{display:none} #ikiBar .tx b,#ikiBar .tx .aka{margin:0 .5em 0 0} }
   body.ikisaki #hudBtns,body.ikisaki #last,body.ikisaki #menuBtn{visibility:hidden}`; document.head.appendChild(st);
-  CARD.e = key => { const c = CARD[key]; return `<span class="cd"><img src="${c.e}" alt=""><b class="na" style="left:${c.obi[0]}%;width:${c.obi[1]}%;top:${c.obi[2]}%">${c.na}</b><i class="hikari"></i></span>`; };
+  CARD.e = key => { const c = CARD[key]; return `<span class="cd"><img src="${c.e}" alt=""><b class="na" style="left:${c.obi[0]}%;width:${c.obi[1]}%;top:${c.obi[2]}%${c.na.length > 5 ? ';--fs:7.4cqw' : ''}">${c.na}</b><i class="hikari"></i></span>`; };
   let actx = null; const ease = x => x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2, back = x => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2;
   const tween = (dur, f) => new Promise(ok => { const t0 = performance.now(); let sumi = false; (function tick() { if (sumi) return; const x = Math.min(1, (performance.now() - t0) / 1000 / dur); f(x); if (x >= 1) { sumi = true; ok(); } else { let y = false; const g = () => { if (!y) { y = true; clearTimeout(tm); tick(); } }, tm = setTimeout(g, 60); requestAnimationFrame(g); } })(); });
   function chime() {                                   // カードを使った時の音（高い音を 3 つ、短く。norimono.html と同じ）
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); const t = actx.currentTime; [[1318.5, 0], [1760, 0.09], [2637, 0.18]].forEach(([f, d]) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f;
       g.gain.setValueAtTime(0.0001, t + d); g.gain.linearRampToValueAtTime(0.06, t + d + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.5); o.connect(g).connect(actx.destination); o.start(t + d); o.stop(t + d + 0.55); }); } catch (e) { /* 鳴らせなくても、遊びには関わらない */ } }
   // カードを使った時の演出（norimono.html の cardFx と同じ。1.6 秒）
-  CARD.fx = async (key, k) => {
+  CARD.fx = async (key, k, moji) => {   // moji：出す文を変える時（お守りが守った時など）
     let fx = document.getElementById('cardFx'); if (!fx) { fx = document.createElement('div'); fx.id = 'cardFx'; document.body.appendChild(fx); }
-    fx.innerHTML = `<div class="wa"></div>${CARD.e(key)}<div class="tx"><i style="background:${k.color}"></i>${k.name}ちゃんが 「${CARD[key].na}」カードを使った！</div>`;
+    fx.innerHTML = `<div class="wa"></div>${CARD.e(key)}<div class="tx"><i style="background:${k.color}"></i>${moji || `${k.name}ちゃんが 「${CARD[key].na}」カードを使った！`}</div>`;
     const cd = fx.querySelector('.cd'), wa = fx.querySelector('.wa'), hk = fx.querySelector('.hikari'); fx.style.opacity = 0; fx.classList.add('on'); chime();
     await tween(0.38, x => { const e = back(x); fx.style.opacity = Math.min(1, x * 2.5); cd.style.transform = `translateY(${(1 - e) * 46}px) scale(${0.35 + 0.65 * e}) rotate(${(1 - e) * -8}deg)`; wa.style.transform = `scale(${0.4 + 0.6 * x})`; });
     await tween(0.5, x => { hk.style.setProperty('--x', -60 + 220 * x); wa.style.transform = `scale(${1 + 0.2 * x})`; });

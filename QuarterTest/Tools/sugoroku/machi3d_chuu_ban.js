@@ -168,7 +168,7 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
   // 乗り物が通る間、道に立っている子は、横へよけて、通り過ぎたら戻る
   const YK = V(), YH = V();
   function yokeTick(dt) {
-    KIDS.forEach((K, j) => { if (K.noru || K.queue.length || (!YOKE && !K.yoke)) return; standPos(K.cell, j, YH); const y = K.yoke ||= { x: 0, z: 0 }; let wx = 0, wz = 0;
+    KIDS.forEach((K, j) => { if (K.noru || K.hakobu || K.queue.length || (!YOKE && !K.yoke)) return; standPos(K.cell, j, YH); const y = K.yoke ||= { x: 0, z: 0 }; let wx = 0, wz = 0;
       if (YOKE && j !== YOKE.i) for (let d = -1.2; d <= 1.2 + YOKE.v * 0.4; d += 0.25) { const q = YOKE.R.at(YOKE.s + d), dx = YH.x - q.p.x, dz = YH.z - q.p.z; if (Math.abs(q.p.y - YH.y) > 1.2 || dx * dx + dz * dz > 1.4) continue; const nx = Math.cos(q.yaw), nz = -Math.sin(q.yaw), yoko = dx * nx + dz * nz, soto = YOKE.haba + 0.35 - Math.abs(yoko); if (soto > Math.hypot(wx, wz)) { const g = yoko < 0 ? -1 : 1; wx = nx * g * soto; wz = nz * g * soto; } }
       const mx = wx - y.x, mz = wz - y.z, m = Math.hypot(mx, mz), k = Math.min(1, dt * 9); y.x += mx * k; y.z += mz * k; if (K.actions) { if (m > 0.12) play(K, 'Run', 1.3); else if (K.cur === K.actions.Run) play(K, 'Idle'); }
       K.root.position.set(YH.x + y.x, YH.y, YH.z + y.z); if (!YOKE && m < 0.01) { K.yoke = null; K.root.position.copy(YH); } });
@@ -208,27 +208,60 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
     if (N && K.model && wrap.clientWidth) { wrap.dataset.norimono = kind; YOKE = { i, R, s: 0, v: 0, haba: kind === 'taxi' ? N.TAXI.haba + 0.1 : 0.3 }; await N.hashiru(kind, K, R, { ima(s, v) { YOKE.s = s; YOKE.v = v; K.dir = R.at(s + v * 0.35).yaw; }, yame: () => !wrap.clientWidth, tsuku: standPos(owari, i, V()) }); YOKE = null; }
     K.cell = owari; standPos(owari, i, K.root.position); K.yaw = K.model ? K.model.rotation.y : 0; if (K.actions) { K.cur = null; K.mixer.stopAllAction(); play(K, 'Idle'); }
   }
+  // ---- ほかのカードの動き（2026-12-25）。動いている間は K.hakobu に、今の時刻から居場所を決める物を入れる ----
+  const matte = t => new Promise(ok => setTimeout(ok, t));
+  // 寄り道：来た道を歩いて戻る。michi は戻る前の道の並び
+  async function modoru(i, michi, from, to) {
+    const K = KIDS[i], owari = cellAt(masuOf(michi, to)); if (!K) return; const R = michisuji(michi, i, to, from), T = 480 * (from - to), o = performance.now() + 5000;
+    for (const t of tomeMasu(michi)) if (t.p >= to && t.p < from) while (!M.aiteru(t.id) && wrap.clientWidth && performance.now() < o) await matte(80);
+    const t0 = performance.now(); play(K, ...moveAnim(K, R.L / (T / 1000), false)); K.hakobu = now => { const q = R.at(R.L * (1 - Math.min(1, (now - t0) / T))); K.root.position.copy(q.p); K.yaw = q.yaw + Math.PI; };
+    await matte(T); K.hakobu = null; K.cell = owari; standPos(owari, i, K.root.position); play(K, 'Idle');
+  }
+  // 全員シャッフル：街の全体を見せて、子どもたちが空でぐるっと回り、新しい場所へ下りる。盤が居場所を替えた後に呼ぶ。I：動く子の番号
+  async function mazeru(I) {
+    const mae = VIEW.mode, T = 2600, c = V(), L = I.map(i => { const K = KIDS[i], a = K.root.position.clone(), cell = cellOf(S.kids[i]); c.add(a); return { K, i, a, cell, b: standPos(cell, i, V()) }; }); c.multiplyScalar(1 / L.length); VIEW.mode = 'all'; await matte(1000);
+    const t0 = performance.now(); L.forEach(({ K, a, b }, n) => { play(K, 'Wave'); K.hakobu = now => { const x = Math.min(1, (now - t0) / T), e = hashira(x), h = Math.sin(Math.PI * x), g = Math.PI * 2 * e, r = 1 - 0.55 * h, px = (a.x + (b.x - a.x) * e - c.x) * r, pz = (a.z + (b.z - a.z) * e - c.z) * r;
+      K.root.position.set(c.x + px * Math.cos(g) - pz * Math.sin(g), a.y + (b.y - a.y) * e + h * (9 + n * 1.6), c.z + px * Math.sin(g) + pz * Math.cos(g)); K.ooki = hashira(Math.max(0, Math.min(1, (now - t0) / 350, 1 - (now - t0 - T - 500) / 800))); K.root.scale.setScalar(1 + 8 * K.ooki); K.yaw = x < 1 ? now / 220 + n : camYaw + Math.PI; }; });   // 街の全体では小さくて見えないので、下りてカメラが寄るまで、大きくしておく
+    await matte(T + 400); VIEW.mode = mae; await matte(950); L.forEach(({ K, i, cell }) => { K.hakobu = null; K.ooki = 0; K.root.scale.setScalar(1); K.cell = cell; standPos(cell, i, K.root.position); play(K, 'Idle'); }); await matte(400);
+  }
+  // 名札の上に出す、カードの印
+  function shirushi(K, L) {
+    const key = L.map(a => a[0]).join(); if (K.mkKey === key) return; K.mkKey = key; if (K.mk) { K.root.remove(K.mk); K.mk.material.map.dispose(); K.mk.material.dispose(); K.mk = null; } if (!L.length) return;
+    const haba = L.map(a => a[0].length * 30 + 34), w = haba.reduce((a, b) => a + b + 8, -8), tex = textTex(w, 52, g => { let x = 0; L.forEach(([ji, iro], n) => { g.fillStyle = iro; rrect(g, x + 1, 1, haba[n] - 2, 50, 24); g.fill(); g.fillStyle = '#fff'; g.font = `700 30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ji, x + haba[n] / 2, 28); x += haba[n] + 8; }); });
+    K.mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); K.mk.renderOrder = 10; K.mk.userData = { w: w * 0.00375, h: 52 * 0.00375 }; K.root.add(K.mk);
+  }
+  // 押しボタンを押すしぐさ（2026-12-25 信号の勝負）：近い方の信号の柱を向いて、右手を伸ばす。腕の動きは、元の動きの後に上から重ねる
+  const UD = { a: V(), b: V(), t: V(), q: new THREE.Quaternion(), p: new THREE.Quaternion() };
+  function udeNobasu(K) { const w = K.ude.w; for (const [n, m] of [['RightArm', 'RightForeArm'], ['RightForeArm', 'RightHand']]) { const x = K.model.getObjectByName(n), y = K.model.getObjectByName(m); if (!x || !y) return;
+      x.getWorldPosition(UD.a); y.getWorldPosition(UD.b).sub(UD.a).normalize(); UD.t.set(Math.sin(K.model.rotation.y), 0.12, Math.cos(K.model.rotation.y)).normalize(); UD.q.setFromUnitVectors(UD.b, UD.t).slerp(new THREE.Quaternion(), 1 - w);
+      x.parent.getWorldQuaternion(UD.p); x.quaternion.premultiply(UD.p.clone().invert().multiply(UD.q).multiply(UD.p)); x.updateMatrixWorld(true); } }
+  async function osu(i, id, ima) {                       // ima：ボタンに手が届いた時に呼ぶ（信号が変わり始める）
+    const K = KIDS[i]; if (!K || !K.model || !wrap.clientWidth) { ima(); return; } const p = K.root.position, h = D.HASHIRA.filter(h => h.o.key === id).sort((a, b) => Math.hypot(a.x / U - p.x, a.z / U - p.z) - Math.hypot(b.x / U - p.x, b.z / U - p.z))[0], t0 = performance.now();
+    K.ude = { w: 0, yaw: Math.atan2(h.x / U - p.x, h.z / U - p.z), t0 }; await matte(750); ima(); await matte(650); K.ude = null;
+  }
   function banTick(raw, dt) {
     erabuTick(dt);
     D.ugoku(dt, id => S.kids.length ? shingoAo(id) : !!CHUU_SHINGO[id].ao);     // 走る車と信号。歩く人の信号の色は、盤の shingoAo が決める
     KIDS.forEach((K, i) => { const q = K.queue[0];
-      if (q) {
+      if (K.hakobu) K.hakobu(performance.now());         // カードで動いている間
+      else if (q) {
         if (!K.move) { K.move = { t: 0 }; play(K, ...moveAnim(K, (q.haba || SP) / (q.ms / 1000), q.run)); }
         K.move.t += raw * 1000; const f = Math.min(1, K.move.t / q.ms), u = q.A.uu + (q.B.u - q.A.uu) * f, n = Math.max(0, Math.min(69, Math.floor(u))), P = q.B.s.P[n], Q = q.B.s.P[n + 1];
         tatsu(q.B.s, u, i, q.A.c, q.B, f, K.root.position); K.yaw = K.dir = Math.atan2(Q.x - P.x, Q.z - P.z);
         if (f >= 1) { K.queue.shift(); K.move = null; K.hold = 0; if (!K.queue.length) { if (q.more) K.hold = KID_HOLD; else play(K, 'Idle'); } }
       } else if (K.hold > 0) { K.hold -= raw; if (K.hold <= 0) play(K, 'Idle'); }
-      else K.yaw = camYaw + Math.PI;                     // 止まっている間は、カメラの方を向く
+      else K.yaw = K.ude ? K.ude.yaw : camYaw + Math.PI;                     // 止まっている間は、カメラの方を向く
       if (K.noru) K.kage.quaternion.identity(); else nor.set(-K.cell.gx, 1, -K.cell.gz).normalize(), K.kage.quaternion.setFromUnitVectors(UE, nor);
       if (K.model) { let dy = K.yaw - K.model.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); K.model.rotation.y += dy * Math.min(1, dt * 12); }
       if (K.mixer) K.mixer.update(dt);
+      if (K.ude && K.model) { const t = (performance.now() - K.ude.t0) / 1000; K.ude.w = hashira(Math.max(0, Math.min(1, (t - 0.3) / 0.35, (1.4 - t) / 0.3))); if (K.ude.w > 0) { K.root.updateMatrixWorld(true); udeNobasu(K); } }
       if (K.model && K.haneOf) { const sk = K.actions.Skip; K.hane = K.cur === sk ? K.haneOf() * sk.getEffectiveWeight() : K.hane * Math.max(0, 1 - dt * 12); K.model.position.y = K.baseY + K.hane; }
     });
     yokeTick(dt);
     const ci = ZOOM.i >= 0 ? ZOOM.i : S.turn, cur = KIDS[ci], near = (VIEW.mode !== 'all' || ZOOM.i >= 0) && !!cur;
     ZOOM.k += (ZOOM.want - ZOOM.k) * Math.min(1, dt * 4); const zs = ZOOM.k * ZOOM.k * (3 - 2 * ZOOM.k), tooi = TOUR.on ? (TOUR.dan === 'zen' ? 1 : 0) : Math.max(VIEW.mix, UE2.w * 0.45);
-    KIDS.forEach(K => { K.tag.visible = zs < 0.15 && !TOUR.kao; const o = 1 + 2.6 * tooi; K.tag.scale.set(0.96 * o, 0.27 * o, 1); });
-    ring.visible = !!cur && S.phase !== 'end' && !TOUR.on && !cur.noru;
+    KIDS.forEach(K => { K.tag.visible = zs < 0.15 && !TOUR.kao; const o = (1 + 2.6 * tooi) * (1 + 0.9 * (K.ooki || 0)) / K.root.scale.x; K.tag.scale.set(0.96 * o, 0.27 * o, 1); if (K.mk) { K.mk.visible = K.tag.visible; K.mk.scale.set(K.mk.userData.w * o, K.mk.userData.h * o, 1); K.mk.position.y = K.tag.position.y + 0.25 * o; } });
+    ring.visible = !!cur && S.phase !== 'end' && !TOUR.on && !cur.noru && !cur.hakobu;
     if (cur) { const p = cur.root.position; ring.position.set(p.x, p.y + 0.06, p.z); ring.material.color.set(S.kids[ci].color); ring.scale.setScalar(KID_K * (1 + 0.08 * Math.sin(performance.now() / 200)) * (1 + 1.5 * VIEW.mix)); ring.quaternion.copy(cur.kage.quaternion); }
     if (near) { const want = (cur.queue.length || cur.noru) && cur.dir !== undefined ? cur.dir : cur.cell.yaw; let dy = want - VIEW.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); VIEW.yaw += dy * (VIEW.first ? 1 : Math.min(1, dt * CAM.turn));
       let dl = (cur.cell.q.kind === 'goal' ? Math.PI : VIEW.yaw + CAM.mawari) - VIEW.look; dl = Math.atan2(Math.sin(dl), Math.cos(dl)); VIEW.look += dl * (VIEW.first ? 1 : Math.min(1, dt * CAM.turn * 2)); }   // ゴールだけは、いつもの向きだと奥の時計塔とホテルの中から見る形になるので、手前から時計塔を背にして見る
@@ -249,11 +282,13 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
   const kumiai = D.kazu;
   Object.assign(M, {
     ready: true, cam, KIDS, VIEW, CAM, TOUR, MADO, D, R3,   // ほとんどは確かめ用
-    sync() { if (!KIDS.length && S.kids.length) makeKids(); KIDS.forEach((K, i) => { const c = cellOf(S.kids[i]); if (K.queue.length || K.cell === c) return; K.cell = c; standPos(c, i, K.root.position); }); },
+    sync() { if (!KIDS.length && S.kids.length) makeKids(); KIDS.forEach((K, i) => { shirushi(K, shirushiOf(S.kids[i])); const c = cellOf(S.kids[i]); if (K.queue.length || K.hakobu || K.cell === c) return; K.cell = c; standPos(c, i, K.root.position); }); },
     // 1 マス進む。盤が k.pos を進めた後に呼ぶ。返すのは、着くまでの時間
     step(i, ms, more, run) { const K = KIDS[i]; if (!K) return ms; const B = cellOf(S.kids[i]), c = K.cell; K.cell = B; const uu = c.s === B.s ? c.u : 0, t = Math.max(60, ms * Math.max(1, (B.u - uu) / 70 * B.s.L / 0.95)); K.queue.push({ A: { c, uu }, B, ms: t, haba: (B.u - uu) / 70 * B.s.L / U, more: !!more, run: !!run }); return t; },   // 前の区間の終わり（分かれ道など）からは、次の区間の始め（0）から歩く
     aiteru: id => D.SG[id].hito === 'ao' && D.aiteru(id),        // 横断歩道：歩く人の信号が青で、車が居ない
     norimonoYomu, erabu, noru, michisuji, UE2,                    // 乗り物カード
+    osu, hito: id => D.SG[id].hito === 'ao', okure(id, t) { D.SG[id].okure = t; },   // 信号の勝負：押しボタン／歩く人の青／車が止まり始めてから、歩く人が青になるまでの秒
+    modoru, mazeru, miru(i) { ZOOM.i = i; ZOOM.want = 0; },       // 寄り道・全員シャッフル／番でない子を映す（−1 で、番の子へもどる）
     view(mode) { VIEW.mode = mode; },
     zoom(i, hold = 2000) { ZOOM.i = i; ZOOM.want = 1; const K = KIDS[i]; if (K) play(K, 'Wave');
       return new Promise(res => setTimeout(() => { ZOOM.want = 0; if (K && !K.queue.length) play(K, 'Idle'); setTimeout(() => { ZOOM.i = -1; res(); }, ZOOM_OUT); }, ZOOM_IN + hold)); },
