@@ -679,6 +679,10 @@ async function uriba() {
   for (const k of S.kids) { k.katta = [...new Set(cardOf(k).filter(c => !CARD[c].nanmai).map(c => CARD[c].keitou))]; kaimasu(k, k.cpu ? CARD.cpuKau(k.money, k.katta, MADA) : await uribaDe(k, false), false); }
   draw();
 }
+// 小学期だけの値段（万円。2026-12-25「OK、この値段の案で小学期の盤に入れて」）。書いていない物は card_kimari.js の nedan のまま（二重丸 30・お守り 20・ゲリラ豪雨 10・ワクチン 10）。中学期は変えない
+//   決めた元：試算 dougu/_shou_nedan.mjs。小学期は雨が多く、晴れの出来事が平均 +3.7 なので、晴れ間の値打ちが高い（+6.3 点。前は 30）／寄り道・お昼寝（前は 10）／全員シャッフル（前は 30）
+const NEDAN_SHOU = { harema: 50, yorimichi: 20, ohirune: 20, shuffle: 20 };
+for (const c in NEDAN_SHOU) CARD[c].nedan = NEDAN_SHOU[c];
 const MADA = { norimono: '中学期から買えます' };
 const kaeru = i => i === S.turn && S.phase === 'roll' && !S.kids[i].cpu && !S.katta;
 async function uribaTochu() {
