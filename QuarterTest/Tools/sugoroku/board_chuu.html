@@ -394,7 +394,7 @@
       <p class="note">スロット：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1・<img class="slClo" src="slot_e/sodatsu2.png" alt="金">＝2 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 7 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、はじめに願いを込めた能力が +1、<img class="slClo" src="slot_e/sodatsu2.png" alt="金"> が 3 つなら +2。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
       <p class="note">分かれ道：着いた時に、行く道を選びます。目が余っていれば、そのまま続けて進みます。ぴったり止まった時は、そのマスの出来事のあと、次の番のはじめに選びます。短い道は雨が多く、長い道は晴れが多めです。　近道には横断歩道の信号があり、渡る時に下の「信号の勝負」になります。遠回りは歩道橋なので、信号はありません。</p>
       <p class="note">信号の勝負（横断歩道のある 5 か所）：目が余ったまま信号の前に着くと、信号が動き始めます。青になった瞬間に「渡る！」を押せたら、残りの目で進みます。早すぎても遅すぎても、そのマスで番が終わり、次の番は押しボタンで必ず渡れます。ぴったり止まった時と、乗り物カードの時は、勝負はありません。</p>
-      <p class="note">カード：自分の番の、スロットを回す前に、右下の「カード」から 1 番に 1 枚使えます。「乗り物」は、12 マス先までの好きなマスまで行けます（その番は、スロットを回しません。信号は、そのまま通れます）。「お守り」は、持っているだけで効きます。効いているカードは、名札の上に印が出ます。売り場はまだ無いので、今は試しに、自分で回す子が 8 枚とも 1 枚ずつ持っています。</p>
+      <p class="note">カード：自分の番の、スロットを回す前に、右下の「カード」から 1 番に 1 枚使えます。「乗り物」は、12 マス先までの好きなマスまで行けます（その番は、スロットを回しません。信号は、そのまま通れます）。「お守り」は、持っているだけで効きます。効いているカードは、名札の上に印が出ます。カードは、始まる前の売り場で買えます。途中でも、「カード」の中の「カードを買う」から、1.5 倍の値段で 1 番に 1 枚買えます。同じ系統（進む・みんなを動かす・天気・じゃま）は、中学期の間に 1 枚までです。</p>
       <p class="note">菌と病気：雨のマスに止まると、菌が 1 つ付きます。3 つたまると病気です。病気の間（自分の番 3 回）は、スロットが真ん中の 1 本だけになり、銅 1・銀 2・金 3 マス進みます。晴れと曇りのマスも、全部雨になります。カードも使えません。3 回終わると治り、菌も無くなります。</p>
       <p class="note">晴れ・曇り・雨のマス：止まると、能力が 1 つ動きます（晴れは +3、雨は −2、曇りは +2 か −2）。中学期のイベントは、まだありません。　みんなでのマス：全員で学校へ行き（今は、小学校のページを仮に使っています）、1 回ずつ、着いた場所の出来事が起きます（止まった子は結果が 2 倍）。　対決のマス：止まった子が種目（縄跳び＝体力・そろばん＝知性・大砲スイッチ・鉄骨あみだ＝精神力。直前と同じ種目は選べません）を決め、全員で対決します。順位で能力が動きます（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。　ゴール：誰かが着いたら、その周の残りの子が回して、おわりです。同じ周に着いた子は同じ順位です。</p>
     </div></section>
@@ -422,6 +422,7 @@
 
 <script src="masu_chuu.js"></script>
 <script src="card_kimari.js"></script>
+<script src="card_uriba.js"></script>
 <script src="event_kouho.js"></script>   <!-- キャラの名前の表と、曇りで動く幅だけ使う -->
 <script>
 // ---- 決めごと（数は、幼児期の盤 board.html と同じ）----
@@ -499,13 +500,13 @@ $('startBtn').onclick = () => {
   S.kids = FIRST.map((k, i) => {
     const genre = $('sGenre' + i).value, top = GENRES.find(g => g.name === genre).stat;
     return { name: ($('sName' + i).value || '').replace(/[<>&"]/g, '').trim() || k.name, genre, cpu: $('sCpu' + i).value === '1', color: COLORS[i], michi: ['s-a'], pos: 0,
-             kizuna: 0, karma: 0, rireki: [], money: KARI_MONEY, school: 'public',   // school：みんなでのページ（小学校）に渡すだけ
+             kizuna: 0, karma: 0, rireki: [], money: KARI_MONEY, cards: [], katta: [], school: 'public',   // school：みんなでのページ（小学校）に渡すだけ
              stats: Object.fromEntries(STATS.map(s => [s, s === top ? STAT_HIGH : STAT_BASE])) };
   });
   $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
   buildBoard(); log('スタート！　誰かがゴールしたら、その周の残りの子が回して、おわりです。');
   S.turn = 0; S.phase = 'shoukai'; draw();
-  machiMatsu().then(shoukai).then(negai).then(startTurn);   // 入学式は、絵が出来たら、この前に入れる
+  Promise.all([machiMatsu(), uriba()]).then(shoukai).then(negai).then(startTurn);   // 街を読んでいる間に、カードの売り場   // 入学式は、絵が出来たら、この前に入れる
 };
 
 const evKey = k => (CHARA.find(c => c[1] === k.genre) || CHARA[0])[0];
@@ -600,34 +601,48 @@ document.querySelectorAll('#menu .mi[data-w]').forEach(m => m.onclick = () => op
 document.querySelectorAll('.win .wx').forEach(x => x.onclick = closeWins);
 $('cardBtn').onclick = () => openWin('wCard');
 // ---- カード（2026-12-25「OK、まず中学期の盤に乗り物カードを入れて」。決まりは card_kimari.js）----
-//   使えるのは、自分の番の、スロットを回す前に 1 枚。売り場はまだ無いので、試しに、自分で回す子に 8 枚とも 1 枚ずつ持たせてある（TAMESHI）。CPU は、まだ使わない（2P のひなただけ、防ぐ所が見られるように、お守りを持つ）
+//   使えるのは、自分の番の、スロットを回す前に 1 枚。売り場は card_uriba.js（2026-12-25「OK、この売り場と値段で中学期の盤につないで」。前は、試しに 8 枚とも持たせていた）。k.cards：持っているカード／k.katta：この時期に買った系統（持ち越したカードの系統も、始めに入れる）
 //   効いている物は、子どものデータに入れる（k.ohirune・k.gouu・k.harema・k.nijuumaru）。番の始めの保存に、そのまま入る
-const TAMESHI = ['norimono', 'ohirune', 'yorimichi', 'gouu', 'omamori', 'shuffle', 'harema', 'nijuumaru'], TAMESHI_V = 2;
-const cardOf = k => { if (k.tameshi !== TAMESHI_V) { k.tameshi = TAMESHI_V; k.cards = !k.cpu ? TAMESHI.slice() : S.kids.indexOf(k) === 1 ? ['omamori'] : []; } return k.cards; }, motteru = (k, c) => cardOf(k).includes(c), herasu = (k, c) => cardOf(k).splice(cardOf(k).indexOf(c), 1);
+const cardOf = k => k.cards ||= [], motteru = (k, c) => cardOf(k).includes(c), herasu = (k, c) => cardOf(k).splice(cardOf(k).indexOf(c), 1);
+// 売り場：盤の前は、自分で回す子が順番に、まとめて買う。CPU は自動。盤の途中は、自分の番の、スロットを回す前に 1 枚（1.5 倍）
+const kaimasu = (k, L, tochu) => { const g = L.reduce((a, c) => a + CARD.ne(c, tochu), 0); if (!L.length) return; k.money -= g; cardOf(k).push(...L); (k.katta ||= []).push(...L.map(c => CARD[c].keitou)); log(`${k.name}ちゃん：カードを ${L.length} 枚買った（−${fmtMoney(g)}）`); };
+const uribaDe = (k, tochu) => CARD.uriba({ ji: '中学期', ko: { name: k.name, color: k.color, ban: S.kids.indexOf(k) + 1 }, money: k.money, sumi: k.katta || [], tochu });
+async function uriba() {
+  for (const k of S.kids) { k.katta = [...new Set(cardOf(k).map(c => CARD[c].keitou))]; kaimasu(k, k.cpu ? CARD.cpuKau(k.money, k.katta) : await uribaDe(k, false), false); }
+  draw();
+}
+const kaeru = i => i === S.turn && S.phase === 'roll' && !S.kids[i].cpu && !S.katta;
+async function uribaTochu() {
+  const k = S.kids[S.turn]; closeWins(); S.phase = 'mise'; $('rollBtn').disabled = true;
+  const L = await uribaDe(k, true); if (L.length) { kaimasu(k, L, true); S.katta = true; }
+  S.phase = 'roll'; $('rollBtn').disabled = false; draw(); openWin('wCard');   // 買ったカードは、そのまま使える
+}
 const tsukaeru = i => i === S.turn && S.phase === 'roll' && !S.kids[i].cpu && !S.tsukatta;
 const shirushiOf = k => Object.keys(CARD_SHIRUSHI).filter(c => c === 'omamori' ? motteru(k, c) : k[c]).map(c => CARD_SHIRUSHI[c]).concat(k.byouki ? [[`病気 あと ${k.byouki} 回`, '#a3364a']] : k.kin ? [[`菌 ${k.kin}`, '#5c7a2e']] : []), shirushiHtml = k => shirushiOf(k).map(([ji, iro]) => `<span class="kou" style="background:${iro}">${ji}</span>`).join('');
 const nokoru = () => S.kids.filter(k => !k.goal), dameNaze = (k, c) => k.byouki ? '病気の間は使えません' : k[c] ? 'もう効いています' : c === 'shuffle' && new Set(nokoru().map(o => kagi(masuOfKid(o)))).size < 2 ? '今は、全員が同じマスに居ます' : '';   // 使っても何も起きない時は、押せないようにする
 function drawCard() {
   const ima = S.kids[S.turn], hito = S.kids.map((k, i) => i).filter(i => !S.kids[i].cpu).sort((a, b) => (b === S.turn) - (a === S.turn));
   $('cardBtn').textContent = `カード ${ima && !ima.cpu ? cardOf(ima).length : hito.length === 1 ? cardOf(S.kids[hito[0]]).length : 0}`;
-  $('cardList').innerHTML = (hito.length ? `<p class="note" style="margin:0 0 6px">${hito[0] === S.turn && S.tsukatta ? 'この番は、もう 1 枚使いました。' : '自分の番の、スロットを回す前に、1 枚使えます。'}</p>` : '') + hito.map(i => { const k = S.kids[i], C = cardOf(k); return (hito.length > 1 ? `<div class="cardKo">${dot(k)}${k.name}ちゃん${shirushiHtml(k)}</div>` : '') + (C.length ? C.map(c => { const naze = dameNaze(k, c); return `<div class="cardMai">${CARD.e(c)}<div><h3>${CARD[c].na}</h3><p>${CARD[c].koka}</p>${CARD[c].chuui ? `<p class="ko">${CARD[c].chuui}</p>` : ''}${CARD[c].jidou ? '<p class="ji">持っているだけで効きます</p>' : `<button class="btn" data-i="${i}" data-c="${c}"${tsukaeru(i) && !naze ? '' : ' disabled'}>使う</button>${tsukaeru(i) && naze ? `<p class="ko" style="margin:6px 0 0">${naze}</p>` : ''}`}</div></div>`; }).join('') : '<p class="note" style="margin:4px 0">持っているカードはありません。</p>'); }).join('') || '<p class="note" style="margin:0">自分で回す子がいないので、カードはありません。</p>';
-  $('cardList').querySelectorAll('button').forEach(b => b.onclick = () => { if (tsukaeru(+b.dataset.i)) (b.dataset.c === 'norimono' ? norimonoTsukau : () => cardTsukau(b.dataset.c))(); });
+  $('cardList').innerHTML = (hito.length ? `<p class="note" style="margin:0 0 6px">${hito[0] === S.turn && S.tsukatta ? 'この番は、もう 1 枚使いました。' : '自分の番の、スロットを回す前に、1 枚使えます。'}</p>${ima && !ima.cpu ? `<button class="btn sub" id="cardKau"${kaeru(S.turn) && (ima.katta || []).length < CARD.KEITOU.length ? '' : ' disabled'}>${(ima.katta || []).length >= CARD.KEITOU.length ? 'どの系統も、もう買いました' : S.katta ? 'この番は、もう 1 枚買いました' : 'カードを買う（定価の 1.5 倍）'}</button>` : ''}` : '') + hito.map(i => { const k = S.kids[i], C = cardOf(k); return (hito.length > 1 ? `<div class="cardKo">${dot(k)}${k.name}ちゃん${shirushiHtml(k)}</div>` : '') + (C.length ? C.map(c => { const naze = dameNaze(k, c); return `<div class="cardMai">${CARD.e(c)}<div><h3>${CARD[c].na}</h3><p>${CARD[c].koka}</p>${CARD[c].chuui ? `<p class="ko">${CARD[c].chuui}</p>` : ''}${CARD[c].jidou ? '<p class="ji">持っているだけで効きます</p>' : `<button class="btn" data-i="${i}" data-c="${c}"${tsukaeru(i) && !naze ? '' : ' disabled'}>使う</button>${tsukaeru(i) && naze ? `<p class="ko" style="margin:6px 0 0">${naze}</p>` : ''}`}</div></div>`; }).join('') : '<p class="note" style="margin:4px 0">持っているカードはありません。</p>'); }).join('') || '<p class="note" style="margin:0">自分で回す子がいないので、カードはありません。</p>';
+  if ($('cardKau')) $('cardKau').onclick = () => { if (kaeru(S.turn)) uribaTochu(); };
+  $('cardList').querySelectorAll('button[data-c]').forEach(b => b.onclick = () => { if (tsukaeru(+b.dataset.i)) (b.dataset.c === 'norimono' ? () => norimonoTsukau() : () => cardTsukau(b.dataset.c))(); });
 }
 // 乗り物のほかのカード：使った後、同じ番のスロットを回す
-async function cardTsukau(c) {
-  const i = S.turn, k = S.kids[i]; closeWins(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); turnText(undefined, 'カードを使います');
-  const j = CARD[c].jama ? await aiteErabu(k, c) : i;
+async function cardTsukau(c, cpuJ) {                    // cpuJ：CPU が選んだ相手
+  const i = S.turn, k = S.kids[i]; if (!k.cpu) closeWins(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); turnText(undefined, 'カードを使います');
+  const j = CARD[c].jama ? cpuJ ?? await aiteErabu(k, c) : i;
   if (j !== null) {
     herasu(k, c); S.tsukatta = true; if (CARD[c].jama) k.karma = (k.karma || 0) + 1;   // 画面には出さない
     const o = S.kids[j]; draw(); await CARD.fx(c, k, CARD[c].jama ? `${k.name}ちゃんが ${o.name}ちゃんに「${CARD[c].na}」カードを使った！` : ''); log(`${k.name}ちゃん：「${CARD[c].na}」カードを${CARD[c].jama ? `${o.name}ちゃんに` : ''}使った`);
     if (CARD[c].jama) await jama(c, j); else if (c === 'shuffle') await shuffle(); else if (c === 'harema' && k.gouu) { k.gouu = false; draw(); await matsu(900); log(`${k.name}ちゃん：「晴れ間」で「ゲリラ豪雨」が消えた`); } else k[c] = true;
   }
   if (c === 'shuffle' && j !== null) await mawasuMae();      // 居場所が替わったので、分かれ道と信号を見直す
-  S.phase = 'roll'; $('rollBtn').disabled = false; turnText(undefined, 'スロットを回してください'); draw();
+  S.phase = 'roll'; $('rollBtn').disabled = k.cpu; turnText(undefined, k.cpu ? 'CPU がスロットを回します…' : 'スロットを回してください'); draw();
 }
 // 相手を選ぶ。使っても何も起きない子は、押せない
+const aiteDame = (c, o, j) => o.goal ? 'ゴールしています' : c === 'yorimichi' ? (o.pos ? '' : 'スタートに居ます') : S.goals.length && j < S.turn ? 'もう番が来ません' : o[c] ? 'もう効いています' : '';
 const aiteErabu = (k, c) => new Promise(ok => { const sumu = j => { $('pick').classList.remove('on'); $('pickFoot').innerHTML = ''; ok(j); };
-  const dame = (o, j) => o.goal ? 'ゴールしています' : c === 'yorimichi' ? (o.pos ? '' : 'スタートに居ます') : S.goals.length && j < S.turn ? 'もう番が来ません' : o[c] ? 'もう効いています' : '';
+  const dame = (o, j) => aiteDame(c, o, j);
   $('pickTitle').innerHTML = `${dot(k)} だれに「${CARD[c].na}」を使う？`; $('pickNote').textContent = CARD[c].koka;
   $('pickList').innerHTML = S.kids.map((o, j) => o === k ? '' : `<button class="pk" data-j="${j}"${dame(o, j) ? ' disabled' : ''}><b>${dot(o)} ${o.name}ちゃん${shirushiHtml(o)}</b><span>${dame(o, j) || (o.goal ? '' : `${doko(o)}・あと ${nokori(o)} マス`)}</span></button>`).join('');
   $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => sumu(+b.dataset.j)); $('pickFoot').innerHTML = '<button class="btn sub">やめる</button>'; $('pickFoot').firstChild.onclick = () => sumu(null); $('pick').classList.add('on'); });
@@ -662,11 +677,24 @@ function ikeru(k, max) {
   tadoru(k.michi, 1); return [...L.values()];
 }
 const ikiJi = o => `<b>${o.n} マス先・${KNAME[o.q.kind]}</b>${o.q.kind === 'goal' ? '' : `<br>${dokoText(o.q)}`}${o.aka ? '<br><span class="aka">この先は赤信号</span>' : ''}`;
-async function norimonoTsukau() {
-  const i = S.turn, k = S.kids[i], L = ikeru(k, CARD.norimono.max); closeWins(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); document.body.classList.add('ikisaki');
+// CPU の使い方（Claude の仮。2026-12-25）：使うカードと相手（乗り物は行き先）を返す。使わない番は null
+//   乗り物＝ゴールまで 12 マス以内・だれかが終わりそう・8 周目から／シャッフル＝平均より 6 マス遅れ／晴れ間＝この先 6 マスに雨と曇りが多い／二重丸＝晴れが多い／じゃま＝3 周目から、いちばん先の子に
+const CPU_IKI = { goal: 9, hare: 3, minna: 2, kumori: 0, taiketsu: 0, ame: -2 };
+function cpuCard(i) {
+  const k = S.kids[i], C = cardOf(k).filter(c => !CARD[c].jidou && !dameNaze(k, c)); if (!C.length) return null;
+  const nk = nokori(k), saki = Math.min(...S.kids.filter(o => o !== k).map(nokori)), okure = nk - S.kids.reduce((a, o) => a + nokori(o), 0) / S.kids.length, M = ikeru(k, 6).map(o => o.q.kind), kz = (...K) => M.filter(x => K.includes(x)).length;
+  if (C.includes('norimono') && (nk <= 12 || saki <= 8 || S.round >= 8)) { const L = ikeru(k, CARD.norimono.max), v = o => CPU_IKI[tenkiMi(k, o.q.kind)] - nokori(o); return ['norimono', L.reduce((a, b) => v(b) > v(a) ? b : a)]; }
+  if (C.includes('shuffle') && okure >= 6) return ['shuffle'];
+  if (C.includes('harema') && (k.gouu || kz('ame', 'kumori') > kz('hare') || S.round >= 9)) return ['harema'];
+  if (C.includes('nijuumaru') && (kz('hare') * 2 >= M.length || S.round >= 9)) return ['nijuumaru'];
+  const c = C.find(c => CARD[c].jama); if (c && (S.round >= 9 || S.round >= 3 && Math.random() < 0.5)) { const L = S.kids.map((o, j) => j).filter(j => j !== i && !aiteDame(c, S.kids[j], j)).sort((a, b) => nokori(S.kids[a]) - nokori(S.kids[b])); if (L.length) return [c, L[0]]; }
+  return null;
+}
+async function norimonoTsukau(cpuO) {                   // cpuO：CPU が選んだ行き先
+  const i = S.turn, k = S.kids[i], L = ikeru(k, CARD.norimono.max); if (!k.cpu) closeWins(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); if (!cpuO) document.body.classList.add('ikisaki');
   if (map3dOn()) MAP3D.norimonoYomu();                 // モデルは、演出の間も読み進める
-  turnText(undefined, 'カードを使います'); await CARD.fx('norimono', k); turnText(undefined, '行き先のマスを選んでください');
-  const o = map3dOn() ? await MAP3D.erabu(i, L, { ji: ikiJi, e: q => masuE(q.kind) }) : await ikiIchiran(k, L);
+  turnText(undefined, 'カードを使います'); await CARD.fx('norimono', k); if (!cpuO) turnText(undefined, '行き先のマスを選んでください');
+  const o = cpuO || (map3dOn() ? await MAP3D.erabu(i, L, { ji: ikiJi, e: q => masuE(q.kind) }) : await ikiIchiran(k, L));
   document.body.classList.remove('ikisaki');
   if (!o) { S.phase = 'roll'; $('rollBtn').disabled = false; turnText(undefined, 'スロットを回してください'); draw(); return; }   // やめた：カードは減らない
   herasu(k, 'norimono'); S.tsukatta = true; log(`${k.name}ちゃん：「乗り物」カードを使った（${o.n} マス先・${KNAME[o.q.kind]}のマスへ）`);
@@ -799,7 +827,7 @@ function slCpu() {
 $('slot').addEventListener('pointerdown', e => { e.preventDefault(); if (S.kids[S.turn].cpu) return; const b = e.target.closest('.slStop'); if (b) slPress(+b.dataset.r); });
 $('slot').addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('keydown', e => {
-  if (e.repeat || !S.kids[S.turn] || S.kids[S.turn].cpu || document.querySelector('.win.on,#pick.on,#evWin.on')) return;
+  if (e.repeat || !S.kids[S.turn] || S.kids[S.turn].cpu || document.querySelector('.win.on,#pick.on,#evWin.on,#uriba.on')) return;
   const map = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 };
   if (SL.phase === 'spin') { if (e.code in map) { e.preventDefault(); slPress(map[e.code]); } else if (e.code === 'Space') { e.preventDefault(); const i = SL.reels.findIndex(R => R.stop === null); if (i >= 0) slPress(i); } }
   else if (e.code === 'Space' && S.phase === 'roll' && !$('rollBtn').disabled && $('rollBtn').offsetParent) { e.preventDefault(); roll(); }
@@ -811,13 +839,17 @@ async function startTurn() {
   hozon();                                            // 途中の保存（2026-12-23）
   S.dice = null; $('die').textContent = '–'; $('rollBtn').disabled = true; S.phase = 'michi'; turnText(); draw();
   k.byoIma = !!k.byouki;                              // この番は、病気の番か
-  S.tsukatta = false;                                 // この番に、カードを使ったか
+  S.tsukatta = S.katta = false;                       // この番に、カードを使ったか・買ったか
   if (k.ohirune) {                                    // 「お昼寝」カード：この番は休み（途中で閉じたら、もう一度この番の始めから）
     S.phase = 'event'; S.chg = {}; S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：お昼寝中。この番はお休みです</span>`; turnText(undefined, 'お昼寝中… この番はお休みです'); log(`${k.name}ちゃん：お昼寝で 1 回休み`); draw();
     await matsu(ms(1900, k.cpu)); k.ohirune = false; return tsugiNoBan();
   }
   if (!G.f) setTimeout(gakkouYomu, 1500);                          // 学校を裏で読んでおく（街が出て、最初の番が始まってから）
   await mawasuMae();
+  if (k.cpu) {                                        // CPU のカード：大きく遅れたら乗り物を買い足すことがある。使うのは 1 番に 1 枚
+    if (!(k.katta || []).includes('進む') && S.round >= 4 && k.money >= CARD.ne('norimono', true) && nokori(k) - S.kids.reduce((a, o) => a + nokori(o), 0) / S.kids.length >= 6 && Math.random() < 0.1) kaimasu(k, ['norimono'], true);
+    const c = cpuCard(S.turn); if (c) { if (c[0] === 'norimono') return norimonoTsukau(c[1]); await cardTsukau(...c); }
+  }
   S.phase = 'roll'; turnText(undefined, k.cpu ? 'CPU がスロットを回します…' : 'スロットを回してください');
   $('rollBtn').disabled = k.cpu; draw();
   if (k.cpu) setTimeout(roll, ms(WAIT.cpuRoll, true));
@@ -1043,7 +1075,7 @@ $('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView
 //   手番の始めに、自動で 1 つだけ保存する。途中で閉じた時は、その手番の始めにもどる（分かれ道で選んでいる途中なら、選ぶ所から）。
 //   通った道は、子どものデータの michi に入っている。覚える時点は、手番の始めだけ。順位が決まったら消す
 //   ?auto=1（確かめ用）の時は、保存も「続きから」もしない。残る所は、遊んだブラウザの中だけ（localStorage）
-const HOZON_KEY = 'sugoroku_save_chuu', HOZON_V = 1, HOZON_MICHI = JSON.stringify([CHUU_MASU, CHUU_SHINGO]);   // HOZON_V：保存の形を変えたら上げる／HOZON_MICHI：道やマスを変えたら、古い保存は使わない
+const HOZON_KEY = 'sugoroku_save_chuu', HOZON_V = 2, HOZON_MICHI = JSON.stringify([CHUU_MASU, CHUU_SHINGO]);   // HOZON_V：保存の形を変えたら上げる（2：売り場。前の保存は、試しのカードを 8 枚持っている）／HOZON_MICHI：道やマスを変えたら、古い保存は使わない
 const hozonJi = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
 function hozon() {
   if (AUTO) return;
