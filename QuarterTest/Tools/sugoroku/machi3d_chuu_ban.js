@@ -200,11 +200,17 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
   }
   function erabuTick(dt) { const d = dt / 0.6; UE2.t = Math.max(0, Math.min(1, (UE2.t || 0) + (UE2.want ? d : -d))); UE2.w = hashira(UE2.t);
     if (ERABU) { ERABU.t += dt; ERABU.B.forEach(a => { const h = a === ERABU.ima; a.m.material.opacity = Math.min(1, ERABU.t / 0.4) * (h ? 1 : ERABU.ima ? 0.6 : 0.88 + 0.12 * Math.sin(ERABU.t * 5)); const s = a.m.scale.x + ((h ? 1.25 : 1) - a.m.scale.x) * 0.3; a.m.scale.set(s, 1, s); a.m.renderOrder = h ? 21 : 20; }); } }
+  // 2026-12-25「横断歩道を通行中は必ず、車道を赤にして欲しい」：横断歩道の上を動いている子が居る間は、盤の番に関わらず、車道は赤のまま（wataruNaka）。渡る前は、車が居なくなるまで必ず待つ（wataruMae。前は 4〜5 秒で待つのをやめていた）
+  const MATU = new Set(), odAt = id => D.OD.find(o => o.key === id);
+  const wataruNaka = id => MATU.has(id) || KIDS.some(K => { if (!(K.queue.length || K.hakobu || K.noru) || K.ooki > 0) return false; const c = odAt(id).c, d = odAt(id).d, p = K.root.position, x = p.x * U - c.x, z = p.z * U - c.z; return Math.abs(x * d[0] + z * d[1]) < 0.6 && Math.abs(x * d[1] - z * d[0]) < 0.6; });
+  async function wataruMae(id) { MATU.add(id); const t0 = performance.now(); let t1 = t0;
+    while (!M.aiteru(id) && wrap.clientWidth) { await new Promise(r => setTimeout(r, 80)); if (performance.now() - t1 > 12000 && D.SG[id].hito === 'ao') { t1 = performance.now(); const c = odAt(id).c; D.KURUMA.forEach(k => { if (k.deta && Math.hypot(k.x - c.x, k.z - c.z) < 0.5 + k.h) { k.deta = false; k.g.visible = false; k.kyoka.clear(); k.matsu = 0; k.hayasa = 0; } }); } }   // 12 秒たっても車が動けない時は、その車を片付ける（起きたことは無い。止まったままにしないための備え）
+    MATU.delete(id); }
   async function noru(i, michi, from, to, n) {
     const K = KIDS[i], N = await norimonoYomu(), owari = cellAt(masuOf(michi, to)); if (!K) return; if (N) N.audioOn();
     { const o = performance.now() + 8000; while (!K.model && wrap.clientWidth && performance.now() < o) await new Promise(r => setTimeout(r, 100)); }   // 娘のモデルが読めるまで待つ（乗っている途中で読み終わると、動きが入れ替わって止まる）。読めない時は、乗り物を出さずに着く
     let R = michisuji(michi, i, from, to); const kind = n <= 4 ? 'kick' : n <= 8 || R.hashi ? 'jitensha' : 'taxi'; if (kind === 'taxi') R = michisuji(michi, i, from, to, -0.35);
-    const o = performance.now() + 5000; for (const t of tomeMasu(michi)) if (t.p >= from && t.p < to) while (!M.aiteru(t.id) && wrap.clientWidth && performance.now() < o) await new Promise(r => setTimeout(r, 80));   // 渡る横断歩道から、車が居なくなるまで待つ
+    for (const t of tomeMasu(michi)) if (t.p >= from && t.p < to) await wataruMae(t.id);   // 渡る横断歩道から、車が居なくなるまで待つ
     if (N && K.model && wrap.clientWidth) { wrap.dataset.norimono = kind; YOKE = { i, R, s: 0, v: 0, haba: kind === 'taxi' ? N.TAXI.haba + 0.1 : 0.3 }; await N.hashiru(kind, K, R, { ima(s, v) { YOKE.s = s; YOKE.v = v; K.dir = R.at(s + v * 0.35).yaw; }, yame: () => !wrap.clientWidth, tsuku: standPos(owari, i, V()) }); YOKE = null; }
     K.cell = owari; standPos(owari, i, K.root.position); K.yaw = K.model ? K.model.rotation.y : 0; if (K.actions) { K.cur = null; K.mixer.stopAllAction(); play(K, 'Idle'); }
   }
@@ -212,8 +218,8 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
   const matte = t => new Promise(ok => setTimeout(ok, t));
   // 寄り道：来た道を歩いて戻る。michi は戻る前の道の並び
   async function modoru(i, michi, from, to) {
-    const K = KIDS[i], owari = cellAt(masuOf(michi, to)); if (!K) return; const R = michisuji(michi, i, to, from), T = 480 * (from - to), o = performance.now() + 5000;
-    for (const t of tomeMasu(michi)) if (t.p >= to && t.p < from) while (!M.aiteru(t.id) && wrap.clientWidth && performance.now() < o) await matte(80);
+    const K = KIDS[i], owari = cellAt(masuOf(michi, to)); if (!K) return; const R = michisuji(michi, i, to, from), T = 480 * (from - to);
+    for (const t of tomeMasu(michi)) if (t.p >= to && t.p < from) await wataruMae(t.id);
     const t0 = performance.now(); play(K, ...moveAnim(K, R.L / (T / 1000), false)); K.hakobu = now => { const q = R.at(R.L * (1 - Math.min(1, (now - t0) / T))); K.root.position.copy(q.p); K.yaw = q.yaw + Math.PI; };
     await matte(T); K.hakobu = null; K.cell = owari; standPos(owari, i, K.root.position); play(K, 'Idle');
   }
@@ -239,9 +245,10 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
     const K = KIDS[i]; if (!K || !K.model || !wrap.clientWidth) { ima(); return; } const p = K.root.position, h = D.HASHIRA.filter(h => h.o.key === id).sort((a, b) => Math.hypot(a.x / U - p.x, a.z / U - p.z) - Math.hypot(b.x / U - p.x, b.z / U - p.z))[0], t0 = performance.now();
     K.ude = { w: 0, yaw: Math.atan2(h.x / U - p.x, h.z / U - p.z), t0 }; await matte(750); ima(); await matte(650); K.ude = null;
   }
+  let AME = false;
   function banTick(raw, dt) {
-    erabuTick(dt);
-    D.ugoku(dt, id => S.kids.length ? shingoAo(id) : !!CHUU_SHINGO[id].ao);     // 走る車と信号。歩く人の信号の色は、盤の shingoAo が決める
+    erabuTick(dt); { const ame = byoAme(); if (ame !== AME) D.masuAme(AME = ame); }   // 病気の子の番の間は、天気のマスを全部雨の絵に
+    D.ugoku(dt, id => S.kids.length ? shingoAo(id) || wataruNaka(id) : !!CHUU_SHINGO[id].ao);     // 走る車と信号。歩く人の信号の色は、盤の shingoAo が決める
     KIDS.forEach((K, i) => { const q = K.queue[0];
       if (K.hakobu) K.hakobu(performance.now());         // カードで動いている間
       else if (q) {
@@ -287,7 +294,7 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
     step(i, ms, more, run) { const K = KIDS[i]; if (!K) return ms; const B = cellOf(S.kids[i]), c = K.cell; K.cell = B; const uu = c.s === B.s ? c.u : 0, t = Math.max(60, ms * Math.max(1, (B.u - uu) / 70 * B.s.L / 0.95)); K.queue.push({ A: { c, uu }, B, ms: t, haba: (B.u - uu) / 70 * B.s.L / U, more: !!more, run: !!run }); return t; },   // 前の区間の終わり（分かれ道など）からは、次の区間の始め（0）から歩く
     aiteru: id => D.SG[id].hito === 'ao' && D.aiteru(id),        // 横断歩道：歩く人の信号が青で、車が居ない
     norimonoYomu, erabu, noru, michisuji, UE2,                    // 乗り物カード
-    osu, hito: id => D.SG[id].hito === 'ao', okure(id, t) { D.SG[id].okure = t; },   // 信号の勝負：押しボタン／歩く人の青／車が止まり始めてから、歩く人が青になるまでの秒
+    osu, wataruMae, hito: id => D.SG[id].hito === 'ao', okure(id, t) { D.SG[id].okure = t; },   // 信号の勝負：押しボタン／歩く人の青／車が止まり始めてから、歩く人が青になるまでの秒
     modoru, mazeru, miru(i) { ZOOM.i = i; ZOOM.want = 0; },       // 寄り道・全員シャッフル／番でない子を映す（−1 で、番の子へもどる）
     view(mode) { VIEW.mode = mode; },
     zoom(i, hold = 2000) { ZOOM.i = i; ZOOM.want = 1; const K = KIDS[i]; if (K) play(K, 'Wave');

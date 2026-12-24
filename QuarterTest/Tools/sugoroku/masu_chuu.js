@@ -2,24 +2,26 @@
 //   区間は「from-to」。字は道の順で、最後の 1 つは、着いた所の大きなマス（分かれ道・合流・ゴール）。同じ所へ何本も着くので、最後の字は、着く所ごとに同じにする
 //   字：h 晴れ／k 曇り／a 雨／t 対決／m みんなで／g ゴール（スタートのマスは、ここには入れない）
 //   2026-12-25「OK、この道とマスの並びで街と盤を作り直して」：a-d・d-g ＋3、c-e ＋6、g-z ＋1 マス（図と試算は dougu/make_chuu_michi_zu.mjs）
+// 2026-12-25「OK、12マスの替えと病気を中学期の盤に入れて」：左（アーケード〜音楽通り）の晴れを 3 つ雨に、近道と右奥の雨を 9 つ晴れにした（道の強さの差を 18 点 → 8 点に。試算は dougu/_chuu_balance.mjs）
+//   前：a-d：h m h k h h t h a h m h h／d-g：h k h a h m h h k h t h h k／g-z：h h k h a h m h t h k h a h h m h h g／b-g：h a t h a k m a h k／h-z：a h a t h a k g／i-z：h h k h t h a h h m h k h a h t h h g／e-i：h a k t h a h a k／i-h：h a k h t h a h h k m／b-e：h a k h m h a t h k
 window.CHUU_MASU = {
   's-a': 'h h k h a h k',
-  'a-d': 'h m h k h h t h a h m h h',
-  'd-g': 'h k h a h m h h k h t h h k',
+  'a-d': 'h m h k h a t h a h m h h',
+  'd-g': 'h k h a h m h a k h t h h k',
   'a-b': 'a h t k a h a t k',
-  'b-e': 'h a k h m h a t h k',
-  'b-g': 'h a t h a k m a h k',
+  'b-e': 'h h k h m h a t h k',
+  'b-g': 'h a t h h k m a h k',
   'a-c': 'h h k h m h a h h t k',
   'c-e': 'h h k h m h a h h t h k h m h k',
   'c-f': 'h h m h k h a h h t h h',
   'f-i': 'h k h h a h m h k h t k',
   'e-h': 'a t h a k h a h m',
-  'e-i': 'h a k t h a h a k',
+  'e-i': 'h h k t h h h h k',
   'g-h': 'h a h t a h k a m',
-  'i-h': 'h a k h t h a h h k m',
-  'g-z': 'h h k h a h m h t h k h a h h m h h g',
-  'i-z': 'h h k h t h a h h m h k h a h t h h g',
-  'h-z': 'a h a t h a k g',
+  'i-h': 'h h k h t h h h h k m',
+  'g-z': 'h h k h a h m h t a k h a h h m h h g',
+  'i-z': 'h h k h t h h h h m h k h a h t h h g',
+  'h-z': 'a h h t h a k g',
 };
 // 横断歩道の信号。2026-12-24「OK、赤なら手前で止まって番が終わる方で、1組作って見せて」→「近道側を信号に、遠回り側を歩道橋にしよう」
 //   区間：{ tome: 手前のマスの番号（街の側 make_chuu_haichi.mjs の oudan から計算した物と同じにする。確かめは dougu/chuu_kuruma_hashiru.mjs）, ao: 1P の 1 周目に赤なら 0・青なら 1 }。番ごとに入れ替わり、同じ子から見ると 1 周ごとに替わる

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>カード売り場の下書き</title>
+<!-- 双六案：カード売り場と値段の案（2026-12-25「売り場と値段の案を見せて」）。見るための下書きで、盤にはまだつないでいない。値段の元の試算は dougu/_chuu_balance.mjs の組 5 -->
+<style>
+:root{--line:#dfe3ea;--sub:#5d6675;--blue:#2a63d4;--ink:#222a36}
+*{box-sizing:border-box} body{margin:0;background:#eef1f5;color:var(--ink);font:15px/1.5 "Yu Gothic UI","Hiragino Sans",sans-serif}
+#an{display:flex;gap:8px;align-items:center;justify-content:center;padding:8px;font-size:13px;color:var(--sub);flex-wrap:wrap} #an button{font:inherit;padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)} #an button.on{background:#36404f;color:#fff}
+#mise{width:min(1240px,100% - 16px);margin:0 auto 12px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:clip}
+header{display:flex;align-items:center;gap:6px 18px;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap} h1{font-size:20px;margin:0} .ko{font-weight:700;display:flex;align-items:center;gap:7px} .ko i{width:13px;height:13px;border-radius:50%;background:#e8618c} .kane{margin-left:auto;font-size:15px;color:var(--sub)} .kane b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+#tana{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:12px 18px} .ke{border:1px solid var(--line);border-radius:12px;padding:8px 10px 10px;background:#fafbfc;display:grid;grid-template-columns:subgrid;gap:6px 10px} .ke h2{font-size:14px;margin:0;grid-column:1/-1;display:flex;justify-content:space-between} .ke h2 span{font-weight:400;color:var(--sub);font-size:13px}
+.mono{font:inherit;color:inherit;text-align:left;display:grid;grid-template-columns:84px 1fr;gap:0 11px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:12px;padding:9px;cursor:pointer;min-height:150px} .mono b.n{font-size:16px;display:block;line-height:1.3} .mono p{margin:3px 0 5px;font-size:13px;line-height:1.45;color:#3d4656} .mono .nedan{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums} .mono .moto{font-size:12.5px;color:var(--sub);margin-left:6px}
+.mono.on{border-color:var(--blue);background:#eef4ff} .mono .shi{display:block;font-size:12.5px;font-weight:700;color:var(--blue);min-height:19px} .mono:disabled{opacity:.5;cursor:default} .mono:disabled .shi{color:var(--sub)}
+footer{display:flex;align-items:center;gap:8px 16px;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap} #gokei{font-size:15px} #gokei b{font-size:22px;font-variant-numeric:tabular-nums} footer .b{margin-left:auto;display:flex;gap:10px} footer button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:11px;padding:11px 24px;background:var(--blue);color:#fff;cursor:pointer} footer button.sub{background:#e6e9ef;color:var(--ink)}
+@media (max-width:1000px){ #tana{grid-template-columns:repeat(2,1fr)} .ke{grid-column:span 2!important} .ke .mono:only-of-type{grid-column:1/-1} }
+@media (max-width:600px){ #tana{grid-template-columns:1fr;padding:10px;gap:10px} .ke{grid-column:auto!important;grid-template-columns:1fr;padding:7px 8px 8px} .mono{grid-template-columns:58px 1fr;min-height:0;padding:7px} header{padding:10px 12px} .kane{margin-left:0} footer{position:sticky;bottom:0;background:#fff;padding:9px 12px} footer button{padding:10px 16px;font-size:16px} }
+</style></head><body>
+<div id="an">下書き：<button data-m="0" class="on">盤の前（定価・まとめて買う）</button><button data-m="1">盤の途中（1.5 倍・1 枚だけ）</button></div>
+<main id="mise"><header><h1 id="ttl"></h1><span class="ko"><i></i>1P さくらちゃん</span><span class="kane">所持金 <b id="kane"></b></span></header><div id="tana"></div>
+<footer><span id="gokei"></span><span class="b"><button class="sub" id="yame"></button><button id="kau"></button></span></footer></main>
+<script src="card_kimari.js"></script><script>
+// 値段は 2026-12-25 に数え直した（前は 乗り物 40・ゲリラなど 20・お昼寝と寄り道 10。「全員がゴールするまで」で数えていて、盤の決まりとちがっていた）
+const NEDAN = { norimono: 80, shuffle: 30, harema: 30, nijuumaru: 30, omamori: 20, gouu: 10, ohirune: 10, yorimichi: 10 }, KEITOU = ['進む', 'みんなを動かす', '天気', 'じゃま'], MOTTE = 2116, WARI = 1.5;
+let mode = +(new URLSearchParams(location.search).get('m') || 0), kago = new Set(); const $ = id => document.getElementById(id), yen = n => n.toLocaleString('ja-JP') + '万円', KATTA = ['nijuumaru'];   // KATTA：途中の見本で、もう買ってある物
+const ne = k => mode ? NEDAN[k] * WARI : NEDAN[k];
+function draw() {
+  document.querySelectorAll('#an button').forEach(b => b.classList.toggle('on', +b.dataset.m === mode)); $('ttl').textContent = mode ? 'カードを買う' : '中学期のカード売り場';
+  $('tana').innerHTML = KEITOU.map(kt => { const L = Object.keys(CARD).filter(k => CARD[k].keitou === kt), sumi = mode && KATTA.some(k => CARD[k].keitou === kt);
+    return `<section class="ke" style="grid-column:span ${L.length}"><h2>${kt}<span>${sumi ? '中学期では、もう買いました' : 'この中から 1 枚まで'}</span></h2>` + L.map(k => `<button class="mono${kago.has(k) ? ' on' : ''}" data-k="${k}"${sumi ? ' disabled' : ''}>${CARD.e(k)}<span><b class="n">${CARD[k].na}</b><p>${CARD[k].koka}</p><span class="nedan">${yen(ne(k))}</span>${mode ? `<span class="moto">定価 ${NEDAN[k]}</span>` : ''}<span class="shi">${kago.has(k) ? '✓ 選んでいます' : ''}</span></span></button>`).join('') + '</section>'; }).join('');
+  const g = [...kago].reduce((a, k) => a + ne(k), 0); $('kane').textContent = yen(MOTTE); $('gokei').innerHTML = kago.size ? `${kago.size} 枚　<b>${yen(g)}</b>　買った後の所持金 ${yen(MOTTE - g)}` : 'ほしいカードを押してください'; $('kau').textContent = kago.size ? '買う' : '買わずに進む'; $('kau').hidden = !!mode && !kago.size; $('yame').textContent = mode ? 'もどる' : '選び直す'; $('yame').hidden = !mode && !kago.size;
+}
+$('tana').onclick = e => { const b = e.target.closest('.mono'); if (!b) return; const k = b.dataset.k; if (kago.has(k)) kago.delete(k); else { if (mode) kago.clear(); [...kago].filter(x => CARD[x].keitou === CARD[k].keitou).forEach(x => kago.delete(x)); kago.add(k); } draw(); };
+$('an').onclick = e => { if (e.target.dataset.m) { mode = +e.target.dataset.m; kago.clear(); draw(); } }; $('yame').onclick = $('kau').onclick = () => { kago.clear(); draw(); };
+draw();
+</script></body></html>
