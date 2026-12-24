@@ -370,6 +370,7 @@
       <div id="die">–</div>
       <button class="btn" id="rollBtn" disabled>スロットを回す</button>
     </div>
+    <div id="ikiBar" hidden><span class="tx" id="ikiTx"></span><button class="btn" id="ikiGo" hidden>ここへ行く</button><button class="btn sub" id="ikiYame">やめる</button></div>   <!-- 乗り物カード：行き先を選ぶ間だけ -->
     <div id="slot" hidden>
       <div id="slMachine">
         <div id="slMsg"></div>
@@ -379,12 +380,13 @@
       <div id="slCands"></div>
     </div>
     <section class="win" id="wStat" aria-label="ステータス"><div class="wh"><b>ステータス</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb" id="statOne"></div></section>
-    <section class="win" id="wCard" aria-label="カード"><div class="wh"><b>カード</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><p class="note" style="margin:0">持っているカードはありません。カードは、双六の前のカード販売で買えるようにする予定です（まだ作っていません）。</p></div></section>
+    <section class="win" id="wCard" aria-label="カード"><div class="wh"><b>カード</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><div id="cardList"></div></div></section>
     <section class="win" id="wMinna" aria-label="みんなの様子"><div class="wh"><b>みんなの様子</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><table class="st" id="statTable"></table></div></section>
     <section class="win" id="wLog" aria-label="出来事の記録"><div class="wh"><b>出来事の記録</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><ul id="log"></ul></div></section>
     <section class="win" id="wAsobi" aria-label="あそびかた"><div class="wh"><b>あそびかた</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <p class="note">スロット：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1・<img class="slClo" src="slot_e/sodatsu2.png" alt="金">＝2 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 7 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、はじめに願いを込めた能力が +1、<img class="slClo" src="slot_e/sodatsu2.png" alt="金"> が 3 つなら +2。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
       <p class="note">分かれ道：着いた時に、行く道を選びます。目が余っていれば、そのまま続けて進みます。ぴったり止まった時は、そのマスの出来事のあと、次の番のはじめに選びます。短い道は雨が多く、長い道は晴れが多めです。　信号：近道には横断歩道の信号があります。自分の番が来るたびに、赤と青が入れ替わります。赤の時は、目がいくつでも、手前のマスで止まります。そのマスの出来事が起きて、番がおわります。手前のマスから始まる番は、押しボタンで青になり、必ず渡れます。遠回りは歩道橋なので、信号で止まりません。</p>
+      <p class="note">カード：自分の番の、スロットを回す前に、右下の「カード」から 1 番に 1 枚使えます。「乗り物」は、12 マス先までの好きなマスまで行けます（その番は、スロットを回しません。赤信号では止まります）。売り場はまだ無いので、今は試しに、自分で回す子が 1 枚ずつ持っています。</p>
       <p class="note">晴れ・曇り・雨のマス：止まると、能力が 1 つ動きます（晴れは +3、雨は −2、曇りは +2 か −2）。中学期のイベントは、まだありません。　みんなでのマス：全員で学校へ行き（今は、小学校のページを仮に使っています）、1 回ずつ、着いた場所の出来事が起きます（止まった子は結果が 2 倍）。　対決のマス：止まった子が種目（縄跳び＝体力・そろばん＝知性・大砲スイッチ・鉄骨あみだ＝精神力。直前と同じ種目は選べません）を決め、全員で対決します。順位で能力が動きます（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。　ゴール：誰かが着いたら、その周の残りの子が回して、おわりです。同じ周に着いた子は同じ順位です。</p>
     </div></section>
     <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
@@ -410,6 +412,7 @@
 </div></div>
 
 <script src="masu_chuu.js"></script>
+<script src="card_kimari.js"></script>
 <script src="event_kouho.js"></script>   <!-- キャラの名前の表と、曇りで動く幅だけ使う -->
 <script>
 // ---- 決めごと（数は、幼児期の盤 board.html と同じ）----
@@ -557,6 +560,7 @@ function buildBoard() {
   draw();
 }
 function draw() {
+  drawCard();
   document.querySelectorAll('.toks').forEach(t => { t.innerHTML = ''; });
   S.kids.forEach((k, n) => { const q = masuOfKid(k), t = $('tk' + q.id + '_' + q.i); if (t) t.insertAdjacentHTML('beforeend', `<span class="tok" style="background:${k.color}" title="${k.name}ちゃん">${n + 1}P</span>`); });
   document.querySelectorAll('.ms.now').forEach(e => e.classList.remove('now'));
@@ -581,6 +585,40 @@ $('menuBtn').onclick = e => { e.stopPropagation(); const on = $('menu').classLis
 document.querySelectorAll('#menu .mi[data-w]').forEach(m => m.onclick = () => openWin(m.dataset.w));
 document.querySelectorAll('.win .wx').forEach(x => x.onclick = closeWins);
 $('cardBtn').onclick = () => openWin('wCard');
+// ---- カード（2026-12-25「OK、まず中学期の盤に乗り物カードを入れて」。決まりは card_kimari.js）----
+//   使えるのは、自分の番の、スロットを回す前。売り場はまだ無いので、試しに、自分で回す子に「乗り物」を 1 枚ずつ持たせてある（TAMESHI）。CPU の子は、まだ持たない
+const TAMESHI = ['norimono'], cardOf = k => k.cards ||= k.cpu ? [] : TAMESHI.slice(), tsukaeru = i => i === S.turn && S.phase === 'roll' && !S.kids[i].cpu;
+function drawCard() {
+  const ima = S.kids[S.turn], hito = S.kids.map((k, i) => i).filter(i => !S.kids[i].cpu).sort((a, b) => (b === S.turn) - (a === S.turn));
+  $('cardBtn').textContent = `カード ${ima && !ima.cpu ? cardOf(ima).length : hito.length === 1 ? cardOf(S.kids[hito[0]]).length : 0}`;
+  $('cardList').innerHTML = hito.map(i => { const k = S.kids[i], C = cardOf(k); return (hito.length > 1 ? `<div class="cardKo">${dot(k)}${k.name}ちゃん</div>` : '') + (C.length ? C.map(c => `<div class="cardMai">${CARD.e(c)}<div><h3>${CARD[c].na}</h3><p>${CARD[c].koka}</p><p class="ko">${CARD[c].chuui}</p><button class="btn" data-i="${i}" data-c="${c}"${tsukaeru(i) ? '' : ' disabled'}>使う</button>${tsukaeru(i) ? '' : '<p class="ko" style="margin:6px 0 0">自分の番の、スロットを回す前に使えます。</p>'}</div></div>`).join('') : '<p class="note" style="margin:4px 0">持っているカードはありません。</p>'); }).join('') || '<p class="note" style="margin:0">自分で回す子がいないので、カードはありません。</p>';
+  $('cardList').querySelectorAll('button').forEach(b => b.onclick = () => { if (tsukaeru(+b.dataset.i)) norimonoTsukau(); });
+}
+// 乗り物で行けるマスの一覧：分かれ道の先は、道ごとにたどる。赤信号の手前と、ゴールで行き止まり。同じマスへ 2 通りで行ける時は、近い方
+function ikeru(k, max) {
+  const L = new Map(), tadoru = (m, n) => { for (; n <= max; n++) { const p = k.pos + n;
+    if (p > naga(m)) return eda(m).forEach(id => tadoru([...m, id], n));
+    const q = masuOf(m, p), key = kagi(q), o = L.get(key); if (!o || o.n > n) L.set(key, { key, n, q, michi: m, pos: p, aka: akaTome(m, k.pos, p - k.pos + 1) === p }); if (akaTome(m, k.pos, p - k.pos + 1) === p || q.kind === 'goal') return; } };
+  tadoru(k.michi, 1); return [...L.values()];
+}
+const ikiJi = o => `<b>${o.n} マス先・${KNAME[o.q.kind]}</b>${o.q.kind === 'goal' ? '' : `<br>${dokoText(o.q)}`}${o.aka ? '<br><span class="aka">この先は赤信号</span>' : ''}`;
+async function norimonoTsukau() {
+  const i = S.turn, k = S.kids[i], L = ikeru(k, CARD.norimono.max); closeWins(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); document.body.classList.add('ikisaki');
+  if (map3dOn()) MAP3D.norimonoYomu();                 // モデルは、演出の間も読み進める
+  turnText(undefined, 'カードを使います'); await CARD.fx('norimono', k); turnText(undefined, '行き先のマスを選んでください');
+  const o = map3dOn() ? await MAP3D.erabu(i, L, { ji: ikiJi, e: q => masuE(q.kind) }) : await ikiIchiran(k, L);
+  document.body.classList.remove('ikisaki');
+  if (!o) { S.phase = 'roll'; $('rollBtn').disabled = false; turnText(undefined, 'スロットを回してください'); draw(); return; }   // やめた：カードは減らない
+  cardOf(k).splice(cardOf(k).indexOf('norimono'), 1); log(`${k.name}ちゃん：「乗り物」カードを使った（${o.n} マス先・${KNAME[o.q.kind]}のマスへ）`);
+  S.phase = 'move'; S.chg = {}; S.dice = o.n; $('die').textContent = o.n; turnText(undefined, `乗り物で ${o.n} マス先へ`); draw();
+  if (map3dOn()) await MAP3D.noru(i, o.michi, k.pos, o.pos, o.n); else await matsu(500);
+  k.michi = o.michi; k.pos = o.pos; draw(); await matsu(250); land();
+}
+// マスの一覧で遊んでいる時：行き先を、札から選ぶ
+const ikiIchiran = (k, L) => new Promise(ok => { const sumu = o => { $('pick').classList.remove('on'); $('pickFoot').innerHTML = ''; ok(o); };
+  $('pickTitle').innerHTML = `${dot(k)} ${k.name}ちゃん、どこまで乗る？`; $('pickNote').textContent = '12 マス先までの、好きなマスで停まれます。';
+  $('pickList').innerHTML = L.map((o, j) => `<button class="pk" data-j="${j}"><span style="color:inherit">${ikiJi(o)}</span></button>`).join(''); $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => sumu(L[+b.dataset.j]));
+  $('pickFoot').innerHTML = '<button class="btn sub">やめる</button>'; $('pickFoot').firstChild.onclick = () => sumu(null); $('pick').classList.add('on'); });
 $('stage').addEventListener('pointerdown', closeWins);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWins(); });
 function drawStatOne() {

@@ -1,0 +1,38 @@
+// 双六を有利に運ぶカードの決まり（2026-12-25「OK、まず中学期の盤に乗り物カードを入れて」）。中学期の盤が読む。小学期の盤にも、あとで同じ物をつなぐ
+//   カードの一覧と、案の効き目は card.html。ここには、盤で動く物だけを書く。遊ぶ人に見せる文に、裏のステータスの言葉は入れない
+//   obi：絵の下の帯の場所（%。card.html と同じ数）
+window.CARD = {
+  norimono: { na: '乗り物', e: 'card_e/norimono_B.png', obi: [21, 58, 81.9], keitou: '進む', max: 12, koka: '12 マス先までの、好きなマスまで乗り物で行けます。', chuui: 'その番は、スロットを回しません。赤信号では止まります。' },
+};
+(() => {
+  const st = document.createElement('style'); st.textContent = `
+  .cd{position:relative;display:block;container-type:inline-size;aspect-ratio:832/1248;border-radius:10px;overflow:hidden} .cd img{display:block;width:100%;height:100%}
+  .cd .na{position:absolute;transform:translateY(-52%);display:flex;justify-content:center;white-space:nowrap;line-height:1;font-size:9.6cqw;font-weight:700;color:#8a5a3c;font-family:"Yu Gothic UI","Hiragino Maru Gothic ProN",sans-serif}
+  .cardMai{display:grid;grid-template-columns:112px 1fr;gap:14px;padding:12px 0;border-top:1px solid var(--line)} .cardMai:first-of-type{border-top:0} .cardMai h3{margin:0 0 4px;font-size:17px} .cardMai p{margin:0 0 6px;font-size:14px;line-height:1.6} .cardMai .ko{font-size:12.5px;color:var(--sub)}
+  .cardKo{font-size:14.5px;font-weight:700;margin:12px 0 2px;display:flex;align-items:center;gap:6px} .cardKo:first-child{margin-top:0}
+  #cardFx{position:fixed;inset:0;z-index:43;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(24,30,46,.42);overflow:hidden} #cardFx.on{display:flex}
+  #cardFx .wa{position:absolute;left:50%;top:46%;width:min(78%,560px);aspect-ratio:1;margin:calc(min(78%,560px) / -2) 0 0 calc(min(78%,560px) / -2);border-radius:50%;background:radial-gradient(circle,rgba(255,246,208,.9) 0,rgba(255,232,150,.4) 42%,rgba(255,232,150,0) 68%)}
+  #cardFx .cd{height:58%;max-height:420px;box-shadow:0 12px 30px rgba(0,0,0,.35)} #cardFx .hikari{position:absolute;inset:0;overflow:hidden}
+  #cardFx .hikari::before{content:"";position:absolute;top:-30%;height:160%;width:42%;left:calc(var(--x,-60) * 1%);background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.8),rgba(255,255,255,0));transform:rotate(16deg)}
+  #cardFx .tx{position:relative;font-size:20px;font-weight:700;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.55);padding:0 12px;text-align:center} #cardFx .tx i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;border:2px solid #fff}
+  #ikiBar{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:14;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 4px 16px rgba(0,0,0,.2);padding:8px 10px 8px 16px;width:max-content;max-width:calc(100% - 20px)} #ikiBar[hidden]{display:none}
+  #ikiBar .tx{font-size:15px;line-height:1.4} #ikiBar .tx b{font-size:17px} #ikiBar .btn{white-space:nowrap;flex:none} @media (max-width:600px){ #ikiBar{flex-wrap:wrap;justify-content:center;padding:8px 12px} #ikiBar .tx{flex:1 0 100%;text-align:center} #ikiBar .tx br{display:none} #ikiBar .tx b,#ikiBar .tx .aka{margin:0 .5em 0 0} }
+  body.ikisaki #hudBtns,body.ikisaki #last,body.ikisaki #menuBtn{visibility:hidden}`; document.head.appendChild(st);
+  CARD.e = key => { const c = CARD[key]; return `<span class="cd"><img src="${c.e}" alt=""><b class="na" style="left:${c.obi[0]}%;width:${c.obi[1]}%;top:${c.obi[2]}%">${c.na}</b><i class="hikari"></i></span>`; };
+  let actx = null; const ease = x => x < 0.5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2, back = x => 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2;
+  const tween = (dur, f) => new Promise(ok => { const t0 = performance.now(); let sumi = false; (function tick() { if (sumi) return; const x = Math.min(1, (performance.now() - t0) / 1000 / dur); f(x); if (x >= 1) { sumi = true; ok(); } else { let y = false; const g = () => { if (!y) { y = true; clearTimeout(tm); tick(); } }, tm = setTimeout(g, 60); requestAnimationFrame(g); } })(); });
+  function chime() {                                   // カードを使った時の音（高い音を 3 つ、短く。norimono.html と同じ）
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); const t = actx.currentTime; [[1318.5, 0], [1760, 0.09], [2637, 0.18]].forEach(([f, d]) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d); g.gain.linearRampToValueAtTime(0.06, t + d + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.5); o.connect(g).connect(actx.destination); o.start(t + d); o.stop(t + d + 0.55); }); } catch (e) { /* 鳴らせなくても、遊びには関わらない */ } }
+  // カードを使った時の演出（norimono.html の cardFx と同じ。1.6 秒）
+  CARD.fx = async (key, k) => {
+    let fx = document.getElementById('cardFx'); if (!fx) { fx = document.createElement('div'); fx.id = 'cardFx'; document.body.appendChild(fx); }
+    fx.innerHTML = `<div class="wa"></div>${CARD.e(key)}<div class="tx"><i style="background:${k.color}"></i>${k.name}ちゃんが 「${CARD[key].na}」カードを使った！</div>`;
+    const cd = fx.querySelector('.cd'), wa = fx.querySelector('.wa'), hk = fx.querySelector('.hikari'); fx.style.opacity = 0; fx.classList.add('on'); chime();
+    await tween(0.38, x => { const e = back(x); fx.style.opacity = Math.min(1, x * 2.5); cd.style.transform = `translateY(${(1 - e) * 46}px) scale(${0.35 + 0.65 * e}) rotate(${(1 - e) * -8}deg)`; wa.style.transform = `scale(${0.4 + 0.6 * x})`; });
+    await tween(0.5, x => { hk.style.setProperty('--x', -60 + 220 * x); wa.style.transform = `scale(${1 + 0.2 * x})`; });
+    await new Promise(r => setTimeout(r, 450));
+    await tween(0.3, x => { const e = ease(x); cd.style.transform = `translateY(${-70 * e}px) scale(${1 - 0.45 * e})`; fx.style.opacity = 1 - e; });
+    fx.classList.remove('on');
+  };
+})();
