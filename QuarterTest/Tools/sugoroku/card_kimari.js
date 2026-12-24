@@ -12,9 +12,11 @@ window.CARD = {
   shuffle: { na: '全員シャッフル', nedan: 30, e: 'card_e/shuffle_B.png', obi: [24.7, 50.7, 85.2], keitou: 'みんなを動かす', koka: '全員の居場所を、ばらばらに入れかえます。', chuui: '入れかわった場所から、スロットを回します。ゴールした子は動きません。' },
   harema: { na: '晴れ間', nedan: 30, e: 'card_e/harema_B.png', obi: [20.3, 59, 82], keitou: '天気', koka: '次に止まる曇りか雨のマスが、晴れになります。', chuui: '' },
   nijuumaru: { na: '二重丸', nedan: 30, e: 'card_e/nijuumaru_B.png', obi: [22.3, 55.3, 85.6], keitou: '天気', koka: '次の晴れのマスで、上がる分が 2 倍になります。', chuui: '' },
+  // nanmai：同じ時期に何枚でも買える（2026-12-25「OK、この形でワクチンカードを中学期の盤に入れて」）
+  wakuchin: { na: 'ワクチン', nedan: 10, e: 'card_e/wakuchin_B.png', obi: [20, 60, 81.5], keitou: '病気', jidou: true, nanmai: true, koka: '雨で菌が付く時に、自動で 1 枚使われて、菌を 1 つ防ぎます。', chuui: '病気になった後は、効きません。' },
 };
 // 名札などに出す印（子どものデータの名前 → 字と色）。お守りだけは、持っている間ずっと出す
-window.CARD_SHIRUSHI = { omamori: ['お守り', '#b8486c'], harema: ['晴れ間', '#b86e00'], nijuumaru: ['二重丸', '#b86e00'], ohirune: ['お昼寝', '#6257ad'], gouu: ['ゲリラ豪雨', '#41607f'] };
+window.CARD_SHIRUSHI = { omamori: ['お守り', '#b8486c'], wakuchin: ['ワクチン', '#2b7f5f'], harema: ['晴れ間', '#b86e00'], nijuumaru: ['二重丸', '#b86e00'], ohirune: ['お昼寝', '#6257ad'], gouu: ['ゲリラ豪雨', '#41607f'] };
 (() => {
   const st = document.createElement('style'); st.textContent = `
   .cd{position:relative;display:block;container-type:inline-size;aspect-ratio:832/1248;border-radius:10px;overflow:hidden} .cd img{display:block;width:100%;height:100%}
