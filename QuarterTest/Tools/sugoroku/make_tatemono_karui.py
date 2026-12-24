@@ -24,6 +24,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = os.path.join(HERE, 'tatemono_glb'), os.path.join(HERE, 'tatemono_karui_glb')
 # 2026-12-17 小学期の街の建物（tatemono_shou_glb → tatemono_shou_karui_glb）も同じやり方で軽くする：TATE_KI=shou を付けて動かす
 if os.environ.get('TATE_KI') == 'shou': SRC, OUT = os.path.join(HERE, 'tatemono_shou_glb'), os.path.join(HERE, 'tatemono_shou_karui_glb')
+# 2026-12-24 中学期の街の建物（tatemono_chuu_glb → tatemono_chuu_karui_glb）：TATE_KI=chuu
+if os.environ.get('TATE_KI') == 'chuu': SRC, OUT = os.path.join(HERE, 'tatemono_chuu_glb'), os.path.join(HERE, 'tatemono_chuu_karui_glb')
 TMP = tempfile.mkdtemp(prefix='tate_karui_')
 ESIZE, NSIZE = 2048, 1024          # 色の絵・凹凸の絵の大きさ（色の絵は make_machi_data.mjs が 1024 に縮める。はじめから 1024 で写すと、ぼやけた）
 # 建物ごとの決め。tri：三角形の数／out・inn：壁から手前・奥へ、どこまでを平らにするか（建物の高さに対する割合）／kabe：False で壁を平らにしない
@@ -168,7 +170,57 @@ OYAKO_KIRI = [((-0.72, 0.72, -0.72, 0.72, -0.96, -0.47), 1500), ((-0.72, 0.72, -
 # 2026-12-24「カラオケボックスをMeshyで立体にして」：壁は箱 1 つ。ひさし・電球・縦の看板（壁より前）と、屋上のふち・マイクは、元の形を切り出して間引く
 KARAOKE_HAKO = [(-0.635, 0.634, -0.521, 0.650, -0.952, 0.47)]
 KARAOKE_KIRI = [((-0.66, 0.66, -0.70, -0.524, -0.70, 0.43), 2500), ((-0.66, 0.66, -0.54, 0.67, 0.43, 0.545), 700), ((-0.50, -0.10, -0.46, -0.15, 0.50, 0.96), 1800)]
-HAKO = {'KARAOKE_HAKO': KARAOKE_HAKO, 'OYAKO_HAKO': OYAKO_HAKO, 'KOSEN_HAKO': KOSEN_HAKO, 'SHOUGYOU_HAKO': SHOUGYOU_HAKO, 'TAWA_HAKO': TAWA_HAKO, 'EKI_HAKO': EKI_HAKO, 'DENSHA_HAKO': DENSHA_HAKO, 'TAXI_HAKO': TAXI_HAKO, 'KOBAN_HAKO': KOBAN_HAKO, 'BUS_HAKO': BUS_HAKO, 'BASUTEI_HAKO': BASUTEI_HAKO, 'YUUBIN_HAKO': YUUBIN_HAKO, 'CAFE_HAKO': CAFE_HAKO, 'BIKE_HAKO': BIKE_HAKO, 'NIKUYA_HAKO': NIKUYA_HAKO, 'SAKANAYA_HAKO': SAKANAYA_HAKO, 'DAGASHI_HAKO': DAGASHI_HAKO, 'BUNBOUGU_HAKO': BUNBOUGU_HAKO, 'HANAYA_HAKO': HANAYA_HAKO, 'HAISHA_HAKO': HAISHA_HAKO, 'SENTOU_HAKO': SENTOU_HAKO, 'KEIHOU_HAKO': KEIHOU_HAKO, 'TOUROU_HAKO': TOUROU_HAKO, 'AKAMON_HAKO': AKAMON_HAKO, 'POSUTO_HAKO': POSUTO_HAKO, 'DANCHI_HAKO': _danchi_hako(), 'SUPER_HAKO': SUPER_HAKO, 'PACHINKO_HAKO': PACHINKO_HAKO, 'TOSHOKAN_HAKO': TOSHOKAN_HAKO, 'SHIYAKUSHO_HAKO': SHIYAKUSHO_HAKO, 'SHOUBOU_HAKO': SHOUBOU_HAKO, 'JINJA_HAKO': JINJA_HAKO}
+# ---- 中学期の街（TATE_KI=chuu）----
+# 駅ビル（2026-12-24「OK、駅ビルを軽くして見せて」。Meshy 7.5、横 1.90・奥行き 0.99・高さ 0.74。正面は -y）：dougu/_danmen_hakaru.py で測った寸法。
+#   線路のみぞ（y -0.133〜-0.005、底 z 0.147）は x の向きに突きぬける。本体・手前の屋上・みぞのふち・ホーム・奥の屋上・屋上のふち（手前と奥を 3 辺ずつ）を箱にする
+#   ひさし・外灯と案内板・ホームの手すり・柱とベンチと階段・ホームの屋根は、元の形を切り出して間引く
+#   上に載る箱は 0.140 から始めて、本体の上の面（0.142）をすっかり隠す（隠れた面は kakure で外し、その分の絵の場所を見える壁に回す）
+CEKI_HAKO = [(-0.944, 0.944, -0.400, 0.487, -0.368, 0.142), (-0.944, 0.944, -0.400, -0.133, 0.140, 0.197), (-0.944, 0.944, -0.135, -0.003, 0.140, 0.147), (-0.944, 0.944, -0.027, -0.003, 0.140, 0.162),
+    (-0.935, 0.935, -0.005, 0.252, 0.140, 0.217), (-0.944, 0.944, 0.25, 0.487, 0.140, 0.197),
+    (-0.951, 0.951, -0.416, -0.393, 0.171, 0.229), (-0.951, -0.930, -0.393, -0.133, 0.171, 0.229), (0.930, 0.951, -0.393, -0.133, 0.171, 0.229),
+    (-0.951, 0.951, 0.472, 0.496, 0.171, 0.229), (-0.951, -0.930, 0.25, 0.472, 0.171, 0.229), (0.930, 0.951, 0.25, 0.472, 0.171, 0.229)]
+CEKI_KIRI = [((-0.96, 0.96, -0.50, -0.4015, -0.24, -0.14), 600), ((-0.925, 0.925, -0.388, -0.134, 0.201, 0.35), 1000), ((-0.925, 0.925, 0.252, 0.468, 0.201, 0.34), 200),
+    ((-0.95, -0.702, -0.006, 0.252, 0.221, 0.30), 500), ((0.752, 0.95, -0.006, 0.252, 0.221, 0.30), 500), ((-0.70, 0.75, -0.006, 0.252, 0.221, 0.318), 2000), ((-0.72, 0.77, 0.02, 0.26, 0.318, 0.38), 300)]
+# 残りの 33 個（2026-12-24「OK、残りの33個も軽くして」）：dougu/_men_hakaru.py が測った面から、本体と屋上のふち（4 辺）を箱にする。
+#   箱から出ている物（ひさし・看板・室外機・植木・階段・ドームなど）は、soto の数まで自動で切り出して間引く（1 つずつ範囲を書かない）
+#   _biru(壁 x0,x1,y0,y1, 屋上の高さ, ふちの外 x0,x1,y0,y1, ふちの内 x0,x1,y0,y1, ふちの下・上, 足す箱)
+def _biru(kabe, zr, soto, uchi, zb, zt, tasu=(), z0=-0.953):
+    X0, X1, Y0, Y1 = soto; a, b, c, d = uchi; zb = min(zb, zr - .003)      # ふちは屋上の面より下から始める（上から始めると、内側に黒いすき間が見えた）
+    return [(*kabe, z0, zr), (X0, X1, Y0, c, zb, zt), (X0, X1, d, Y1, zb, zt), (X0, a, c, d, zb, zt), (b, X1, c, d, zb, zt), *tasu]
+CHUU = {   # 名前: (箱, はみ出した物の三角形の数, 奥へどこまで絵を写すか)
+    '01_tokei_renga': ([(-.157, .157, -.157, .157, -.89, .61)], 5000, .1),   # 赤レンガの時計塔（12/18 に作り置きした物）。丸い台は箱にせず、間引いて残す
+    '03_gesen': (_biru((-.936, .936, -.612, .731), .645, (-.952, .952, -.638, .745), (-.89, .89, -.58, .69), .635, .710, z0=-.711), 3000, .3),
+    '04_honya': (_biru((-.929, .929, -.462, .554), .642, (-.952, .952, -.483, .576), (-.89, .89, -.43, .52), .63, .705, z0=-.70), 3000, .3),
+    '05_crepe': (_biru((-.923, .923, -.483, .671), .317, (-.941, .941, -.502, .682), (-.86, .86, -.43, .62), .325, .384, z0=-.743), 3500, .4),
+    '06_eigakan': (_biru((-.929, .929, -.437, .646), .416, (-.952, .952, -.451, .670), (-.89, .89, -.39, .62), .44, .494, [(-.515, .515, -.45, -.355, .40, .65)], z0=-.651), 3500, .3),
+    '07_suizokukan': (_biru((-.928, .928, -.650, .799), .345, (-.952, .952, -.674, .822), (-.90, .90, -.62, .77), .33, .390, z0=-.726), 3500, .3),
+    '08_planeta': (_biru((-.926, .926, -.716, .857), -.010, (-.951, .951, -.742, .880), (-.90, .90, -.69, .82), -.04, .021, z0=-.703), 3500, .3),
+    '09_furugi': (_biru((-.927, .929, -.382, .495), .259, (-.952, .951, -.409, .520), (-.90, .90, -.37, .48), .25, .289, z0=-.296), 3500, .45),
+    '10_gakki': (_biru((-.931, .931, -.410, .458), .196, (-.952, .951, -.427, .482), (-.90, .90, -.39, .45), .185, .226, z0=-.371), 3500, .3),
+    '11_byouin': (_biru((-.945, .944, -.433, .896), .581, (-.952, .951, -.477, .921), (-.89, .89, -.44, .86), .585, .642, [(-.829, -.455, .579, .868, .57, .785)], z0=-.834), 2500, .1),
+    '12_juku': (_biru((-.794, .577, -.588, .708), .648, (-.804, .587, -.600, .718), (-.74, .53, -.54, .66), .65, .712), 2500, .1),
+    '13_hyakkaten': ([(-.921, .921, -.368, .460, -.464, .102), (-.376, .921, -.368, .226, .10, .290)], 6000, .25),
+    '14_hotel': (_biru((-.655, .655, -.306, .487), .756, (-.671, .671, -.321, .502), (-.625, .625, -.29, .47), .75, .798, [(-.192, .192, .128, .404, .75, .927)]), 2500, .1),
+    '15_tvkyoku': (_biru((-.552, .552, -.287, .386), .292, (-.561, .561, -.300, .393), (-.53, .53, -.27, .35), .285, .333), 4000, .1),
+    'b01_beige': (_biru((-.457, .457, -.405, .493), .766, (-.471, .471, -.420, .508), (-.43, .43, -.38, .48), .75, .804, [(-.088, .229, .174, .419, .75, .932)]), 1200, .1),
+    'b02_glass': (_biru((-.437, .437, -.427, .428), .833, (-.462, .461, -.452, .453), (-.41, .41, -.40, .40), .80, .878, [(-.462, .461, -.452, .453, -.605, -.526)]), 1800, .1),
+    'b03_dan': ([(-.569, .568, -.372, .460, -.953, .193), (-.386, .384, -.280, .429, .19, .915), (-.569, .568, -.372, -.350, .19, .206), (-.569, .568, .43, .46, .19, .206), (-.569, -.54, -.35, .43, .19, .206), (.54, .568, -.35, .43, .19, .206),
+                 (-.386, .384, -.280, -.26, .91, .951), (-.386, .384, .41, .429, .91, .951), (-.386, -.36, -.26, .41, .91, .951), (.36, .384, -.26, .41, .91, .951)], 3000, .1),
+    'b04_mansion': (_biru((-.522, .522, -.342, .456), .648, (-.534, .534, -.352, .468), (-.49, .49, -.33, .44), .64, .700), 4000, .1),
+    'b05_zakkyo': (_biru((-.454, .297, -.321, .427), .790, (-.456, .299, -.323, .429), (-.43, .27, -.29, .39), .785, .869), 3500, .1),
+    'b06_renga': (_biru((-.558, .558, -.503, .566), .724, (-.578, .577, -.523, .586), (-.52, .52, -.47, .52), .71, .796), 2500, .1),
+    'b07_pan': (_biru((-.683, .683, -.494, .647), .612, (-.710, .710, -.514, .669), (-.62, .62, -.44, .59), .63, .694), 3500, .3),
+    'b08_kutsu': (_biru((-.599, .597, -.522, .649), .751, (-.621, .620, -.542, .671), (-.55, .55, -.47, .60), .765, .826), 2200, .2),
+    'b09_biyou': (_biru((-.742, .742, -.590, .673), .656, (-.764, .764, -.609, .694), (-.69, .69, -.54, .64), .67, .740), 3500, .2),
+    'b10_maru': ([(-.709, .709, -.708, .712, -.953, .686, .233, 'maru'), (-.187, .187, .319, .616, .68, .951)], 2200, .1),   # maru：右手前の角（+x・-y）が丸い。8 つ組で、7 つ目が丸みの半径
+    'b11_pillar': (_biru((-.398, .398, -.352, .352), .672, (-.410, .410, -.365, .365), (-.37, .37, -.32, .32), .665, .710), 2000, .1),
+    'b12_midori': (_biru((-.481, .481, -.447, .512), .733, (-.495, .495, -.462, .528), (-.45, .45, -.42, .49), .73, .793, [(-.34, .03, .062, .279, .72, .92)]), 3000, .1),
+    'b13_kuriiro': (_biru((-.444, .444, -.401, .460), .755, (-.462, .462, -.410, .472), (-.42, .42, -.38, .43), .755, .804, [(-.062, .234, .150, .390, .745, .927)]), 1500, .1),
+    'b14_kiiro': (_biru((-.923, .926, -.554, .653), .763, (-.942, .942, -.567, .677), (-.85, .85, -.50, .60), .79, .834), 2500, .62),
+    'b15_hana': (_biru((-.546, .546, -.415, .515), .577, (-.560, .560, -.431, .528), (-.52, .52, -.39, .49), .58, .620), 4500, .1),
+    # 車と木は、箱にせず全体を間引く
+    'c01_kuruma': ([], 3000, .05), 'c02_truck': ([], 3000, .05), 'c03_wagon': ([], 3000, .05), 'k01_gairoju': ([], 2400, .05), 'k02_ookinaki': ([], 3500, .05)}
+HAKO = {**{k: v[0] for k, v in CHUU.items()}, 'CEKI_HAKO': CEKI_HAKO, 'KARAOKE_HAKO': KARAOKE_HAKO, 'OYAKO_HAKO': OYAKO_HAKO, 'KOSEN_HAKO': KOSEN_HAKO, 'SHOUGYOU_HAKO': SHOUGYOU_HAKO, 'TAWA_HAKO': TAWA_HAKO, 'EKI_HAKO': EKI_HAKO, 'DENSHA_HAKO': DENSHA_HAKO, 'TAXI_HAKO': TAXI_HAKO, 'KOBAN_HAKO': KOBAN_HAKO, 'BUS_HAKO': BUS_HAKO, 'BASUTEI_HAKO': BASUTEI_HAKO, 'YUUBIN_HAKO': YUUBIN_HAKO, 'CAFE_HAKO': CAFE_HAKO, 'BIKE_HAKO': BIKE_HAKO, 'NIKUYA_HAKO': NIKUYA_HAKO, 'SAKANAYA_HAKO': SAKANAYA_HAKO, 'DAGASHI_HAKO': DAGASHI_HAKO, 'BUNBOUGU_HAKO': BUNBOUGU_HAKO, 'HANAYA_HAKO': HANAYA_HAKO, 'HAISHA_HAKO': HAISHA_HAKO, 'SENTOU_HAKO': SENTOU_HAKO, 'KEIHOU_HAKO': KEIHOU_HAKO, 'TOUROU_HAKO': TOUROU_HAKO, 'AKAMON_HAKO': AKAMON_HAKO, 'POSUTO_HAKO': POSUTO_HAKO, 'DANCHI_HAKO': _danchi_hako(), 'SUPER_HAKO': SUPER_HAKO, 'PACHINKO_HAKO': PACHINKO_HAKO, 'TOSHOKAN_HAKO': TOSHOKAN_HAKO, 'SHIYAKUSHO_HAKO': SHIYAKUSHO_HAKO, 'SHOUBOU_HAKO': SHOUBOU_HAKO, 'JINJA_HAKO': JINJA_HAKO}
 KIME = {
     # 八百屋：ふつうの厚み（out 0.032）では、角の木の柱が途中だけ壁へ押しつけられて波打った。柱は形のまま残し、壁の細かいでこぼこだけ平らにする。
     #   木箱・ひさし・丸い看板と細かい物が多く、3,000・4,500 では看板が八角形になった
@@ -255,6 +307,7 @@ KIME = {
     '25_densha': dict(hako='DENSHA_HAKO', kiri=DENSHA_KIRI, out=0.01),   # 電車の先頭車（2026-12-18）
     '27_eki': dict(hako='EKI_HAKO', kiri=EKI_KIRI, out=0.01),   # 駅（2026-12-18）
     '28_shougyou': dict(hako='SHOUGYOU_HAKO', kiri=SHOUGYOU_KIRI, out=0.01),   # 商業ビル（2026-12-18）
+    '02_eki': dict(hako='CEKI_HAKO', kiri=CEKI_KIRI, out=0.01, inn=0.20, kakure=True),   # 中学期の駅ビル（2026-12-24）。inn：店の奥の棚（壁から 0.12 奥）まで線を届かせる（0.12 では、線路の右はしのくぼみに届かず黒くなった）
     '32_karaoke': dict(hako='KARAOKE_HAKO', kiri=KARAOKE_KIRI, out=0.01),   # カラオケボックス（2026-12-24）
     '29_tawaman': dict(hako='TAWA_HAKO', kiri=TAWA_KIRI, out=0.01),   # タワマン（2026-12-18）
     '30_kosenkyou': dict(hako='KOSEN_HAKO', kiri=KOSEN_KIRI, out=0.01),   # 跨線橋（2026-12-18）
@@ -269,6 +322,8 @@ KIME = {
     '02_super': dict(hako='SUPER_HAKO', kiri=SUPER_KIRI, inn=0.25),   # スーパーも団地と同じく、箱に絵を写す。inn：店先の奥の壁（0.14 奥）まで線を届かせる
     '02_ie_aka': dict(tri=4500, inn=0.032),     # 3,000 では、ベランダの手すりの柱がつぶれた。inn 0.05 では、横の壁のアーチ形のくぼみが半分だけ押しつけられて裂けた
 }
+KIME.update({k: dict(hako=k, soto=v[1], out=0.01, inn=v[2], kakure=True) for k, v in CHUU.items()})   # 中学期の街（2026-12-24）
+KIME['b10_maru']['nuri'] = [('y', .712, -.62, .62, -.93, -.655)]   # 裏の 1 階の壁に、ひび割れのような模様が出ていたので、壁の色でぬる（向き, 面の位置, x0, x1, z0, z1）
 ONLY = [x for x in os.environ.get('TATE_ONLY', '').split(',') if x]
 import json
 TAMESHI = json.loads(os.environ.get('TATE_KIME', '{}'))      # 試す時だけ：TATE_KIME='{"02_ie_aka": {"tri": 5000}}' で、KIME の上から決めを重ねる（決まったら KIME に書く）
@@ -416,9 +471,22 @@ def tsukuru(name, K):
                 bm.faces.new((qv[0], qv[1], qv[4], qv[5])); bm.faces.new((qv[1], qv[2], qv[3], qv[4]))
                 for i in range(6): j = (i + 1) % 6; bm.faces.new((pv[i], pv[j], qv[j], qv[i]))
                 continue
+            if len(e) == 8:    # 2026-12-24 角の丸いビル：右手前の角を半径 e[6] で丸めた柱
+                x0, x1, y0, y1, z0, z1, R, _ = e; pt = [(x0, y0)] + [(x1 - R + R * math.sin(a), y0 + R - R * math.cos(a)) for a in np.linspace(0, math.pi / 2, 9)] + [(x1, y1), (x0, y1)]
+                lo_ = [bm.verts.new((x, y, z0)) for x, y in pt]; hi_ = [bm.verts.new((x, y, z1)) for x, y in pt]; bm.faces.new(hi_)
+                for i in range(len(pt)): j = (i + 1) % len(pt); bm.faces.new((lo_[i], lo_[j], hi_[j], hi_[i]))
+                continue
             x0, x1, y0, y1, z0, z1 = e
             r = bmesh.ops.create_cube(bm, size=1.0)
             for v in r['verts']: v.co = ((x0 + x1) / 2 + v.co.x * (x1 - x0), (y0 + y1) / 2 + v.co.y * (y1 - y0), (z0 + z1) / 2 + v.co.z * (z1 - z0))
+        if K.get('kakure'):    # 2026-12-24 箱の面のうち、底と、ほかの箱の中にすっかり隠れる面を外す（絵の場所を、見える面だけで使う）。kakure を書いた建物だけ
+            zb = min([e[4] for e in HAKO[K['hako']]] or [0]); keshi = []; bm.normal_update()
+            naka = lambda p: any(len(e) == 6 and e[0] - 1e-5 <= p.x <= e[1] + 1e-5 and e[2] - 1e-5 <= p.y <= e[3] + 1e-5 and e[4] - 1e-5 <= p.z <= e[5] + 1e-5 for e in HAKO[K['hako']])
+            for f in bm.faces:
+                if len(f.verts) != 4: continue
+                a, b, c, d = [v.co for v in f.verts]; g = [0.002, 0.1, 0.3, 0.5, 0.7, 0.9, 0.998]
+                if (f.normal.z < -0.9 and a.z < zb + 1e-4) or all(naka(a + (b - a) * u + (d - a) * v + f.normal * 5e-4) for u in g for v in g): keshi.append(f)
+            print('  隠れて外した面', len(keshi), '/', len(bm.faces)); bmesh.ops.delete(bm, geom=keshi, context='FACES')
         bm.to_mesh(me); bm.free(); lo = bpy.data.objects.new('karui', me); sc.collection.objects.link(lo); K = dict(K, kabe=False, tri=10 ** 9)
         for (x0, x1, y0, y1, z0, z1), n in K.get('kiri', []):      # 細かい物（カート・かご）は、元の形を切り出して間引き、箱に足す
             only(hi); bpy.ops.object.duplicate(); c = bpy.context.view_layer.objects.active
@@ -427,6 +495,30 @@ def tsukuru(name, K):
             bm.to_mesh(c.data); bm.free(); c.matrix_world.identity()
             m = c.modifiers.new('d', 'DECIMATE'); m.ratio = min(1.0, n / max(1, tri(c.data))); m.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier=m.name)
             c.data.materials.clear(); only(lo); c.select_set(True); bpy.context.view_layer.objects.active = lo; bpy.ops.object.join()
+        if K.get('soto'):      # 2026-12-24 箱からはみ出した物を自動で集めて、soto の数まで間引く。壁の細かいでこぼこ（0.012 より出ていないかたまり）は捨てる
+            hm = hi.data; hm.calc_loop_triangles(); F = np.empty(len(hm.loop_triangles) * 3, np.int64); hm.loop_triangles.foreach_get('vertices', F); F = F.reshape(-1, 3)
+            deru = np.full(len(co), 9.0); jiku = np.zeros(len(co), int)      # jiku：いちばん近い箱の、どの面から出ているか（0〜5）
+            for e in HAKO[K['hako']]:
+                x0, x1, y0, y1, z0, z1 = e[:6]; d6 = np.array([x0 - co[:, 0], co[:, 0] - x1, y0 - co[:, 1], co[:, 1] - y1, z0 - co[:, 2], co[:, 2] - z1]); dd = d6.max(0)
+                if len(e) == 8: cx, cy = x1 - e[6], y0 + e[6]; kd_ = (co[:, 0] > cx) & (co[:, 1] < cy); dd = np.where(kd_, np.maximum(dd, np.hypot(co[:, 0] - cx, co[:, 1] - cy) - e[6]), dd)
+                jiku = np.where(dd < deru, d6.argmax(0), jiku); deru = np.minimum(deru, dd)
+            F = F[(deru[F] > 0.005).all(1)]; L = np.arange(len(co))
+            for _ in range(200):       # つながったかたまりごとの番号
+                m_ = L[F].min(1); L2 = L.copy()
+                for q in range(3): np.minimum.at(L2, F[:, q], m_)
+                L2 = np.minimum(L2, L2[L2]); L2 = np.minimum(L2, L2[L2])
+                if (L2 == L).all(): break
+                L = L2
+            mx = np.zeros(len(co)); np.maximum.at(mx, L[F].ravel(), deru[F].ravel()); ko = np.bincount(L[F[:, 0]], minlength=len(co)); F = F[(mx[L[F[:, 0]]] > 0.012) & (ko[L[F[:, 0]]] > 30)]
+            if len(F):
+                # 切り口の点は、壁の中へ少し差し込む（0.005 のすき間が、細い線になって見えた）
+                ed = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1); ue_, kz_ = np.unique(ed[:, 0] * len(co) + ed[:, 1], return_counts=True); fu = ue_[kz_ == 1]; fu = np.unique(np.concatenate([fu // len(co), fu % len(co)])); fu = fu[deru[fu] < 0.012]
+                co[fu, jiku[fu] // 2] += np.where(jiku[fu] % 2 == 0, 1, -1) * (deru[fu] + 0.002)
+                u_, inv = np.unique(F, return_inverse=True); cm = bpy.data.meshes.new('soto'); cm.vertices.add(len(u_)); cm.vertices.foreach_set('co', co[u_].astype(np.float32).ravel())
+                cm.loops.add(F.size); cm.loops.foreach_set('vertex_index', inv.ravel().astype(np.int32)); cm.polygons.add(len(F)); cm.polygons.foreach_set('loop_start', np.arange(0, F.size, 3, dtype=np.int32)); cm.update(calc_edges=True); cm.validate()
+                c = bpy.data.objects.new('soto', cm); sc.collection.objects.link(c); only(c); n1 = tri(cm)
+                m = c.modifiers.new('d', 'DECIMATE'); m.ratio = min(1.0, K['soto'] / max(1, n1)); m.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier=m.name)
+                print('  はみ出した物', n1, '->', tri(c.data)); only(lo); c.select_set(True); bpy.context.view_layer.objects.active = lo; bpy.ops.object.join()
     else:
         only(hi); bpy.ops.object.duplicate(); lo = bpy.context.view_layer.objects.active; lo.name = 'karui'
     if K.get('awase'):     # 平らにする前につなぐ（平らにした後でつないでも、12 万面で止まったまま）
@@ -470,7 +562,16 @@ def tsukuru(name, K):
     for s, k in zip(hi.material_slots, keep): s.material = k
     px = np.empty(ESIZE * ESIZE * 4, dtype=np.float32); img.pixels.foreach_get(px); px = px.reshape(-1, 4)
     mk = np.empty(ESIZE * ESIZE * 4, dtype=np.float32); msk.pixels.foreach_get(mk); hit = mk.reshape(-1, 4)[:, 0] > 0.5
-    umeru(px, hit); img.pixels.foreach_set(px.ravel()); img.update()
+    umeru(px, hit)
+    for muki, pos, a0, a1, z0, z1 in K.get('nuri', []):     # 2026-12-24 壁の四角い所を、すぐ上の壁の色でぬる（向き y の面だけ）
+        ul = lo.data.uv_layers.active.data
+        for p in lo.data.polygons:
+            if p.normal.y < 0.99 or abs(p.center.y - pos) > 0.003 or p.area < 0.3: continue
+            P3 = np.array([(lo.data.vertices[v].co.x, lo.data.vertices[v].co.z, 1.0) for v in p.vertices]); U = np.array([ul[i].uv[:] for i in p.loop_indices])
+            A = np.linalg.lstsq(P3, U, rcond=None)[0]; iro = lambda x, z: tuple(np.clip((np.array([x, z, 1.0]) @ A * ESIZE).astype(int), 0, ESIZE - 1))
+            I = px.reshape(ESIZE, ESIZE, 4); gg = np.array([I[iro(x, z)[1], iro(x, z)[0], :3] for x in np.linspace(a0 + .1, a1 - .1, 40) for z in np.linspace(z1 + .04, z1 + .11, 8)]); c_ = np.median(gg, axis=0)
+            q0, q1 = np.array(iro(a0, z0)), np.array(iro(a1, z1)); l_, h_ = np.minimum(q0, q1), np.maximum(q0, q1); I[l_[1]:h_[1] + 1, l_[0]:h_[0] + 1, :3] = c_; print('  ぬった所', l_, h_, c_.round(2))
+    img.pixels.foreach_set(px.ravel()); img.update()
     # 凹凸の絵（面の向き）：元の細かい形の陰を、少ない三角形の上に出す
     sc.cycles.samples = 8; erabu(); nt.nodes.active = tn; bpy.ops.object.bake(type='NORMAL')
     nt.nodes.remove(tm); nt.links.new(ti.outputs['Color'], bsdf.inputs['Base Color'])

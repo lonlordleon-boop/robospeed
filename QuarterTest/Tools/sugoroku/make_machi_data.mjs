@@ -24,6 +24,7 @@ const JOBS = [
   { src: 'gate_glb', out: 'machi_gate_data.js', name: 'MACHI_GATE_GLB', size: 1024, title: 'ゴールのゲートのモデル', unit: '個' },   // 2026-12-11「ゴールに通過ゲートのようなものがほしい」（Meshy-7、三角 4,000）
   { src: 'tatemono_shou_glb', alt: 'tatemono_shou_karui_glb', out: 'machi_shou_data.js', nuku: ['29_tawaman.glb'] /* 2026-12-24 タワマンは中学期へ移した */, name: 'MACHI_SHOU_GLB', size: 1024, title: '小学期の街の建物のモデル', unit: '軒' },   // 2026-12-17 小学期の街の建物（Meshy 7.5 → make_tatemono_karui.py を TATE_KI=shou で軽くした物）
   { src: 'norimono_glb', out: 'machi_norimono_data.js', name: 'MACHI_NORIMONO_GLB', size: 1024, title: '乗り物カードの乗り物のモデル', unit: '台' },   // 2026-12-12 乗り物カードのタクシー（Meshy 7.5 を Meshy のサイトで三角 10,000 に減らした物）。乗っている間は近くで映るので絵は 1024
+  { src: 'tatemono_chuu_karui_glb', tasu: ['tatemono_shou_karui_glb/29_tawaman.glb', 'tatemono_shou_karui_glb/25_densha.glb'], out: 'machi_chuu_data.js', name: 'MACHI_CHUU_GLB', size: 1024, chiisaku: /^(c|k)\d/, title: '中学期の街の建物のモデル', unit: '個' },   // 2026-12-24「OK、中学期の街に置いてみて」。軽くした物だけ（元は 1 個 60MB）。tasu：ほかのフォルダーから足す物／chiisaku：車と木は絵を半分の大きさに
 ];
 // 2026-12-12 名前（例：norimono_glb）を渡すと、その組だけ作る（ほかの組のファイルは書き換えない）。渡さなければ全部
 const ONLY = process.argv[2];
@@ -96,18 +97,18 @@ try {
     const [from, b64] = v.split('|'); return { from, bytes: Buffer.from(b64, 'base64') };
   }
 
-  for (const { src: SRC, alt: ALT, out: OUT, name: NAME, size: SIZE, title, unit, nuku = [] } of JOBS) {
+  for (const { src: SRC, alt: ALT, out: OUT, name: NAME, size: SIZE, title, unit, nuku = [], tasu = [], chiisaku } of JOBS) {
   if (!fs.existsSync(SRC) || (ONLY && ONLY !== SRC)) continue;
   const out = {}; let total = 0;
-  for (const f of fs.readdirSync(SRC).filter(f => f.endsWith('.glb') && !nuku.includes(f)).sort()) {
-    const from = ALT && fs.existsSync(path.join(ALT, f)) ? ALT : SRC;   // 三角形を減らした物があれば、そちら
+  for (const ff of [...fs.readdirSync(SRC).filter(f => f.endsWith('.glb') && !nuku.includes(f)).sort(), ...tasu]) {
+    const f = path.basename(ff), from = ff !== f ? path.dirname(ff) : ALT && fs.existsSync(path.join(ALT, f)) ? ALT : SRC;   // 三角形を減らした物があれば、そちら
     const g = readGlb(path.join(from, f)), name = f.replace(/^\d+_/, '').replace(/\.glb$/, '');
     // 2026-12-11 透ける絵（金網の網の目。材質が BLEND・MASK の物）は、PNG のまま入れる。JPEG にすると透けが消え、Chrome で縮めると透けた所の色が黒になって、ふちが黒くにじむ
     const sukeru = new Set(); (g.json.materials || []).forEach(m => { const t = m.alphaMode && m.alphaMode !== 'OPAQUE' && m.pbrMetallicRoughness && m.pbrMetallicRoughness.baseColorTexture; if (t) sukeru.add(g.json.textures[t.index].source); });
     for (const [ix, im] of (g.json.images || []).entries()) {
       if (im.bufferView === undefined) continue;
       if (sukeru.has(ix)) { const b = g.views[im.bufferView]; if ((im.mimeType || '') !== 'image/png' || b.readUInt32BE(16) > SIZE || b.readUInt32BE(20) > SIZE) throw new Error(name + ' の透ける絵は、' + SIZE + ' 以下の PNG で作っておく'); console.log(`  ${name}  透ける絵 ${b.readUInt32BE(16)}x${b.readUInt32BE(20)} ${(b.length / 1024).toFixed(0)}KB（そのまま）`); continue; }
-      const before = g.views[im.bufferView], r = await shrink(before, im.mimeType || 'image/jpeg', SIZE);
+      const before = g.views[im.bufferView], r = await shrink(before, im.mimeType || 'image/jpeg', chiisaku && chiisaku.test(f) ? SIZE / 2 : SIZE);
       g.views[im.bufferView] = r.bytes; im.mimeType = 'image/jpeg';
       console.log(`  ${name}  絵 ${r.from} ${(before.length / 1024).toFixed(0)}KB → ${SIZE} ${(r.bytes.length / 1024).toFixed(0)}KB`);
     }
