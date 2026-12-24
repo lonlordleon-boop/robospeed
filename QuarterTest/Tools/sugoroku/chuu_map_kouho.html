@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中学期の盤 マップの候補</title>
+<!-- 2026-12-24「中学期のマップ案を出して欲しい。希望としては、さらにジオラマ感がある方が良いのと、分岐も多岐に渡ってる感じが欲しい。あと、進むにつれて都会になって行く感じが良いかな？それは大人になって都会へと旅立つみたいなのとかけてたりする。とはいえ、今後、高校、大学どうすんねんってのはある。」
+     2026-12-24（続き）「幼児期（町）、小学期（繁華街）、中学期（都会）みたいな感じの変化できているってことで、一つのマップで村から都会という意味じゃないよ」→ 全体が都会の 3 案（D・E・F）に作り直した。前の A〜C（里から都会へ）は dougu/_bak_chuu_map_kouho_1224_mura.html
+     道・高さ・街の広がりだけを見る模型。建物と木は、場所と高さの見当を付けるための箱（本番の物ではない）。数・名前・置き方は、どれも Claude の仮。
+     道は、区間（SEG）ごとに通る点 [x, z, 高さ] を書き、なめらかにつないでから、等間隔にマスを置く。x：左→右、z：奥（−）→手前（＋） -->
+<style>
+  *{box-sizing:border-box} body{margin:0;background:#f5f6f8;color:#1c1f26;font:15px/1.7 system-ui,"Yu Gothic UI",sans-serif}
+  main{max-width:1240px;margin:0 auto;padding:20px 18px 40px} h1{font-size:22px;margin:0 0 2px} h2{font-size:18px;margin:30px 0 8px} p{margin:0 0 10px} .usui{color:#5b6472;font-size:14px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px} button{font:inherit;border:1px solid #cfd5de;background:#fff;border-radius:9px;padding:9px 16px;cursor:pointer;color:inherit} button[aria-pressed=true]{background:#2f6fd0;border-color:#2f6fd0;color:#fff;font-weight:700}
+  .naka{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start} #e{position:relative;aspect-ratio:16/11;background:linear-gradient(#dcebf7,#f3f6f8);border-radius:12px;overflow:hidden;border:1px solid #dde1e7} #e canvas{width:100%;height:100%;display:block;touch-action:none}
+  #muki{position:absolute;right:10px;top:10px;display:flex;gap:6px} #muki button{padding:5px 12px;font-size:14px}
+  .hako{background:#fff;border:1px solid #dde1e7;border-radius:12px;padding:14px 16px} .hako h3{margin:0 0 4px;font-size:18px} .kazu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0} .kazu div{background:#f1f4f9;border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.4} .kazu b{display:block;font-size:20px} ul{margin:0;padding-left:1.2em} li{margin:3px 0} .ryou li::marker{color:#1f7a4d} .kome li::marker{color:#b42318}
+  .hanrei{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;color:#444;margin:10px 0 0} .hanrei i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden} th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e6e9ee;vertical-align:top} th{background:#eef2f8;font-size:14px} td:first-child{font-weight:700;white-space:nowrap} tr.ima td{background:#fff8e3}
+  @media(max-width:860px){.naka{grid-template-columns:1fr} th,td{padding:8px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body><main>
+  <h1>中学期の盤　マップの候補</h1>
+  <p class="usui">道・高さ・街の広がりを見る模型です。ドラッグで回り、ホイールで寄れます。建物と木は、場所と高さの見当を付ける箱です。</p>
+  <div class="tabs" id="tabs"></div>
+  <div class="naka"><div><div id="e"><div id="muki"><button data-m="naname">ななめ</button><button data-m="ue">真上</button></div></div>
+    <div class="hanrei"><span><i style="background:#fffaf0;border:1px solid #b9a77c"></i>マス</span><span><i style="background:#2f6fd0"></i>分かれ道</span><span><i style="background:#2f9a57"></i>スタート</span><span><i style="background:#d94c4c"></i>ゴール</span></div></div>
+    <div class="hako" id="setsu"></div></div>
+  <h2>高校・大学まで続けた時の、街の育ちかた</h2>
+  <!-- 2026-12-24「高校が大都会、大学が未来都市みたいなイメージを持っている」 -->
+  <p>町 → 繁華街 → 都会 → 大都会 → 未来都市。中学期は、高校期の大都会に見せ場を残すため、ビルは 10 階くらいまでにします。右の 2 列は、Claude の案です。</p>
+  <table><tr><th>時期</th><th>街</th><th>高さ・見た目</th><th>道の広がり方</th></tr>
+    <tr><td>幼児期</td><td>町</td><td>2 階建ての家</td><td>一本道</td></tr>
+    <tr><td>小学期</td><td>繁華街</td><td>駅前と商店街、踏切</td><td>近道と遠回り</td></tr>
+    <tr class="ima"><td>中学期</td><td>都会</td><td>10 階くらいのビル、歩行者デッキ、高架</td><td>たくさん分かれて、また出会う</td></tr>
+    <tr><td>高校期</td><td>大都会</td><td>超高層ビル、夕方から夜の明かり</td><td>地下鉄などの乗り物で、離れた所へ移れる</td></tr>
+    <tr><td>大学期</td><td>未来都市</td><td>空中の道、光る街、浮いた乗り物</td><td>地面をはなれて、上へ登っていく</td></tr></table>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+const $ = id => document.getElementById(id), st = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, hy = Math.hypot;
+const yama = (x, z, cx, cz, r, h) => h * Math.pow(Math.max(0, 1 - (hy(x - cx, z - cz) / r) ** 2), 1.5);
+// ---- 候補 ----
+// city は建物の高さの上限（0〜1）。mori：公園。SEG の 5 つ目は道の浮き（デッキ。地面からの高さ）。N の 3 つ目も同じ
+const maru = (...L) => (x, z) => L.some(([cx, cz, rx, rz]) => ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2 < 1);
+const KOUHO = {
+  D: { na: 'D　デッキと高架の都会', osusume: true, W: 28, D: 22, step: 0.8,
+    sub: '地上の道、空中の歩行者デッキ、その上の高架の線路。三つの高さが重なった街です。分かれ道のたびに、上を行くか下を行くかを選びます。',
+    h: () => 0.2, city: (x, z) => 0.55 + 0.45 * st(4, -8, z), mori: maru([1.6, 6.6, 3.4, 1.5], [7.2, -5.4, 2.4, 1.5]), rivers: [],
+    rail: [[-15, -5.4, 2.1], [-9, -1.4, 2.1], [-2, 0.4, 2.1], [4, -0.2, 2.1], [8.4, -3.6, 2.1], [15, -5.4, 2.1]], kuruma: [[[-15, 10.1], [0, 10.3], [15, 9.8]], [[-11.8, 12], [-11.8, 4], [-12, -12]], [[-6.2, 12], [-6, 4], [-5.6, -1], [-3, -6], [-3.4, -12]], [[-15, 1.9], [-6, 2.2], [2, 1.3], [8, -0.2], [15, 1.4]], [[7.6, 12], [7.8, 5], [6.2, -2], [6, -12]]],
+    N: { a: [-6.6, 7.6], b: [-1.6, 3.8, 1.15], c: [2, 8.6], d: [-9.4, 0.6], e: [5.4, 2.8, 1.15], f: [10.4, 6.2], g: [-4.6, -3.6], h: [2, -3], i: [9.8, -1.6], z: [0.6, -8.6] }, start: [-11.8, 8.4],
+    SEG: [['s', 'a', [[-9, 8.8]]], ['a', 'd', [[-8.8, 5.8], [-9.8, 3.4]], 'アーケード'], ['a', 'b', [[-4, 6.6], [-3.2, 4.6]], '歩道橋', 1.15], ['a', 'c', [[-3.6, 9], [-0.6, 8.6]], '公園通り'], ['b', 'e', [[1.2, 3], [3.2, 4]], '空中デッキ', 1.15], ['b', 'g', [[-2.2, 1.2], [-3.6, -1]], '高架下', 0], ['c', 'e', [[4.4, 7], [5.6, 5]], '', 0], ['c', 'f', [[5, 9], [8.6, 8]], '映画館通り'],
+      ['d', 'g', [[-10, -2], [-7.4, -3.8]], '古着の通り'], ['e', 'h', [[4.6, 0.6], [3, -1]], '大階段', 0], ['e', 'i', [[7.8, 2], [9.8, 0.6]], '空中デッキ', 1.15], ['f', 'i', [[12, 3.8], [11.6, 0.4]], '図書館通り'], ['g', 'h', [[-2.4, -4.6], [0, -3.4]]], ['g', 'z', [[-7.6, -5.6], [-7, -8.2], [-3, -8.8]], '大学通り'], ['i', 'h', [[7.6, -3], [4.6, -3.4]], '並木道'], ['h', 'z', [[1.2, -5], [2, -6.8]], '大通り'], ['i', 'z', [[11, -4.6], [9.4, -7.8], [4.8, -8.4]], 'ビジネス街']],
+    ryou: ['上と下に道が重なるので、ジオラマらしさがいちばん出る', '「上か下か」で選ぶので、分かれ道の違いが見て分かる', '頭の上を電車が通る、下を友達が歩くなど、演出に使いやすい'], kome: ['デッキの下に居る娘が隠れる（デッキを透かす仕掛けが要る）'] },
+  E: { na: 'E　川と橋の都会', W: 28, D: 22, step: 0.84,
+    sub: '川が街をいくつかの島に分けています。どの橋を渡るかが、そのまま分かれ道です。水上バスが橋の下をくぐります。',
+    h: () => 0.35, city: (x, z) => 0.5 + 0.5 * st(4, -8, z), mori: maru([-9.6, 8.6, 2.4, 1.3], [-2.6, 0.9, 1.9, 1.5], [7.6, -8.6, 2.2, 1.2]), rivers: [{ p: [[-15, 5.2], [-6, 3.9], [1, 5], [8, 3.7], [15, 4.7]], w: 0.85 }, { p: [[-15, -2.4], [-6, -3.5], [2, -2.3], [8, -3.5], [15, -2.6]], w: 0.85 }, { p: [[0.8, 5], [0.2, 1.4], [1.8, -2.3]], w: 0.6 }],
+    rail: [[-15, -7.2, 1.7], [-9.4, -5, 1.7], [-9.8, 1, 1.7], [-10.4, 6, 1.7], [-12.4, 12, 1.7]], kuruma: [[[-15, 9.9], [0, 10.2], [15, 9.7]], [[-2.4, 12], [-2.6, 4], [-3.4, -3], [-3, -12]], [[8, 12], [8.2, 4], [7.6, -3], [7.4, -12]]],
+    N: { a: [-5.4, 7.4], b: [-6.6, 0.6], c: [2.2, 7.6], d: [4.6, 0.8], e: [10.6, 7.2], f: [11, 0.4], g: [-6, -6.4], h: [3.2, -5.6], i: [10.6, -6], z: [-0.6, -9] }, start: [-11, 6.9],
+    SEG: [['s', 'a', [[-8.2, 7]]], ['a', 'b', [[-6.4, 5], [-6.2, 2.6]], 'めがね橋'], ['a', 'c', [[-2.4, 8.4], [0, 7]], '川べりの道'], ['c', 'd', [[3.2, 5.4], [3.2, 2.6]], '大橋'], ['c', 'e', [[5.2, 8.6], [8, 7.6]], '市場通り'], ['e', 'f', [[11.8, 4.6], [10.8, 2.4]], '赤い橋'], ['b', 'd', [[-3.6, -1], [0.2, -0.4], [2.6, 1.2]], '中の島'], ['b', 'g', [[-7.6, -1.4], [-6, -4]], '石の橋'], ['d', 'f', [[6.8, 1.6], [9, 0]], '美術館通り'], ['d', 'h', [[4.6, -1.4], [3, -3.4]], 'つり橋'], ['f', 'i', [[11.8, -2.2], [10.2, -4]], '港の橋'],
+      ['g', 'h', [[-3.4, -5.2], [0.4, -6.2]], 'アーケード'], ['g', 'z', [[-7.6, -8.6], [-4, -9.4]], 'ビル街'], ['i', 'h', [[7.8, -5.2], [5.4, -6.4]], '並木道'], ['h', 'z', [[3.4, -7.8], [1.6, -8.8]], '大通り'], ['i', 'z', [[11, -8.4], [6.6, -9.6], [2.4, -9.6]], 'ビジネス街']],
+    ryou: ['橋が目印になって、道を覚えやすい', '水面が空きになり、都会でも詰まって見えない'], kome: ['短い道と長い道の差が大きい', '高低差は D より少ない', '島ごとに同じような形になりやすい（橋の形を変えて見分ける）'] },
+  F: { na: 'F　大きな交差点の都会', W: 28, D: 22, step: 1.25,
+    sub: 'まん中に、大きなスクランブル交差点。寄り道をしては交差点へ戻り、また別の街へ出ていきます。みんなが何度もすれ違います。',
+    h: () => 0.2, city: (x, z) => 0.5 + 0.5 * st(4, -8, z), mori: maru([-9.4, -5.6, 2.3, 1.7], [8.8, 0.9, 1.7, 1.6]), rivers: [], hiroba: [0, 0.5, 2.5],
+    rail: [[-15, -1.6, 2.3], [-8, -4.6, 2.3], [0, -5.4, 2.3], [8, -4.6, 2.3], [15, -1.6, 2.3]], kuruma: [[[-15, 1.2], [-6, 0.4], [0, 0.5], [6, 0.6], [15, 1.4]], [[-0.4, 12], [0, 5], [0, 0.5], [0, -5], [0.4, -12]], [[-13, 12], [-6, 5.6], [0, 0.5], [6, -4.4], [12, -12]]],
+    N: { a: [-7, 6.8], c1: [-1.7, 2], c2: [1.7, 2], c3: [1.7, -1], c4: [-1.7, -1], z: [0.8, -9] }, start: [-12, 8.6],
+    SEG: [['s', 'a', [[-9.6, 8.4]]], ['a', 'c1', [[-4.2, 6.6], [-2.4, 4]], 'アーケード'], ['a', 'c1', [[-10.6, 4.6], [-9.4, 2], [-5, 2.6]], '古着の通り'], ['c1', 'c2', [[-1.6, 5.2], [1.6, 5]], '百貨店の前'], ['c1', 'c2', [[-3.6, 7.6], [1, 9], [5.4, 7.6], [4.2, 4]], '映画館通り'], ['c2', 'c3', [[5.6, 3], [6.2, -0.4], [4, -1.4]], '横丁'], ['c2', 'c3', [[7, 5], [11.6, 3.6], [11.4, -1.4], [6.6, -2.6]], '公園通り'],
+      ['c3', 'c4', [[0, -1.5]]], ['c3', 'z', [[3.4, -3.6], [6.8, -5.8], [5, -8.6]], 'ビジネス街'], ['c4', 'z', [[-3.2, -3.4], [-2.2, -6.6]], '大通り'], ['c4', 'z', [[-6, -1.4], [-11, -3], [-11.2, -7.6], [-5, -8.8]], '図書館通り']],
+    ryou: ['道が何度も出会うので、4 人がすれ違う場面が多い', '交差点が街の顔になり、覚えやすい'], kome: ['全部遠回りすると、いちばん長い', '高低差がいちばん少ない（ジオラマ感は D に負ける）', '交差点に娘が集まると、重なって見えにくい'] },
+};
+// ---- 描く ----
+const e = $('e'), R3 = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); e.prepend(R3.domElement); R3.shadowMap.enabled = true; R3.shadowMap.type = THREE.PCFSoftShadowMap; R3.toneMapping = THREE.ACESFilmicToneMapping; R3.toneMappingExposure = 1.12;
+const cam = new THREE.PerspectiveCamera(30, 16 / 11, 1, 200), ctl = new OrbitControls(cam, R3.domElement); ctl.maxPolarAngle = 1.45; ctl.minDistance = 8; ctl.maxDistance = 75;
+const ran = s => () => (s = (s * 16807) % 2147483647) / 2147483647, col = c => new THREE.Color(c);
+const naru = P => new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[0], p[2] || 0, p[1])), false, 'centripetal');
+const paint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3), k = col(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); return g; };
+function moji(t, x, y, z, big) { const c = document.createElement('canvas'), g = c.getContext('2d'), f = '700 44px "Yu Gothic UI",sans-serif'; g.font = f; c.width = g.measureText(t).width + 40; c.height = 68; g.font = f; g.fillStyle = big || 'rgba(255,255,255,.93)'; g.beginPath(); g.roundRect(0, 0, c.width, 68, 18); g.fill(); g.fillStyle = big ? '#fff' : '#27303d'; g.textBaseline = 'middle'; g.fillText(t, 20, 36);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); s.material.map.colorSpace = THREE.SRGBColorSpace; s.scale.set(c.width / 68 * 0.95, 0.95, 1); s.position.set(x, y, z); s.renderOrder = 9; return s; }
+function ribbon(P, w, c, dy = 0, o = {}) { const v = [], ix = []; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = hy(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l * w, nz = (b.x - a.x) / l * w; v.push(p.x + nx, p.y + dy, p.z + nz, p.x - nx, p.y + dy, p.z - nz); if (i) { const k = i * 2; ix.push(k - 2, k, k - 1, k - 1, k, k + 1); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, side: 2, ...o })); m.receiveShadow = true; return m; }
+function tsukuru(K) {
+  const S = new THREE.Scene(), rnd = ran(77), hw = K.W / 2, hd = K.D / 2; S.add(new THREE.HemisphereLight(0xffffff, 0xcdbb98, 1.5)); const sun = new THREE.DirectionalLight(0xffefd2, 2.6); sun.position.set(-14, 22, 12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, far: 60 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; S.add(sun);
+  const kawas = K.rivers.map(r => ({ w: r.w, P: naru(r.p).getSpacedPoints(130) })), kD = (x, z) => { let d = 99; for (const r of kawas) for (const p of r.P) d = Math.min(d, hy(p.x - x, p.z - z) - r.w); return d; };   // 川岸までの長さ（川の中は −）
+  // 道：点の高さは地面から。川の上は橋
+  const pt = n => n === 's' ? K.start : K.N[n], RD = [], segs = K.SEG.map(([a, b, m, na, uki]) => { const P = naru([pt(a), ...m, pt(b)]).getSpacedPoints(70); P.forEach(p => { p.y = K.h(p.x, p.z); }); for (let t = 0; t < 14; t++) for (let i = 1; i < P.length - 1; i++) P[i].y = (P[i - 1].y + P[i].y * 2 + P[i + 1].y) / 4; P.forEach(p => { p.hashi = kD(p.x, p.z) < 0.25; if (p.hashi) p.y += 0.12; }); const la = pt(a)[2] || 0, lb = pt(b)[2] || 0, lm = uki ?? 0; P.forEach((p, i) => { const t = i / 70, u = la + (lm - la) * st(0, 0.3, t); p.uki = u + (lb - u) * st(0.7, 1, t); p.y += p.uki; p.ue = p.uki > 0.12; }); RD.push(...P); let L = 0; for (let i = 1; i < P.length; i++) L += P[i].distanceTo(P[i - 1]); return { a, b, na, P, n: Math.max(1, Math.round(L / K.step)) }; });
+  const rail = K.rail === 'wa' ? (() => { const P = []; for (let i = 0; i <= 220; i++) { const t = i / 220 * Math.PI * 2, x = Math.cos(t) * K.wa * 1.15, z = Math.sin(t) * K.wa; P.push(new THREE.Vector3(x, 2.55, z)); } return P; })() : naru(K.rail.map(p => [p[0], p[1], p[2] + 0.55])).getSpacedPoints(220);
+  const near = (A, x, z) => { let d = 1e9, q = null; for (const p of A) { const k = (p.x - x) ** 2 + (p.z - z) ** 2; if (k < d) { d = k; q = p; } } return [Math.sqrt(d), q]; }, RDk = RD.filter(p => !p.hashi && !p.ue);
+  const H = (x, z) => { let y = K.h(x, z); const [d, q] = near(RDk, x, z); y += (q.y - 0.05 - y) * (1 - st(0.55, 1.5, d)); const k = kD(x, z); return y + (Math.min(y, K.h(x, z)) - 0.6 - y) * (1 - st(-0.2, 0.12, k)); };
+  // 地面（ジオラマの台つき）
+  const nx = 170, nz = Math.round(170 * K.D / K.W), g = new THREE.PlaneGeometry(K.W, K.D, nx, nz); g.rotateX(-Math.PI / 2); const A = g.attributes.position, C = new Float32Array(A.count * 3), c0 = col('#8fb35f'), c1 = col('#b9b7ae'), ta = [col('#b9cf6a'), col('#93bb55'), col('#d6c878')], suna = col('#c9b68a'), iwa = col('#7d9b58'), k = new THREE.Color();
+  for (let i = 0; i < A.count; i++) { const x = A.getX(i), z = A.getZ(i), y = H(x, z); A.setY(i, y); k.copy(c1); if (K.mori(x, z)) k.copy(ta[1]); if (kD(x, z) < 0.12) k.set('#8d929a'); k.toArray(C, i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.computeVertexNormals(); const jimen = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); jimen.receiveShadow = jimen.castShadow = true; S.add(jimen);
+  const soko = -1.3, wall = (f, n) => { const v = [], ix = []; for (let i = 0; i <= n; i++) { const [x, z] = f(i / n); v.push(x, H(x, z), z, x, soko, z); if (i) { const q = i * 2; ix.push(q - 2, q - 1, q, q, q - 1, q + 1); } } const w = new THREE.BufferGeometry(); w.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); w.setIndex(ix); w.computeVertexNormals(); S.add(new THREE.Mesh(w, new THREE.MeshStandardMaterial({ color: '#9a7650', roughness: 1, side: 2 }))); };
+  wall(t => [-hw + K.W * t, hd], nx); wall(t => [-hw + K.W * t, -hd], nx); wall(t => [-hw, -hd + K.D * t], nz); wall(t => [hw, -hd + K.D * t], nz);
+  const dai = new THREE.Mesh(new THREE.BoxGeometry(K.W + 1.1, 0.7, K.D + 1.1), new THREE.MeshStandardMaterial({ color: '#6d4a30', roughness: 0.7 })); dai.position.y = soko - 0.3; dai.receiveShadow = true; S.add(dai);
+  // 川・道・マス
+  kawas.forEach((r, i) => { S.add(ribbon(r.P.filter(p => Math.abs(p.x) <= hw && Math.abs(p.z) <= hd).map(p => new THREE.Vector3(p.x, K.h() - 0.33 - i * 0.004, p.z)), r.w * 1.03, '#4a9cc4', 0, { roughness: 0.25 })); });
+  // 車の道（子どもは歩かない）と、横断歩道の広場
+  const shado = (K.kuruma || []).map(p => naru(p).getSpacedPoints(200)), SH = shado.flat(), naka = p => Math.abs(p.x) <= hw && Math.abs(p.z) <= hd;
+  shado.forEach((P, j) => { let run = []; const dasu = () => { if (run.length > 2) { S.add(ribbon(run, 0.5, '#70747c', 0.022 + j * 0.002)); for (let i = 1; i + 2 < run.length; i += 5) S.add(ribbon(run.slice(i, i + 3), 0.025, '#f2f0e6', 0.034)); } run = []; }; P.forEach(p => { if (naka(p) && kD(p.x, p.z) > -0.1) run.push(new THREE.Vector3(p.x, K.h(), p.z)); else if (naka(p)) run.push(new THREE.Vector3(p.x, K.h() + 0.02, p.z)); else dasu(); }); dasu(); });
+  if (K.hiroba) { const [hx, hz, hr] = K.hiroba, m = new THREE.Mesh(new THREE.CircleGeometry(hr, 40), new THREE.MeshStandardMaterial({ color: '#70747c', roughness: 0.9 })); m.rotation.x = -Math.PI / 2; m.position.set(hx, K.h() + 0.034, hz); m.receiveShadow = true; S.add(m); for (const [ox, oz, r, n] of [[0, 1.5, 0, 9], [0, -1.5, 0, 9], [1.7, 0, 1, 7], [-1.7, 0, 1, 7], [0, 0, 0.75, 13], [0, 0, -0.75, 13]]) for (let i = 0; i < n; i++) { const g2 = new THREE.PlaneGeometry(0.12, 0.6), t = (i - (n - 1) / 2) * 0.24, a = r === 1 ? Math.PI / 2 : r; g2.rotateX(-Math.PI / 2); g2.translate(t, 0, 0); g2.rotateY(a); const q = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ color: '#f7f5ee' })); q.position.set(hx + ox, K.h() + 0.04, hz + oz); q.receiveShadow = true; S.add(q); } }
+  segs.forEach(s => { S.add(ribbon(s.P, 0.43, '#8d8778', 0.03)); const b = s.P.filter(p => p.hashi); if (b.length > 1) { S.add(ribbon(b, 0.52, '#b5553f', 0.0)); for (const q of [0.5, -0.5]) S.add(ribbon(b.map((p, i) => { const o = b[Math.min(b.length - 1, i + 1)], m = b[Math.max(0, i - 1)], l = hy(o.x - m.x, o.z - m.z) || 1; return new THREE.Vector3(p.x - (o.z - m.z) / l * q, p.y + 0.2, p.z + (o.x - m.x) / l * q); }), 0.05, '#b5553f')); } });
+  segs.forEach(s => { const b = s.P.filter(p => p.ue); if (b.length > 1) { S.add(ribbon(b, 0.56, '#d9dde0', 0.0)); for (const q of [0.55, -0.55]) S.add(ribbon(b.map((p, i) => { const o = b[Math.min(b.length - 1, i + 1)], m = b[Math.max(0, i - 1)], l = hy(o.x - m.x, o.z - m.z) || 1; return new THREE.Vector3(p.x - (o.z - m.z) / l * q, p.y + 0.16, p.z + (o.x - m.x) / l * q); }), 0.045, '#5e8f9a')); } });
+  const de = {}; segs.forEach(s => (de[s.a] = de[s.a] || []).push(s)); const masu = (p, r, c) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.05, 0.09, 24), new THREE.MeshStandardMaterial({ color: c, roughness: 0.6 })); m.position.set(p.x, p.y + 0.09, p.z); m.castShadow = m.receiveShadow = true; S.add(m); };
+  segs.forEach(s => { for (let i = 1; i < s.n; i++) masu(s.P[Math.round(i / s.n * 70)], 0.3, '#fffdf6'); }); Object.keys(K.N).forEach(n => { const s = segs.find(x => x.b === n); masu(s.P[70], n === 'z' ? 0.6 : (de[n] || []).length > 1 ? 0.46 : 0.3, n === 'z' ? '#d94c4c' : (de[n] || []).length > 1 ? '#2f6fd0' : '#fffaf0'); }); masu(segs[0].P[0], 0.6, '#2f9a57');
+  // 線路：地面より高い所は高架、低い所は山の中（トンネル）
+  S.add(ribbon(rail, 0.34, '#a9a59b', 0)); for (const q of [0.13, -0.13]) S.add(ribbon(rail.map((p, i) => { const a = rail[Math.max(0, i - 1)], b = rail[Math.min(rail.length - 1, i + 1)], l = hy(b.x - a.x, b.z - a.z) || 1; return new THREE.Vector3(p.x - (b.z - a.z) / l * q, p.y, p.z + (b.x - a.x) / l * q); }), 0.025, '#4c4f55', 0.04));
+  const G = []; segs.forEach(s => s.P.forEach((p, i) => { if (p.uki > 0.35 && i % 9 === 4) { const b = new THREE.CylinderGeometry(0.1, 0.12, p.uki, 8); b.translate(p.x, p.y - p.uki / 2 - 0.02, p.z); G.push(paint(b, '#b9bec2')); } }));
+  SH.forEach((p, i) => { if (i % 17 === 5 && naka(p) && kD(p.x, p.z) > 0.2 && near(RD, p.x, p.z)[0] > 0.7) { const q = SH[i + 1] || p, b = new THREE.BoxGeometry(0.24, 0.2, 0.46); b.translate(0.22, 0.13, 0); b.rotateY(Math.atan2(q.x - p.x, q.z - p.z)); b.translate(p.x, K.h() + 0.03, p.z); G.push(paint(b, ['#d8574a', '#f4f4f2', '#3f7fc0', '#e6b93d'][i % 4])); } });
+  kawas.forEach((r, j) => { if (j < 2) for (const u of [0.34, 0.72]) { const p = r.P[Math.round(u * 130)], q = r.P[Math.round(u * 130) + 1], b = new THREE.BoxGeometry(0.4, 0.2, 1.1), c = new THREE.BoxGeometry(0.3, 0.2, 0.6); c.translate(0, 0.18, 0); for (const [x, l] of [[b, '#f2f4f6'], [c, '#3f7fc0']]) { x.rotateY(Math.atan2(q.x - p.x, q.z - p.z)); x.translate(p.x, K.h() - 0.22, p.z); G.push(paint(x, l)); } } });
+  rail.forEach((p, i) => { if (Math.abs(p.x) > hw || Math.abs(p.z) > hd) return; const y = H(p.x, p.z); if (i % 6 === 0 && p.y - y > 0.3 && near(RD, p.x, p.z)[0] > 0.6) { const b = new THREE.BoxGeometry(0.3, p.y - y + 0.1, 0.3); b.translate(p.x, (p.y + y) / 2 - 0.06, p.z); G.push(paint(b, '#c3beb3')); } });
+  const i0 = Math.round(rail.length * 0.42); for (let i = 0; i < 4; i++) { const a = rail[i0 + i * 6], b = rail[i0 + i * 6 + 5], b3 = new THREE.BoxGeometry(0.4, 0.46, a.distanceTo(b) * 0.98); b3.translate(0, 0.32, 0); b3.rotateY(Math.atan2(b.x - a.x, b.z - a.z)); b3.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); G.push(paint(b3, i % 3 ? '#e9eef3' : '#e07a3a')); }
+  // 建物・木（見当の箱）。向きは、いちばん近い道に合わせる
+  // 建物：高さの上限は、街の奥ほど高い。すぐ奥に道がある所は、道が隠れない高さまでにする（正面から見た時）
+  const mise = ['#f1e6d2', '#e9d3c4', '#dbe3e6', '#e8dfc6'], biru = ['#e8ecf0', '#cfdae3', '#efe6d8', '#c9d3cf', '#b9c8d6', '#d9c9b8'], hisashi = ['#c8553d', '#3d7f8c', '#d69a2d', '#5b7f4a'];
+  for (let z = -hd + 0.75; z < hd - 0.5; z += 1.12) for (let x = -hw + 0.75; x < hw - 0.5; x += 1.12) { const X = x + (rnd() - 0.5) * 0.3, Z = z + (rnd() - 0.5) * 0.3, [d, q] = near(RD, X, Z), [ds, qs] = near(SH, X, Z), r = rnd(); if (d < 0.98 || ds < 1.02 || kD(X, Z) < 0.62 || near(rail, X, Z)[0] < 0.95 || K.hiroba && hy(X - K.hiroba[0], Z - K.hiroba[1]) < K.hiroba[2] + 0.7) continue; const y = H(X, Z), n = d < ds + 0.6 ? q : qs, th = Math.round(Math.atan2(n.x - X, n.z - Z) / 0.2) * 0.2;
+    const oku = (b, c1) => { b.rotateY(th); b.translate(X, y, Z); G.push(paint(b, c1)); };
+    if (K.mori(X, Z) || r < 0.05) { const s = 0.6 + rnd() * 0.4, t = new THREE.IcosahedronGeometry(0.42 * s + 0.12, 1); t.scale(1, 1.2, 1); oku(t.translate(0, 0.45 * s + 0.2, 0), ['#5f8f47', '#6d9c4d', '#517f42'][Math.floor(rnd() * 3)]); continue; }
+    let kagiri = 9; for (const p of RD) { const dz = Z - p.z; if (dz > 0 && dz < 7 && Math.abs(p.x - X) < 0.9) kagiri = Math.min(kagiri, 0.15 + dz * 0.62 + p.uki * 0.6); }
+    const h = Math.max(0.5, Math.min(kagiri, 0.7 + K.city(X, Z) * 3.3 * (0.35 + rnd() * 0.75))), w = 0.8 + rnd() * 0.14, dd = 0.76 + rnd() * 0.16;
+    if (h < 1.05) { oku(new THREE.BoxGeometry(w, h, dd).translate(0, h / 2, 0), mise[Math.floor(rnd() * 4)]); oku(new THREE.BoxGeometry(w + 0.04, 0.09, dd + 0.22).translate(0, 0.32, 0.06), hisashi[Math.floor(rnd() * 4)]); oku(new THREE.BoxGeometry(w * 0.4, 0.1, dd * 0.4).translate(0.1, h + 0.05, 0), '#a9aeb2'); continue; }
+    const c2 = biru[Math.floor(rnd() * 6)], dan = h > 2.4 && rnd() < 0.5, h1 = dan ? h * 0.62 : h; oku(new THREE.BoxGeometry(w, h1, dd).translate(0, h1 / 2, 0), c2); if (dan) oku(new THREE.BoxGeometry(w * 0.68, h - h1, dd * 0.68).translate(0, (h + h1) / 2, 0), c2);
+    for (let f = 0.42; f < h - 0.14; f += 0.32) { const u = f > h1 ? 0.68 : 1; if (Math.abs(f - h1) > 0.09) oku(new THREE.BoxGeometry(w * u + 0.02, 0.14, dd * u + 0.02).translate(0, f, 0), '#7f9db4'); } oku(new THREE.BoxGeometry(w * 0.34, 0.16, dd * 0.34).translate(0.08, h + 0.08, -0.05), '#a9aeb2'); }
+  // 並木（車の道と歩く道の間）
+  RD.forEach((p, i) => { if (i % 11 || p.ue || p.hashi) return; const a = RD[i + 1] || p, l = hy(a.x - p.x, a.z - p.z); if (!l || l > 0.6) return; for (const q of [0.72, -0.72]) { const X = p.x - (a.z - p.z) / l * q, Z = p.z + (a.x - p.x) / l * q; if (near(RD, X, Z)[0] < 0.66 || near(SH, X, Z)[0] < 0.66 || kD(X, Z) < 0.25 || Math.abs(X) > hw - 0.4 || Math.abs(Z) > hd - 0.4) continue; const t = new THREE.IcosahedronGeometry(0.19, 1), m = new THREE.CylinderGeometry(0.03, 0.03, 0.3, 5); t.translate(X, H(X, Z) + 0.42, Z); m.translate(X, H(X, Z) + 0.15, Z); G.push(paint(t, '#6d9c4d'), paint(m, '#7a5c40')); } });
+  const M = new THREE.Mesh(mergeGeometries(G), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })); M.castShadow = M.receiveShadow = true; S.add(M);
+  if (K.tooku) { const T = []; for (let i = 0; i < 44; i++) { const x = -15 + i * 0.7, h = 2 + 5.4 * Math.exp(-(((x - 2.4) / 6) ** 2)) * (0.55 + rnd() * 0.6); T.push(paint(new THREE.BoxGeometry(0.62, h, 0.05).translate(x, h / 2 + 0.6, -hd - 1.3), '#b9cee0')); } S.add(new THREE.Mesh(mergeGeometries(T), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.75 }))); S.add(moji('奥の絵：かすんで見える大都会', -8.5, 5.4, -hd - 1.3)); }
+  segs.forEach(s => { if (s.na) { const p = s.P[35]; S.add(moji(s.na, p.x, p.y + 1.15, p.z)); } }); const p0 = segs[0].P[0], pz = segs.find(s => s.b === 'z').P[70]; S.add(moji('スタート', p0.x, p0.y + 1.3, p0.z, '#2f9a57')); S.add(moji('ゴール', pz.x, pz.y + 1.6, pz.z, '#d94c4c'));
+  // 道の数え方：スタートからゴールまでの全部の道
+  const michi = [], aruku = (n, k, f) => { if (n === 'z') return michi.push([k, f]); const o = de[n]; o.forEach(s => aruku(s.b, k + s.n, f + (o.length > 1))); }; aruku('s', 0, 0); const mm = michi.map(m => m[0]).sort((a, b) => a - b);
+  return { S, kazu: { wakare: Object.values(de).filter(o => o.length > 1).length, michi: michi.length, min: mm[0], max: mm.at(-1), chuu: mm[mm.length >> 1], zenbu: segs.reduce((a, s) => a + s.n, 0), erabi: [...new Set([Math.min(...michi.map(m => m[1])), Math.max(...michi.map(m => m[1]))])].join('〜') } };
+}
+let ima = 'D', muki = 'naname'; const DEKITA = {};
+function okuru() { const w = e.clientWidth, h = e.clientHeight; R3.setPixelRatio(Math.min(2, devicePixelRatio)); R3.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); } addEventListener('resize', okuru);
+function kamera() { const K = KOUHO[ima], s = K.W / 28; ctl.target.set(0, 0.2, muki === 'ue' ? 0 : -0.4); if (muki === 'ue') cam.position.set(0, 49 * s, 0.01); else cam.position.set(-7 * s, 28 * s, 41 * s); ctl.update(); document.querySelectorAll('#muki button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === muki)); }
+function miseru(k) { ima = k; const K = KOUHO[k], D = DEKITA[k] = DEKITA[k] || tsukuru(K), z = D.kazu; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); kamera();
+  $('setsu').innerHTML = `<h3>${K.na}${K.osusume ? '（おすすめ）' : ''}</h3><p>${K.sub}</p><div class="kazu"><div><b>${z.min}〜${z.max}</b>ゴールまでのマス</div><div><b>${z.wakare} か所</b>分かれ道</div><div><b>${z.michi} 通り</b>道の選び方</div><div><b>${z.erabi} 回</b>1 人が道を選ぶ回数</div></div><p class="usui">小学期は 46〜59 マス・分かれ道 1 か所・2 通り。</p><b>良い所</b><ul class="ryou">${K.ryou.map(t => `<li>${t}</li>`).join('')}</ul><b>気になる所</b><ul class="kome">${K.kome.map(t => `<li>${t}</li>`).join('')}</ul>`; }
+$('tabs').innerHTML = Object.entries(KOUHO).map(([k, K]) => `<button data-k="${k}">${K.na}${K.osusume ? '（おすすめ）' : ''}</button>`).join(''); document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => miseru(b.dataset.k); }); document.querySelectorAll('#muki button').forEach(b => { b.onclick = () => { muki = b.dataset.m; kamera(); }; });
+okuru(); miseru('D'); R3.setAnimationLoop(() => { ctl.update(); R3.render(DEKITA[ima].S, cam); }); window.CHUU = { miseru, DEKITA, set muki(m) { muki = m; kamera(); } };
+</script></body></html>
