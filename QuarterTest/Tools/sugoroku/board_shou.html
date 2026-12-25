@@ -351,7 +351,7 @@
 
   <div id="game">
     <div id="stage">
-      <div id="mapWrap"><div id="map3d"></div><div id="mapTip"></div><div id="mapShoukai"><div class="cap"><b id="shTitle"></b><span id="shSub"></span><span id="shMasu"></span></div><button id="shSkip">とばす</button></div></div>
+      <div id="mapWrap"><div id="map3d"></div><div id="mapTip"></div><div id="ikiBar" hidden><span class="tx" id="ikiTx"></span><button class="btn" id="ikiGo" hidden>ここへ行く</button><button class="btn sub" id="ikiYame">やめる</button></div><!-- ぴったり：行き先を選ぶ間だけ --><div id="mapShoukai"><div class="cap"><b id="shTitle"></b><span id="shSub"></span><span id="shMasu"></span></div><button id="shSkip">とばす</button></div></div>
       <div id="board"></div>
     </div>
     <div class="hud" id="hudTurn"><div id="turnName"></div><div id="turnSub"></div></div>
@@ -500,6 +500,7 @@ const saki = (michi, pos, n) => { const to = Math.min(GOAL[michi || 'L'], pos + 
 const $ = id => document.getElementById(id);
 const S = { kids: [], turn: 0, phase: 'setup', dice: null, log: [], last: null, chg: {}, goals: [], round: 1 };
 const AUTO = new URLSearchParams(location.search).has('auto');
+const TAMESHI = new URLSearchParams(location.search).get('card');   // 試す用：board_shou.html?card=pittari で、自分で回す子がそのカードを 3 枚持って始まる（2026-12-26）
 const ms = (v, cpu) => v * (cpu && $('optFast').checked ? WAIT.fast : 1);
 
 // ---- モードと CPU の番の速さ（2026-12-24「OK、CPUの速さの引き継ぎとモードを選ぶ画面を入れて」）----
@@ -624,7 +625,7 @@ function michiErabu(n, ato) {
   turnText(undefined, '道を選んでください');
   return new Promise(ok => {
     const kazu = id => ['hare', 'kumori', 'ame'].map(t => `<span><img src="${masuE(t)}" alt="${KNAME[t]}">${KUKAN[id].filter(c => JI[c] === t).length}</span>`).join('');
-    const iki = id => { if (!ato) return ''; const q = masuOf(id, saki(id, k.pos, ato)); return `<span class="iki">残り ${ato} マス → ${id === 'R' ? '踏切の前で止まる' : `${ato} マス進む`}（${KNAME[q.kind]}）</span>`; };
+    const iki = id => { if (!ato) return ''; const q = masuOf(id, saki(id, k.pos, ato)); return `<span class="iki">${S.nori ? '' : '残り '}${ato} マス → ${id === 'R' ? '踏切の前で止まる' : `${ato} マス進む`}（${KNAME[q.kind]}）</span>`; };
     $('pickTitle').innerHTML = `${dot(k)} ${k.name}ちゃん、どちらへ行く？`;
     $('pickNote').textContent = '一度選ぶと、もどれません。';
     $('pickList').innerHTML = ['R', 'L'].map(id => `<button class="pk michi" data-m="${id}"><b>${MICHI_NAME[id]}</b><span class="nokori">ゴールまで <strong>${GOAL[id] - WAKARE}</strong> マス</span><span>${id === 'R' ? '入ってすぐの踏切で、必ず止まる' : '跨線橋を渡る'}</span><span class="kazu">${kazu(id)}</span>${iki(id)}</button>`).join('');
@@ -668,7 +669,7 @@ document.querySelectorAll('#menu .mi[data-w]').forEach(m => m.onclick = () => op
 document.querySelectorAll('.win .wx').forEach(x => x.onclick = closeWins);
 $('cardBtn').onclick = () => openWin('wCard');
 // ---- カード・売り場・菌と病気（2026-12-25「OK、小学期の盤にも売り場と菌と病気を入れて」。中学期の盤 board_chuu.html の写し。決まりは card_kimari.js）----
-//   小学期だけの所：「乗り物」は、まだ買えない（2026-12-19 の案。MADA）／寄り道・シャッフルで分かれ道まで戻った子は、道を選び直す
+//   小学期だけの所：タクシーは、まだ買えない（MADA。2026-12-26 までは「乗り物」が全部買えなかった）／寄り道・シャッフルで分かれ道まで戻った子は、道を選び直す
 //   使えるのは、自分の番の、スロットを回す前に 1 枚。売り場は card_uriba.js（2026-12-25「OK、この売り場と値段で中学期の盤につないで」。前は、試しに 8 枚とも持たせていた）。k.cards：持っているカード／k.katta：この時期に買った系統（持ち越したカードの系統も、始めに入れる）
 //   効いている物は、子どものデータに入れる（k.ohirune・k.gouu・k.harema・k.nijuumaru）。番の始めの保存に、そのまま入る
 const cardOf = k => k.cards ||= [], motteru = (k, c) => cardOf(k).includes(c), herasu = (k, c) => cardOf(k).splice(cardOf(k).indexOf(c), 1);
@@ -676,14 +677,16 @@ const cardOf = k => k.cards ||= [], motteru = (k, c) => cardOf(k).includes(c), h
 const kaimasu = (k, L, tochu) => { const g = L.reduce((a, c) => a + CARD.ne(c, tochu), 0); if (!L.length) return; k.money -= g; cardOf(k).push(...L); (k.katta ||= []).push(...L.filter(c => !CARD[c].nanmai).map(c => CARD[c].keitou)); log(`${k.name}ちゃん：カードを ${L.length} 枚買った（−${fmtMoney(g)}）`); };
 const uribaDe = (k, tochu) => CARD.uriba({ ji: '小学期', ko: { name: k.name, color: k.color, ban: S.kids.indexOf(k) + 1 }, money: k.money, sumi: k.katta || [], tochu, mada: MADA });
 async function uriba() {
-  for (const k of S.kids) { k.katta = [...new Set(cardOf(k).filter(c => !CARD[c].nanmai).map(c => CARD[c].keitou))]; kaimasu(k, k.cpu ? CARD.cpuKau(k.money, k.katta, MADA) : await uribaDe(k, false), false); }
+  for (const k of S.kids) { k.katta = [...new Set(cardOf(k).filter(c => !CARD[c].nanmai).map(c => CARD[c].keitou))]; kaimasu(k, k.cpu ? CARD.cpuKau(k.money, k.katta, MADA) : await uribaDe(k, false), false); if (!k.cpu && TAMESHI && CARD[TAMESHI]?.na) cardOf(k).push(TAMESHI, TAMESHI, TAMESHI); }
   draw();
 }
 // 小学期だけの値段（万円。2026-12-25「OK、この値段の案で小学期の盤に入れて」）。書いていない物は card_kimari.js の nedan のまま（二重丸 30・お守り 20・ゲリラ豪雨 10・ワクチン 10）。中学期は変えない
 //   決めた元：試算 dougu/_shou_nedan.mjs。小学期は雨が多く、晴れの出来事が平均 +3.7 なので、晴れ間の値打ちが高い（+6.3 点。前は 30）／寄り道・お昼寝（前は 10）／全員シャッフル（前は 30）
 const NEDAN_SHOU = { harema: 50, yorimichi: 20, ohirune: 20, shuffle: 20 };
 for (const c in NEDAN_SHOU) CARD[c].nedan = NEDAN_SHOU[c];
-const MADA = { norimono: '中学期から買えます' };
+const MADA = { taxi: '中学期から買えます' };   // 2026-12-26「乗り物」を 4 枚に分け、ぴったり・キックボード・自転車は、小学期から買えるようにした（「OK、小学期の盤にもつないで」）
+//   小学期だけの、カードの注意書き：信号の代わりに踏切がある。近道へ入った子は、乗り物でも、ぴったりでも、踏切の前で必ず止まる（「強制ストップ」の決まりのまま）
+CARD.kick.chuui = CARD.jitensha.chuui = '近道へ入った時は、踏切の前で止まります。'; CARD.pittari.chuui = 'その番は、スロットを回しません。近道は、踏切の前までです。';
 const kaeru = i => i === S.turn && S.phase === 'roll' && !S.kids[i].cpu && !S.katta;
 async function uribaTochu() {
   const k = S.kids[S.turn]; closeWins(); S.phase = 'mise'; $('rollBtn').disabled = true;
@@ -699,7 +702,7 @@ function drawCard() {
   $('cardBtn').textContent = `カード ${ima && !ima.cpu ? cardOf(ima).length : hito.length === 1 ? cardOf(S.kids[hito[0]]).length : 0}`;
   $('cardList').innerHTML = (hito.length ? `<p class="note" style="margin:0 0 6px">${hito[0] === S.turn && S.tsukatta ? 'この番は、もう 1 枚使いました。' : '自分の番の、スロットを回す前に、1 枚使えます。'}</p>${ima && !ima.cpu ? `<button class="btn sub" id="cardKau"${kaeru(S.turn) && (ima.katta || []).length < CARD.KEITOU.length ? '' : ' disabled'}>${(ima.katta || []).length >= CARD.KEITOU.length ? 'どの系統も、もう買いました' : S.katta ? 'この番は、もう 1 枚買いました' : 'カードを買う（定価の 1.5 倍）'}</button>` : ''}` : '') + hito.map(i => { const k = S.kids[i], C = cardOf(k); return (hito.length > 1 ? `<div class="cardKo">${dot(k)}${k.name}ちゃん${shirushiHtml(k)}</div>` : '') + (C.length ? [...new Set(C)].map(c => { const naze = dameNaze(k, c); return `<div class="cardMai">${CARD.e(c)}<div><h3>${CARD[c].na}${CARD[c].nanmai ? `　${maisuu(k, c)} 枚` : ''}</h3><p>${CARD[c].koka}</p>${CARD[c].chuui ? `<p class="ko">${CARD[c].chuui}</p>` : ''}${CARD[c].jidou ? '<p class="ji">持っているだけで効きます</p>' : `<button class="btn" data-i="${i}" data-c="${c}"${tsukaeru(i) && !naze ? '' : ' disabled'}>使う</button>${tsukaeru(i) && naze ? `<p class="ko" style="margin:6px 0 0">${naze}</p>` : ''}`}</div></div>`; }).join('') : '<p class="note" style="margin:4px 0">持っているカードはありません。</p>'); }).join('') || '<p class="note" style="margin:0">自分で回す子がいないので、カードはありません。</p>';
   if ($('cardKau')) $('cardKau').onclick = () => { if (kaeru(S.turn)) uribaTochu(); };
-  $('cardList').querySelectorAll('button[data-c]').forEach(b => b.onclick = () => { if (tsukaeru(+b.dataset.i)) cardTsukau(b.dataset.c); });
+  $('cardList').querySelectorAll('button[data-c]').forEach(b => b.onclick = () => { if (tsukaeru(+b.dataset.i)) (CARD[b.dataset.c].tasu ? noriTsukau : b.dataset.c === 'pittari' ? () => pittariTsukau() : cardTsukau)(b.dataset.c); });
 }
 // カードを使う：使った後、同じ番のスロットを回す
 async function cardTsukau(c, cpuJ) {                    // cpuJ：CPU が選んだ相手
@@ -746,15 +749,58 @@ const tenkiMi = (k, kind) => !TENKI[kind] ? kind : k.byouki ? 'ame' : k.gouu ? '
 // CPU の使い方（Claude の仮。2026-12-25）：使うカードと相手を返す。使わない番は null
 //   シャッフル＝平均より 6 マス遅れ／晴れ間＝この先 6 マスに雨と曇りが多い／二重丸＝晴れが多い／じゃま＝3 周目から、いちばん先の子に
 const mae6 = k => { const L = new Map(); for (let n = 1; n <= 6; n++) for (const m of !k.michi && k.pos + n > WAKARE ? ['R', 'L'] : [k.michi]) { const q = masuOf(m, saki(m, k.pos, n)); L.set(kagi(q), q.kind); } return [...L.values()]; };   // この先 6 マスの種類
+const CPU_IKI = { goal: 9, hare: 3, minna: 2, kumori: 0, taiketsu: 0, ame: -2 };   // ぴったりの行き先の好み（中学期と同じ）
 function cpuCard(i) {
   const k = S.kids[i], C = cardOf(k).filter(c => !CARD[c].jidou && !dameNaze(k, c)); if (!C.length) return null;
   const nk = nokori(k), okure = nk - S.kids.reduce((a, o) => a + nokori(o), 0) / S.kids.length, M = mae6(k), kz = (...K) => M.filter(x => K.includes(x)).length;
+  const saki1 = Math.min(...S.kids.filter(o => o !== k).map(nokori)), isogu = saki1 <= 8 || S.round >= 5;   // だれかが終わりそう・5 周目から
+  const nr = C.find(c => CARD[c].tasu); if (nr && (nk <= CARD[nr].tasu + 4 || isogu) && k.pos !== WAKARE && !(k.michi !== 'L' && k.pos < WAKARE && k.pos + CARD[nr].tasu > FUMIKIRI && k.pos >= WAKARE - 2)) return [nr];   // 乗り物：分かれ道のすぐ手前では使わない（近道を選ぶと、踏切ですぐ止まって無駄になる）
+  if (C.includes('pittari') && (nk <= 6 || isogu)) { const L = ikeru(k, CARD.pittari.max), v = o => CPU_IKI[tenkiMi(k, o.q.kind)] + o.n;   // 進む数で比べる（残りのマスで比べると、道の長さの差で、遠回りのマスが選ばれなかった）
+    return ['pittari', L.reduce((a, b) => v(b) > v(a) ? b : a)]; }
   if (C.includes('shuffle') && okure >= 6) return ['shuffle'];
   if (C.includes('harema') && (k.gouu || kz('ame', 'kumori') > kz('hare') || S.round >= 9)) return ['harema'];
   if (C.includes('nijuumaru') && (kz('hare') * 2 >= M.length || S.round >= 9)) return ['nijuumaru'];
   const c = C.find(c => CARD[c].jama); if (c && (S.round >= 9 || S.round >= 3 && Math.random() < 0.5)) { const L = S.kids.map((o, j) => j).filter(j => j !== i && !aiteDame(c, S.kids[j], j)).sort((a, b) => nokori(S.kids[a]) - nokori(S.kids[b])); if (L.length) return [c, L[0]]; }
   return null;
 }
+// 「進む」のカード（2026-12-26「OK、小学期の盤にもつないで」。中学期の盤 board_chuu.html の写し）
+//   乗り物（キックボード・自転車）：使ってから、いつものようにスロットを回す。出た目に tasu を足した数だけ、乗って進む。近道へ入る時は、目がいくつでも踏切の前まで（saki）
+//   S.nori：この番に乗る物。行き先の札（slIki）も、足した後のマスを出す。分かれ道を越える時は、乗る前に道を選ぶ
+const nori = () => S.nori ? CARD[S.nori] : null;
+async function noriTsukau(c) {
+  const k = S.kids[S.turn]; if (!k.cpu) closeWins(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); turnText(undefined, 'カードを使います');
+  if (map3dOn()) MAP3D.norimonoYomu();                 // モデルは、演出とスロットの間に読み進める
+  await CARD.fx(c, k); herasu(k, c); S.tsukatta = true; S.nori = c; log(`${k.name}ちゃん：「${CARD[c].na}」カードを使った（出た目 ＋${CARD[c].tasu}）`);
+  S.phase = 'roll'; $('rollBtn').disabled = k.cpu; turnText(undefined, `${CARD[c].na}：出た目 ＋${CARD[c].tasu}。${k.cpu ? 'CPU がスロットを回します…' : 'スロットを回してください'}`); draw();
+}
+async function noriSusumu(deme) {
+  const i = S.turn, k = S.kids[i], c = S.nori, C = CARD[c], n = deme + C.tasu, from = k.pos, bun = `${deme} ＋ ${C.tasu} ＝ ${n} マス、${C.na}で進む`;
+  S.phase = 'move'; S.dice = n; $('die').textContent = n; S.chg = S.slChg || {}; S.slChg = {}; turnText(undefined, bun);
+  if (!k.michi && from + n > WAKARE) { await michiErabu(i, n); turnText(undefined, bun); }
+  const to = saki(k.michi, from, n);
+  if (map3dOn()) await MAP3D.noru(i, k.michi, from, to, n, c); else await matsu(500);
+  k.pos = to; S.nori = null; draw(); await matsu(250); if (k.michi === 'R' && from < FUMIKIRI && to === FUMIKIRI) await fumikiriMiseru(k); land();
+}
+// ぴったり：真上から見て、6 マス先までの好きなマスを選び、歩いて行く。ほかの場所は少し暗くする。近道は、踏切の前まで
+function ikeru(k, max) {
+  const L = new Map(); for (const m of !k.michi && k.pos + max > WAKARE ? ['R', 'L'] : [k.michi]) for (let n = 1; n <= max; n++) { const p = saki(m, k.pos, n); if (p < k.pos + n) break; const q = masuOf(m, p), key = kagi(q); if (!L.has(key)) L.set(key, { key, n, q, michi: m, pos: p, fumi: m === 'R' && p === FUMIKIRI }); }
+  return [...L.values()];
+}
+const ikiJi = o => `<b>${o.n} マス先・${KNAME[o.q.kind]}</b>${o.q.kind === 'goal' ? '' : `<br>${dokoText(o.q)}`}${o.fumi ? '<br>踏切の前で、必ず止まる' : ''}`;
+async function pittariTsukau(cpuO) {                     // cpuO：CPU が選んだ行き先
+  const i = S.turn, k = S.kids[i], L = ikeru(k, CARD.pittari.max); if (!k.cpu) closeWins(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); if (!cpuO) document.body.classList.add('ikisaki');
+  turnText(undefined, 'カードを使います'); await CARD.fx('pittari', k); if (!cpuO) turnText(undefined, '行き先のマスを選んでください');
+  const o = cpuO || (map3dOn() ? await MAP3D.erabu(i, L, { ji: ikiJi, e: q => masuE(q.kind), kurai: true, annai: 'どこへ行く？<br>明るいマスを押してください' }) : await ikiIchiran(k, L, 'どこへ行く？', CARD.pittari.koka));
+  document.body.classList.remove('ikisaki');
+  if (!o) { S.phase = 'roll'; $('rollBtn').disabled = false; turnText(undefined, 'スロットを回してください'); draw(); return; }   // やめた：カードは減らない
+  herasu(k, 'pittari'); S.tsukatta = true; log(`${k.name}ちゃん：「ぴったり」カードを使った（${o.n} マス先・${KNAME[o.q.kind]}のマスへ）`);
+  draw(); return walk(o.n, { michi: o.michi });
+}
+// マスの一覧で遊んでいる時：行き先を、札から選ぶ
+const ikiIchiran = (k, L, dai, setsu) => new Promise(ok => { const sumu = o => { $('pick').classList.remove('on'); $('pickFoot').innerHTML = ''; ok(o); };
+  $('pickTitle').innerHTML = `${dot(k)} ${k.name}ちゃん、${dai}`; $('pickNote').textContent = setsu;
+  $('pickList').innerHTML = L.map((o, j) => `<button class="pk" data-j="${j}"><span style="color:inherit">${ikiJi(o)}</span></button>`).join(''); $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => sumu(L[+b.dataset.j]));
+  $('pickFoot').innerHTML = '<button class="btn sub">やめる</button>'; $('pickFoot').firstChild.onclick = () => sumu(null); $('pick').classList.add('on'); });
 // 天気のマスに止まった時：イベントを選ぶ前に、カードと病気の効き目を入れる（使った効き目は、ここで消える）→ { tenki, mk（出す字）, bai }
 function tenkiKoka(k, moto) {
   const tenki = tenkiMi(k, moto), kawari = tenki !== moto && !k.byouki, bai = tenki === 'hare' && k.nijuumaru ? 2 : 1;
@@ -792,7 +838,7 @@ const SL_FACE = { '元気少女': 'genki', 'お嬢様': 'ojou', '秀才少女': 
 const SL_CPU_LIKE = { hare: 5, goal: 6, kumori: 2, minna: 4, taiketsu: 2, ame: 0, start: 0 };   // 対決は、幼児期と同じ 2（2026-12-24。前は、まだ何も起きないので 1.5）。みんなでは、幼児期の公園と同じ 4（2026-12-24。前は 1.5）
 const slByo = () => !!S.kids[S.turn].byouki;            // 病気の番：真ん中の 1 本だけ回し、銅 1・銀 2・金 3 マス
 const slTotal = (a, b, c) => a + b + c === 0 ? 7 : a + b + c;
-const slIki = n => { const k = S.kids[S.turn]; return (!k.michi && k.pos + n > WAKARE ? ['R', 'L'] : [k.michi]).map(m => ({ michi: m, q: masuOf(m, saki(m, k.pos, n)) })); };   // 行き先（分かれ道を越える時は 2 つ）
+const slIki = n0 => { const k = S.kids[S.turn], n = n0 + (nori()?.tasu || 0); return (!k.michi && k.pos + n > WAKARE ? ['R', 'L'] : [k.michi]).map(m => ({ michi: m, q: masuOf(m, saki(m, k.pos, n)) })); };   // 行き先（分かれ道を越える時は 2 つ）
 const slRivals = q => S.kids.map((k, i) => i).filter(i => i !== S.turn && kagi(masuOfKid(S.kids[i])) === kagi(q));
 function slFace(r, D) {                                 // 顔は、入園式の娘の絵から切り抜く（幼児期の盤と同じ）
   const k = S.kids[r], f = { x: 815, y: 645, s: 620 }, sc = D / f.s;
@@ -829,7 +875,7 @@ function slotSpin(done) {
   SL.byo = slByo(); $('slMachine').classList.toggle('byo', SL.byo);
   SL.reels.forEach((R, i) => { const yasumu = SL.byo && i !== 1; R.stop = yasumu ? 0 : null; R.val = yasumu ? -1 : null; R.el.classList.remove('stopped'); slDraw(R); });
   $('slot').classList.toggle('cpu', k.cpu);
-  $('slCands').innerHTML = ''; slSay(SL.byo ? '病気中：<b>1〜3 マス</b>' : k.cpu ? 'いくよ！' : 'ストップで止めてね！'); if (SL.byo) slCands(1);   // 札には名前を入れない（最大 6 文字で収まらない。名前は左上に出ている）
+  $('slCands').innerHTML = ''; slSay(SL.byo ? '病気中：<b>1〜3 マス</b>' : (S.nori ? `${nori().na} <b>＋${nori().tasu}</b>！` : k.cpu ? 'いくよ！' : 'ストップで止めてね！')); if (SL.byo) slCands(1);   // 札には名前を入れない（最大 6 文字で収まらない。名前は左上に出ている）
   $('slot').hidden = false; document.body.classList.add('slotOn');
   $('slot').classList.remove('pop'); $('slMachine').classList.remove('jack', 'reach'); void $('slot').offsetWidth; $('slot').classList.add('pop');
   slMark(); if (k.cpu) slCpu();
@@ -854,10 +900,10 @@ function slCands(r) {
   const [a, b] = SL.reels.filter((R, i) => i !== r).map(R => R.val); SL.candReel = r;
   const ic = q => `<div class="ic">${masuE(q.kind) ? `<img src="${masuE(q.kind)}" alt="${KNAME[q.kind]}">` : `<span class="ji">${KNAME[q.kind]}</span>`}<div class="slFaces">${slRivals(q).map(i => slFace(i, 24)).join('')}</div></div>`;
   $('slCands').innerHTML = [0, 1, 2].map(x => {
-    const n = SL.byo ? x + 1 : slTotal(a, b, x), iki = slIki(n).map(d => SL.byo && TENKI[d.q.kind] ? { ...d, q: { ...d.q, kind: 'ame' } } : d), q = iki[0].q, soro = !SL.byo && a === b && b === x ? 'そろった！ ' : '';
+    const n = SL.byo ? x + 1 : slTotal(a, b, x), iki = slIki(n).map(d => SL.byo && TENKI[d.q.kind] ? { ...d, q: { ...d.q, kind: 'ame' } } : d), q = iki[0].q, nn = n + (nori()?.tasu || 0), soro = !SL.byo && a === b && b === x ? 'そろった！ ' : '';
     return `<div class="slCand" data-x="${x}"><div class="k">${SL_NAME[r]}が<b>${SL_MK[x]}</b></div>` + (iki.length > 1
-      ? `<div class="nm"><span class="go">${soro}${n} マス</span></div><div class="futa">${iki.map(d => `<div class="mi">${ic(d.q)}${MICHI_NAME[d.michi]}</div>`).join('')}</div></div>`
-      : `${ic(q)}<div class="nm"><span class="go">${soro}${n} マス</span><br><span class="wh">${KNAME[q.kind]}${q.kind === 'goal' ? '' : '・' + dokoText(q)}</span></div></div>`);
+      ? `<div class="nm"><span class="go">${soro}${nn} マス</span></div><div class="futa">${iki.map(d => `<div class="mi">${ic(d.q)}${MICHI_NAME[d.michi]}</div>`).join('')}</div></div>`
+      : `${ic(q)}<div class="nm"><span class="go">${soro}${nn} マス</span><br><span class="wh">${KNAME[q.kind]}${q.kind === 'goal' ? '' : '・' + dokoText(q)}</span></div></div>`);
   }).join('');
 }
 function slFinish() {
@@ -867,6 +913,7 @@ function slFinish() {
   $('slMachine').classList.remove('reach');
   S.slChg = {};
   if (up) { k.stats[k.negai] += up; S.slChg = { [S.turn + k.negai]: up }; S.chg = S.slChg; log(`${k.name}ちゃん：スロットがそろって、願いがとどいた ${chips({ [k.negai]: up })}`); draw(); }
+  if (S.nori) slSay(up ? `${k.negai} +${up}！ <b>${n + nori().tasu} マス！</b>` : `${n}＋${nori().tasu}＝<b>${n + nori().tasu} マス！</b>`); else
   slSay(n === 7 ? `${SL_MK[0].repeat(3)} <b>そろった！ 7 マス！</b>` : up ? `<b>${k.negai} +${up}！</b> ${n} マス すすむ` : `<b>${n}</b> マス すすむ！`);
   if (soro) $('slMachine').classList.add('jack');
   SL.timer = setTimeout(() => { SL.phase = 'off'; $('slot').hidden = true; document.body.classList.remove('slotOn'); const d = SL.done; SL.done = null; if (d) d(n); }, ms(soro ? 1900 : 1200, k.cpu));
@@ -900,15 +947,15 @@ async function startTurn() {
   hozon();                                            // 途中の保存（2026-12-23）
   S.dice = null; $('die').textContent = '–'; $('rollBtn').disabled = true; S.phase = 'michi'; turnText(); draw();
   k.byoIma = !!k.byouki;                              // この番は、病気の番か
-  S.tsukatta = S.katta = false;                       // この番に、カードを使ったか・買ったか
+  S.tsukatta = S.katta = false; S.nori = null;                       // この番に、カードを使ったか・買ったか
   if (k.ohirune) {                                    // 「お昼寝」カード：この番は休み（途中で閉じたら、もう一度この番の始めから）
     S.phase = 'event'; S.chg = {}; S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：お昼寝中。この番はお休みです</span>`; turnText(undefined, 'お昼寝中… この番はお休みです'); log(`${k.name}ちゃん：お昼寝で 1 回休み`); draw();
     await matsu(ms(1900, k.cpu)); k.ohirune = false; return tsugiNoBan();
   }
   await mawasuMae();   // 前の番に分かれ道で止まった子：回す前に道を選ぶ（行き先の札に、選んだ道のマスが出るように）
   if (!G.f) setTimeout(gakkouYomu, 1500);                          // 学校を裏で読んでおく（街が出て、最初の番が始まってから）
-  if (k.cpu) { const c = cpuCard(S.turn); if (c) await cardTsukau(...c); }   // CPU のカード：1 番に 1 枚
-  S.phase = 'roll'; turnText(undefined, k.cpu ? 'CPU がスロットを回します…' : 'スロットを回してください');
+  if (k.cpu) { const c = cpuCard(S.turn); if (c) { if (c[0] === 'pittari') return pittariTsukau(c[1]); await (CARD[c[0]].tasu ? noriTsukau : cardTsukau)(...c); } }   // CPU のカード：1 番に 1 枚
+  S.phase = 'roll'; if (!S.nori) turnText(undefined, k.cpu ? 'CPU がスロットを回します…' : 'スロットを回してください');
   $('rollBtn').disabled = k.cpu; draw();
   if (k.cpu) setTimeout(roll, ms(WAIT.cpuRoll, true));
 }
@@ -922,19 +969,20 @@ function roll() {
 }
 $('rollBtn').onclick = roll;
 const matsu = t => new Promise(ok => setTimeout(ok, t));
-async function walk(n) {
+async function walk(n, yuku) {                          // yuku：ぴったりで選んだ道 { michi }（分かれ道で聞かない）
+  if (S.nori && !yuku) return noriSusumu(n);
   const i = S.turn, k = S.kids[i], run = n >= RUN_ME;
   S.phase = 'move'; S.dice = n; $('die').textContent = n;
-  const susumu = `${n === 7 ? '銅がそろった！ ' : ''}${n} が出た（${n} マス${run ? '走る' : '進む'}）`;
+  const susumu = yuku ? `「ぴったり」で ${n} マス先へ` : `${n === 7 ? '銅がそろった！ ' : ''}${n} が出た（${n} マス${run ? '走る' : '進む'}）`;
   turnText(undefined, susumu);
   S.chg = S.slChg || {}; S.slChg = {};
   await matsu(ms(WAIT.step, k.cpu));
   for (let ato = n; ato > 0;) {
-    if (k.pos === WAKARE && !k.michi) { await michiErabu(i, ato); turnText(undefined, susumu); }   // 目が余ったまま分かれ道に着いた：道を選んで、続けて進む
+    if (k.pos === WAKARE && !k.michi) { if (yuku) { k.michi = yuku.michi; michiKimeta(k); } else await michiErabu(i, ato); turnText(undefined, susumu); }   // 目が余ったまま分かれ道に着いた：道を選んで、続けて進む
     if (k.pos >= GOAL[k.michi || 'L']) break;          // ゴールは、目が余っても着く
     k.pos++; ato--;
     const fumikiri = k.michi === 'R' && k.pos === FUMIKIRI; if (fumikiri) ato = 0;                 // 近道へ入った子は、目がいくつでも、踏切の前で止まる
-    const tomaru = !ato || k.pos === GOAL[k.michi || 'L'] || (k.pos === WAKARE && !k.michi && !k.cpu);
+    const tomaru = !ato || k.pos === GOAL[k.michi || 'L'] || (k.pos === WAKARE && !k.michi && !k.cpu && !yuku);
     let t = ms(map3dOn() ? (run ? WAIT.run3d : WAIT.step3d) : WAIT.step, k.cpu);
     if (window.MAP3D && MAP3D.step) { const u = MAP3D.step(i, t, !tomaru, run); if (map3dOn()) t = u; }
     draw(); await matsu(t);

@@ -3,7 +3,14 @@
 //   nedan：定価（万円。2026-12-25「この売り場と値段で」）。売り場は card_uriba.js
 //   obi：絵の下の帯の場所（%。card.html と同じ数）
 window.CARD = {
-  norimono: { na: '乗り物', nedan: 80, e: 'card_e/norimono_B.png', obi: [21, 58, 81.9], keitou: '進む', max: 12, koka: '12 マス先までの、好きなマスまで乗り物で行けます。', chuui: 'その番は、スロットを回しません。信号は、そのまま通れます。' },
+  // 「進む」の 4 枚（2026-12-26「キックボードを出た目の＋４、自転車を＋７、タクシーを＋１０にしようかと思ってる」「OK、この4枚で決めて」「ぴったりは赤い印で決めて、中学期の盤に入れて」）。tasu：スロットの出た目に足す数
+  //   ぴったり：「６マスまでなら何処でも停まれるカード…真上視点に変わり、６以内のマス目以外が少し暗く表示される」
+  pittari: { na: 'ぴったり', nedan: 40, e: 'card_e/susumu_pittari_1.png', obi: [22.3, 55, 85.6], keitou: '進む', max: 6, koka: '6 マス先までの、好きなマスへ行けます。', chuui: 'その番は、スロットを回しません。信号は、手前までです。' },
+  kick: { na: 'キックボード', nedan: 40, e: 'card_e/susumu_kick_1.png', obi: [22.3, 55, 85.6], keitou: '進む', tasu: 4, koka: '出た目に 4 を足して進みます。', chuui: '信号は、止まらずに通れます。' },
+  jitensha: { na: '自転車', nedan: 60, e: 'card_e/susumu_jitensha_1.png', obi: [22.3, 55, 85.6], keitou: '進む', tasu: 7, koka: '出た目に 7 を足して進みます。', chuui: '信号は、止まらずに通れます。' },
+  taxi: { na: 'タクシー', nedan: 80, e: 'card_e/susumu_taxi_2.png', obi: [22.3, 55, 85.6], keitou: '進む', tasu: 10, koka: '出た目に 10 を足して進みます。', chuui: '信号は、止まらずに通れます。' },
+  // mukashi：前の形。売り場には並べない（2026-12-26 に上の 3 枚に分けた。前の保存で持っている子は、そのまま使える）
+  norimono: { mukashi: true, na: '乗り物', nedan: 80, e: 'card_e/norimono_B.png', obi: [21, 58, 81.9], keitou: '進む', max: 12, koka: '12 マス先までの、好きなマスまで乗り物で行けます。', chuui: 'その番は、スロットを回しません。信号は、そのまま通れます。' },
   // ↓ 残りの 7 枚（2026-12-25「残りの7枚も入れて」）。jama：相手を選ぶ、じゃまのカード／jidou：持っているだけで効くので「使う」が無い
   ohirune: { na: 'お昼寝', nedan: 10, e: 'card_e/ohirune_B.png', obi: [20.7, 58.7, 82], keitou: 'じゃま', jama: true, koka: '選んだ子は、次の番を 1 回休みます。', chuui: '' },
   yorimichi: { na: '寄り道', nedan: 10, e: 'card_e/yorimichi_B.png', obi: [24.3, 53, 84.5], keitou: 'じゃま', jama: true, modoru: 3, koka: '選んだ子を、3 マス戻します。', chuui: '戻ったマスの出来事は起きません。' },

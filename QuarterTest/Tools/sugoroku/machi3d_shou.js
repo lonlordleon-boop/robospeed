@@ -1441,7 +1441,7 @@
     if (!BUILDS.length) return;
     SEE.t -= dt;
     if (SEE.t <= 0) { SEE.t = 0.12; BUILDS.forEach(B => { B.hide = false; B.nokori = Math.max(0, (B.nokori || 0) - 0.12); });
-      if (!TOUR.on && VIEW.mix < 0.5) KIDS.forEach(K => SEE.heights.forEach(h => {
+      if (!TOUR.on && VIEW.mix < 0.5 && !(NORI && NORI.UE2.w > 0.2)) KIDS.forEach(K => SEE.heights.forEach(h => {
         seeTo.copy(K.root.position); seeTo.y += h; seeDir.copy(seeTo).sub(cam.position); const len = seeDir.length(); seeRay.set(cam.position, seeDir.divideScalar(len)); seeRay.far = len - 0.05; seeRay.camera = cam;
         BUILDS.forEach(B => { if (!B.hide && (B.box.containsPoint(cam.position) || (seeRay.ray.intersectBox(B.box, seeHit) && seeHit.distanceTo(cam.position) < len)) && seeRay.intersectObjects(B.kata, false).length) { B.hide = true; B.nokori = 0.8; } }); })); }   // nokori：手すりのように細かく当たったり外れたりする物が、ちらつかないよう、外れてから 0.8 秒は透かしたままにする
     BUILDS.forEach(B => { const want = B.hide || B.nokori > 0 ? SEE.op : 1; if (B.op === want) return;
@@ -1563,11 +1563,92 @@
     const haba = L.map(a => a[0].length * 30 + 34), w = haba.reduce((a, b) => a + b + 8, -8), tex = textTex(w, 52, g => { let x = 0; L.forEach(([ji, iro], n) => { g.fillStyle = iro; rrect(g, x + 1, 1, haba[n] - 2, 50, 24); g.fill(); g.fillStyle = '#fff'; g.font = `700 30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ji, x + haba[n] / 2, 28); x += haba[n] + 8; }); });
     K.mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); K.mk.renderOrder = 10; K.mk.userData = { w: w * 0.00375, h: 52 * 0.00375 }; K.root.add(K.mk);
   }
+  // ---- 乗り物カードと、ぴったり（2026-12-26「OK、小学期の盤にもつないで」。中学期の盤 machi3d_chuu_ban.js の写し。乗り物の動きは norimono_ugoki.js）----
+  //   ちがう所：道は 1 マス 2.6 の直角の道なので、角を丸めて走る（KADO）／踏切の手前で止まるのは、盤（saki）が決める／タクシーは無い（中学期から）
+  const NORI = !ASOBU ? null : (() => {
+  const V = () => new THREE.Vector3(), UE = new THREE.Vector3(0, 1, 0), FONT = '"Yu Gothic UI","Meiryo",sans-serif', hashira = nameraka;
+  const UE2 = { w: 0, want: 0, yaw: Math.PI, pos: V(), q: new THREE.Quaternion() }; let UG = null, ERABU = null, YOKE = null;
+  const KO = new THREE.Group(); scene.add(KO);
+  const basho = o => { const c = cellAt(o.michi, o.pos); return { x: c.pos.x, y: c.pos.y + 0.09, z: c.pos.z, r: 1 }; };
+  const yomuJs = src => new Promise(ok => { const s = document.createElement('script'); s.src = src; s.onload = s.onerror = ok; document.body.appendChild(s); });
+  const norimonoYomu = () => (norimonoYomu.p ||= (async () => { await Promise.all([window.NORIMONO_UGOKI || yomuJs('norimono_ugoki.js'), window.MACHI_NORIMONO_GLB || yomuJs('machi_norimono_data.js')]); UG = window.NORIMONO_UGOKI({ THREE, GLTFLoader, oku: KO }); await UG.yomu(); return UG; })().catch(e => { console.error(e); return null; }));
+  // 道すじ：from マス目の立ち位置から、マスの真ん中を通って、to マス目の立ち位置まで
+  const KADO = 1.1, KIZAMI = 0.2;                        // KADO：角の手前・先を、この長さずつ丸める
+  function michisuji(michi, i, from, to) {
+    const r = KEIRO[michi || 'L'], a = r.indexOf(cellAt(michi, from)), b = r.indexOf(cellAt(michi, to)), L = (b - a) * SP, n = Math.max(2, Math.round(L / KIZAMI));
+    const sen = s => { const x = Math.max(0, Math.min(b - a, s / SP)), j = Math.min(b - a - 1, Math.floor(x)); return { x: r[a + j].pos.x + (r[a + j + 1].pos.x - r[a + j].pos.x) * (x - j), z: r[a + j].pos.z + (r[a + j + 1].pos.z - r[a + j].pos.z) * (x - j), A: r[a + j], B: r[a + j + 1] }; };
+    const P = []; for (let k = 0; k <= n; k++) { const s = L * k / n, q = sen(s), h = Math.min(KADO, s, L - s); let x = 0, z = 0; for (let m = -4; m <= 4; m++) { const p = sen(s + h * m / 4); x += p.x / 9; z += p.z / 9; }
+      const w = hashira(Math.max(0, 1 - Math.min(s, L - s) / 2.4)); x += SLOT[i][0] * w; z += SLOT[i][1] * w; P.push(new THREE.Vector3(x, yukaY(x, z, q.A, q.B) + 0.06, z)); }
+    const l = [0]; for (let j = 1; j < P.length; j++) l.push(l[j - 1] + P[j].distanceTo(P[j - 1])); const all = l[l.length - 1];
+    const ten = (s, out) => { if (s <= 0 || s >= all) { const e = s <= 0 ? 0 : P.length - 1, d = s <= 0 ? P[1].clone().sub(P[0]) : P[e].clone().sub(P[e - 1]); return out.copy(P[e]).addScaledVector(d.normalize(), s <= 0 ? s : s - all); } let p = 0, q = l.length - 1; while (q - p > 1) { const c = (p + q) >> 1; if (l[c] <= s) p = c; else q = c; } return out.copy(P[p]).lerp(P[q], (s - l[p]) / (l[q] - l[p] || 1)); };
+    const v0 = V(), v1 = V();
+    return { L: all, at(s) { ten(s - 0.45, v0); ten(s + 0.45, v1); const dx = v1.x - v0.x, dy = v1.y - v0.y, dz = v1.z - v0.z; return { p: ten(s, V()), yaw: Math.atan2(dx, dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }; } };
+  }
+  // 乗り物が通る間、道に立っている子は、横へよけて、通り過ぎたら戻る
+  function yokeTick(dt) {
+    KIDS.forEach((K, j) => { if (K.noru || K.hakobu || K.queue.length || (!YOKE && !K.yoke)) return; const YH = standPos(K.cell, j), y = K.yoke ||= { x: 0, z: 0 }; let wx = 0, wz = 0;
+      if (YOKE && j !== YOKE.i) for (let d = -1.2; d <= 1.2 + YOKE.v * 0.4; d += 0.25) { const q = YOKE.R.at(YOKE.s + d), dx = YH.x - q.p.x, dz = YH.z - q.p.z; if (Math.abs(q.p.y - YH.y) > 1.2 || dx * dx + dz * dz > 1.4) continue; const nx = Math.cos(q.yaw), nz = -Math.sin(q.yaw), yoko = dx * nx + dz * nz, soto = YOKE.haba + 0.35 - Math.abs(yoko); if (soto > Math.hypot(wx, wz)) { const g = yoko < 0 ? -1 : 1; wx = nx * g * soto; wz = nz * g * soto; } }
+      const mx = wx - y.x, mz = wz - y.z, m = Math.hypot(mx, mz), k = Math.min(1, dt * 9); y.x += mx * k; y.z += mz * k; if (K.actions) { if (m > 0.12) play(K, 'Run', 1.3); else if (K.cur === K.actions.Run) play(K, 'Idle'); }
+      K.root.position.set(YH.x + y.x, YH.y, YH.z + y.z); if (!YOKE && m < 0.01) { K.yoke = null; K.root.position.copy(YH); } });
+  }
+  // 行けるマスに重ねる札：マスの印と、何マス先か。いちばん手前に描く
+  function iroFuda(o, k, e) { const c = document.createElement('canvas'), g = c.getContext('2d'), t = new THREE.CanvasTexture(c); c.width = c.height = 192; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const kaku = im => { g.clearRect(0, 0, 192, 192); g.save(); g.beginPath(); g.arc(96, 96, 84, 0, 7); g.fillStyle = '#fff'; g.fill(); g.clip(); if (im) g.drawImage(im, 12, 12, 168, 168); g.restore(); g.lineWidth = 12; g.strokeStyle = k.color; g.beginPath(); g.arc(96, 96, 86, 0, 7); g.stroke();
+      g.beginPath(); g.arc(142, 142, 44, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 7; g.stroke(); g.fillStyle = '#1c1f26'; g.font = `700 ${o.n > 9 ? 50 : 60}px "Segoe UI",${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.n, 142, 146); t.needsUpdate = true; };
+    kaku(null); const src = e(o.q); if (src) { const im = new Image(); im.onload = () => kaku(im); im.src = src; } return t; }
+  // 暗い幕：画面いっぱいの黒い幕に、選べるマスと、自分の居る所だけ、丸い穴を開ける
+  const ANA = 32, KURAI = 0.5; let MAKU = null;
+  function makuDasu(P) {                                  // P：明るく残す所 { x, y, z, r }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uK: { value: 0 }, uA: { value: 1 }, uN: { value: Math.min(ANA, P.length) }, uP: { value: Array.from({ length: ANA }, () => new THREE.Vector3()) } },
+      vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: `varying vec2 v;uniform float uK,uA;uniform int uN;uniform vec3 uP[${ANA}];void main(){float a=1.;for(int i=0;i<${ANA};i++){if(i>=uN)break;vec2 d=(v-uP[i].xy)*vec2(uA,1.);a=min(a,smoothstep(uP[i].z,uP[i].z*1.16,length(d)));}gl_FragColor=vec4(.04,.06,.14,a*uK);}` }));
+    m.frustumCulled = false; m.renderOrder = 15; scene.add(m); return { m, P: P.slice(0, ANA) };
+  }
+  function makuTick() { const U3 = MAKU.m.material.uniforms, p = V(), q = V(), yoko = V().set(1, 0, 0).applyQuaternion(cam.quaternion); cam.updateMatrixWorld(); U3.uA.value = cam.aspect; U3.uK.value = KURAI * UE2.w;
+    MAKU.P.forEach((a, n) => { p.set(a.x, a.y, a.z); q.copy(p).addScaledVector(yoko, a.r).project(cam); p.project(cam); U3.uP.value[n].set(p.x, p.y, Math.hypot((q.x - p.x) * cam.aspect, q.y - p.y)); });
+    if (!ERABU && UE2.w === 0) { scene.remove(MAKU.m); MAKU.m.geometry.dispose(); MAKU.m.material.dispose(); MAKU = null; } }
+  function erabu(i, L, opt) {
+    const k = S.kids[i], K = KIDS[i], el = renderer.domElement, $id = x => document.getElementById(x), ookisa = opt.kurai ? 1.9 : 2.3, B = L.map(o => { const b = basho(o), m = new THREE.Mesh(new THREE.PlaneGeometry(b.r * ookisa, b.r * ookisa).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: iroFuda(o, k, opt.e), transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); m.position.set(b.x, b.y + 0.05, b.z); m.renderOrder = 20;
+      if (opt.kurai) { const z = b.r * ookisa / 192, g = new THREE.CircleGeometry(47.5 * z, 32), u = g.attributes.uv; for (let j = 0; j < u.count; j++) u.setXY(j, (94.5 + 95 * u.getX(j)) / 192, (2.5 + 95 * u.getY(j)) / 192); const kazu = new THREE.Mesh(g.rotateX(-Math.PI / 2), m.material); kazu.position.set(46 * z, 0, 46 * z); kazu.renderOrder = 25; m.add(kazu); }   // 何マス先かの数字：隣のマスの印に隠れないように、もう一度いちばん手前に描く
+      scene.add(m); return { o, b, m }; });
+    // カメラ：居るマスと、行けるマスが、上下の帯をよけて全部入る高さ
+    //   画面の上になる向きは、奥（−z）か、右（+x。縦長の画面で、横に長い範囲を大きく見せる）の、低くて済む方
+    const pts = B.map(a => a.b).concat({ x: K.root.position.x, z: K.root.position.z }), tv = Math.tan(cam.fov * Math.PI / 360), h = wrap.clientHeight, ue = 74 / h, sita = (wrap.clientWidth < 600 ? 120 : 84) / h;
+    const muki = [[0, -1], [1, 0]].map(([fx, fz]) => { const F = pts.map(p => p.x * fx + p.z * fz), Y = pts.map(p => -p.x * fz + p.z * fx), f0 = Math.min(...F) - 2.4, f1 = Math.max(...F) + 2.4, y0 = Math.min(...Y) - 3, y1 = Math.max(...Y) + 3;
+      return { fx, fz, f: (f0 + f1) / 2, y: (y0 + y1) / 2, H: Math.max(19, (f1 - f0) / (1 - ue - sita) / 2 / tv, (y1 - y0) / 2 / (tv * cam.aspect)) }; }), A = muki[1].H < muki[0].H * 0.8 ? muki[1] : muki[0], H = A.H, af = A.f - H * tv * (sita - ue), at = new THREE.Vector3(af * A.fx - A.y * A.fz, 0.3, af * A.fz + A.y * A.fx);
+    UE2.yaw = Math.atan2(A.fx, A.fz); B.forEach(a => { a.m.rotation.y = UE2.yaw - Math.PI; });
+    UE2.pos.set(at.x - A.fx * H * 0.06, H + 0.3, at.z - A.fz * H * 0.06); UE2.q.setFromRotationMatrix(new THREE.Matrix4().lookAt(UE2.pos, at, new THREE.Vector3(A.fx, 0, A.fz)));
+    const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), hit = V(), sasu = ev => { const r = el.getBoundingClientRect(); mouse.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mouse, cam); let best = null, bd = Infinity; B.forEach(a => { if (!ray.ray.intersectPlane(new THREE.Plane(UE, -a.b.y), hit)) return; const d = Math.hypot(hit.x - a.b.x, hit.z - a.b.z); if (d < a.b.r * 1.35 && d < bd) { bd = d; best = a; } }); return best; };
+    if (opt.kurai) { if (MAKU) scene.remove(MAKU.m); const p = K.root.position; MAKU = makuDasu([{ x: p.x, y: p.y, z: p.z, r: 0.9 }, ...B.map(a => ({ x: a.b.x, y: a.b.y, z: a.b.z, r: a.b.r }))]); }
+    const annai = opt.annai || 'どこまで乗る？<br>光っているマスを押してください', E = ERABU = { B, ima: null, t: 0 }, tip = $id('mapTip');
+    const mise = a => { E.ima = a; $id('ikiTx').innerHTML = a ? opt.ji(a.o) : annai; };
+    return new Promise(ok => {
+      const move = ev => { if (tip) tip.style.display = 'none'; if (ev.pointerType !== 'mouse' || E.fix) return; const a = sasu(ev); if (a !== E.ima) mise(a); el.style.cursor = a ? 'pointer' : ''; };
+      const click = ev => { if (UE2.w < 0.9) return; const a = sasu(ev); if (!a) return; if (ev.pointerType === 'mouse' || a === E.ima) return sumu(a.o); mise(a); $id('ikiGo').hidden = false; };   // 指の時は、1 回目で選び、もう 1 回か「ここへ行く」で決める（押しまちがいを防ぐ）
+      const ban = setInterval(() => { if (!wrap.clientWidth) sumu(null); }, 250);
+      const sumu = o => { clearInterval(ban); el.removeEventListener('pointermove', move); el.removeEventListener('click', click); el.style.cursor = ''; $id('ikiBar').hidden = true; ERABU = null; UE2.want = 0; B.forEach(a => { scene.remove(a.m); a.m.geometry.dispose(); a.m.material.map.dispose(); a.m.material.dispose(); }); setTimeout(() => ok(o), 500); };
+      el.addEventListener('pointermove', move); el.addEventListener('click', click); $id('ikiGo').hidden = true; $id('ikiGo').onclick = () => { if (E.ima) sumu(E.ima.o); }; $id('ikiYame').onclick = () => sumu(null); mise(null); $id('ikiBar').hidden = false; UE2.want = 1;
+    });
+  }
+  function erabuTick(dt) { const d = dt / 0.6; UE2.t = Math.max(0, Math.min(1, (UE2.t || 0) + (UE2.want ? d : -d))); UE2.w = hashira(UE2.t);
+    if (ERABU) { ERABU.t += dt; ERABU.B.forEach(a => { const h = a === ERABU.ima; a.m.material.opacity = Math.min(1, ERABU.t / 0.4) * (h ? 1 : ERABU.ima ? 0.6 : 0.88 + 0.12 * Math.sin(ERABU.t * 5)); const s = a.m.scale.x + ((h ? 1.25 : 1) - a.m.scale.x) * 0.3; a.m.scale.set(s, 1, s); a.m.renderOrder = h ? 21 : 20; }); } }
+  // 乗って進む。shurui：'kick'・'jitensha'
+  async function noru(i, michi, from, to, n, shurui) {
+    const K = KIDS[i], N = await norimonoYomu(), owari = cellAt(michi, to); if (!K) return; if (N) N.audioOn();
+    { const o = performance.now() + 8000; while (!K.model && wrap.clientWidth && performance.now() < o) await matte(100); }   // 娘のモデルが読めるまで待つ。読めない時は、乗り物を出さずに着く
+    { const o = performance.now() + 15000; while (FUMI.dan && wrap.clientWidth && performance.now() < o) await matte(100); }   // 電車が動いている間は待つ（踏切を渡ることがある）
+    if (N && K.model && wrap.clientWidth && to > from) { const R = michisuji(michi, i, from, to); wrap.dataset.norimono = shurui; YOKE = { i, R, s: 0, v: 0, haba: 0.3 }; await N.hashiru(shurui, K, R, { ima(s, v) { YOKE.s = s; YOKE.v = v; K.dir = R.at(s + v * 0.35).yaw; }, yame: () => !wrap.clientWidth, tsuku: standPos(owari, i) }); YOKE = null; }
+    K.cell = owari; K.root.position.copy(standPos(owari, i)); K.yaw = K.model ? K.model.rotation.y : 0; if (K.actions) { K.cur = null; K.mixer.stopAllAction(); play(K, 'Idle'); }
+  }
+  function camTick() { if (UE2.w > 0) { cam.position.lerp(UE2.pos, UE2.w); cam.quaternion.slerp(UE2.q, UE2.w); if (UE2.w > 0.5) camYaw = UE2.yaw; } if (MAKU) makuTick(); }
+  return { UE2, norimonoYomu, michisuji, erabu, noru, erabuTick, yokeTick, camTick };
+  })();
   let AME = false;
   const BANYOU = !ASOBU ? {} : {
+    norimonoYomu: NORI.norimonoYomu, erabu: NORI.erabu, noru: NORI.noru, michisuji: NORI.michisuji, UE2: NORI.UE2,   // 乗り物カード・ぴったり（2026-12-26）
     modoru, mazeru, miru(i) { ZOOM.i = i; ZOOM.want = 0; },   // miru：番でない子を映す（−1 で、番の子へもどる）
     // 盤を描くたびに呼ばれる：歩いていない子を、盤の位置に合わせる
-    sync() { if (!KIDS.length && S.kids.length) makeKids(); KIDS.forEach((K, i) => { const c = cellOf(S.kids[i]); if (typeof shirushiOf === 'function') shirushi(K, shirushiOf(S.kids[i])); if (K.queue.length || K.hakobu || K.cell === c) return; K.cell = c; K.root.position.copy(standPos(c, i)); }); },
+    sync() { if (!KIDS.length && S.kids.length) makeKids(); KIDS.forEach((K, i) => { const c = cellOf(S.kids[i]); if (typeof shirushiOf === 'function') shirushi(K, shirushiOf(S.kids[i])); if (K.queue.length || K.hakobu || K.noru || K.cell === c) return; K.cell = c; K.root.position.copy(standPos(c, i)); }); },
     // 1 マス進む。k.michi・k.pos は、進んだ後の値。返すのは、着くまでの時間（踏切を渡る時は、線路の所を通るので 2 マスぶん）
     step(i, ms, more, run) { const K = KIDS[i], k = S.kids[i]; if (!K) return ms; const to = cellOf(k), r = KEIRO[k.michi || 'L'], b = r.indexOf(to), a = Math.max(0, r.indexOf(K.cell)), t = Math.max(60, ms); K.cell = to;
       const naka = b > a ? r.slice(a, b + 1) : [to]; for (let j = 1; j < naka.length; j++) K.queue.push({ p: standPos(naka[j], i), a: naka[j - 1], b: naka[j], ms: t, more: j < naka.length - 1 || !!more, run: !!run });
@@ -1579,6 +1660,7 @@
     KEIRO_MASU, VIEW, CAM, BUILDS,
   };
   function banTick(raw, dt) {                            // 毎こま：子どもを歩かせ、カメラを置く（幼児期の街の frame と同じ流れ）
+    NORI.erabuTick(dt);
     { const ame = typeof byoAme === 'function' && byoAme(); if (ame !== AME && MASU_ZAI.ame) masuAme(AME = ame); }   // 病気の子の番の間は、天気のマスを全部雨の絵に
     KIDS.forEach(K => { const q = K.queue[0];
       if (K.hakobu) K.hakobu(performance.now());         // カードで動いている間
@@ -1595,16 +1677,17 @@
       if (K.mixer) K.mixer.update(dt);
       if (K.model && K.haneOf) { const sk = K.actions.Skip; K.hane = K.cur === sk ? K.haneOf() * sk.getEffectiveWeight() : K.hane * Math.max(0, 1 - dt * 12); K.model.position.y = K.baseY + K.hane; }
     });
+    NORI.yokeTick(dt);
     const ci = ZOOM.i >= 0 ? ZOOM.i : S.turn, cur = KIDS[ci], near = (VIEW.mode !== 'all' || ZOOM.i >= 0) && !!cur;
     ZOOM.k += (ZOOM.want - ZOOM.k) * Math.min(1, dt * 4); const zs = ZOOM.k * ZOOM.k * (3 - 2 * ZOOM.k);
     KIDS.forEach(K => K.root.children.forEach(o => { if (o.isSprite) o.visible = zs < 0.15 && !TOUR.kao; }));
-    KIDS.forEach(K => { const o = (1 + 0.9 * (K.ooki || 0)) / K.root.scale.x; K.tag.scale.set(0.96 * o, 0.27 * o, 1); if (K.mk) { K.mk.scale.set(K.mk.userData.w * o, K.mk.userData.h * o, 1); K.mk.position.y = K.tag.position.y + 0.25 * o; } });   // 名札の上に、カードの印
-    ring.visible = !!cur && S.phase !== 'end' && !TOUR.on && !cur.hakobu;
+    KIDS.forEach(K => { const o = (1 + 1.2 * NORI.UE2.w) * (1 + 0.9 * (K.ooki || 0)) / K.root.scale.x; K.tag.scale.set(0.96 * o, 0.27 * o, 1); if (K.mk) { K.mk.scale.set(K.mk.userData.w * o, K.mk.userData.h * o, 1); K.mk.position.y = K.tag.position.y + 0.25 * o; } });   // 名札の上に、カードの印
+    ring.visible = !!cur && S.phase !== 'end' && !TOUR.on && !cur.hakobu && !cur.noru;
     if (cur) { const p = cur.root.position; ring.position.set(p.x, p.y + 0.065, p.z); ring.material.color.set(S.kids[ci].color); ring.scale.setScalar(KID_K * (1 + 0.08 * Math.sin(clock.elapsedTime * 5)));
       ring.parent.position.set(0, 0, 0); ring.rotation.set(-Math.PI / 2, sakaMuki.has(cur.cell) && !cur.queue.length ? -sakaMuki.get(cur.cell) * SAKA : 0, 0); }
-    if (near) { const want = cur.queue.length && !cur.ushiro && cur.dir !== undefined ? cur.dir : cur.cell.yaw; let dy = want - VIEW.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); VIEW.yaw += dy * (VIEW.first ? 1 : Math.min(1, dt * CAM.turn)); }
+    if (near) { const want = (cur.queue.length || cur.noru) && !cur.ushiro && cur.dir !== undefined ? cur.dir : cur.cell.yaw; let dy = want - VIEW.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); VIEW.yaw += dy * (VIEW.first ? 1 : Math.min(1, dt * CAM.turn)); }
     if (cur) { const want = CAM.hantai.has(cur.cell) ? 2 * Math.PI - CAM.mawari : CAM.mawari; VIEW.mawari += (want - VIEW.mawari) * Math.min(1, dt * CAM.turn); }
-    if (cur) { if (!VIEW.c) VIEW.c = cur.root.position.clone(); else VIEW.c.lerp(cur.root.position, VIEW.first ? 1 : Math.min(1, dt * 5)); }
+    if (cur) { if (!VIEW.c) VIEW.c = cur.root.position.clone(); else VIEW.c.lerp(cur.root.position, VIEW.first ? 1 : Math.min(1, dt * (cur.noru ? 9 : 5))); }
     VIEW.mix += ((near ? 0 : 1) - VIEW.mix) * (VIEW.first ? 1 : Math.min(1, dt * 3.2));
     VIEW.all.copy(ALL_POS).sub(ALL_AT).multiplyScalar(Math.max(1, 0.98 / cam.aspect)).add(ALL_AT);   // 街の全体：縦長の画面では、横が切れないように離れる
     if (VIEW.c) { const c = VIEW.c, y = c.y - 0.06, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), bx = Math.sin(VIEW.yaw + VIEW.mawari), bz = Math.cos(VIEW.yaw + VIEW.mawari), mz = i => CAM.near[i] + (ZOOM_NEAR[i] - CAM.near[i]) * zs, fw = CAM.fwd * (1 - zs), nx = mz(0), ny = mz(1), nz = mz(2);
@@ -1615,6 +1698,7 @@
     if (TOUR.on) tourTick(raw);
     if (TOUR.on) { cam.position.copy(VIEW.pos).lerp(TOUR.pos, TOUR.k); TOUR.ma.copy(VIEW.at).lerp(TOUR.at, TOUR.k); } else { cam.position.copy(VIEW.pos); TOUR.ma.copy(VIEW.at); }
     cam.lookAt(TOUR.ma); camYaw = Math.atan2(TOUR.ma.x - cam.position.x, TOUR.ma.z - cam.position.z);
+    NORI.camTick();                                      // ぴったり：行き先を選ぶ間は、上から見る
     LABELS.forEach((s, i) => { s.visible = i < 4 && (TOUR.on ? !TOUR.kao : VIEW.mix > 0.6); });   // 場所の名前の札は、道の名前（遠回り・近道・跨線橋・踏切＝はじめの 4 枚）だけを、街の全体と、紹介の間に出す。建物の名前の札は、街を作る時の目印なので出さない
     if (denshaMihon) denshaMihon.visible = false;        // 確かめ用に停めた電車は、盤では出さない（電車は、誰かが踏切で止められた時だけ）
     seeTick(dt);

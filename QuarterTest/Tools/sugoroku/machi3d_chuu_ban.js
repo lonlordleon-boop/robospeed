@@ -178,8 +178,21 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
     const kaku = im => { g.clearRect(0, 0, 192, 192); g.save(); g.beginPath(); g.arc(96, 96, 84, 0, 7); g.fillStyle = '#fff'; g.fill(); g.clip(); if (im) g.drawImage(im, 12, 12, 168, 168); g.restore(); g.lineWidth = 12; g.strokeStyle = k.color; g.beginPath(); g.arc(96, 96, 86, 0, 7); g.stroke();
       g.beginPath(); g.arc(142, 142, 44, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 7; g.stroke(); g.fillStyle = '#1c1f26'; g.font = `700 ${o.n > 9 ? 50 : 60}px "Segoe UI",${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.n, 142, 146); t.needsUpdate = true; };
     kaku(null); const src = e(o.q); if (src) { const im = new Image(); im.onload = () => kaku(im); im.src = src; } return t; }
+  // 暗い幕（2026-12-26 ぴったり「６以内のマス目以外が少し暗く」）：画面いっぱいの黒い幕に、選べるマスと、自分の居る所だけ、ふちのやわらかい丸い穴を開ける。マスの場所は毎こま画面の上で計り直す（カメラが動いている間も合う）
+  const ANA = 32, KURAI = 0.5; let MAKU = null;
+  function makuDasu(P) {                                  // P：明るく残す所 { x, y, z, r }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uK: { value: 0 }, uA: { value: 1 }, uN: { value: Math.min(ANA, P.length) }, uP: { value: Array.from({ length: ANA }, () => new THREE.Vector3()) } },
+      vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+      fragmentShader: `varying vec2 v;uniform float uK,uA;uniform int uN;uniform vec3 uP[${ANA}];void main(){float a=1.;for(int i=0;i<${ANA};i++){if(i>=uN)break;vec2 d=(v-uP[i].xy)*vec2(uA,1.);a=min(a,smoothstep(uP[i].z,uP[i].z*1.16,length(d)));}gl_FragColor=vec4(.04,.06,.14,a*uK);}` }));
+    m.frustumCulled = false; m.renderOrder = 15; MACHI.add(m); return { m, P: P.slice(0, ANA) };
+  }
+  function makuTick() { const U3 = MAKU.m.material.uniforms, p = V(), q = V(), yoko = V().set(1, 0, 0).applyQuaternion(cam.quaternion); cam.updateMatrixWorld(); U3.uA.value = cam.aspect; U3.uK.value = KURAI * UE2.w;
+    MAKU.P.forEach((a, n) => { p.set(a.x, a.y, a.z); q.copy(p).addScaledVector(yoko, a.r).project(cam); p.project(cam); U3.uP.value[n].set(p.x, p.y, Math.hypot((q.x - p.x) * cam.aspect, q.y - p.y)); });
+    if (!ERABU && UE2.w === 0) { MACHI.remove(MAKU.m); MAKU.m.geometry.dispose(); MAKU.m.material.dispose(); MAKU = null; } }
   function erabu(i, L, opt) {
-    const k = S.kids[i], K = KIDS[i], el = R3.domElement, $id = x => document.getElementById(x), B = L.map(o => { const b = D.BASHO[o.key], m = new THREE.Mesh(new THREE.PlaneGeometry(b.r * 2.3, b.r * 2.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: iroFuda(o, k, opt.e), transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); m.position.set(b.x, b.y + 0.02, b.z); m.renderOrder = 20; MACHI.add(m); return { o, b, m }; });
+    const k = S.kids[i], K = KIDS[i], el = R3.domElement, $id = x => document.getElementById(x), ookisa = opt.kurai ? 1.9 : 2.3, B = L.map(o => { const b = D.BASHO[o.key], m = new THREE.Mesh(new THREE.PlaneGeometry(b.r * ookisa, b.r * ookisa).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: iroFuda(o, k, opt.e), transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); m.position.set(b.x, b.y + 0.02, b.z); m.renderOrder = 20;
+      if (opt.kurai) { const z = b.r * ookisa / 192, g = new THREE.CircleGeometry(47.5 * z, 32), u = g.attributes.uv; for (let j = 0; j < u.count; j++) u.setXY(j, (94.5 + 95 * u.getX(j)) / 192, (2.5 + 95 * u.getY(j)) / 192); const kazu = new THREE.Mesh(g.rotateX(-Math.PI / 2), m.material); kazu.position.set(46 * z, 0, 46 * z); kazu.renderOrder = 25; m.add(kazu); }   // 何マス先かの数字：隣のマスの印に隠れないように、もう一度いちばん手前に描く
+      MACHI.add(m); return { o, b, m }; });
     // カメラ：居るマスと、行けるマスが、上下の帯をよけて全部入る高さ
     //   画面の上になる向きは、奥（−z）か、右（+x。縦長の画面で、横に長い範囲を大きく見せる）の、低くて済む方
     const pts = B.map(a => a.b).concat({ x: K.root.position.x * U, z: K.root.position.z * U }), tv = Math.tan(cam.fov * Math.PI / 360), h = wrap.clientHeight, ue = 74 / h, sita = (wrap.clientWidth < 600 ? 120 : 84) / h;
@@ -188,7 +201,8 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
     UE2.yaw = Math.atan2(A.fx, A.fz); B.forEach(a => { a.m.rotation.y = UE2.yaw - Math.PI; });
     UE2.pos.set(at.x - A.fx * H * 0.06, H + 0.3, at.z - A.fz * H * 0.06); UE2.q.setFromRotationMatrix(new THREE.Matrix4().lookAt(UE2.pos, at, new THREE.Vector3(A.fx, 0, A.fz)));
     const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), hit = V(), sasu = ev => { const r = el.getBoundingClientRect(); mouse.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(mouse, cam); let best = null, bd = Infinity; B.forEach(a => { if (!ray.ray.intersectPlane(new THREE.Plane(UE, -a.b.y), hit)) return; const d = Math.hypot(hit.x - a.b.x, hit.z - a.b.z); if (d < a.b.r * 1.35 && d < bd) { bd = d; best = a; } }); return best; };
-    const annai = 'どこまで乗る？<br>光っているマスを押してください', E = ERABU = { B, ima: null, t: 0 }, tip = $id('mapTip');
+    if (opt.kurai) { if (MAKU) MACHI.remove(MAKU.m); const p = K.root.position; MAKU = makuDasu([{ x: p.x * U, y: p.y * U, z: p.z * U, r: 0.28 }, ...B.map(a => ({ x: a.b.x, y: a.b.y, z: a.b.z, r: a.b.r }))]); }
+    const annai = opt.annai || 'どこまで乗る？<br>光っているマスを押してください', E = ERABU = { B, ima: null, t: 0 }, tip = $id('mapTip');
     const mise = a => { E.ima = a; $id('ikiTx').innerHTML = a ? opt.ji(a.o) : annai; };
     return new Promise(ok => {
       const move = ev => { if (tip) tip.style.display = 'none'; if (ev.pointerType !== 'mouse' || E.fix) return; const a = sasu(ev); if (a !== E.ima) mise(a); el.style.cursor = a ? 'pointer' : ''; };
@@ -206,10 +220,10 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
   async function wataruMae(id) { MATU.add(id); const t0 = performance.now(); let t1 = t0;
     while (!M.aiteru(id) && wrap.clientWidth) { await new Promise(r => setTimeout(r, 80)); if (performance.now() - t1 > 12000 && D.SG[id].hito === 'ao') { t1 = performance.now(); const c = odAt(id).c; D.KURUMA.forEach(k => { if (k.deta && Math.hypot(k.x - c.x, k.z - c.z) < 0.5 + k.h) { k.deta = false; k.g.visible = false; k.kyoka.clear(); k.matsu = 0; k.hayasa = 0; } }); } }   // 12 秒たっても車が動けない時は、その車を片付ける（起きたことは無い。止まったままにしないための備え）
     MATU.delete(id); }
-  async function noru(i, michi, from, to, n) {
+  async function noru(i, michi, from, to, n, shurui) {   // shurui：'kick'・'jitensha'・'taxi'（2026-12-26 から、カードで決まる）。無ければ、前の決まりでマスの数から選ぶ
     const K = KIDS[i], N = await norimonoYomu(), owari = cellAt(masuOf(michi, to)); if (!K) return; if (N) N.audioOn();
     { const o = performance.now() + 8000; while (!K.model && wrap.clientWidth && performance.now() < o) await new Promise(r => setTimeout(r, 100)); }   // 娘のモデルが読めるまで待つ（乗っている途中で読み終わると、動きが入れ替わって止まる）。読めない時は、乗り物を出さずに着く
-    let R = michisuji(michi, i, from, to); const kind = n <= 4 ? 'kick' : n <= 8 || R.hashi ? 'jitensha' : 'taxi'; if (kind === 'taxi') R = michisuji(michi, i, from, to, -0.35);
+    let R = michisuji(michi, i, from, to); const kind = shurui || (n <= 4 ? 'kick' : n <= 8 || R.hashi ? 'jitensha' : 'taxi'); if (kind === 'taxi') R = michisuji(michi, i, from, to, -0.35);
     for (const t of tomeMasu(michi)) if (t.p >= from && t.p < to) await wataruMae(t.id);   // 渡る横断歩道から、車が居なくなるまで待つ
     if (N && K.model && wrap.clientWidth) { wrap.dataset.norimono = kind; YOKE = { i, R, s: 0, v: 0, haba: kind === 'taxi' ? N.TAXI.haba + 0.1 : 0.3 }; await N.hashiru(kind, K, R, { ima(s, v) { YOKE.s = s; YOKE.v = v; K.dir = R.at(s + v * 0.35).yaw; }, yame: () => !wrap.clientWidth, tsuku: standPos(owari, i, V()) }); YOKE = null; }
     K.cell = owari; standPos(owari, i, K.root.position); K.yaw = K.model ? K.model.rotation.y : 0; if (K.actions) { K.cur = null; K.mixer.stopAllAction(); play(K, 'Idle'); }
@@ -280,7 +294,7 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
     VIEW.first = false; VIEW.at.lerp(ALL_AT, VIEW.mix); VIEW.pos.lerp(VIEW.all, VIEW.mix);
     if (TOUR.on) { tourTick(raw); cam.position.copy(VIEW.pos).lerp(TOUR.pos, TOUR.k); TOUR.ma.copy(VIEW.at).lerp(TOUR.at, TOUR.k); } else { cam.position.copy(VIEW.pos); TOUR.ma.copy(VIEW.at); }
     cam.position.multiplyScalar(U); TOUR.ma.multiplyScalar(U); cam.lookAt(TOUR.ma); camYaw = Math.atan2(TOUR.ma.x - cam.position.x, TOUR.ma.z - cam.position.z);
-    if (UE2.w > 0) { cam.position.lerp(UE2.pos, UE2.w); cam.quaternion.slerp(UE2.q, UE2.w); if (UE2.w > 0.5) camYaw = UE2.yaw; }   // 乗り物カード：行き先を選ぶ間は、上から見る（奥が画面の上）
+    if (UE2.w > 0) { cam.position.lerp(UE2.pos, UE2.w); cam.quaternion.slerp(UE2.q, UE2.w); if (UE2.w > 0.5) camYaw = UE2.yaw; } if (MAKU) makuTick();   // 乗り物カード：行き先を選ぶ間は、上から見る（奥が画面の上）
     // 抜く所：番の子（紹介で飛ぶ間は、街をそのまま見せる）
     MADO.uR.value = cur && !(TOUR.on && !TOUR.kao) && VIEW.mix < 0.5 && UE2.w < 0.2 ? 0.62 : 0; if (cur) { MADO.uMe.value.copy(cur.root.position).multiplyScalar(U); MADO.uMe.value.y += 0.28; }
     FUDA.forEach(s => { s.visible = TOUR.on ? TOUR.dan === 'zen' : VIEW.mix > 0.6; });
