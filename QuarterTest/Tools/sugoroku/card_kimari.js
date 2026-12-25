@@ -21,6 +21,8 @@ window.CARD = {
   shuffle: { na: '全員シャッフル', nedan: 30, e: 'card_e/fuchi_shuffle_1.png', obi: [22.3, 55, 85.6], keitou: 'みんなを動かす', koka: '全員の居場所を、ばらばらに入れかえます。', chuui: '入れかわった場所から、スロットを回します。ゴールした子は動きません。' },
   harema: { na: '晴れ間', nedan: 30, e: 'card_e/fuchi_harema_1.png', obi: [22.3, 55, 85.6], keitou: '天気', koka: '次に止まる曇りか雨のマスが、晴れになります。', chuui: '' },
   nijuumaru: { na: '二重丸', nedan: 30, e: 'card_e/fuchi_nijuumaru_1.png', obi: [22.3, 55, 85.6], keitou: '天気', koka: '次の晴れのマスで、上がる分が 2 倍になります。', chuui: '' },
+  // warikomi：自分の番でなく、ほかの子が対決マスに止まった時に使うカード（持っているカードの一覧に、「使う」の代わりに出す字）。2026-12-26「OK、この値段で両方の盤に対決の指名を入れて」。聞く所は盤の shimei
+  shimei: { na: '対決の指名', nedan: 10, e: 'card_e/fuchi_shimei_1.png', obi: [22.3, 55, 85.6], keitou: '対決', warikomi: 'その時が来たら、使うか聞きます', koka: 'ほかの子が対決のマスに止まった時、代わりに種目を選べます。', chuui: '自分が止まった時は、使わずに選べます。' },
   // nanmai：同じ時期に何枚でも買える（2026-12-25「OK、この形でワクチンカードを中学期の盤に入れて」）
   wakuchin: { na: 'ワクチン', nedan: 10, e: 'card_e/fuchi_wakuchin_1.png', obi: [22.3, 55, 85.6], keitou: '病気', jidou: true, nanmai: true, koka: '雨で菌が付く時に、自動で 1 枚使われて、菌を 1 つ防ぎます。', chuui: '病気になった後は、効きません。' },
 };
@@ -49,13 +51,13 @@ window.CARD_SHIRUSHI = { omamori: ['お守り', '#b8486c'], wakuchin: ['ワク�
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); const t = actx.currentTime; [[1318.5, 0], [1760, 0.09], [2637, 0.18]].forEach(([f, d]) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f;
       g.gain.setValueAtTime(0.0001, t + d); g.gain.linearRampToValueAtTime(0.06, t + d + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.5); o.connect(g).connect(actx.destination); o.start(t + d); o.stop(t + d + 0.55); }); } catch (e) { /* 鳴らせなくても、遊びには関わらない */ } }
   // カードを使った時の演出（norimono.html の cardFx と同じ。1.6 秒）
-  CARD.fx = async (key, k, moji) => {   // moji：出す文を変える時（お守りが守った時など）
+  CARD.fx = async (key, k, moji, nagaku = 0) => {   // moji：出す文を変える時（お守りが守った時など）／nagaku：読む文が長い時に、止めておく時間を足す（ミリ秒）
     let fx = document.getElementById('cardFx'); if (!fx) { fx = document.createElement('div'); fx.id = 'cardFx'; document.body.appendChild(fx); }
     fx.innerHTML = `<div class="wa"></div>${CARD.e(key)}<div class="tx"><i style="background:${k.color}"></i>${moji || `${k.name}ちゃんが 「${CARD[key].na}」カードを使った！`}</div>`;
     const cd = fx.querySelector('.cd'), wa = fx.querySelector('.wa'), hk = fx.querySelector('.hikari'); fx.style.opacity = 0; fx.classList.add('on'); chime();
     await tween(0.38, x => { const e = back(x); fx.style.opacity = Math.min(1, x * 2.5); cd.style.transform = `translateY(${(1 - e) * 46}px) scale(${0.35 + 0.65 * e}) rotate(${(1 - e) * -8}deg)`; wa.style.transform = `scale(${0.4 + 0.6 * x})`; });
     await tween(0.5, x => { hk.style.setProperty('--x', -60 + 220 * x); wa.style.transform = `scale(${1 + 0.2 * x})`; });
-    await new Promise(r => setTimeout(r, 450));
+    await new Promise(r => setTimeout(r, 450 + nagaku));
     await tween(0.3, x => { const e = ease(x); cd.style.transform = `translateY(${-70 * e}px) scale(${1 - 0.45 * e})`; fx.style.opacity = 1 - e; });
     fx.classList.remove('on');
   };

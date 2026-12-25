@@ -2,9 +2,9 @@
 //   値段は card_kimari.js の nedan（万円）。盤の前は定価でまとめて買い、盤の途中は CARD.WARI 倍で 1 枚だけ
 //   同じ時期に、同じ系統は 1 枚まで（2026-12-13 の決まり。前の時期から持ち越したカードも、その系統の 1 枚に数える）
 CARD.WARI = 1.5;
-CARD.KEITOU = ['進む', 'みんなを動かす', '天気', 'じゃま', '病気'];   // 病気（ワクチン）だけは、何枚でも買える（CARD[k].nanmai）
-// 棚の並べ方（2026-12-26。「じゃま」が 5 枚になり、横 4 列に入らなくなったので決め直した）：じゃま 3 列 × 2 段の右に天気 2 枚、下の段に全員シャッフルとワクチン。せまい画面では、この順にたてに並ぶ
-CARD.TANA = { 進む: '1/-1;grid-row:1', じゃま: '1/4;grid-row:2/4', 天気: '4;grid-row:2/4', みんなを動かす: '1;grid-row:4', 病気: '2/-1;grid-row:4' };
+CARD.KEITOU = ['進む', 'みんなを動かす', '天気', 'じゃま', '対決', '病気'];   // 病気（ワクチン）だけは、何枚でも買える（CARD[k].nanmai）
+// 棚の並べ方（2026-12-26。「じゃま」が 5 枚になり、横 4 列に入らなくなったので決め直した）：じゃま 3 列 × 2 段の右に天気 2 枚、下の段に全員シャッフル・対決の指名・ワクチン。せまい画面では、この順にたてに並ぶ
+CARD.TANA = { 進む: '1/-1;grid-row:1', じゃま: '1/4;grid-row:2/4', 天気: '4;grid-row:2/4', みんなを動かす: '1;grid-row:4', 対決: '2;grid-row:4', 病気: '3/-1;grid-row:4' };   // 2026-12-26：「対決の指名」を入れ、ワクチンの幅を 1 列ゆずった
 CARD.KEYS = Object.keys(CARD).filter(k => CARD[k] && CARD[k].keitou && !CARD[k].mukashi);
 CARD.ne = (k, tochu) => CARD[k].nedan * (tochu ? CARD.WARI : 1);
 // 人が買う画面。o：{ ji: 時期の名前, ko: { name, color, ban }, money, sumi: もう買った系統, tochu: 盤の途中か, mada: まだ買えないカード { キー: 出す字 } }。返す物：買ったカードの並び（買わなければ空）
@@ -31,7 +31,7 @@ CARD.uriba = o => new Promise(ok => {
   draw(); el.classList.add('on'); el.scrollTop = 0;
 });
 // CPU の買い方（Claude の仮）：系統ごとに、買うかどうかをくじで決める。買う割合は下の数。盤の途中は、大きく遅れている子だけが「乗り物」を考える（盤の側で呼ぶ）
-CARD.CPU_KAU = { 進む: 0.5, みんなを動かす: 0.3, 天気: 0.6, じゃま: 0.6, 病気: 0.5 };   // 病気：買う時は 1 枚、そのうち 3 割は 2 枚
+CARD.CPU_KAU = { 進む: 0.5, みんなを動かす: 0.3, 天気: 0.6, じゃま: 0.6, 対決: 0.2, 病気: 0.5 };   // 病気：買う時は 1 枚、そのうち 3 割は 2 枚
 CARD.cpuKau = (money, sumi, mada = {}) => { const L = []; for (const kt of CARD.KEITOU) { if (sumi.includes(kt) || Math.random() >= CARD.CPU_KAU[kt]) continue; const K = CARD.KEYS.filter(k => CARD[k].keitou === kt && !mada[k] && CARD.ne(k) <= money); if (!K.length) continue; const k = K[Math.floor(Math.random() * K.length)]; for (let n = CARD[k].nanmai && Math.random() < 0.3 && CARD.ne(k) * 2 <= money ? 2 : 1; n; n--) { L.push(k); money -= CARD.ne(k); } } return L; };
 (() => {
   const st = document.createElement('style'); st.textContent = `

@@ -387,7 +387,7 @@
     <section class="win" id="wAsobi" aria-label="あそびかた"><div class="wh"><b>あそびかた</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <p class="note">スロット：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1・<img class="slClo" src="slot_e/sodatsu2.png" alt="金">＝2 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 7 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、はじめに願いを込めた能力が +1、<img class="slClo" src="slot_e/sodatsu2.png" alt="金"> が 3 つなら +2。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
       <p class="note">分かれ道：着いた時に、近道か遠回りを選びます。目が余っていれば、そのまま続けて進みます。ぴったり止まった時は、そのマスのイベントを見て、次の番のはじめに選びます。　踏切：近道へ入ると、目がいくつでも、踏切の前のマスで止まります。電車が通り、そのマスのイベントを見て、番がおわります。</p>
-      <p class="note">カード：盤の前の売り場と、自分の番のスロットを回す前（定価の 1.5 倍）に買えます。使えるのは、自分の番のスロットを回す前に 1 枚。同じ系統は、小学期の間に 1 枚までです。「ワクチン」だけは、何枚でも買えて、雨で菌が付く時に自動で使われます。　菌と病気：雨に止まると菌が 1 つ付き、3 つで病気になります。病気の間（自分の番 3 回）は、1〜3 マスしか進めず、天気のマスは全部雨になり、カードも使えません。</p>
+      <p class="note">カード：盤の前の売り場と、自分の番のスロットを回す前（定価の 1.5 倍）に買えます。使えるのは、自分の番のスロットを回す前に 1 枚。同じ系統は、小学期の間に 1 枚までです。「ワクチン」だけは、何枚でも買えて、雨で菌が付く時に自動で使われます。「対決の指名」は、ほかの子が対決のマスに止まった時に、使うかを聞きます。　菌と病気：雨に止まると菌が 1 つ付き、3 つで病気になります。病気の間（自分の番 3 回）は、1〜3 マスしか進めず、天気のマスは全部雨になり、カードも使えません。</p>
       <p class="note">晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　みんなでのマス：全員で学校へ行き、1 回ずつ、着いた場所の出来事が起きます（止まった子は結果が 2 倍）。　対決のマス：止まった子が種目（縄跳び＝体力・そろばん＝知性・大砲スイッチ・鉄骨あみだ＝精神力。直前と同じ種目は選べません）を決め、全員で対決します。順位で能力が動きます（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。　ゴール：誰かが着いたら、その周の残りの子が回して、おわりです。同じ周に着いた子は同じ順位です。</p>
     </div></section>
     <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
@@ -701,7 +701,7 @@ const nokoru = () => S.kids.filter(k => !k.goal), dameNaze = (k, c) => k.byouki 
 function drawCard() {
   const ima = S.kids[S.turn], hito = S.kids.map((k, i) => i).filter(i => !S.kids[i].cpu).sort((a, b) => (b === S.turn) - (a === S.turn));
   $('cardBtn').textContent = `カード ${ima && !ima.cpu ? cardOf(ima).length : hito.length === 1 ? cardOf(S.kids[hito[0]]).length : 0}`;
-  $('cardList').innerHTML = (hito.length ? `<p class="note" style="margin:0 0 6px">${hito[0] === S.turn && S.tsukatta ? 'この番は、もう 1 枚使いました。' : '自分の番の、スロットを回す前に、1 枚使えます。'}</p>${ima && !ima.cpu ? `<button class="btn sub" id="cardKau"${kaeru(S.turn) && (ima.katta || []).length < CARD.KEITOU.length ? '' : ' disabled'}>${(ima.katta || []).length >= CARD.KEITOU.length ? 'どの系統も、もう買いました' : S.katta ? 'この番は、もう 1 枚買いました' : 'カードを買う（定価の 1.5 倍）'}</button>` : ''}` : '') + hito.map(i => { const k = S.kids[i], C = cardOf(k); return (hito.length > 1 ? `<div class="cardKo">${dot(k)}${k.name}ちゃん${shirushiHtml(k)}</div>` : '') + (C.length ? [...new Set(C)].map(c => { const naze = dameNaze(k, c); return `<div class="cardMai">${CARD.e(c)}<div><h3>${CARD[c].na}${CARD[c].nanmai ? `　${maisuu(k, c)} 枚` : ''}</h3><p>${CARD[c].koka}</p>${CARD[c].chuui ? `<p class="ko">${CARD[c].chuui}</p>` : ''}${CARD[c].jidou ? '<p class="ji">持っているだけで効きます</p>' : `<button class="btn" data-i="${i}" data-c="${c}"${tsukaeru(i) && !naze ? '' : ' disabled'}>使う</button>${tsukaeru(i) && naze ? `<p class="ko" style="margin:6px 0 0">${naze}</p>` : ''}`}</div></div>`; }).join('') : '<p class="note" style="margin:4px 0">持っているカードはありません。</p>'); }).join('') || '<p class="note" style="margin:0">自分で回す子がいないので、カードはありません。</p>';
+  $('cardList').innerHTML = (hito.length ? `<p class="note" style="margin:0 0 6px">${hito[0] === S.turn && S.tsukatta ? 'この番は、もう 1 枚使いました。' : '自分の番の、スロットを回す前に、1 枚使えます。'}</p>${ima && !ima.cpu ? `<button class="btn sub" id="cardKau"${kaeru(S.turn) && (ima.katta || []).length < CARD.KEITOU.length ? '' : ' disabled'}>${(ima.katta || []).length >= CARD.KEITOU.length ? 'どの系統も、もう買いました' : S.katta ? 'この番は、もう 1 枚買いました' : 'カードを買う（定価の 1.5 倍）'}</button>` : ''}` : '') + hito.map(i => { const k = S.kids[i], C = cardOf(k); return (hito.length > 1 ? `<div class="cardKo">${dot(k)}${k.name}ちゃん${shirushiHtml(k)}</div>` : '') + (C.length ? [...new Set(C)].map(c => { const naze = dameNaze(k, c); return `<div class="cardMai">${CARD.e(c)}<div><h3>${CARD[c].na}${CARD[c].nanmai ? `　${maisuu(k, c)} 枚` : ''}</h3><p>${CARD[c].koka}</p>${CARD[c].chuui ? `<p class="ko">${CARD[c].chuui}</p>` : ''}${CARD[c].warikomi ? `<p class="ji">${CARD[c].warikomi}</p>` : CARD[c].jidou ? '<p class="ji">持っているだけで効きます</p>' : `<button class="btn" data-i="${i}" data-c="${c}"${tsukaeru(i) && !naze ? '' : ' disabled'}>使う</button>${tsukaeru(i) && naze ? `<p class="ko" style="margin:6px 0 0">${naze}</p>` : ''}`}</div></div>`; }).join('') : '<p class="note" style="margin:4px 0">持っているカードはありません。</p>'); }).join('') || '<p class="note" style="margin:0">自分で回す子がいないので、カードはありません。</p>';
   if ($('cardKau')) $('cardKau').onclick = () => { if (kaeru(S.turn)) uribaTochu(); };
   $('cardList').querySelectorAll('button[data-c]').forEach(b => b.onclick = () => { if (tsukaeru(+b.dataset.i)) (CARD[b.dataset.c].tasu ? noriTsukau : b.dataset.c === 'pittari' ? () => pittariTsukau() : cardTsukau)(b.dataset.c); });
 }
@@ -752,7 +752,7 @@ const tenkiMi = (k, kind) => !TENKI[kind] ? kind : k.byouki ? 'ame' : k.gouu ? '
 const mae6 = k => { const L = new Map(); for (let n = 1; n <= 6; n++) for (const m of !k.michi && k.pos + n > WAKARE ? ['R', 'L'] : [k.michi]) { const q = masuOf(m, saki(m, k.pos, n)); L.set(kagi(q), q.kind); } return [...L.values()]; };   // この先 6 マスの種類
 const CPU_IKI = { goal: 9, hare: 3, minna: 2, kumori: 0, taiketsu: 0, ame: -2 };   // ぴったりの行き先の好み（中学期と同じ）
 function cpuCard(i) {
-  const k = S.kids[i], C = cardOf(k).filter(c => !CARD[c].jidou && !dameNaze(k, c)); if (!C.length) return null;
+  const k = S.kids[i], C = cardOf(k).filter(c => !CARD[c].jidou && !CARD[c].warikomi && !dameNaze(k, c)); if (!C.length) return null;
   const nk = nokori(k), okure = nk - S.kids.reduce((a, o) => a + nokori(o), 0) / S.kids.length, M = mae6(k), kz = (...K) => M.filter(x => K.includes(x)).length;
   const saki1 = Math.min(...S.kids.filter(o => o !== k).map(nokori)), isogu = saki1 <= 8 || S.round >= 5;   // だれかが終わりそう・5 周目から
   const nr = C.find(c => CARD[c].tasu); if (nr && (nk <= CARD[nr].tasu + 4 || isogu) && k.pos !== WAKARE && !(k.michi !== 'L' && k.pos < WAKARE && k.pos + CARD[nr].tasu > FUMIKIRI && k.pos >= WAKARE - 2)) return [nr];   // 乗り物：分かれ道のすぐ手前では使わない（近道を選ぶと、踏切ですぐ止まって無駄になる）
@@ -1055,18 +1055,34 @@ const TAIKETSU = [
 // koen: true の種目：公園のページとは、幼児期の盤（board.html）と同じやりとり（kansatsu-*）をする。ページの中の結果の表は、私立・学資保険・習い事を入れる前の数なので、本当に動いた数の表を盤の側（#tkOoi）で出す。
 //   公園の 3D はまるごと読むので重い。終わったら片づける（次にする時は読み直す）
 const TK = { p: {}, g: null, on: null, jikan: 0, kk: [] };   // p：種目ごとのページ { f, junbi }／g：今の種目／on：止まった子
-function taiketsuHe(n) {
-  const k = S.kids[n], dame = g => TAIKETSU.length > 2 && g.key === S.lastGame; S.phase = 'event'; turnText('全員で対決', `${k.name}ちゃんが種目を決める`);
+// 対決の指名（2026-12-26「それで進めて」「OK、この値段で両方の盤に対決の指名を入れて」）：ほかの子が対決マスに止まった時、持っている子に使うかを聞き、使えば止まった子の代わりに種目を選ぶ
+//   聞く順は、止まった子の次の番の子から。だれかが使ったら終わり（1 回の対決で 1 枚まで）。止まった子が自分で持っていても減らない。返す物：{ j: 選んだ子, g: 種目 }。だれも使わなければ null
+//   Claude の仮：病気の間は使えない／ゴールした子も使える（対決には全員が出るので）／CPU は半分の割合で使い、5 周目からは必ず使う
+const taiketsuDame = g => TAIKETSU.length > 2 && g.key === S.lastGame, cpuShumoku = k => TAIKETSU.filter(g => !taiketsuDame(g)).sort((a, b) => k.stats[b.stat] - k.stats[a.stat] || Math.random() - 0.5)[0];
+async function shimei(n) {
+  for (let a = 1; a < S.kids.length; a++) { const j = (n + a) % S.kids.length, o = S.kids[j]; if (!motteru(o, 'shimei') || o.byouki) continue;
+    const g = o.cpu ? (S.round >= 5 || Math.random() < 0.5 ? cpuShumoku(o) : null) : await shimeiKiku(n, o); if (!g) continue;
+    herasu(o, 'shimei'); draw(); turnText('全員で対決', `${o.name}ちゃんが種目を決める`); await CARD.fx('shimei', o, `${o.name}ちゃんが「対決の指名」を使った！<br>${S.kids[n].name}ちゃんの代わりに、<span style="display:inline-block">種目を「${g.name}」に決めた！</span>`, 1000);   // だれが何に変えたかを、演出で見せる（2026-12-26「知らぬ間に対決が変わってたら、バグだと思うからね」）。多台数の時も、全員の画面に出す
+    log(`${o.name}ちゃん：「対決の指名」カードを使った（${g.name}）`); return { j, g }; }
+  return null;
+}
+const shimeiKiku = (n, o) => new Promise(ok => { const sumu = g => { $('pick').classList.remove('on'); $('pickFoot').innerHTML = ''; ok(g); };
+  $('pickTitle').innerHTML = `${dot(o)} ${o.name}ちゃん：「対決の指名」を使う？`; $('pickNote').textContent = `${S.kids[n].name}ちゃんが、対決のマスに止まりました。種目を押すと、カードを使って、その種目に決めます。使わない時は、カードは残ります。`;
+  $('pickList').innerHTML = TAIKETSU.map(g => `<button class="pk" data-g="${g.key}"${taiketsuDame(g) ? ' disabled' : ''}><b>${g.name}</b><em>動く能力：${g.stat}（${o.name}ちゃんは今 ${o.stats[g.stat]}）</em><span>${taiketsuDame(g) ? '直前の対決と同じ種目は選べません' : g.how}</span></button>`).join('');
+  $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => sumu(TAIKETSU.find(g => g.key === b.dataset.g))); $('pickFoot').innerHTML = '<button class="btn sub">使わない</button>'; $('pickFoot').firstChild.onclick = () => sumu(null); $('pick').classList.add('on'); });
+async function taiketsuHe(n) {
+  const k = S.kids[n], dame = taiketsuDame; S.phase = 'event'; turnText('全員で対決', `${k.name}ちゃんが種目を決める`);
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：対決のマスに止まった</span>`; log(`${k.name}ちゃん：${doko(k)}・対決のマス`); draw();
-  if (k.cpu) return taiketsuYaru(n, TAIKETSU.filter(g => !dame(g)).sort((a, b) => k.stats[b.stat] - k.stats[a.stat] || Math.random() - 0.5)[0]);   // 同じ能力の種目（大砲・鉄骨あみだ）は、どちらかをでたらめに
+  const yoko = await shimei(n); if (yoko) return taiketsuYaru(n, yoko.g, yoko.j);
+  if (k.cpu) return taiketsuYaru(n, cpuShumoku(k));   // 同じ能力の種目（大砲・鉄骨あみだ）は、どちらかをでたらめに
   $('pickTitle').innerHTML = `${dot(k)} ${k.name}ちゃん：対決の種目を選んでください`;
   $('pickNote').textContent = '全員で対決します。順位で、種目ごとの能力が動きます（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。鉄骨あみだは順位でなく、渡りきった子が落ちた子の数だけ上がり、落ちた子は 3 下がります。';
   $('pickList').innerHTML = TAIKETSU.map(g => `<button class="pk" data-g="${g.key}"${dame(g) ? ' disabled' : ''}><b>${g.name}</b><em>動く能力：${g.stat}（${k.name}ちゃんは今 ${k.stats[g.stat]}）</em><span>${dame(g) ? '直前の対決と同じ種目は選べません' : g.how}</span></button>`).join('');
   $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => { $('pick').classList.remove('on'); taiketsuYaru(n, TAIKETSU.find(g => g.key === b.dataset.g)); });
   $('pick').classList.add('on');
 }
-function taiketsuYaru(n, g) {
-  const k = S.kids[n]; TK.g = g; S.lastGame = g.key; turnText('全員で対決', `対決：${g.name}`);
+function taiketsuYaru(n, g, e = n) {                    // n：止まった子／e：種目を選んだ子（「対決の指名」を使った時は、止まった子とちがう）
+  const k = S.kids[e]; TK.g = g; S.lastGame = g.key; turnText('全員で対決', `対決：${g.name}`);
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>${k.cpu ? '（CPU）' : ''}は「${g.name}」を選んだ</span>`; draw();
   setTimeout(() => { S.chg = {}; TK.on = n; $('taiketsuTobasu').hidden = true; $('taiketsu').classList.add('on'); $('mapWrap').style.display = 'none';   // 街は隠して、描くのを休ませる
     if (!TK.p[g.key]) { const f = document.createElement('iframe'); f.title = g.name; TK.p[g.key] = { f, junbi: false }; f.src = g.koen ? g.src + '?kids=' + encodeURIComponent(JSON.stringify(S.kids.map(x => ({ name: x.name, genre: x.genre, cpu: x.cpu, money: 0, stats: { ...x.stats } })))) : g.src + '?ban=1#' + encodeURIComponent(JSON.stringify(S.kids.map(x => ({ name: x.name, genre: x.genre, cpu: x.cpu })))); $('taiketsu').prepend(f); }
