@@ -1,7 +1,7 @@
 // 双六を有利に運ぶカードの決まり（2026-12-25「OK、まず中学期の盤に乗り物カードを入れて」）。中学期の盤が読む。小学期の盤にも、あとで同じ物をつなぐ
 //   カードの一覧と、案の効き目は card.html。ここには、盤で動く物だけを書く。遊ぶ人に見せる文に、裏のステータスの言葉は入れない
 //   nedan：定価（万円。2026-12-25「この売り場と値段で」）。売り場は card_uriba.js
-//   obi：絵の下の帯の場所（%。card.html と同じ数）
+//   obi：絵の下の帯の場所（%。card.html と同じ数）。2026-12-26 に、絵の枠を「進む」「のろのろ」の柄にそろえて描き直した（「最近作ったモノを柄のベースとして、作り直して欲しい」）ので、どれも同じ数。前の絵 card_e/○○_B.png も残してある
 window.CARD = {
   // 「進む」の 4 枚（2026-12-26「キックボードを出た目の＋４、自転車を＋７、タクシーを＋１０にしようかと思ってる」「OK、この4枚で決めて」「ぴったりは赤い印で決めて、中学期の盤に入れて」）。tasu：スロットの出た目に足す数
   //   ぴったり：「６マスまでなら何処でも停まれるカード…真上視点に変わり、６以内のマス目以外が少し暗く表示される」
@@ -12,18 +12,20 @@ window.CARD = {
   // mukashi：前の形。売り場には並べない（2026-12-26 に上の 3 枚に分けた。前の保存で持っている子は、そのまま使える）
   norimono: { mukashi: true, na: '乗り物', nedan: 80, e: 'card_e/norimono_B.png', obi: [21, 58, 81.9], keitou: '進む', max: 12, koka: '12 マス先までの、好きなマスまで乗り物で行けます。', chuui: 'その番は、スロットを回しません。信号は、そのまま通れます。' },
   // ↓ 残りの 7 枚（2026-12-25「残りの7枚も入れて」）。jama：相手を選ぶ、じゃまのカード／jidou：持っているだけで効くので「使う」が無い
-  ohirune: { na: 'お昼寝', nedan: 10, e: 'card_e/ohirune_B.png', obi: [20.7, 58.7, 82], keitou: 'じゃま', jama: true, koka: '選んだ子は、次の番を 1 回休みます。', chuui: '' },
-  yorimichi: { na: '寄り道', nedan: 10, e: 'card_e/yorimichi_B.png', obi: [24.3, 53, 84.5], keitou: 'じゃま', jama: true, modoru: 3, koka: '選んだ子を、3 マス戻します。', chuui: '戻ったマスの出来事は起きません。' },
-  gouu: { na: 'ゲリラ豪雨', nedan: 10, e: 'card_e/gouu_B.png', obi: [21, 58, 85.9], keitou: 'じゃま', jama: true, koka: '選んだ子が次に止まる晴れか曇りのマスが、雨になります。', chuui: '「晴れ間」を持っている子に使うと、打ち消し合って、どちらも消えます。' },
-  omamori: { na: 'お守り', nedan: 20, e: 'card_e/omamori_B.png', obi: [19.7, 60.7, 81.3], keitou: 'じゃま', jidou: true, koka: '「お昼寝」「寄り道」「ゲリラ豪雨」を、1 回防ぎます。', chuui: '「全員シャッフル」は防げません。' },
-  shuffle: { na: '全員シャッフル', nedan: 30, e: 'card_e/shuffle_B.png', obi: [24.7, 50.7, 85.2], keitou: 'みんなを動かす', koka: '全員の居場所を、ばらばらに入れかえます。', chuui: '入れかわった場所から、スロットを回します。ゴールした子は動きません。' },
-  harema: { na: '晴れ間', nedan: 30, e: 'card_e/harema_B.png', obi: [20.3, 59, 82], keitou: '天気', koka: '次に止まる曇りか雨のマスが、晴れになります。', chuui: '' },
-  nijuumaru: { na: '二重丸', nedan: 30, e: 'card_e/nijuumaru_B.png', obi: [22.3, 55.3, 85.6], keitou: '天気', koka: '次の晴れのマスで、上がる分が 2 倍になります。', chuui: '' },
+  ohirune: { na: 'お昼寝', nedan: 10, e: 'card_e/fuchi_ohirune_1.png', obi: [22.3, 55, 85.6], keitou: 'じゃま', jama: true, koka: '選んだ子は、次の番を 1 回休みます。', chuui: '' },
+  yorimichi: { na: '寄り道', nedan: 10, e: 'card_e/fuchi_yorimichi_1.png', obi: [22.3, 55, 85.6], keitou: 'じゃま', jama: true, modoru: 3, koka: '選んだ子を、3 マス戻します。', chuui: '戻ったマスの出来事は起きません。' },
+  gouu: { na: 'ゲリラ豪雨', nedan: 10, e: 'card_e/fuchi_gouu_1.png', obi: [22.3, 55, 85.6], keitou: 'じゃま', jama: true, koka: '選んだ子が次に止まる晴れか曇りのマスが、雨になります。', chuui: '「晴れ間」を持っている子に使うと、打ち消し合って、どちらも消えます。' },
+  // kai：効く回数（2026-12-25 に決めた効き目。値段は 2026-12-26「OK、この値段で両方の盤にのろのろを入れて」。試算は dougu/_noronoro_an.mjs）
+  noronoro: { na: 'のろのろ', nedan: 10, e: 'card_e/noronoro_B.png', obi: [22.3, 55, 85.6], keitou: 'じゃま', jama: true, kai: 2, koka: '選んだ子は、2 回の間、1〜3 マスしか進めません。', chuui: 'スロットが、真ん中の 1 本だけになります。病気の子には使えません。' },
+  omamori: { na: 'お守り', nedan: 20, e: 'card_e/fuchi_omamori_1.png', obi: [22.3, 55, 85.6], keitou: 'じゃま', jidou: true, koka: '「お昼寝」「寄り道」「ゲリラ豪雨」「のろのろ」を、1 回防ぎます。', chuui: '「全員シャッフル」は防げません。' },
+  shuffle: { na: '全員シャッフル', nedan: 30, e: 'card_e/fuchi_shuffle_1.png', obi: [22.3, 55, 85.6], keitou: 'みんなを動かす', koka: '全員の居場所を、ばらばらに入れかえます。', chuui: '入れかわった場所から、スロットを回します。ゴールした子は動きません。' },
+  harema: { na: '晴れ間', nedan: 30, e: 'card_e/fuchi_harema_1.png', obi: [22.3, 55, 85.6], keitou: '天気', koka: '次に止まる曇りか雨のマスが、晴れになります。', chuui: '' },
+  nijuumaru: { na: '二重丸', nedan: 30, e: 'card_e/fuchi_nijuumaru_1.png', obi: [22.3, 55, 85.6], keitou: '天気', koka: '次の晴れのマスで、上がる分が 2 倍になります。', chuui: '' },
   // nanmai：同じ時期に何枚でも買える（2026-12-25「OK、この形でワクチンカードを中学期の盤に入れて」）
-  wakuchin: { na: 'ワクチン', nedan: 10, e: 'card_e/wakuchin_B.png', obi: [20, 60, 81.5], keitou: '病気', jidou: true, nanmai: true, koka: '雨で菌が付く時に、自動で 1 枚使われて、菌を 1 つ防ぎます。', chuui: '病気になった後は、効きません。' },
+  wakuchin: { na: 'ワクチン', nedan: 10, e: 'card_e/fuchi_wakuchin_1.png', obi: [22.3, 55, 85.6], keitou: '病気', jidou: true, nanmai: true, koka: '雨で菌が付く時に、自動で 1 枚使われて、菌を 1 つ防ぎます。', chuui: '病気になった後は、効きません。' },
 };
 // 名札などに出す印（子どものデータの名前 → 字と色）。お守りだけは、持っている間ずっと出す
-window.CARD_SHIRUSHI = { omamori: ['お守り', '#b8486c'], wakuchin: ['ワクチン', '#2b7f5f'], harema: ['晴れ間', '#b86e00'], nijuumaru: ['二重丸', '#b86e00'], ohirune: ['お昼寝', '#6257ad'], gouu: ['ゲリラ豪雨', '#41607f'] };
+window.CARD_SHIRUSHI = { omamori: ['お守り', '#b8486c'], wakuchin: ['ワクチン', '#2b7f5f'], harema: ['晴れ間', '#b86e00'], nijuumaru: ['二重丸', '#b86e00'], ohirune: ['お昼寝', '#6257ad'], gouu: ['ゲリラ豪雨', '#41607f'], noronoro: ['のろのろ', '#7a6240'] };
 (() => {
   const st = document.createElement('style'); st.textContent = `
   .cd{position:relative;display:block;container-type:inline-size;aspect-ratio:832/1248;border-radius:10px;overflow:hidden} .cd img{display:block;width:100%;height:100%}
