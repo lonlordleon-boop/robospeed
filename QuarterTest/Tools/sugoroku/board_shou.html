@@ -189,6 +189,7 @@
   .tcard.rest{opacity:0;width:0;margin:0;pointer-events:none}
   .tcard.flip .in{transform:rotateY(180deg)}
   #tcMsg{margin:0;min-height:1.5em;font-size:14.5px;text-align:center} #tcMsg .tcUp{color:var(--up);font-weight:700}
+  @media (max-width:640px){ #seBox{height:calc(100vh - 24px)} #seBody{grid-template-rows:auto minmax(0,1fr)} #seScroll{height:auto;min-height:0} #seHead{padding:10px 20px;flex-direction:column;align-items:flex-start;gap:2px} }   /* スマホの縦：補助金・差し引きの行が、下の帯に隠れないように（2026-12-26） */
   #seBtns{display:flex;gap:8px;min-height:46px}   /* ボタンが無い間も、下の帯の高さを変えない（窓が跳ねないように） */ #seLedger tr.atari td{background:#fff4d6} #seLedger tr.atari td:first-child{font-weight:700}   /* スクラッチの当たりの表：出た段 */
   .chip.money{color:#7a5b00;background:#fff4d6} .chip.money.minus{color:var(--down);background:var(--downbg)}
   #scWin{position:fixed;inset:0;z-index:50;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
