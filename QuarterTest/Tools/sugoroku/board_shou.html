@@ -151,7 +151,8 @@
   #hoTable th{font-size:12px;font-weight:400;color:var(--sub);text-align:left;padding:0 8px 4px;border-bottom:1px solid var(--line)}
   #hoTable td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap} #hoTable .num{text-align:right;font-variant-numeric:tabular-nums}
   #hoTable th.num{text-align:right} #hoTable .juni{font-weight:700;width:3.2em} #hoTable .gain{color:var(--up);font-weight:700}
-  #hoTable small{color:var(--sub);font-size:12px;margin-left:6px} #hoTable .dot{margin-right:6px;vertical-align:-1px}
+  #hoTable small{color:var(--sub);font-size:12px;margin-left:6px} #hoTable .num small{display:block;margin:0;font-weight:400} #hoTable .dot{margin-right:6px;vertical-align:-1px}
+  @media (max-width:520px){ #hoBox{padding:16px 8px} #hoTable{font-size:13px} #hoTable th,#hoTable td{padding-left:3px;padding-right:3px} #hoTable td:nth-child(2) small{display:block;margin:0 0 0 20px} #hoTable .num small{white-space:normal} #hoTable .juni{width:auto} }   /* スマホの縦：まとめが右に切れないように（2026-12-26） */
   /* お金の清算・占い・スクラッチの窓（2026-12-23。幼児期の盤 board.html の写し） */
   #seWin{position:fixed;inset:0;z-index:46;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
   #seWin.on{display:flex}
@@ -387,7 +388,7 @@
     <section class="win" id="wAsobi" aria-label="あそびかた"><div class="wh"><b>あそびかた</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <p class="note">スロット：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1・<img class="slClo" src="slot_e/sodatsu2.png" alt="金">＝2 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 7 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、はじめに願いを込めた能力が +1、<img class="slClo" src="slot_e/sodatsu2.png" alt="金"> が 3 つなら +2。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
       <p class="note">分かれ道：着いた時に、近道か遠回りを選びます。目が余っていれば、そのまま続けて進みます。ぴったり止まった時は、そのマスのイベントを見て、次の番のはじめに選びます。　踏切：近道へ入ると、目がいくつでも、踏切の前のマスで止まります。電車が通り、そのマスのイベントを見て、番がおわります。</p>
-      <p class="note">カード：盤の前の売り場と、自分の番のスロットを回す前（定価の 1.5 倍）に買えます。使えるのは、自分の番のスロットを回す前に 1 枚。同じ系統は、小学期の間に 1 枚までです。「ワクチン」だけは、何枚でも買えて、雨で菌が付く時に自動で使われます。「対決の指名」は、ほかの子が対決のマスに止まった時に、使うかを聞きます。　菌と病気：雨に止まると菌が 1 つ付き、3 つで病気になります。病気の間（自分の番 3 回）は、1〜3 マスしか進めず、天気のマスは全部雨になり、カードも使えません。</p>
+      <p class="note">カード：盤の前の売り場と、自分の番のスロットを回す前（定価の 1.5 倍）に買えます。使えるのは、自分の番のスロットを回す前に 1 枚。同じ系統は、小学期の間に 1 枚までです。「ワクチン」だけは、何枚でも買えて、雨で菌が付く時に自動で使われます。「対決の指名」は、ほかの子が対決のマスに止まった時に、使うかを聞きます。「ビリ保険」は、始まる前の売り場だけで買えて、ビリで終わると 300万円もらえます。　菌と病気：雨に止まると菌が 1 つ付き、3 つで病気になります。病気の間（自分の番 3 回）は、1〜3 マスしか進めず、天気のマスは全部雨になり、カードも使えません。</p>
       <p class="note">晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　みんなでのマス：全員で学校へ行き、1 回ずつ、着いた場所の出来事が起きます（止まった子は結果が 2 倍）。　対決のマス：止まった子が種目（縄跳び＝体力・そろばん＝知性・大砲スイッチ・鉄骨あみだ＝精神力。直前と同じ種目は選べません）を決め、全員で対決します。順位で能力が動きます（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。　ゴール：誰かが着いたら、その周の残りの子が回して、おわりです。同じ周に着いた子は同じ順位です。</p>
     </div></section>
     <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
@@ -683,7 +684,7 @@ async function uriba() {
 //   のろのろ 20（2026-12-26「OK、この値段で両方の盤にのろのろを入れて」。中学期は 10）
 // 小学期だけの値段（万円。2026-12-25「OK、この値段の案で小学期の盤に入れて」）。書いていない物は card_kimari.js の nedan のまま（二重丸 30・お守り 20・ゲリラ豪雨 10・ワクチン 10）。中学期は変えない
 //   決めた元：試算 dougu/_shou_nedan.mjs。小学期は雨が多く、晴れの出来事が平均 +3.7 なので、晴れ間の値打ちが高い（+6.3 点。前は 30）／寄り道・お昼寝（前は 10）／全員シャッフル（前は 30）
-const NEDAN_SHOU = { harema: 50, yorimichi: 20, ohirune: 20, noronoro: 20, shuffle: 20 };
+const NEDAN_SHOU = { harema: 50, yorimichi: 20, ohirune: 20, noronoro: 20, shuffle: 20, biri: 100 };   // ビリ保険 100（2026-12-26。中学期は 150：長い道でビリになりやすく、得をしすぎるため）
 for (const c in NEDAN_SHOU) CARD[c].nedan = NEDAN_SHOU[c];
 const MADA = { taxi: '中学期から買えます' };   // 2026-12-26「乗り物」を 4 枚に分け、ぴったり・キックボード・自転車は、小学期から買えるようにした（「OK、小学期の盤にもつないで」）
 //   小学期だけの、カードの注意書き：信号の代わりに踏切がある。近道へ入った子は、乗り物でも、ぴったりでも、踏切の前で必ず止まる（「強制ストップ」の決まりのまま）
@@ -1135,7 +1136,12 @@ function tsugiNoBan() {
 // ---- 小学期の終わり（2026-12-23「OK、この流れと額で小学期の終わりを作って」）----
 //   順位 → 緊急ミッション（うさぎ）→ 卒業式（1 位の子）→ 1 人ずつの窓（占い → 清算 → スクラッチ）→ 全員のまとめ → おわり。幼児期の盤の終わりと同じ順。
 //   中学の前の育児ポートフォリオは、中高一貫にするかが決まってから足す
+// ビリ保険（2026-12-26「ビリ保険カードにして、１００万払っておくと、次の区間でビリの場合、３００万になって返って来る」）：順位が決まった時に 1 度だけ見る。k.hoken＝もらえる額（万円。入っていて、ビリでなければ 0。入っていなければ無し）
+//   ビリ＝残りのマスがいちばん多い子（同じなら、それぞれもらえる）。ゴールした子は、ビリにしない。当たっても外れても、カードは無くなる
+function hokenMiru() { const mx = Math.max(...S.kids.map(nokori)); S.kids.forEach(k => { delete k.hoken; if (!motteru(k, 'biri')) return; herasu(k, 'biri'); k.hoken = !k.goal && nokori(k) === mx ? CARD.biri.kin : 0; }); }
+const hokenJi = k => k.hoken === undefined ? '' : k.hoken ? `ビリ保険 +${fmtMoney(k.hoken)}` : 'ビリ保険：ビリではなかった';
 function owari() {
+  hokenMiru();
   S.phase = 'end'; $('rollBtn').disabled = true; S.kids.forEach(k => { k.kin = 0; k.byouki = 0; delete k.noronoro; }); turnText('おわり', `${S.round} 周目でゴール`);   // 時期が終わると、菌も病気も 0 に戻る
   log(`${S.round} 周目でおわり。順位：${S.kids.slice().sort((a, b) => a.juni - b.juni).map(k => `${k.juni} 位 ${k.name}`).join('／')}`);
   hozon('usagi'); S.last = '<b>みんなで学校へ！</b>'; draw(); if (G.f) { G.f.remove(); G.f = null; G.junbi = false; } taiketsuKatazuke(); usagiHe();   // もう学校へは行かないので、みんなでのページは片づける
@@ -1262,10 +1268,10 @@ async function seTarot(k) {
 
 async function seisan() {
   for (const k of S.kids) {
-    const gain = hojoOf(k), net = seNet(gain);
+    const gain = hojoOf(k), net = seNet(gain) + (k.hoken || 0);
     if (k.cpu) { const c = pickCard(); k.stats[c.stat] += c.v; log(`${k.name}ちゃん（CPU）：占いのカード ${chips({ [c.stat]: c.v })}`); }   // CPU の子の占い（2026-12-12）
     if (!k.cpu) await seWindow(k, gain);             // 人の子：清算の記録は、窓の中（スクラッチの前）で書く
-    else { k.money += net; log(`${k.name}ちゃん：小学期にかかったお金 −${fmtMoney(SHOU_COSTS_TOTAL)}・国の補助金（${k.juni} 位）+${fmtMoney(gain)}・給料から +${fmtMoney(SALARY_SHOU)}（所持金 ${fmtMoney(k.money)}）`);
+    else { k.money += net; log(`${k.name}ちゃん：小学期にかかったお金 −${fmtMoney(SHOU_COSTS_TOTAL)}・国の補助金（${k.juni} 位）+${fmtMoney(gain)}・${hokenJi(k) && hokenJi(k) + '・'}給料から +${fmtMoney(SALARY_SHOU)}（所持金 ${fmtMoney(k.money)}）`);
       scratchCpu(k); }                               // CPU の子のスクラッチ宝くじ（2026-12-12）
     draw();
   }
@@ -1289,10 +1295,11 @@ async function seWindow(k, gain) {
   row('合計', '−' + fmtMoney(SHOU_COSTS_TOTAL), 'minus', true); calcChing(); await seSleep(600);
   row(`国の補助金（ゴールの順位 ${k.juni} 位）`, '+' + fmtMoney(gain), 'plus');
   await seCount(bal, bal + gain, 700); bal += gain; await seSleep(400);
+  if (k.hoken !== undefined) { row(k.hoken ? 'ビリ保険（ビリだったので、もらえた）' : 'ビリ保険（ビリではなかった）', k.hoken ? '+' + fmtMoney(k.hoken) : '0円', k.hoken ? 'plus' : 'free'); if (k.hoken) { await seCount(bal, bal + k.hoken, 700); bal += k.hoken; } await seSleep(400); }
   row('給料から', '+' + fmtMoney(SALARY_SHOU), 'plus');
   await seCount(bal, bal + SALARY_SHOU, 600); bal += SALARY_SHOU;
-  row('差し引き', pm(seNet(gain)), seNet(gain) >= 0 ? 'plus' : 'minus', true); calcChing();
-  k.money = bal; log(`${k.name}ちゃん：小学期にかかったお金 −${fmtMoney(SHOU_COSTS_TOTAL)}・国の補助金（${k.juni} 位）+${fmtMoney(gain)}・給料から +${fmtMoney(SALARY_SHOU)}（所持金 ${fmtMoney(k.money)}）`);
+  { const net = seNet(gain) + (k.hoken || 0); row('差し引き', pm(net), net >= 0 ? 'plus' : 'minus', true); } calcChing();
+  k.money = bal; log(`${k.name}ちゃん：小学期にかかったお金 −${fmtMoney(SHOU_COSTS_TOTAL)}・国の補助金（${k.juni} 位）+${fmtMoney(gain)}・${hokenJi(k) && hokenJi(k) + '・'}給料から +${fmtMoney(SALARY_SHOU)}（所持金 ${fmtMoney(k.money)}）`);
   $('seHint').textContent = 'つぎは、スクラッチ宝くじです。';
   await seButtons([{ label: '次へ', v: true }]);
   await seScratch(k);                                // スクラッチ宝くじ（2026-12-12）
@@ -1397,7 +1404,7 @@ function matome() {                                   // 前の owari：順位�
   hozonKesu();                                        // 途中の保存は、清算まで済んだら消す（前：順位が決まったら）
   turnText('おわり', `${S.round} 周目でゴール`);
   $('hoTable').innerHTML = '<tr><th>順位</th><th>子</th><th class="num">能力の合計</th><th class="num">補助金</th><th class="num">差し引き</th><th class="num">所持金</th></tr>' + rows.map(({ k }) =>
-    `<tr><td class="juni">${k.juni} 位</td><td>${dot(k)}${k.name}ちゃん<small>${k.goal ? 'ゴール' : `あと ${nokori(k)} マス`}</small></td><td class="num">${STATS.reduce((a, s) => a + k.stats[s], 0)}</td><td class="num gain">+${fmtMoney(hojoOf(k))}</td><td class="num">${pm(seNet(hojoOf(k)))}</td><td class="num">${fmtMoney(k.money)}</td></tr>`).join('');
+    `<tr><td class="juni">${k.juni} 位</td><td>${dot(k)}${k.name}ちゃん<small>${k.goal ? 'ゴール' : `あと ${nokori(k)} マス`}</small></td><td class="num">${STATS.reduce((a, s) => a + k.stats[s], 0)}</td><td class="num gain">+${fmtMoney(hojoOf(k))}${hokenJi(k) ? `<small>${hokenJi(k)}</small>` : ''}</td><td class="num">${pm(seNet(hojoOf(k)) + (k.hoken || 0))}</td><td class="num">${fmtMoney(k.money)}</td></tr>`).join('');
   S.last = `<b>おわり</b><button class="btn sub" onclick="$('hoWin').classList.add('on')">まとめを見る</button>`; draw();
   $('hoWin').classList.add('on'); $('hoOk').focus();
 }

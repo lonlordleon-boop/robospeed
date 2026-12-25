@@ -2,16 +2,16 @@
 //   値段は card_kimari.js の nedan（万円）。盤の前は定価でまとめて買い、盤の途中は CARD.WARI 倍で 1 枚だけ
 //   同じ時期に、同じ系統は 1 枚まで（2026-12-13 の決まり。前の時期から持ち越したカードも、その系統の 1 枚に数える）
 CARD.WARI = 1.5;
-CARD.KEITOU = ['進む', 'みんなを動かす', '天気', 'じゃま', '対決', '病気'];   // 病気（ワクチン）だけは、何枚でも買える（CARD[k].nanmai）
-// 棚の並べ方（2026-12-26。「じゃま」が 5 枚になり、横 4 列に入らなくなったので決め直した）：じゃま 3 列 × 2 段の右に天気 2 枚、下の段に全員シャッフル・対決の指名・ワクチン。せまい画面では、この順にたてに並ぶ
-CARD.TANA = { 進む: '1/-1;grid-row:1', じゃま: '1/4;grid-row:2/4', 天気: '4;grid-row:2/4', みんなを動かす: '1;grid-row:4', 対決: '2;grid-row:4', 病気: '3/-1;grid-row:4' };   // 2026-12-26：「対決の指名」を入れ、ワクチンの幅を 1 列ゆずった
+CARD.KEITOU = ['進む', 'みんなを動かす', '天気', 'じゃま', '対決', 'お金', '病気'];   // 病気（ワクチン）だけは、何枚でも買える（CARD[k].nanmai）
+// 棚の並べ方（2026-12-26。「じゃま」が 5 枚になり、横 4 列に入らなくなったので決め直した）：じゃま 3 列 × 2 段の右に天気 2 枚、下の段に全員シャッフル・対決の指名・ビリ保険・ワクチン。せまい画面では、この順にたてに並ぶ
+CARD.TANA = { 進む: '1/-1;grid-row:1', じゃま: '1/4;grid-row:2/4', 天気: '4;grid-row:2/4', みんなを動かす: '1;grid-row:4', 対決: '2;grid-row:4', お金: '3;grid-row:4', 病気: '4;grid-row:4' };   // 2026-12-26：「対決の指名」を入れ、ワクチンの幅を 1 列ゆずった
 CARD.KEYS = Object.keys(CARD).filter(k => CARD[k] && CARD[k].keitou && !CARD[k].mukashi);
 CARD.ne = (k, tochu) => CARD[k].nedan * (tochu ? CARD.WARI : 1);
 // 人が買う画面。o：{ ji: 時期の名前, ko: { name, color, ban }, money, sumi: もう買った系統, tochu: 盤の途中か, mada: まだ買えないカード { キー: 出す字 } }。返す物：買ったカードの並び（買わなければ空）
 CARD.uriba = o => new Promise(ok => {
   let el = document.getElementById('uriba'); if (!el) { el = document.createElement('div'); el.id = 'uriba'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'カード売り場'); document.body.appendChild(el); }
   let nan = 0; const NAN = CARD.KEYS.find(k => CARD[k].nanmai);   // nan：盤の前に選んだ、何枚でも買えるカードの枚数
-  const kago = new Set(), yen = n => n.toLocaleString('ja-JP') + '万円', t = !!o.tochu, ne = k => CARD.ne(k, t), mada = k => (o.mada || {})[k], sumi = k => !!mada(k) || (o.sumi || []).includes(CARD[k].keitou), goukei = () => [...kago].reduce((a, k) => a + ne(k), 0) + (nan ? nan * ne(NAN) : 0);
+  const kago = new Set(), yen = n => n.toLocaleString('ja-JP') + '万円', t = !!o.tochu, ne = k => CARD.ne(k, t), mada = k => (o.mada || {})[k] || (t && CARD[k].maeDake ? '始まる前だけ買えます' : ''), sumi = k => !!mada(k) || (o.sumi || []).includes(CARD[k].keitou), goukei = () => [...kago].reduce((a, k) => a + ne(k), 0) + (nan ? nan * ne(NAN) : 0);
   // 選び直すと、同じ系統（途中は全部）と入れ替わる。その分を引いて、お金が足りるかを見る
   const kawari = k => t ? [...kago] : [...kago].filter(x => CARD[x].keitou === CARD[k].keitou), tariru = k => goukei() - kawari(k).reduce((a, x) => a + ne(x), 0) + ne(k) <= o.money;
   el.innerHTML = `<div class="mise"><div class="ue"><h2>${t ? 'カードを買う' : o.ji + 'のカード売り場'}</h2><span class="ko"><i></i><span></span></span><span class="kane">所持金 <b>${yen(o.money)}</b></span></div><div class="tana"></div><div class="shita"><span class="gokei" aria-live="polite"></span><span class="b"><button class="sub" data-y></button><button data-k2></button></span></div></div>`;
@@ -31,7 +31,7 @@ CARD.uriba = o => new Promise(ok => {
   draw(); el.classList.add('on'); el.scrollTop = 0;
 });
 // CPU の買い方（Claude の仮）：系統ごとに、買うかどうかをくじで決める。買う割合は下の数。盤の途中は、大きく遅れている子だけが「乗り物」を考える（盤の側で呼ぶ）
-CARD.CPU_KAU = { 進む: 0.5, みんなを動かす: 0.3, 天気: 0.6, じゃま: 0.6, 対決: 0.2, 病気: 0.5 };   // 病気：買う時は 1 枚、そのうち 3 割は 2 枚
+CARD.CPU_KAU = { 進む: 0.5, みんなを動かす: 0.3, 天気: 0.6, じゃま: 0.6, 対決: 0.2, お金: 0.2, 病気: 0.5 };   // 病気：買う時は 1 枚、そのうち 3 割は 2 枚
 CARD.cpuKau = (money, sumi, mada = {}) => { const L = []; for (const kt of CARD.KEITOU) { if (sumi.includes(kt) || Math.random() >= CARD.CPU_KAU[kt]) continue; const K = CARD.KEYS.filter(k => CARD[k].keitou === kt && !mada[k] && CARD.ne(k) <= money); if (!K.length) continue; const k = K[Math.floor(Math.random() * K.length)]; for (let n = CARD[k].nanmai && Math.random() < 0.3 && CARD.ne(k) * 2 <= money ? 2 : 1; n; n--) { L.push(k); money -= CARD.ne(k); } } return L; };
 (() => {
   const st = document.createElement('style'); st.textContent = `
@@ -43,7 +43,8 @@ CARD.cpuKau = (money, sumi, mada = {}) => { const L = []; for (const kt of CARD.
   #uriba .mono.on{border-color:#2a63d4;background:#eef4ff} #uriba .shi{display:block;font-size:12.5px;font-weight:700;color:#2a63d4;min-height:19px} #uriba .mono:disabled{opacity:.5;cursor:default} #uriba .mono:disabled .shi{color:#5d6675}
   #uriba .shita{display:flex;align-items:center;gap:8px 16px;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap;position:sticky;bottom:-12px;background:#fff;border-radius:0 0 14px 14px} #uriba .gokei b{font-size:22px;font-variant-numeric:tabular-nums} #uriba .shita .b{margin-left:auto;display:flex;gap:10px} #uriba .shita button{font:inherit;font-weight:700;font-size:17px;border:0;border-radius:11px;padding:11px 24px;background:#2a63d4;color:#fff;cursor:pointer} #uriba .shita button.sub{background:#e6e9ef;color:#222a36} #uriba [hidden]{display:none}
   #uriba .nan .mono{grid-column:1/-1;min-height:0;cursor:default;padding:6px 12px 6px 9px} #uriba .nan button.mono{cursor:pointer} #uriba .nan .cd{width:56px} #uriba div.mono{grid-template-columns:74px 1fr auto} #uriba .kazu{display:flex;align-items:center;gap:6px} #uriba .kazu b{min-width:54px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums} #uriba .kazu button{font:inherit;font-size:22px;font-weight:700;line-height:1;width:46px;height:46px;border:0;border-radius:11px;background:#2a63d4;color:#fff;cursor:pointer} #uriba .kazu button:disabled{background:#e6e9ef;color:#9aa2af;cursor:default}
-  @media (min-width:1001px) and (max-height:800px){ #uriba{padding:6px 8px} #uriba .ue{padding:5px 18px} #uriba .tana{padding:6px 18px;gap:6px 12px} #uriba .ke{padding:3px 10px 6px;gap:3px 10px} #uriba .mono{grid-template-columns:62px 1fr;min-height:0;padding:4px 9px} #uriba .mono p{margin:1px 0 2px} #uriba .nedan{font-size:18px;line-height:1.3} #uriba .shi{min-height:17px;line-height:1.35} #uriba .nan .mono{padding:3px 12px 3px 9px} #uriba .nan .cd{width:40px} #uriba .shita{padding:6px 18px;bottom:-6px} #uriba .shita button{padding:8px 24px} }   /* 低い画面：ワクチンまで 1 画面に入れる（2026-12-26。「進む」が 4 枚になった） */
+  @media (min-width:1001px){ #uriba div.mono{position:relative;grid-template-columns:74px 1fr} #uriba div.mono .nedan{line-height:42px} #uriba div.mono .moto{display:none} #uriba .kazu{position:absolute;right:8px;bottom:8px;gap:3px} #uriba .kazu b{min-width:42px;font-size:16px} #uriba .kazu button{width:40px;height:40px} }   /* ワクチンを 1 列に入れたので、枚数のボタンは値段の右へ（2026-12-26） */
+  @media (min-width:1001px) and (max-height:800px){ #uriba div.mono{grid-template-columns:40px 1fr} #uriba div.mono .nedan{line-height:40px} #uriba .kazu{bottom:3px} #uriba{padding:6px 8px} #uriba .ue{padding:5px 18px} #uriba .tana{padding:6px 18px;gap:6px 12px} #uriba .ke{padding:3px 10px 6px;gap:3px 10px} #uriba .mono{grid-template-columns:62px 1fr;min-height:0;padding:4px 9px} #uriba .mono p{margin:1px 0 2px} #uriba .nedan{font-size:18px;line-height:1.3} #uriba .shi{min-height:17px;line-height:1.35} #uriba .nan .mono{padding:3px 12px 3px 9px} #uriba .nan .cd{width:40px} #uriba .shita{padding:6px 18px;bottom:-6px} #uriba .shita button{padding:8px 24px} }   /* 低い画面：ワクチンまで 1 画面に入れる（2026-12-26。「進む」が 4 枚になった） */
   @media (max-width:1000px){ #uriba .tana{grid-template-columns:repeat(2,1fr)} #uriba .ke{grid-column:span 2!important;grid-row:auto!important} #uriba .ke .mono:only-of-type{grid-column:1/-1} }
   @media (max-width:600px){ #uriba .tana{grid-template-columns:1fr;padding:10px;gap:10px} #uriba .ke{grid-column:auto!important;grid-template-columns:1fr;padding:7px 8px 8px} #uriba .mono{grid-template-columns:58px 1fr;min-height:0;padding:7px} #uriba div.mono{grid-template-columns:58px 1fr} #uriba .nan .cd{width:58px} #uriba .kazu{grid-column:2;margin-top:4px} #uriba .ue{padding:10px 12px} #uriba .kane{margin-left:0} #uriba .shita{padding:9px 12px} #uriba .shita button{padding:10px 16px;font-size:16px} }`; document.head.appendChild(st);
 })();

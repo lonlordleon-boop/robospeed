@@ -149,7 +149,8 @@
   #hoTable th{font-size:12px;font-weight:400;color:var(--sub);text-align:left;padding:0 8px 4px;border-bottom:1px solid var(--line)}
   #hoTable td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap} #hoTable .num{text-align:right;font-variant-numeric:tabular-nums}
   #hoTable th.num{text-align:right} #hoTable .juni{font-weight:700;width:3.2em} #hoTable .gain{color:var(--up);font-weight:700}
-  #hoTable small{color:var(--sub);font-size:12px;margin-left:6px} #hoTable .dot{margin-right:6px;vertical-align:-1px}
+  #hoTable small{color:var(--sub);font-size:12px;margin-left:6px} #hoTable .num small{display:block;margin:0;font-weight:400} #hoTable .dot{margin-right:6px;vertical-align:-1px}
+  @media (max-width:520px){ #hoBox{padding:16px 12px} #hoTable{font-size:14px} #hoTable th,#hoTable td{padding-left:4px;padding-right:4px} #hoTable td:nth-child(2) small{display:block;margin:0 0 0 20px} #hoTable .num small{white-space:normal} }   /* スマホの縦：まとめが右に切れないように（2026-12-26） */
   /* お金の清算・占い・スクラッチの窓（2026-12-23。幼児期の盤 board.html の写し） */
   #seWin{position:fixed;inset:0;z-index:46;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
   #seWin.on{display:flex}
@@ -395,7 +396,7 @@
       <p class="note">スロット：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1・<img class="slClo" src="slot_e/sodatsu2.png" alt="金">＝2 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 7 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、はじめに願いを込めた能力が +1、<img class="slClo" src="slot_e/sodatsu2.png" alt="金"> が 3 つなら +2。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
       <p class="note">分かれ道：着いた時に、行く道を選びます。目が余っていれば、そのまま続けて進みます。ぴったり止まった時は、そのマスの出来事のあと、次の番のはじめに選びます。短い道は雨が多く、長い道は晴れが多めです。　近道には横断歩道の信号があり、渡る時に下の「信号の勝負」になります。遠回りは歩道橋なので、信号はありません。</p>
       <p class="note">信号の勝負（横断歩道のある 5 か所）：目が余ったまま信号の前に着くと、信号が動き始めます。青になった瞬間に「渡る！」を押せたら、残りの目で進みます。早すぎても遅すぎても、そのマスで番が終わり、次の番は押しボタンで必ず渡れます。ぴったり止まった時と、乗り物カードの時は、勝負はありません。</p>
-      <p class="note">カード：自分の番の、スロットを回す前に、右下の「カード」から 1 番に 1 枚使えます。「乗り物」は、12 マス先までの好きなマスまで行けます（その番は、スロットを回しません。信号は、そのまま通れます）。「お守り」は、持っているだけで効きます。効いているカードは、名札の上に印が出ます。カードは、始まる前の売り場で買えます。途中でも、「カード」の中の「カードを買う」から、1.5 倍の値段で 1 番に 1 枚買えます。同じ系統（進む・みんなを動かす・天気・じゃま・対決）は、中学期の間に 1 枚までです。「ワクチン」だけは、何枚でも買えて、雨で菌が付く時に自動で使われます。「対決の指名」は、ほかの子が対決のマスに止まった時に、使うかを聞きます。</p>
+      <p class="note">カード：自分の番の、スロットを回す前に、右下の「カード」から 1 番に 1 枚使えます。「乗り物」は、12 マス先までの好きなマスまで行けます（その番は、スロットを回しません。信号は、そのまま通れます）。「お守り」は、持っているだけで効きます。効いているカードは、名札の上に印が出ます。カードは、始まる前の売り場で買えます。途中でも、「カード」の中の「カードを買う」から、1.5 倍の値段で 1 番に 1 枚買えます。同じ系統（進む・みんなを動かす・天気・じゃま・対決・お金）は、中学期の間に 1 枚までです。「ワクチン」だけは、何枚でも買えて、雨で菌が付く時に自動で使われます。「対決の指名」は、ほかの子が対決のマスに止まった時に、使うかを聞きます。「ビリ保険」は、始まる前の売り場だけで買えて、ビリで終わると 300万円もらえます。</p>
       <p class="note">菌と病気：雨のマスに止まると、菌が 1 つ付きます。3 つたまると病気です。病気の間（自分の番 3 回）は、スロットが真ん中の 1 本だけになり、銅 1・銀 2・金 3 マス進みます。晴れと曇りのマスも、全部雨になります。カードも使えません。3 回終わると治り、菌も無くなります。</p>
       <p class="note">晴れ・曇り・雨のマス：止まると、能力が 1 つ動きます（晴れは +3、雨は −2、曇りは +2 か −2）。中学期のイベントは、まだありません。　みんなでのマス：全員で学校へ行き（今は、小学校のページを仮に使っています）、1 回ずつ、着いた場所の出来事が起きます（止まった子は結果が 2 倍）。　対決のマス：止まった子が種目（縄跳び＝体力・そろばん＝知性・大砲スイッチ・鉄骨あみだ＝精神力。直前と同じ種目は選べません）を決め、全員で対決します。順位で能力が動きます（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。　ゴール：誰かが着いたら、その周の残りの子が回して、おわりです。同じ周に着いた子は同じ順位です。</p>
     </div></section>
@@ -1105,7 +1106,13 @@ function tsugiNoBan() {
   S.turn = (S.turn + 1) % S.kids.length; startTurn();
 }
 // ---- 中学期の終わり：今は、順位とまとめだけ（緊急ミッション・卒業式・お金の清算は、決まったら足す）----
+// ビリ保険（2026-12-26「ビリ保険カードにして、１００万払っておくと、次の区間でビリの場合、３００万になって返って来る」）：順位が決まった時に 1 度だけ見る。k.hoken＝もらえる額（万円。入っていて、ビリでなければ 0。入っていなければ無し）
+//   ビリ＝残りのマスがいちばん多い子（同じなら、それぞれもらえる）。ゴールした子は、ビリにしない。当たっても外れても、カードは無くなる
+function hokenMiru() { const mx = Math.max(...S.kids.map(nokori)); S.kids.forEach(k => { delete k.hoken; if (!motteru(k, 'biri')) return; herasu(k, 'biri'); k.hoken = !k.goal && nokori(k) === mx ? CARD.biri.kin : 0; }); }
+const hokenJi = k => k.hoken === undefined ? '' : k.hoken ? `ビリ保険 +${fmtMoney(k.hoken)}` : 'ビリ保険：ビリではなかった';
+//   中学期は、お金の清算がまだ無いので、仮に、ここで受け取って、まとめの表に出す（清算ができたら、小学期と同じ所へ移す）
 function owari() {
+  hokenMiru(); S.kids.forEach(k => { if (k.hoken !== undefined) { k.money += k.hoken; log(`${k.name}ちゃん：${hokenJi(k)}`); } });
   S.phase = 'end'; $('rollBtn').disabled = true; S.kids.forEach(k => { k.kin = 0; k.byouki = 0; delete k.noronoro; });   // 時期が終わると、菌も病気も 0 に戻る
   log(`${S.round} 周目でおわり。順位：${S.kids.slice().sort((a, b) => a.juni - b.juni).map(k => `${k.juni} 位 ${k.name}`).join('／')}`);
   if (G.f) { G.f.remove(); G.f = null; G.junbi = false; } taiketsuKatazuke(); matome();
@@ -1115,7 +1122,7 @@ function matome() {
   hozonKesu();                                        // 途中の保存は、順位が決まったら消す
   turnText('おわり', `${S.round} 周目でゴール`);
   $('hoTable').innerHTML = '<tr><th>順位</th><th>子</th><th class="num">能力の合計</th><th class="num">所持金</th></tr>' + rows.map(({ k }) =>
-    `<tr><td class="juni">${k.juni} 位</td><td>${dot(k)}${k.name}ちゃん<small>${k.goal ? 'ゴール' : `あと ${nokori(k)} マス`}</small></td><td class="num">${STATS.reduce((a, s) => a + k.stats[s], 0)}</td><td class="num">${fmtMoney(k.money)}</td></tr>`).join('');
+    `<tr><td class="juni">${k.juni} 位</td><td>${dot(k)}${k.name}ちゃん<small>${k.goal ? 'ゴール' : `あと ${nokori(k)} マス`}</small></td><td class="num">${STATS.reduce((a, s) => a + k.stats[s], 0)}</td><td class="num">${fmtMoney(k.money)}${hokenJi(k) ? `<small>${hokenJi(k)}</small>` : ''}</td></tr>`).join('');
   S.last = `<b>おわり</b><button class="btn sub" onclick="$('hoWin').classList.add('on')">まとめを見る</button>`; draw();
   $('hoWin').classList.add('on'); $('hoOk').focus();
 }

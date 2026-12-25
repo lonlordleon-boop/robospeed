@@ -23,11 +23,13 @@ window.CARD = {
   nijuumaru: { na: '二重丸', nedan: 30, e: 'card_e/fuchi_nijuumaru_1.png', obi: [22.3, 55, 85.6], keitou: '天気', koka: '次の晴れのマスで、上がる分が 2 倍になります。', chuui: '' },
   // warikomi：自分の番でなく、ほかの子が対決マスに止まった時に使うカード（持っているカードの一覧に、「使う」の代わりに出す字）。2026-12-26「OK、この値段で両方の盤に対決の指名を入れて」。聞く所は盤の shimei
   shimei: { na: '対決の指名', nedan: 10, e: 'card_e/fuchi_shimei_1.png', obi: [22.3, 55, 85.6], keitou: '対決', warikomi: 'その時が来たら、使うか聞きます', koka: 'ほかの子が対決のマスに止まった時、代わりに種目を選べます。', chuui: '自分が止まった時は、使わずに選べます。' },
+  // maeDake：盤の前の売り場だけで買える（途中で買えると、ビリになりそうな子が買うだけで得をする）。kin：ビリの時にもらえる額（万円）。2026-12-26。判定は盤の hokenMiru、試算は dougu/_biri_an.mjs
+  biri: { na: 'ビリ保険', nedan: 150, e: 'card_e/fuchi_biri_5.png', obi: [22.3, 55, 85.6], keitou: 'お金', jidou: true, maeDake: true, kin: 300, koka: 'ビリで終わったら、300万円もらえます。', chuui: 'ビリでなければ、何ももらえません。' },
   // nanmai：同じ時期に何枚でも買える（2026-12-25「OK、この形でワクチンカードを中学期の盤に入れて」）
   wakuchin: { na: 'ワクチン', nedan: 10, e: 'card_e/fuchi_wakuchin_1.png', obi: [22.3, 55, 85.6], keitou: '病気', jidou: true, nanmai: true, koka: '雨で菌が付く時に、自動で 1 枚使われて、菌を 1 つ防ぎます。', chuui: '病気になった後は、効きません。' },
 };
 // 名札などに出す印（子どものデータの名前 → 字と色）。お守りだけは、持っている間ずっと出す
-window.CARD_SHIRUSHI = { omamori: ['お守り', '#b8486c'], wakuchin: ['ワクチン', '#2b7f5f'], harema: ['晴れ間', '#b86e00'], nijuumaru: ['二重丸', '#b86e00'], ohirune: ['お昼寝', '#6257ad'], gouu: ['ゲリラ豪雨', '#41607f'], noronoro: ['のろのろ', '#7a6240'] };
+window.CARD_SHIRUSHI = { omamori: ['お守り', '#b8486c'], wakuchin: ['ワクチン', '#2b7f5f'], harema: ['晴れ間', '#b86e00'], nijuumaru: ['二重丸', '#b86e00'], ohirune: ['お昼寝', '#6257ad'], gouu: ['ゲリラ豪雨', '#41607f'], noronoro: ['のろのろ', '#7a6240'], biri: ['ビリ保険', '#3d5a80'] };
 (() => {
   const st = document.createElement('style'); st.textContent = `
   .cd{position:relative;display:block;container-type:inline-size;aspect-ratio:832/1248;border-radius:10px;overflow:hidden} .cd img{display:block;width:100%;height:100%}
