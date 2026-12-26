@@ -1,6 +1,6 @@
 // 盤の画面とメニューの見た目（2026-12-26「凄い良くなった！　DEFを混ぜることは出来ないか？」→「OK、その順番で幼児期の盤に組み込んで」）
 //   見本は menu_an.html の G 案。娘・左上の名札・下のまん中のオレンジのボタンは、いつも同じ所。まん中だけが「街」と「地図のメニュー」で変わる。
-//   使う側（board.html・board_shou.html・board_chuu.html。2026-12-26「OK、小学期の盤にも組み込んで」「OK、小学生の絵を仮に使って中学期の盤にも組み込んで」）：この下の id を持つ部品を #game の中に置き、draw() と turnText() の終わりで hudG() を呼ぶ。S・STATS・GOAL・evKey・fmtMoney は盤の物を読む。
+//   使う側（board.html・board_shou.html・board_chuu.html・board_nyuuji.html。2026-12-26「OK、小学期の盤にも組み込んで」「OK、小学生の絵を仮に使って中学期の盤にも組み込んで」「OK、乳児期の盤にも組み込んで」）：この下の id を持つ部品を #game の中に置き、draw() と turnText() の終わりで hudG() を呼ぶ。S・STATS・GOAL・evKey・fmtMoney は盤の物を読む。
 //   絵は menu_e/（作り方：dougu/menu_ko.js・dougu/menu_machi.mjs・dougu/menu_kiru.mjs）。セリフは Claude の仮
 const MENU_G = {
   machi: 'menu_e/machi_youji.webp',                    // 街の全体の絵。街を直したら dougu/menu_machi.mjs で撮り直し、下の basho も写す
@@ -11,6 +11,8 @@ const MENU_G = {
  fuku: k => evKey(k) + (k.kinder === 'private' ? '_shiritsu' : ''),                              // 園服：私立幼稚園の子は、私立の園服
  tokoro: k => MENU_G.basho[k.pos] || MENU_G.basho[0], kagi: k => k.pos,                          // 地図の中の場所／同じマスかどうか
  nokori: k => GOAL - k.pos, goalJi: k => `ゴールまで ${GOAL - k.pos} マス`,
+ minnaJi: 'みんな、ここにいるよ！',                       // メニューを開いている間の、娘のひと言
+ kaoJi: null,                                         // 顔の丸の下に出す字（乳児期は、みんな同じ赤ちゃんなので 1P〜4P）
  shirushi: null,                                      // 効いているカード・菌・病気の印（名札の下）。無い盤は null
 };
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -68,8 +70,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #game #shingo{z-index:13;background:rgba(255,253,250,.97);cursor:default} body.shingoOn #hdFuki{display:none}
 @media (max-width:1000px){body.shingoOn #game:not(.me) #hdKo{display:none}} @media (max-aspect-ratio:1/1){body.shingoOn #game #hdNou{display:none}}
 /* ぴったりの行き先を選ぶ間は、街だけを見せる（名札は残す） */
+/* ハイハイレース（乳児期）：名札だけ残す */
+#game[data-ph=race] :is(#hudBtns,#hdNou,#hdKo,#hdFuki,#setBtn){display:none}
 body.ikisaki #game :is(#hdKo,#hdFuki,#hdNou,#setBtn,#hudBtns){visibility:hidden}
-#game .win{z-index:17;top:calc(86 * var(--u));bottom:calc(14 * var(--u));border-color:#e6d6c4;color:var(--ink)}
+#game :is(.win,.swin){z-index:17;top:calc(86 * var(--u));bottom:calc(14 * var(--u));border-color:#e6d6c4;color:var(--ink)}
 #wSet #mapBar{flex-wrap:wrap;margin:0 0 14px}
 /* 縦長（スマホ） */
 @media (max-aspect-ratio:1/1){
@@ -82,7 +86,7 @@ body.ikisaki #game :is(#hdKo,#hdFuki,#hdNou,#setBtn,#hudBtns){visibility:hidden}
 #game #menu .mi{width:calc(114 * var(--u));height:calc(84 * var(--u));left:calc(50% + (var(--c3) * 124 - 181) * var(--u));top:calc((97 + var(--r3) * 96) * var(--u) + min(362 * var(--u),100dvh - 432 * var(--u)));border-radius:calc(16 * var(--u))} #menu .mi>img{height:calc(42 * var(--u))} #menu .mi .san{height:calc(44 * var(--u))} #menu .mi .san .kaoG{--d:calc(30 * var(--u))} #menu .mi b{font-size:calc(13.5 * var(--u))} #menu .mi small{font-size:calc(11.5 * var(--u))}
 #game.me #hdKo{transform:translate(calc(50vw - 239 * var(--u)),calc(548 * var(--u))) scale(.36)} #game.me #hdFuki{display:none} #menu .maruG{width:calc(118 * var(--u));height:calc(118 * var(--u));margin-left:calc(-59 * var(--u))}
 #game[data-ph=slot]:not(.me) :is(#hdKo,#hdNou){display:none}
-#game #last{top:calc(86 * var(--u))} #game.ari #last{top:calc(114 * var(--u))} #hdShirushi{left:calc(14 * var(--u));top:calc(82 * var(--u));max-width:calc(100% - 28 * var(--u))} #game .win{top:calc(80 * var(--u))}
+#game #last{top:calc(86 * var(--u))} #game.ari #last{top:calc(114 * var(--u))} #hdShirushi{left:calc(14 * var(--u));top:calc(82 * var(--u));max-width:calc(100% - 28 * var(--u))} #game :is(.win,.swin){top:calc(80 * var(--u))}
 }
 /* 横長で低い（スマホの横向き）：メニューは地図とボタンだけ */
 @media (max-height:520px) and (min-aspect-ratio:1/1){
@@ -100,13 +104,13 @@ body.ikisaki #game :is(#hdKo,#hdFuki,#hdNou,#setBtn,#hudBtns){visibility:hidden}
 
 const gEl = id => document.getElementById(id);
 const gFuku = k => MENU_G.fuku(k);
-const kaoG = k => `<span class="kaoG" style="--iro:${k.color}"><img src="menu_e/kao_${gFuku(k)}.webp" alt=""></span>`;
+const kaoG = k => `<span class="kaoG" style="--iro:${k.color}"><img src="menu_e/kao_${gFuku(k)}.webp" alt="">${MENU_G.kaoJi ? `<i class="pn">${MENU_G.kaoJi(k)}</i>` : ''}</span>`;
 const gIre = (id, h) => { const e = gEl(id); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } };   // 変わった時だけ入れ替える（押している途中で、ボタンの中身が作り直されないように）
 let gKo = '', gLogMita = -1, gYomi = null;
 // 名札・能力・娘・ボタン・メニューの中身を、今の番の子に合わせる
 function hudG() {
   if (!S.kids || !S.kids.length || !S.kids[S.turn]) return;
-  const k = S.kids[S.turn], g = gEl('game'), ph = !S.phase || S.phase === 'shoukai' || S.phase === 'setup' ? 'shiki' : S.phase, me = g.classList.contains('me'), ban = ph !== 'shiki' && ph !== 'end';
+  const k = S.kids[S.turn], g = gEl('game'), ph = !S.phase || S.phase === 'shoukai' || S.phase === 'setup' ? 'shiki' : S.phase, me = g.classList.contains('me'), ban = ph !== 'shiki' && ph !== 'end' && ph !== 'race';
   if (!gYomi) gYomi = S.kids.flatMap(o => ['ko_', 'kao_'].map(t => { const i = new Image(); i.src = `menu_e/${t}${gFuku(o)}.webp`; return i; }));   // 番が変わった時にすぐ出るように、先に読んでおく
   for (const [n, v] of [['--machi', `url(${MENU_G.machi})`], ['--mk', MENU_G.mk], ['--my', MENU_G.my], ['--mi', MENU_G.mi], ['--mb', MENU_G.mb]]) if (g.style.getPropertyValue(n) !== String(v)) g.style.setProperty(n, v);
   g.classList.toggle('ichi', typeof mapView !== 'undefined' && mapView === 'list');
@@ -117,7 +121,7 @@ function hudG() {
   gIre('hdNou', STATS.map(s => { const c = (S.chg || {})[S.turn + s]; return `<span class="${c > 0 ? 'u' : c < 0 ? 'd' : ''}">${s}<b>${k.stats[s]}${c ? `<em>${c > 0 ? '+' : '−'}${Math.abs(c)}</em>` : ''}</b></span>`; }).join(''));
   const ko = gEl('hdKo'), src = `menu_e/ko_${gFuku(k)}.webp`;
   if (gKo !== src + S.turn) { gKo = src + S.turn; ko.src = src; ko.classList.remove('kawaru'); void ko.offsetWidth; ko.classList.add('kawaru'); }
-  gEl('hdFuki').textContent = me ? 'みんな、ここにいるよ！' : ph === 'roll' ? MENU_G.serifu[k.genre] || '' : '';
+  gEl('hdFuki').textContent = me ? MENU_G.minnaJi : ph === 'roll' ? MENU_G.serifu[k.genre] || '' : '';
   gIre('rollBtn', ph === 'move' ? `<u>${S.dice}</u>マス` : ph === 'roll' && !k.cpu ? '<img src="menu_e/i_coin.webp" alt="">スロットを<br>回す' : `${kaoG(k)}${k.name}<br>の番`);
   // 地図：同じマスに居る子は、横へ少しずらす
   gIre('mpKo', S.kids.map((o, i) => { const b = MENU_G.tokoro(o), n = S.kids.filter(x => MENU_G.kagi(x) === MENU_G.kagi(o)), j = n.indexOf(o) - (n.length - 1) / 2;

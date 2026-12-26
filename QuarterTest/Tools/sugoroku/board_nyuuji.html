@@ -407,24 +407,29 @@
         <div id="board"></div>
     </div>
     <div id="raceUI" hidden></div>
-    <div class="hud" id="hudTurn"><div id="turnName"></div><div id="turnSub"></div></div>
+    <!-- 2026-12-26「OK、乳児期の盤にも組み込んで」：ほかの時期の盤と同じ新しい画面（menu_ban.js）。前の並びは dougu/_bak_1226_menu_board_nyuuji.html -->
+    <button class="hud" id="hudTurn"><span id="hdKao"></span><span class="j"><span id="turnName"></span><span id="hdGoal"></span><span id="turnSub"></span></span></button>
+    <button class="hud" id="hdNou" aria-label="能力。押すとステータス"></button>
+    <button class="hud" id="setBtn" aria-label="設定"><img src="menu_e/i_set.webp" alt=""></button>
+    <img id="hdKo" alt=""><div id="hdFuki"></div>
     <div class="hud" id="guide"><h2>あそびかた</h2><p id="guideTx"></p><button id="guideX" aria-label="案内を閉じる">×</button></div>
-    <button class="hud" id="menuBtn" aria-label="メニュー" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="#1c1f26" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <div id="menu">
-      <div id="mapBar"><span class="seg" id="mapSeg"><button data-v="room" class="on">託児コーナー</button><button data-v="list">マスの一覧</button></span></div>
-      <button class="mi" data-w="wStat">ステータス</button>
-      <button class="mi" data-w="wCard">カード</button>
-      <button class="mi" data-w="wMinna">みんなの様子</button>
-      <button class="mi" data-w="wLog">出来事の記録</button>
-      <button class="mi" data-w="wAsobi">あそびかた</button>
-      <button class="mi" data-w="wSet">設定</button>
-      <a class="mi" href="index.html">← 双六案ハブへ</a>
+      <div class="bokasu"></div>
+      <div id="mpG"><div class="e" id="mpKo"></div></div>
+      <button class="mi" data-w="wStat" style="--c2:0;--r2:0;--c3:0;--r3:0;--off:0"><img src="menu_e/i_stat.webp" alt=""><b>ステータス</b><small id="miStat"></small></button>
+      <button class="mi" data-w="wCard" style="--c2:1;--r2:0;--c3:1;--r3:0;--off:0"><img src="menu_e/i_card.webp" alt=""><b>カード</b><small>持っていません</small></button>
+      <button class="mi" data-w="wMinna" style="--c2:0;--r2:1;--c3:2;--r3:0;--off:14"><span class="san" id="miKao"></span><b>みんなの様子</b><small id="miMinna"></small></button>
+      <button class="mi" data-w="wLog" style="--c2:1;--r2:1;--c3:0;--r3:1;--off:14"><img src="menu_e/i_log.webp" alt=""><b>出来事の記録</b><small id="miLog"></small><i class="kazuG" id="miLogN"></i></button>
+      <button class="mi" data-w="wAsobi" style="--c2:0;--r2:2;--c3:1;--r3:1;--off:0"><img src="menu_e/i_asobi.webp" alt=""><b>あそびかた</b><small>こまったら</small></button>
+      <button class="mi" id="miIchiran" style="--c2:1;--r2:2;--c3:2;--r3:1;--off:0"><img src="menu_e/i_map.webp" alt=""><b id="miIchi">マスの一覧</b><small id="miIchi2"></small></button>
+      <button class="maruG" id="modoruBtn"><u>↩</u>もどる</button>
     </div>
     <div id="last"></div>
     <div id="hudBtns">
-      <button class="btn sub" id="cardBtn">カード 0</button>
+      <button class="side" id="cardBtn"><img src="menu_e/i_card.webp" alt="">カード</button>
       <div id="die">–</div>
-      <button class="btn" id="rollBtn" disabled>スロットを回す</button>   <!-- 前：サイコロを振る（2026-12-23） -->
+      <button class="maruG" id="rollBtn" disabled>スロットを回す</button>   <!-- 前：サイコロを振る（2026-12-23） -->
+      <button class="side" id="menuBtn" aria-expanded="false"><img src="menu_e/i_map.webp" alt="">地図・メニュー</button>
     </div>
     <!-- 2026-12-23「乳児期の盤にもスロットを組み込んで」：サイコロの代わり。番が来て「スロットを回す」を押すと出る -->
     <div id="slot" hidden>
@@ -445,6 +450,9 @@
     </div></section>
     <section class="swin" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast" checked> CPU の番を速く</label>
+      <div style="font-size:14px;font-weight:700;margin:14px 0 6px">盤の見せ方</div>
+      <div id="mapBar"><span class="seg" id="mapSeg"><button data-v="room" class="on">託児コーナー</button><button data-v="list">マスの一覧</button></span></div>
+      <p class="note"><a href="home.html">← ホームへ</a>　　<a href="index.html">双六案ハブへ</a></p>
       <p class="note" id="hozonNote">番が変わるたびに、自動で保存します。画面を閉じても、次に開いた時に「続きから」遊べます。</p>
       <!-- 2026-12-12「回転しなければ、絵でも行けるような気がするんだけど、どう？」→「すすめて」：背景は絵が正式。ポリゴンの部屋（?e=0。くらべる用）との切り替え。開き直すので、遊んでいる途中の時は、はじめからになる -->
       <p style="margin:12px 0 0"><a id="eLink" href="#" style="font-size:13.5px"></a></p>
@@ -500,6 +508,7 @@
 <!-- 赤ちゃんの駒（前の開発段階の物を読むだけ）と、マスの天気の絵（幼児期の盤と同じ絵）。読めない時は、マスの一覧で遊ぶ -->
 <script src="../preview/baby_data.js"></script>
 <!-- スクラッチ宝くじの台紙・王冠・小石・銀の膜の絵（前の乳児期の双六と同じ物を読むだけ。読めない時は、絵の無い形で出す） -->
+<script src="menu_ban.js"></script>   <!-- 盤の画面とメニューの見た目（ほかの時期の盤と同じ物。2026-12-26） -->
 <script src="../preview/scratchart_data.js"></script>
 <script src="machi_masu_data.js"></script>
 <script>
@@ -535,6 +544,22 @@ const TIPS = {
   raceJun:'ハイハイレース：1P から順番に、5 秒ずつボタンを連打します。そのあと、全員でいっせいに走ります。出た子は全ステータス +1、1 位の子は、さらに全ステータス +1。',   // 人が 2 人以上の時（2026-12-24）
   race:   'ハイハイレース：自分の色のボタンを押す（キーボードは 1P A・2P F・3P J・4P L）と、手を叩く音で赤ちゃんが進みます。速く叩くほど速く進みます。出た子は全ステータス +1、1 位の子は、さらに全ステータス +1。',
 };
+
+// ---- 盤の画面とメニュー（menu_ban.js）の、乳児期だけの所（2026-12-26）----
+//   赤ちゃんの絵は dougu/menu_nyuuji.js（みんな同じ赤ちゃんなので、服の色と 1P〜4P で見分ける）、地図の絵と basho は dougu/menu_machi_nyuuji.mjs で作る。ひと言は Claude の仮
+Object.assign(MENU_G, {
+  machi: 'menu_e/machi_nyuuji.webp', basho: [[0.269,0.517],[0.347,0.55],[0.43,0.586],[0.52,0.625],[0.61,0.587],[0.52,0.551],[0.436,0.518],[0.521,0.487],[0.604,0.518],[0.694,0.552]],
+  mk: 1, my: .47, mi: 'rgb(245,238,222)', minnaJi: 'だあ！', serifu: Object.fromEntries(GENRES.map(g => [g.name, 'あーう！'])),
+  fuku: k => 'nyuuji_' + (1 + S.kids.indexOf(k)), kaoJi: k => (1 + S.kids.indexOf(k)) + 'P',
+});
+document.head.insertAdjacentHTML('beforeend', `<style>
+.kaoG{position:relative} .kaoG .pn{position:absolute;left:0;right:0;bottom:0;background:var(--iro);color:#fff;font:700 calc(var(--d) * .23)/1.25 inherit;font-size:calc(var(--d) * .23);line-height:1.25;text-align:center;font-style:normal}
+#game #guide.hud{left:auto;right:calc(12 * var(--u));top:calc(90 * var(--u));cursor:default;border-left:4px solid var(--accent);background:rgba(255,253,250,.96);z-index:12} #game.me #guide,#game[data-ph=shiki] #guide{display:none}
+#game.me #hdFuki{left:calc(50% - 480 * var(--u))} #game.me #hdFuki::after{left:calc(20 * var(--u))}
+#game #last{max-width:min(calc(100% - 20px),540px)} #game #raceTime{top:calc(94 * var(--u))}
+@media (max-aspect-ratio:1/1){#game:not(.me) #hdKo{transform:translate(calc(-28 * var(--u)),calc(374 * var(--u))) scale(.38)} #game #guide.hud{left:10px;right:10px;width:auto;top:calc(84 * var(--u))} #game #last{top:auto;left:auto;right:10px;transform:none;bottom:calc(262 * var(--u))}}
+@media (max-height:520px) and (min-aspect-ratio:1/1){#game #guide.hud{width:min(236px,30vw);top:calc(96 * var(--u))} #game #guide.hud #guideTx{font-size:12px}}
+</style>`);
 
 const $ = id => document.getElementById(id);
 const S = { kids: [], turn: 0, phase: 'setup', dice: null, log: [], last: null, chg: {}, tips: {} };
@@ -602,6 +627,7 @@ function draw() {
   drawStatOne();                                       // ステータスのウィンドウ（2026-12-20）
   if (window.MAP3D) MAP3D.sync();                    // 託児コーナーの赤ちゃんを、盤の位置に合わせる
   $('log').innerHTML = S.log.slice(0, 30).map(t => `<li>${t}</li>`).join('');
+  hudG();                                              // 名札・能力・赤ちゃん・ボタン・地図（menu_ban.js。2026-12-26）
 }
 // 能力の表（数字を大きく。いちばん高い能力に色。直前に変わった数字は緑・赤）
 function statRows(live) {
@@ -616,15 +642,22 @@ function log(t) { S.log.unshift(t); }
 // ---- 2026-12-20「乳児期の盤も同じ形に作り替えて」（幼児期の盤：「マップは画面全体に広げたいと思ってる（特にスマホ）ので、メニューでステータスなどの呼び出しは、ウィンドウを出し入れする感じが望ましい」） ----
 //   メニュー・ウィンドウの出し入れ（幼児期の盤と同じ）。開くのは一度に 1 つだけ。× か、盤（託児コーナー・マスの一覧）を押すと引っ込む
 let statSel = -1;                                      // ステータスで見ている子（-1：はじめは、人の子の 1 人目）
-function closeWins() { document.querySelectorAll('.swin.on').forEach(w => w.classList.remove('on')); $('menu').classList.remove('on'); $('menuBtn').setAttribute('aria-expanded', 'false'); document.querySelectorAll('#menu .mi.on').forEach(m => m.classList.remove('on')); }
-function openWin(id) { closeWins(); $(id).classList.add('on'); const m = document.querySelector(`#menu .mi[data-w="${id}"]`); if (m) m.classList.add('on'); }
-$('menuBtn').onclick = e => { e.stopPropagation(); const on = $('menu').classList.contains('on'); closeWins(); if (!on) { $('menu').classList.add('on'); $('menuBtn').setAttribute('aria-expanded', 'true'); } };
-document.querySelectorAll('#menu .mi[data-w]').forEach(m => m.onclick = () => openWin(m.dataset.w));
+// 2026-12-26：メニューは全画面の地図になったので、ウィンドウはその上に開き、× でメニューへもどる（盤から直接開いた時は、盤へ）。前は、ウィンドウを開くとメニューも閉じていた
+function closeWins() { document.querySelectorAll('.swin.on').forEach(w => w.classList.remove('on')); }
+function openWin(id) { closeWins(); $(id).classList.add('on'); hudG(); }
+const openStat = i => { statSel = i; drawStatOne(); openWin('wStat'); };   // その子のステータスを開く
+$('menuBtn').onclick = () => { closeWins(); menuG(true); };
+$('modoruBtn').onclick = () => { closeWins(); menuG(false); };
+document.querySelectorAll('#menu .mi[data-w]').forEach(m => m.onclick = () => m.dataset.w === 'wStat' ? openStat(S.turn) : openWin(m.dataset.w));
+$('miIchiran').onclick = () => { setMapView(mapView === 'list' && window.MAP3D ? 'room' : 'list'); closeWins(); menuG(false); };
+$('mpKo').onclick = e => { const b = e.target.closest('.koma'); if (b) openStat(+b.dataset.i); };   // 地図の顔を押すと、その子のステータス
+$('hdNou').onclick = () => openStat(S.turn); $('hudTurn').onclick = () => openWin('wMinna'); $('setBtn').onclick = () => openWin('wSet');
 document.querySelectorAll('.swin .wx').forEach(x => x.onclick = closeWins);
 $('cardBtn').onclick = () => openWin('wCard');
-$('guideX').onclick = () => { $('guide').hidden = true; };
 $('stage').addEventListener('pointerdown', closeWins);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWins(); });
+$('menu').addEventListener('pointerdown', e => { if (!e.target.closest('button')) closeWins(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.querySelector('.swin.on')) closeWins(); else if ($('menu').classList.contains('on')) menuG(false); });
+$('guideX').onclick = () => { $('guide').hidden = true; };
 function drawStatOne() {                               // 1 人ぶんを大きく。上の名前で切り替える。棒の長さは、4 人の中でいちばん高い能力（20 より小さければ 20）を目いっぱいにする
   if (!S.kids || !S.kids.length) return;
   if (statSel < 0) statSel = Math.max(0, S.kids.findIndex(k => !k.cpu));
@@ -636,7 +669,7 @@ function drawStatOne() {                               // 1 人ぶんを大き�
     '<div class="soGrid">' + STATS.map(s => { const c = S.chg[n + s]; return `<div class="soRow ${k.stats[s] === top ? 'top' : ''}"><span>${s}</span><div class="soBar"><i style="width:${Math.min(100, k.stats[s] / full * 100)}%"></i></div><b>${k.stats[s]}</b><em class="${c > 0 ? 'u' : c < 0 ? 'd' : ''}">${c > 0 ? '+' + c : c < 0 ? c : ''}</em></div>`; }).join('') + '</div>';
   $('soTabs').querySelectorAll('button').forEach(b => b.onclick = () => { statSel = +b.dataset.j; drawStatOne(); });
 }
-function turnText(name, sub) { const k = S.kids[S.turn]; $('turnName').innerHTML = name !== undefined ? name : `${dot(k)}${k.name}ちゃんの番`; $('turnSub').textContent = sub || ''; }
+function turnText(name, sub) { const k = S.kids[S.turn]; $('turnName').innerHTML = name !== undefined ? name : `${dot(k)}${k.name}ちゃんの番`; $('turnSub').textContent = sub || ''; hudG(); }
 
 // ---- スロット（2026-12-23「乳児期の盤にもスロットを組み込んで」）----
 //   幼児期の盤（board.html）のスロットと同じ動き（回る速さ・滑り・CPU の止め方・札の文字）。違う所：
@@ -750,7 +783,7 @@ $('slot').addEventListener('pointerdown', e => { e.preventDefault(); if (S.kids[
 $('slot').addEventListener('gesturestart', e => e.preventDefault());
 // キー：1・2・3（←↓→）でそのリール、スペースで回っているうち一番左。「スロットを回す」もスペースで
 document.addEventListener('keydown', e => {
-  if (e.repeat || !S.kids || !S.kids[S.turn] || S.kids[S.turn].cpu || document.querySelector('.win.on')) return;
+  if (e.repeat || !S.kids || !S.kids[S.turn] || S.kids[S.turn].cpu || document.querySelector('.win.on,.swin.on,#menu.on')) return;
   const map = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 };
   if (SL.phase === 'spin') { if (e.code in map) { e.preventDefault(); slPress(map[e.code]); } else if (e.code === 'Space') { e.preventDefault(); const i = SL.reels.findIndex(R => R.stop === null); if (i >= 0) slPress(i); } }
   else if (e.code === 'Space' && S.phase === 'roll' && !$('rollBtn').disabled && $('rollBtn').offsetParent) { e.preventDefault(); roll(); }
@@ -908,6 +941,7 @@ function showEvent(n, e, tenki, pic) {
 //   2026-12-12「ハイハイレースを乳児期の盤に入れて」：ゴールの後、1 歳になる前に、緊急ミッションのハイハイレース（託児コーナーの 3D がある時だけ）
 async function finish(n, kara) {                     // kara：途中の保存から始める所（'tanjoubi'：1 歳の誕生日から／'pf'：おわりの窓から。無ければ、はじめのレースから。2026-12-23）
   const k = S.kids[n];
+  closeWins(); menuG(false);                         // 開いているメニューを閉じて、レースを見せる（2026-12-26）
   S.phase = 'race'; S.chg = {};                      // 前：'end'（レースのあとで 'end' にする）
   S.last = `${dot(k)}<span><b>${goalNames()}</b>がゴール（1 歳の誕生日）。順位：${juniText()}</span>`;
   turnText('ゴール', `${goalNames()}がゴールしました`); $('die').textContent = '–'; $('rollBtn').disabled = true; draw();
@@ -1405,6 +1439,7 @@ function setMapView(v) {
   mapView = v;
   $('mapSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   $('mapWrap').classList.toggle('on', v !== 'list'); $('board').classList.toggle('off', v !== 'list');
+  hudG();
 }
 function takujiReady() { $('mapBar').classList.add('on'); setMapView('room'); }   // takuji3d.js が、部屋を作り終えた時に呼ぶ
 $('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView(b.dataset.v));
