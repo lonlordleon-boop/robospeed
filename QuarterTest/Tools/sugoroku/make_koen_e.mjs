@@ -29,5 +29,17 @@ rep("  const sig = JSON.stringify(rows); if (sig === WATCH_ST.sig) return;", "  
 rep('<ol><li>左の札を押して、', '<ol><li>札を押して、', '案内の札');   // 札は四隅にある
 // 対決の舞台は、VS の画面の間に作っておく（2026-12-26「何かがチラリと見える」：前は、舞台へ移る時に作り、背景の絵が読めるまでの 0.2 秒、箱で組んだ前の舞台が見えていた）
 rep("  if (m.type !== 'kansatsu-stats') return;\n", "  if (m.type !== 'kansatsu-stats') return;\n  if (m.duel === 'balloon' && !ROOM.built) buildRoom(); if (m.duel === 'amida' && !AM.built) buildAmidaStatic(); if (m.duel === 'nawa' && !NW.built) buildNawa(); if (m.duel === 'daruma' && !DR.built) buildDaruma();\n", '舞台を先に作る');
+// 双六の盤で変身した子を、公園の娘にも（2026-12-26。盤は henshin.js）。公園の中の演出はせず、隠れている間にモデルだけ入れ替える。遊んでいる途中なら、終わるまで待つ
+rep("  if (m.type !== 'kansatsu-stats') return;\n", "  if (m.type === 'kansatsu-genre') { if (Array.isArray(m.genre)) m.genre.forEach((g, i) => watchKawaru(i, g)); return; }\n  if (m.type !== 'kansatsu-stats') return;\n", '変身の知らせ');
+rep('function watchSetStats(list) {', `async function watchKawaru(i, name) {
+  const ch = CHARS[i], to = GENRES.findIndex(g => g.name === name); if (!ch || to < 0) return;
+  ch.kawaruTo = to; if (to === ch.genre) return;
+  let model; try { model = await loadGenreModel(to, i); } catch (e) { return; }                        // 読めない時は、前の姿のまま遊べる
+  while (!ch.root || ch.segs || ch.ride || ch.act) await new Promise(r => setTimeout(r, 300));
+  if (ch.kawaruTo !== to || ch.genre === to) return;
+  const y = ch.root.position.y + ch.footY; swapModel({ i, to, model }); ch.root.position.y = y - ch.footY; ch.persona = GENRE_STAT[to]; ch.pendingPersona = null;
+  const src = kidSrc(to, i); ch.url = src.url; ch.tex = src.tex; ch.scaleAdj = src.scaleAdj; WATCH_ST.sig = '';
+}
+function watchSetStats(list) {`, '変身の入れ替え');
 fs.writeFileSync(path.join(here, 'koen_e.html'), s);
 console.log('koen_e.html を書き出した（差し込み ' + n + ' か所）');

@@ -151,6 +151,9 @@ if (new URLSearchParams(location.search).has('ninzu')) { show('sCount'); const a
   rep('  b.onclick = () => startGame(n);\n', '  b.onclick = () => modeHe(n);   // 双六案：人数の次は、遊ぶ長さ（前：startGame(n)）\n', '人数のボタン');
   rep('// ---- 1. 名前 ----\n', NINZU_JS + MODE_JS + '\n// ---- 1. 名前 ----\n', 'モードの画面の動き');
   rep("  try {\n    sessionStorage.setItem('oyako_handoff'", "  try {\n    sessionStorage.setItem('sugoroku_settei', JSON.stringify(SETTEI));   // 双六案：遊ぶ長さと CPU の番の速さ\n    sessionStorage.setItem('oyako_handoff'", '設定を渡す');
+  // 2026-12-26「初期値が高過ぎるのかな？」：最初の能力 35 と 10 → 14 と 10（盤の STAT_HIGH・STAT_BASE と同じ）。棒は 20 を右はしにして、差が見えるようにする
+  rep('s === w.stat ? 35 : 10', 's === w.stat ? 14 : 10', '最初の能力');
+  rep("p.stats[STAT_NAMES[j]] + '%'", "Math.min(100, p.stats[STAT_NAMES[j]] * 5) + '%'", '能力の棒');
   zenbu(t => t.replace(/([\d.]+)cqw/g, (m, n) => `calc(${n} * var(--k))`).replace('</style>', () => HOME_CSS + '</style>'));
 });
 

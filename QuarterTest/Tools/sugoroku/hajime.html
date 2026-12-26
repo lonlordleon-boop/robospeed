@@ -291,7 +291,7 @@ const WISHES = [
     urls: ["976b051e-8997-4b6a-aab8-8750ab2230fa", "6fb18e8b-e55a-4614-a763-2259d101e3e7", "2d1bd292-435f-4809-be92-d34cefeaf083", "0b3b9ec0-03a8-464f-a3c1-62e77644ca26"] },
 ];
 const STAT_NAMES = ["体力", "知性", "魅力", "品格", "感性", "精神力"];   // 感性・精神力は、願いを6択にした時に足した（公園の試作と同じ6つ）
-const firstStats = w => Object.fromEntries(STAT_NAMES.map(s => [s, s === w.stat ? 35 : 10]));
+const firstStats = w => Object.fromEntries(STAT_NAMES.map(s => [s, s === w.stat ? 14 : 10]));
 
 let players = [], cur = 0, stepStart = 0;
 
@@ -572,7 +572,7 @@ function showResult() {
   $('resWish').textContent = `願い：${w.key}. ${w.text}　／　乳児期の呼ばれ方：「${parentCall(p)}」`;
   $('resStats').innerHTML = STAT_NAMES.map(s => `<span>${s}</span><div class="bar"><div style="width:0;background:${s === w.stat ? w.color : '#b6bdca'}"></div></div><b>${p.stats[s]}</b>`).join('');
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    $('resStats').querySelectorAll('.bar div').forEach((d, j) => { d.style.width = p.stats[STAT_NAMES[j]] + '%'; });
+    $('resStats').querySelectorAll('.bar div').forEach((d, j) => { d.style.width = Math.min(100, p.stats[STAT_NAMES[j]] * 5) + '%'; });
   }));
   $('resMoney').textContent = `所持金 1,000万円`;
   $('resNext').textContent = cur + 1 < players.length ? `次は ${cur + 2}P の番です` : 'みんなの子を見る';

@@ -769,28 +769,36 @@
     if (K.cur) K.cur.crossFadeTo(next, 0.15, false);
     K.cur = next;
   }
-  function makeKids() {
-    S.kids.forEach((k, i) => {
-      const root = new THREE.Group(), K = { root, queue: [], sq: k.pos, yaw: 0, move: null };
-      const pawn = new THREE.Group();                  // モデルが読めるまでの駒
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.5, 16), mat(k.color)); body.position.y = 0.25; body.castShadow = true;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), mat(k.color)); head.position.y = 0.62; head.castShadow = true; pawn.add(body, head); root.add(pawn);
-      root.add(nameTag(k, i)); root.position.copy(standPos(k.pos, i)); scene.add(root); KIDS.push(K);
-      const src = KID_SRC[k.genre]; if (!src) return;
+  // 娘のモデルを 1 人分読む（2026-12-26：変身でも使うので、makeKids の中から出した。中身は同じ）。読めない時は null。tex：色の絵が届いたら済む
+  const KID_YOMI = {}, kidYomu = (genre, i) => KID_YOMI[genre + i] ||= new Promise(res => {
+      const K = {}, src = KID_SRC[genre]; if (!src) return res(null);
       new GLTFLoader().load(CDN + src[0] + '.zip', gltf => {
         const m = gltf.scene, gbox = new THREE.Box3(); let neckY = null;
         // 大きさの合わせ方は公園のページと同じ（首の関節の高さでそろえる）。材質も同じ直し（金属 0・ざらつき 1・光らせない）をして、その子の色の絵を貼る
         m.traverse(o => { if (o.isMesh && /^Icosphere/.test(o.name)) o.visible = false; else if (o.isMesh) { o.geometry.computeBoundingBox(); gbox.union(o.geometry.boundingBox); o.castShadow = true; o.frustumCulled = false; } });
         m.traverse(o => { if (!o.isSkinnedMesh || neckY !== null || /^Icosphere/.test(o.name)) return; const b = o.skeleton.bones.findIndex(x => x.name === 'neck'); if (b >= 0) neckY = o.skeleton.boneInverses[b].clone().invert().elements[13]; });
-        const sc = ((neckY !== null && neckY - gbox.min.y > 0.1) ? 0.438 / (neckY - gbox.min.y) : 1 / (gbox.max.y - gbox.min.y)) * (KID_ADJ[k.genre] || 1) * KID_H;
+        const sc = ((neckY !== null && neckY - gbox.min.y > 0.1) ? 0.438 / (neckY - gbox.min.y) : 1 / (gbox.max.y - gbox.min.y)) * (KID_ADJ[genre] || 1) * KID_H;
         m.scale.setScalar(sc); m.position.y = -gbox.min.y * sc;
         m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.metalness = 0; x.roughness = 1; x.metalnessMap = null; x.roughnessMap = null; x.emissiveMap = null; x.emissive.setRGB(0, 0, 0); x.needsUpdate = true; }); });
-        new THREE.TextureLoader().load(CDN + src[1][i] + '.jpg', t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.map = t; x.needsUpdate = true; }); }); });
+        K.tex = new Promise(ok => new THREE.TextureLoader().load(CDN + src[1][i] + '.jpg', t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.map = t; x.needsUpdate = true; }); }); ok(); }, undefined, ok));
         K.mixer = new THREE.AnimationMixer(m); K.actions = {}; gltf.animations.forEach(c => { K.actions[c.name] = K.mixer.clipAction(c); });
         if (!K.actions.Walk && K.actions.Walk_Child) K.actions.Walk = K.actions.Walk_Child;
         K.baseY = m.position.y; K.hane = 0; K.haneOf = haneCurve(m, K.actions.Skip);   // スキップの跳ねを足す用意（2026-12-12）
-        root.remove(pawn); root.add(m); K.model = m; play(K, K.queue.length ? moveClip(K) : 'Idle');
-      }, undefined, () => {});                         // 読めない時は駒のまま
+        K.model = m; res(K);
+      }, undefined, () => { delete KID_YOMI[genre + i]; res(null); });
+  });
+  function kidNoseru(K, D) {                            // 読んだモデルを、その子に載せる（前のモデルか駒は外す）
+    if (K.model) { K.mixer.stopAllAction(); K.root.remove(K.model); } if (K.pawn) { K.root.remove(K.pawn); K.pawn = null; }
+    Object.assign(K, { mixer: D.mixer, actions: D.actions, baseY: D.baseY, hane: 0, haneOf: D.haneOf, model: D.model, cur: null }); K.root.add(D.model);
+  }
+  function makeKids() {
+    S.kids.forEach((k, i) => {
+      const root = new THREE.Group(), K = { root, queue: [], sq: k.pos, yaw: 0, move: null };
+      const pawn = K.pawn = new THREE.Group();                  // モデルが読めるまでの駒
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.5, 16), mat(k.color)); body.position.y = 0.25; body.castShadow = true;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), mat(k.color)); head.position.y = 0.62; head.castShadow = true; pawn.add(body, head); root.add(pawn);
+      root.add(nameTag(k, i)); root.position.copy(standPos(k.pos, i)); scene.add(root); KIDS.push(K);
+      const g = k.genre; kidYomu(g, i).then(D => { if (D && !K.model) { kidNoseru(K, D); play(K, K.queue.length ? moveClip(K) : 'Idle'); } });   // 読めない時は駒のまま
     });
   }
   // いまの番の子の足もとの輪
@@ -807,6 +815,7 @@
   // 2026-12-17「グッと真正面に寄る感じ」：上から見下ろしたまま遠さを縮めるだけ（ZOOM_K）だったのを、顔の高さまでカメラを下ろし、顔のすぐ前（ZOOM_NEAR）まで寄せるようにした。
   //   ZOOM_NEAR＝寄りきった時の、見る点（顔）からのずれ（横・上・うしろ）。上は少しだけ（ほぼ目の高さから）。子どもは止まるとカメラの方を向くので、顔が正面に映る。
   //   寄る間は、名札を隠す（顔に重なるので）。ZOOM_K は、今は使っていない
+  const ZOOM_HEN = [0, 0.7, 5.2], ZOOM_HEN_Y = 0.62;   // 変身の時の寄り（2026-12-26）：全身が札の上に入る遠さ。寄る間は、同じマスのほかの子を隠す（手前の子がかぶるので）
   const ZOOM_NEAR = [0, 0.15, 2.0];   // yaw：カメラが見ている向き（π＝北が上）
   // ---- 盤面の紹介（2026-12-17「幼児期からスタート時に、…コース説明のような感じで、双六の盤面を紹介して欲しい」）----
   //   盤の「はじめる」→ 入園式のあと、最初のサイコロの前に M.shoukai() を呼ぶ。
@@ -886,13 +895,19 @@
     //   → 続きがある時は、着いても動きを切り替えず、次のマスが届くのを待つ（KID_HOLD 秒まで。届かなければ止まる姿にする）
     step(i, sq, ms, more, run) { const K = KIDS[i]; if (!K) return; K.sq = sq; K.queue.push({ p: standPos(sq, i), ms: Math.max(60, ms), more: !!more, run: !!run }); },   // run：走る（目が 5 以上。2026-12-12）
     view(mode) { VIEW.mode = mode; },
+    // 性格の変身（2026-12-26。henshin.js から）：kawaruYomu で先に読み、kawaru で光の中で入れ替える（ms：入れ替わるまで。kae：入れ替わった瞬間に盤へ知らせる）
+    kawaruYomu: (i, genre) => kidYomu(genre, i).then(D => D && D.tex),
+    async kawaru(i, genre, ms, kae) { const K = KIDS[i], D = await Promise.race([kidYomu(genre, i), new Promise(r => setTimeout(r, 1500, null))]); if (!K) return kae();
+      await HENSHIN.hikari(THREE, { scene, obj: () => K.model || K.root, at: K.root.position, h: KID_H, iro: HENSHIN.IRO[genre], ms, kae() { if (D) kidNoseru(K, D); play(K, 'Wave'); kae(); } });
+      setTimeout(() => { if (!K.queue.length && ZOOM.i !== i) play(K, 'Idle'); }, 1100); },
     // ゴールした子へ寄る（2026-12-17）：i 番の子へカメラを寄せ、hold ミリ秒そのまま止めてから、元の遠さへもどす。もどり終えたら解決する（下の「ゴールした子へ寄る」）
     // 前（2026-12-17 の 1 番目・2 番目）：
     // zoom(i, hold = 2000) { ZOOM.i = i; ZOOM.want = 1;
     //   return new Promise(res => setTimeout(() => { ZOOM.want = 0; setTimeout(() => { ZOOM.i = -1; res(); }, ZOOM_OUT); }, ZOOM_IN + hold)); },
     // 2026-12-17「乳児以外は手を振って欲しい」：寄り始めたら、その子が手を振る（Wave）。もどり始めたら、止まる姿（Idle）にもどす
-    zoom(i, hold = 2000) { ZOOM.i = i; ZOOM.want = 1; const K = KIDS[i]; if (K) play(K, 'Wave');
-      return new Promise(res => setTimeout(() => { ZOOM.want = 0; if (K && !K.queue.length) play(K, 'Idle'); setTimeout(() => { ZOOM.i = -1; res(); }, ZOOM_OUT); }, ZOOM_IN + hold)); },
+    zoom(i, hold = 2000, hen = false) { ZOOM.i = i; ZOOM.want = 1; ZOOM.hen = hen; const K = KIDS[i]; if (K && !hen) play(K, 'Wave');
+      const yoso = hen ? KIDS.filter(o => o !== K && o.root.visible && o.root.position.distanceTo(K.root.position) < 3) : []; yoso.forEach(o => { o.root.visible = false; });
+      return new Promise(res => setTimeout(() => { ZOOM.want = 0; yoso.forEach(o => { o.root.visible = true; }); if (K && !K.queue.length) play(K, 'Idle'); setTimeout(() => { ZOOM.i = -1; res(); }, ZOOM_OUT); }, ZOOM_IN + hold)); },
     pause(on) { M.paused = on; },
     // 盤面の紹介（2026-12-17。上の「盤面の紹介」）。opt.short：全体を見せるだけ／opt.onDan(段, マス)：段が変わった時・飛んでいてマスの上を通った時（段 'masu'）に呼ぶ。もどり終えたら解決する
     // 2026-12-17「演出が出来たら、街マップ（見るだけ）で演出が見れるようにして欲しい」：マップだけのページ（手で動かすカメラ）でも見られる。紹介の間は手で動かせず、終わると紹介の前の向きへもどる
@@ -1002,8 +1017,8 @@
     if (VIEW.c) { const c = VIEW.c, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), bx = Math.sin(VIEW.yaw + (CAM.mawari || 0)), bz = Math.cos(VIEW.yaw + (CAM.mawari || 0));
       // 前（2026-12-17 まで）：wantAt.set(c.x + fx * CAM.fwd, 0.5, c.z + fz * CAM.fwd); wantPos.set(wantAt.x - bx * CAM.near[2] + bz * CAM.near[0], wantAt.y + CAM.near[1], wantAt.z - bz * CAM.near[2] - bx * CAM.near[0]); }
       // const fw = CAM.fwd * (1 - zs), ny = CAM.near[1] * zf, nz = CAM.near[2] * zf, nx = CAM.near[0] * zf;   // 1 番目（2026-12-17）：遠さを縮めるだけ
-      const fw = CAM.fwd * (1 - zs), nx = CAM.near[0] + (ZOOM_NEAR[0] - CAM.near[0]) * zs, ny = CAM.near[1] + (ZOOM_NEAR[1] - CAM.near[1]) * zs, nz = CAM.near[2] + (ZOOM_NEAR[2] - CAM.near[2]) * zs;   // ゴールした子へ寄る時：見る点を子どもの上へ寄せ、遠さを縮める（寄っていない時は前と同じ）
-      wantAt.set(c.x + fx * fw, 0.5 + (ZOOM_Y - 0.5) * zs, c.z + fz * fw); wantPos.set(wantAt.x - bx * nz + bz * nx, wantAt.y + ny, wantAt.z - bz * nz - bx * nx); }
+      const ZN = ZOOM.hen ? ZOOM_HEN : ZOOM_NEAR, ZY = ZOOM.hen ? ZOOM_HEN_Y : ZOOM_Y, fw = CAM.fwd * (1 - zs), nx = CAM.near[0] + (ZN[0] - CAM.near[0]) * zs, ny = CAM.near[1] + (ZN[1] - CAM.near[1]) * zs, nz = CAM.near[2] + (ZN[2] - CAM.near[2]) * zs;   // ゴールした子へ寄る時：見る点を子どもの上へ寄せ、遠さを縮める（寄っていない時は前と同じ）
+      wantAt.set(c.x + fx * fw, 0.5 + (ZY - 0.5) * zs, c.z + fz * fw); wantPos.set(wantAt.x - bx * nz + bz * nx, wantAt.y + ny, wantAt.z - bz * nz - bx * nx); }
     else { wantAt.set(...CAM.all.at); wantPos.set(...CAM.all.pos); }
     /* 前の決め（北が上のまま、番の子と ahead マス先のまん中を見る）：
     else { const ci = KIDS.indexOf(cur), far = NODES[Math.min(NODES.length - 1, S.kids[ci].pos + CAM.ahead)].pos;

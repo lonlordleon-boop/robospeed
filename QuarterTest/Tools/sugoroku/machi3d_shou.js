@@ -1453,27 +1453,35 @@
       g.fillStyle = k.color; g.beginPath(); g.arc(38, h / 2, 17, 0, 7); g.fill(); g.fillStyle = '#1c1f26'; g.font = `700 36px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(`${i + 1}P ${k.name}`, 64, h / 2 + 2, w - 78); });
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); s.scale.set(0.96, 0.27, 1); s.position.y = 1.3 * KID_K; s.renderOrder = 10; return s;
   }
-  function makeKids() {
-    S.kids.forEach((k, i) => {
-      // 前：const root = new THREE.Group(), K = { root, yaw: 0 };（2026-12-23：盤で歩くための入れ物を足した）
-      const root = new THREE.Group(), K = { root, yaw: 0, queue: [], cell: START, move: null };
-      const pawn = new THREE.Group();                  // モデルが読めるまでの駒
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.5, 16), mat(k.color)); body.position.y = 0.25; body.castShadow = true;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), mat(k.color)); head.position.y = 0.62; head.castShadow = true; pawn.add(body, head); root.add(pawn);
-      root.add(K.tag = nameTag(k, i)); root.position.copy(START.pos).add(new THREE.Vector3(SLOT[i][0], 0.06, SLOT[i][1])); scene.add(root); KIDS.push(K);
-      const src = KID_SRC[k.genre]; if (!src) return;
+  // 娘のモデルを 1 人分読む（2026-12-26：変身でも使うので、makeKids の中から出した。中身は同じ）。読めない時は null。tex：色の絵が届いたら済む
+  const KID_YOMI = {}, kidYomu = (genre, i) => KID_YOMI[genre + i] ||= new Promise(res => {
+      const K = {}, src = KID_SRC[genre]; if (!src) return res(null);
       new GLTFLoader().load(CDN + src[0] + '.zip', gltf => {   // 大きさの合わせ方・材質の直しは、幼児期の街と同じ
         const m = gltf.scene, gbox = new THREE.Box3(); let neckY = null;
         m.traverse(o => { if (o.isMesh && /^Icosphere/.test(o.name)) o.visible = false; else if (o.isMesh) { o.geometry.computeBoundingBox(); gbox.union(o.geometry.boundingBox); o.castShadow = true; o.frustumCulled = false; } });
         m.traverse(o => { if (!o.isSkinnedMesh || neckY !== null || /^Icosphere/.test(o.name)) return; const b = o.skeleton.bones.findIndex(x => x.name === 'neck'); if (b >= 0) neckY = o.skeleton.boneInverses[b].clone().invert().elements[13]; });
-        const sc = ((neckY !== null && neckY - gbox.min.y > 0.1) ? 0.438 / (neckY - gbox.min.y) : 1 / (gbox.max.y - gbox.min.y)) * (KID_ADJ[k.genre] || 1) * KID_H;
+        const sc = ((neckY !== null && neckY - gbox.min.y > 0.1) ? 0.438 / (neckY - gbox.min.y) : 1 / (gbox.max.y - gbox.min.y)) * (KID_ADJ[genre] || 1) * KID_H;
         m.scale.setScalar(sc); m.position.y = -gbox.min.y * sc;
         m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.metalness = 0; x.roughness = 1; x.metalnessMap = null; x.roughnessMap = null; x.emissiveMap = null; x.emissive.setRGB(0, 0, 0); x.needsUpdate = true; }); });
-        new THREE.TextureLoader().load(CDN + src[1][i] + '.jpg', t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.map = t; x.needsUpdate = true; }); }); });
-        K.mixer = new THREE.AnimationMixer(m); const idle = gltf.animations.find(c => c.name === 'Idle'); if (idle && !ASOBU) K.mixer.clipAction(idle).play();
-        if (ASOBU) { K.actions = {}; gltf.animations.forEach(c => { K.actions[c.name] = K.mixer.clipAction(c); }); K.baseY = m.position.y; K.hane = 0; K.haneOf = haneCurve(m, K.actions.Skip); play(K, K.queue.length ? moveClip(K) : 'Idle'); }   // 盤：歩く・走る・手を振る（2026-12-23）
-        root.remove(pawn); root.add(m); K.model = m;
-      }, undefined, () => {});                         // 読めない時は駒のまま
+        K.tex = new Promise(ok => new THREE.TextureLoader().load(CDN + src[1][i] + '.jpg', t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.map = t; x.needsUpdate = true; }); }); ok(); }, undefined, ok));
+        K.mixer = new THREE.AnimationMixer(m); K.idle = gltf.animations.find(c => c.name === 'Idle');
+        if (ASOBU) { K.actions = {}; gltf.animations.forEach(c => { K.actions[c.name] = K.mixer.clipAction(c); }); K.baseY = m.position.y; K.hane = 0; K.haneOf = haneCurve(m, K.actions.Skip); }   // 盤：歩く・走る・手を振る（2026-12-23）
+        K.model = m; res(K);
+      }, undefined, () => { delete KID_YOMI[genre + i]; res(null); });
+  });
+  function kidNoseru(K, D) {                            // 読んだモデルを、その子に載せる（前のモデルか駒は外す）
+    if (K.model) { K.mixer.stopAllAction(); K.root.remove(K.model); } if (K.pawn) { K.root.remove(K.pawn); K.pawn = null; }
+    Object.assign(K, { mixer: D.mixer, actions: D.actions, baseY: D.baseY, hane: 0, haneOf: D.haneOf, model: D.model, cur: null }); K.root.add(D.model);
+  }
+  function makeKids() {
+    S.kids.forEach((k, i) => {
+      // 前：const root = new THREE.Group(), K = { root, yaw: 0 };（2026-12-23：盤で歩くための入れ物を足した）
+      const root = new THREE.Group(), K = { root, yaw: 0, queue: [], cell: START, move: null };
+      const pawn = K.pawn = new THREE.Group();                  // モデルが読めるまでの駒
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.5, 16), mat(k.color)); body.position.y = 0.25; body.castShadow = true;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), mat(k.color)); head.position.y = 0.62; head.castShadow = true; pawn.add(body, head); root.add(pawn);
+      root.add(K.tag = nameTag(k, i)); root.position.copy(START.pos).add(new THREE.Vector3(SLOT[i][0], 0.06, SLOT[i][1])); scene.add(root); KIDS.push(K);
+      kidYomu(k.genre, i).then(D => { if (D && !K.model) { kidNoseru(K, D); if (ASOBU) play(K, K.queue.length ? moveClip(K) : 'Idle'); else if (D.idle) K.mixer.clipAction(D.idle).play(); } });   // 読めない時は駒のまま
     });
   }
 
@@ -1539,7 +1547,7 @@
 
   // ---- 盤とのやりとり（2026-12-23）。カメラの決め・ゴールした子へ寄る動きは、幼児期の街（machi3d.js の CAM・VIEW・ZOOM）と同じ。ちがうのは、跨線橋の上では、見る高さも一緒に上がること ----
   const CAM = { near: [0, 5.6, 8.8], fwd: 1.2, mawari: MAWARI, turn: 2.6, hantai: new Set([MICHI.R.c[0]]) }, VIEW = { mode: 'near', yaw: START.yaw, mawari: MAWARI,   /* hantai：カメラを反対の側に置くマス。踏切の前は、いつもの側だと警報機の柱が顔に重なる */ mix: 0, c: null, first: true, pos: new THREE.Vector3(), at: new THREE.Vector3(), all: new THREE.Vector3() };
-  const ZOOM = { i: -1, want: 0, k: 0 }, ZOOM_Y = 1.15, ZOOM_IN = 900, ZOOM_OUT = 900, ZOOM_NEAR = [0, 0.15, 2.0];
+  const ZOOM = { i: -1, want: 0, k: 0 }, ZOOM_Y = 1.15, ZOOM_IN = 900, ZOOM_OUT = 900, ZOOM_NEAR = [0, 0.15, 2.0], ZOOM_HEN = [0, 0.7, 5.2], ZOOM_HEN_Y = 0.62;   // HEN：変身の時の寄り（幼児期の街と同じ。2026-12-26）
   // ---- カードの動き（2026-12-25「小学期の盤にも売り場と菌と病気を入れて」。中学期の盤 machi3d_chuu_ban.js の写し）----
   const matte = t => new Promise(ok => setTimeout(ok, t)), nameraka = r => r * r * (3 - 2 * r);
   // 寄り道：来た道を歩いて戻る（踏切の所も通る。電車が動いている間は待つ）
@@ -1654,8 +1662,14 @@
       const naka = b > a ? r.slice(a, b + 1) : [to]; for (let j = 1; j < naka.length; j++) K.queue.push({ p: standPos(naka[j], i), a: naka[j - 1], b: naka[j], ms: t, more: j < naka.length - 1 || !!more, run: !!run });
       return t * Math.max(1, naka.length - 1); },
     view(mode) { VIEW.mode = mode; },
-    zoom(i, hold = 2000) { ZOOM.i = i; ZOOM.want = 1; const K = KIDS[i]; if (K) play(K, 'Wave');
-      return new Promise(res => setTimeout(() => { ZOOM.want = 0; if (K && !K.queue.length) play(K, 'Idle'); setTimeout(() => { ZOOM.i = -1; res(); }, ZOOM_OUT); }, ZOOM_IN + hold)); },
+    // 性格の変身（2026-12-26。henshin.js から。幼児期の街と同じ）
+    kawaruYomu: (i, genre) => kidYomu(genre, i).then(D => D && D.tex),
+    async kawaru(i, genre, ms, kae) { const K = KIDS[i], D = await Promise.race([kidYomu(genre, i), new Promise(r => setTimeout(r, 1500, null))]); if (!K) return kae();
+      await HENSHIN.hikari(THREE, { scene: scene, obj: () => K.model || K.root, at: K.root.position, h: KID_H, iro: HENSHIN.IRO[genre], ms, kae() { if (D) kidNoseru(K, D); play(K, 'Wave'); kae(); } });
+      setTimeout(() => { if (!K.queue.length && !K.hakobu && !K.noru && ZOOM.i !== i) play(K, 'Idle'); }, 1100); },
+    zoom(i, hold = 2000, hen = false) { ZOOM.i = i; ZOOM.want = 1; ZOOM.hen = hen; const K = KIDS[i]; if (K && !hen) play(K, 'Wave');
+      const yoso = hen ? KIDS.filter(o => o !== K && o.root.visible && o.root.position.distanceTo(K.root.position) < 3) : []; yoso.forEach(o => { o.root.visible = false; });   // 変身の時は、手前の子がかぶらないように、そばの子を隠す
+      return new Promise(res => setTimeout(() => { ZOOM.want = 0; yoso.forEach(o => { o.root.visible = true; }); if (K && !K.queue.length) play(K, 'Idle'); setTimeout(() => { ZOOM.i = -1; res(); }, ZOOM_OUT); }, ZOOM_IN + hold)); },
     fumikiriChuu: () => !!FUMI.dan,                      // 電車がまだ動いている間は true
     KEIRO_MASU, VIEW, CAM, BUILDS,
   };
@@ -1690,8 +1704,8 @@
     if (cur) { if (!VIEW.c) VIEW.c = cur.root.position.clone(); else VIEW.c.lerp(cur.root.position, VIEW.first ? 1 : Math.min(1, dt * (cur.noru ? 9 : 5))); }
     VIEW.mix += ((near ? 0 : 1) - VIEW.mix) * (VIEW.first ? 1 : Math.min(1, dt * 3.2));
     VIEW.all.copy(ALL_POS).sub(ALL_AT).multiplyScalar(Math.max(1, 0.98 / cam.aspect)).add(ALL_AT);   // 街の全体：縦長の画面では、横が切れないように離れる
-    if (VIEW.c) { const c = VIEW.c, y = c.y - 0.06, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), bx = Math.sin(VIEW.yaw + VIEW.mawari), bz = Math.cos(VIEW.yaw + VIEW.mawari), mz = i => CAM.near[i] + (ZOOM_NEAR[i] - CAM.near[i]) * zs, fw = CAM.fwd * (1 - zs), nx = mz(0), ny = mz(1), nz = mz(2);
-      VIEW.at.set(c.x + fx * fw, y + 0.5 + (ZOOM_Y - 0.5) * zs, c.z + fz * fw); VIEW.pos.set(VIEW.at.x - bx * nz + bz * nx, VIEW.at.y + ny, VIEW.at.z - bz * nz - bx * nx); }
+    if (VIEW.c) { const c = VIEW.c, y = c.y - 0.06, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), bx = Math.sin(VIEW.yaw + VIEW.mawari), bz = Math.cos(VIEW.yaw + VIEW.mawari), ZN = ZOOM.hen ? ZOOM_HEN : ZOOM_NEAR, ZY = ZOOM.hen ? ZOOM_HEN_Y : ZOOM_Y, mz = i => CAM.near[i] + (ZN[i] - CAM.near[i]) * zs, fw = CAM.fwd * (1 - zs), nx = mz(0), ny = mz(1), nz = mz(2);
+      VIEW.at.set(c.x + fx * fw, y + 0.5 + (ZY - 0.5) * zs, c.z + fz * fw); VIEW.pos.set(VIEW.at.x - bx * nz + bz * nx, VIEW.at.y + ny, VIEW.at.z - bz * nz - bx * nx); }
     else { VIEW.at.copy(ALL_AT); VIEW.pos.copy(VIEW.all); }
     VIEW.first = false;
     VIEW.at.lerp(ALL_AT, VIEW.mix); VIEW.pos.lerp(VIEW.all, VIEW.mix);

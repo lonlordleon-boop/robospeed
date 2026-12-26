@@ -525,7 +525,8 @@ const FIRST = [
   { name: 'さくら', genre: '元気少女', cpu: false }, { name: 'ひなた', genre: '秀才少女', cpu: true },
   { name: 'みお', genre: 'お嬢様', cpu: true }, { name: 'りん', genre: 'ギャル少女', cpu: true },
 ];
-const STAT_HIGH = 12, STAT_BASE = 6;                // 最初の能力（幼児期の盤を単独で開いた時と同じ：キャラの能力だけ 12、ほかは 6）
+const STAT_HIGH = 14, STAT_BASE = 10;   // 前は 12 と 6。2026-12-26「初期値が高過ぎるのかな？」→ 通し（はじまりの画面の 35 と 10）も単独も、差 4 の 14 と 10 にそろえた。前半でも変身するように
+                  // 最初の能力（幼児期の盤を単独で開いた時と同じ：キャラの能力だけ 12、ほかは 6）
 const SQUARES = NYUUJI_SQUARES, GOAL = SQUARES.length - 1;
 const WAIT = { cpuRoll: 700, step: 260, step3d: 1100, event: 900, fast: 0.35 };   // 待ち時間（ミリ秒）と「速く」の倍率。step3d：託児コーナーで 1 マス這う時間
 const TENKI = {

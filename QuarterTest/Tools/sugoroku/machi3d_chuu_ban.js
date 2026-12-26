@@ -75,27 +75,35 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
   const kageGeo = new THREE.PlaneGeometry(1.15, 1.15).rotateX(-Math.PI / 2), kageMat = new THREE.MeshBasicMaterial({ map: kageTex, transparent: true, depthWrite: false });
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#2f6fd0', transparent: true, opacity: 0.85, depthWrite: false })); ring.visible = false; ring.renderOrder = 2; KO.add(ring);
   const UE = new THREE.Vector3(0, 1, 0), nor = new THREE.Vector3();
-  function makeKids() {
-    S.kids.forEach((k, i) => {
-      const root = new THREE.Group(), K = { root, yaw: 0, queue: [], cell: START, move: null };
-      const pawn = new THREE.Group();                  // モデルが読めるまでの駒
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.5, 16), mat(k.color)); body.position.y = 0.25;
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), mat(k.color)); head.position.y = 0.62; pawn.add(body, head); root.add(pawn);
-      const kage = K.kage = new THREE.Mesh(kageGeo, kageMat); kage.position.y = 0.04; kage.renderOrder = 1; root.add(kage);
-      K.tag = nameTag(k, i); root.add(K.tag); standPos(START, i, root.position); KO.add(root); KIDS.push(K);
-      const src = KID_SRC[k.genre]; if (!src) return;
+  // 娘のモデルを 1 人分読む（2026-12-26：変身でも使うので、makeKids の中から出した。中身は同じ）。読めない時は null。tex：色の絵が届いたら済む
+  const KID_YOMI = {}, kidYomu = (genre, i) => KID_YOMI[genre + i] ||= new Promise(res => {
+      const K = {}, src = KID_SRC[genre]; if (!src) return res(null);
       new GLTFLoader().load(CDN + src[0] + '.zip', gltf => {   // 大きさの合わせ方・材質の直しは、小学期の街と同じ
         const m = gltf.scene, gbox = new THREE.Box3(); let neckY = null;
         m.traverse(o => { if (o.isMesh && /^Icosphere/.test(o.name)) o.visible = false; else if (o.isMesh) { o.geometry.computeBoundingBox(); gbox.union(o.geometry.boundingBox); o.frustumCulled = false; } });
         m.traverse(o => { if (!o.isSkinnedMesh || neckY !== null || /^Icosphere/.test(o.name)) return; const b = o.skeleton.bones.findIndex(x => x.name === 'neck'); if (b >= 0) neckY = o.skeleton.boneInverses[b].clone().invert().elements[13]; });
-        const sc = ((neckY !== null && neckY - gbox.min.y > 0.1) ? 0.438 / (neckY - gbox.min.y) : 1 / (gbox.max.y - gbox.min.y)) * (KID_ADJ[k.genre] || 1) * KID_H;
+        const sc = ((neckY !== null && neckY - gbox.min.y > 0.1) ? 0.438 / (neckY - gbox.min.y) : 1 / (gbox.max.y - gbox.min.y)) * (KID_ADJ[genre] || 1) * KID_H;
         m.scale.setScalar(sc); m.position.y = -gbox.min.y * sc;
         m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.metalness = 0; x.roughness = 1; x.metalnessMap = null; x.roughnessMap = null; x.emissiveMap = null; x.emissive.setRGB(0, 0, 0); x.needsUpdate = true; }); });
-        new THREE.TextureLoader().load(CDN + src[1][i] + '.jpg', t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.map = t; x.needsUpdate = true; }); }); });
+        K.tex = new Promise(ok => new THREE.TextureLoader().load(CDN + src[1][i] + '.jpg', t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.map = t; x.needsUpdate = true; }); }); ok(); }, undefined, ok));
         K.mixer = new THREE.AnimationMixer(m); K.actions = {}; gltf.animations.forEach(c => { K.actions[c.name] = K.mixer.clipAction(c); });
-        m.updateMatrixWorld(true); K.baseY = m.position.y; K.hane = 0; K.haneOf = haneCurve(m, K.actions.Skip); play(K, K.queue.length ? moveClip(K) : 'Idle');
-        root.remove(pawn); root.add(m); K.model = m;
-      }, undefined, () => {});                         // 読めない時は駒のまま
+        m.updateMatrixWorld(true); K.baseY = m.position.y; K.hane = 0; K.haneOf = haneCurve(m, K.actions.Skip);
+        K.model = m; res(K);
+      }, undefined, () => { delete KID_YOMI[genre + i]; res(null); });
+  });
+  function kidNoseru(K, D) {                            // 読んだモデルを、その子に載せる（前のモデルか駒は外す）
+    if (K.model) { K.mixer.stopAllAction(); K.root.remove(K.model); } if (K.pawn) { K.root.remove(K.pawn); K.pawn = null; }
+    Object.assign(K, { mixer: D.mixer, actions: D.actions, baseY: D.baseY, hane: 0, haneOf: D.haneOf, model: D.model, cur: null }); K.root.add(D.model);
+  }
+  function makeKids() {
+    S.kids.forEach((k, i) => {
+      const root = new THREE.Group(), K = { root, yaw: 0, queue: [], cell: START, move: null };
+      const pawn = K.pawn = new THREE.Group();                  // モデルが読めるまでの駒
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.5, 16), mat(k.color)); body.position.y = 0.25;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), mat(k.color)); head.position.y = 0.62; pawn.add(body, head); root.add(pawn);
+      const kage = K.kage = new THREE.Mesh(kageGeo, kageMat); kage.position.y = 0.04; kage.renderOrder = 1; root.add(kage);
+      K.tag = nameTag(k, i); root.add(K.tag); standPos(START, i, root.position); KO.add(root); KIDS.push(K);
+      kidYomu(k.genre, i).then(D => { if (D && !K.model) { kidNoseru(K, D); play(K, K.queue.length ? moveClip(K) : 'Idle'); } });   // 読めない時は駒のまま
     });
   }
 
@@ -143,7 +151,7 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
 
   // ---- 盤とのやりとり（小学期の街と同じ名前・同じ決め）----
   const CAM = { near: [0, 6.6, 8.6], fwd: 1.2, mawari: MAWARI, turn: 2.6 }, VIEW = { mode: 'near', yaw: START.yaw, look: START.yaw + MAWARI, mix: 0, c: null, first: true, pos: V(), at: V(), all: V() };   // near の高さ：小学期は 5.6。まわりの建物が高いので、少し上から見る
-  const ZOOM = { i: -1, want: 0, k: 0 }, ZOOM_Y = 1.15, ZOOM_IN = 900, ZOOM_OUT = 900, ZOOM_NEAR = [0, 0.15, 2.0];
+  const ZOOM = { i: -1, want: 0, k: 0 }, ZOOM_Y = 1.15, ZOOM_IN = 900, ZOOM_OUT = 900, ZOOM_NEAR = [0, 0.15, 2.0], ZOOM_HEN = [0, 0.7, 5.2], ZOOM_HEN_Y = 0.62;   // HEN：変身の時の寄り（幼児期の街と同じ。2026-12-26）
   let camYaw = 0, eYaw = 0;
 
   // ---- 乗り物カード（2026-12-25。乗り物の動きは norimono_ugoki.js。盤からは erabu → noru の順に呼ぶ）----
@@ -288,8 +296,8 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
       let dl = (cur.cell.q.kind === 'goal' ? Math.PI : VIEW.yaw + CAM.mawari) - VIEW.look; dl = Math.atan2(Math.sin(dl), Math.cos(dl)); VIEW.look += dl * (VIEW.first ? 1 : Math.min(1, dt * CAM.turn * 2)); }   // ゴールだけは、いつもの向きだと奥の時計塔とホテルの中から見る形になるので、手前から時計塔を背にして見る
     if (cur) { if (!VIEW.c) VIEW.c = cur.root.position.clone(); else VIEW.c.lerp(cur.root.position, VIEW.first ? 1 : Math.min(1, dt * (cur.noru ? 9 : 5))); }   // 乗り物は速いので、カメラも速く付いていく
     VIEW.mix += ((near ? 0 : 1) - VIEW.mix) * (VIEW.first ? 1 : Math.min(1, dt * 3.2)); allPos(VIEW.all);
-    if (VIEW.c) { const c = VIEW.c, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), bx = Math.sin(VIEW.look), bz = Math.cos(VIEW.look), mz = i => CAM.near[i] + (ZOOM_NEAR[i] - CAM.near[i]) * zs, fw = CAM.fwd * (1 - zs), ny = mz(1), nz = mz(2);
-      VIEW.at.set(c.x + fx * fw, c.y + 0.5 + (ZOOM_Y - 0.5) * zs, c.z + fz * fw); VIEW.pos.set(VIEW.at.x - bx * nz, VIEW.at.y + ny, VIEW.at.z - bz * nz); }
+    if (VIEW.c) { const c = VIEW.c, fx = Math.sin(VIEW.yaw), fz = Math.cos(VIEW.yaw), bx = Math.sin(VIEW.look), bz = Math.cos(VIEW.look), ZN = ZOOM.hen ? ZOOM_HEN : ZOOM_NEAR, ZY = ZOOM.hen ? ZOOM_HEN_Y : ZOOM_Y, mz = i => CAM.near[i] + (ZN[i] - CAM.near[i]) * zs, fw = CAM.fwd * (1 - zs), ny = mz(1), nz = mz(2);
+      VIEW.at.set(c.x + fx * fw, c.y + 0.5 + (ZY - 0.5) * zs, c.z + fz * fw); VIEW.pos.set(VIEW.at.x - bx * nz, VIEW.at.y + ny, VIEW.at.z - bz * nz); }
     else { VIEW.at.copy(ALL_AT); VIEW.pos.copy(VIEW.all); }
     VIEW.first = false; VIEW.at.lerp(ALL_AT, VIEW.mix); VIEW.pos.lerp(VIEW.all, VIEW.mix);
     if (TOUR.on) { tourTick(raw); cam.position.copy(VIEW.pos).lerp(TOUR.pos, TOUR.k); TOUR.ma.copy(VIEW.at).lerp(TOUR.at, TOUR.k); } else { cam.position.copy(VIEW.pos); TOUR.ma.copy(VIEW.at); }
@@ -311,8 +319,14 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
     osu, wataruMae, hito: id => D.SG[id].hito === 'ao', okure(id, t) { D.SG[id].okure = t; },   // 信号の勝負：押しボタン／歩く人の青／車が止まり始めてから、歩く人が青になるまでの秒
     modoru, mazeru, miru(i) { ZOOM.i = i; ZOOM.want = 0; },       // 寄り道・全員シャッフル／番でない子を映す（−1 で、番の子へもどる）
     view(mode) { VIEW.mode = mode; },
-    zoom(i, hold = 2000) { ZOOM.i = i; ZOOM.want = 1; const K = KIDS[i]; if (K) play(K, 'Wave');
-      return new Promise(res => setTimeout(() => { ZOOM.want = 0; if (K && !K.queue.length) play(K, 'Idle'); setTimeout(() => { ZOOM.i = -1; res(); }, ZOOM_OUT); }, ZOOM_IN + hold)); },
+    // 性格の変身（2026-12-26。henshin.js から。幼児期の街と同じ）
+    kawaruYomu: (i, genre) => kidYomu(genre, i).then(D => D && D.tex),
+    async kawaru(i, genre, ms, kae) { const K = KIDS[i], D = await Promise.race([kidYomu(genre, i), new Promise(r => setTimeout(r, 1500, null))]); if (!K) return kae();
+      await HENSHIN.hikari(THREE, { scene: KO, obj: () => K.model || K.root, at: K.root.position, h: KID_H, iro: HENSHIN.IRO[genre], ms, kae() { if (D) kidNoseru(K, D); play(K, 'Wave'); kae(); } });
+      setTimeout(() => { if (!K.queue.length && !K.hakobu && !K.noru && ZOOM.i !== i) play(K, 'Idle'); }, 1100); },
+    zoom(i, hold = 2000, hen = false) { ZOOM.i = i; ZOOM.want = 1; ZOOM.hen = hen; const K = KIDS[i]; if (K && !hen) play(K, 'Wave');
+      const yoso = hen ? KIDS.filter(o => o !== K && o.root.visible && o.root.position.distanceTo(K.root.position) < 3) : []; yoso.forEach(o => { o.root.visible = false; });   // 変身の時は、手前の子がかぶらないように、そばの子を隠す
+      return new Promise(res => setTimeout(() => { ZOOM.want = 0; yoso.forEach(o => { o.root.visible = true; }); if (K && !K.queue.length) play(K, 'Idle'); setTimeout(() => { ZOOM.i = -1; res(); }, ZOOM_OUT); }, ZOOM_IN + hold)); },
     shoukai(opt = {}) { if (TOUR.on) return Promise.resolve(); Object.assign(TOUR, { on: true, dan: '', t: 0, k: 0, k0: 1, sq: -1, kao: false, short: !!opt.short, cb: opt.onDan || null }); return new Promise(res => { TOUR.res = res; }); },
     shoukaiSkip() { if (TOUR.on && TOUR.dan !== 'modoru') { TOUR.k0 = TOUR.k; TOUR.t = 0; TOUR.kao = false; TOUR.dan = 'modoru'; if (TOUR.cb) TOUR.cb('modoru', TOUR.sq); } },
     shoukaiYame() { if (TOUR.on) tourEnd(); },

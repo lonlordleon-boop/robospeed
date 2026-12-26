@@ -52,6 +52,7 @@
   }`;
   document.head.appendChild(st);
   K.forEach((k, i) => st.sheet.insertRule(`#watchCards .wcard[data-i="${i}"]{--iro:${['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'][i]};--kao:url("../sugoroku/menu_e/kao_${KAO[k.genre] || 'genki'}.webp")}`, st.sheet.cssRules.length));
+  addEventListener('message', ev => { const m = ev.data; if (m && m.type === 'kansatsu-genre' && Array.isArray(m.genre)) m.genre.forEach((g, i) => { if (KAO[g]) for (const r of st.sheet.cssRules) if (r.selectorText === `#watchCards .wcard[data-i="${i}"]`) r.style.setProperty('--kao', `url("../sugoroku/menu_e/kao_${KAO[g]}.webp")`); }); });   // 双六の盤で変身した子の、札の顔（2026-12-26）
   // 指示を待っている間だけ下の案内を出す・対決の間は「対決中」の字を札に出さない（watchCards から呼ばれる）
   window.__koenHonban = (shiji, duel) => { document.body.classList.toggle('shijiChuu', shiji); document.body.classList.toggle('duelIma', duel); };
   // 一枚絵・VS の画面が出ている間を、盤に知らせる（盤の札とボタンをどけるため）

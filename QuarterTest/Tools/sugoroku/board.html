@@ -544,7 +544,8 @@
 
 <script src="masu.js"></script>
 <script src="settei.js"></script>   <!-- 音の大きさ・曲・声・CPU の速さ（ホームの設定と同じ物。2026-12-26） -->
-<script src="menu_ban.js"></script>   <!-- 盤の画面とメニューの見た目（2026-12-26） -->
+<script src="menu_ban.js"></script>
+<script src="henshin.js"></script>   <!-- 性格の変身（2026-12-26） -->   <!-- 盤の画面とメニューの見た目（2026-12-26） -->
 <!-- イベントの候補（候補を見るページ event.html と同じ物）と、絵の中身のはんい。読めない時は、今までどおりマスの文と数字で進む（2026-12-12） -->
 <script src="event_e_data.js"></script>
 <script src="event_kouho.js"></script>
@@ -563,7 +564,8 @@ const FIRST = [                                     // 最初から入れてお�
   { name: 'さくら', genre: '元気少女', cpu: false }, { name: 'ひなた', genre: '秀才少女', cpu: true },
   { name: 'みお', genre: 'お嬢様', cpu: true }, { name: 'りん', genre: 'ギャル少女', cpu: true },
 ];
-const STAT_HIGH = 12, STAT_BASE = 6;                // 最初の能力（公園の仮の数と同じ：キャラの能力だけ 12、ほかは 6）
+const STAT_HIGH = 14, STAT_BASE = 10;   // 前は 12 と 6。2026-12-26「初期値が高過ぎるのかな？」→ 通し（はじまりの画面の 35 と 10）も単独も、差 4 の 14 と 10 にそろえた。前半でも変身するように
+                  // 最初の能力（公園の仮の数と同じ：キャラの能力だけ 12、ほかは 6）
 // マス。0 はスタート。check: true は必ず止まるチェックポイント（全員がそろったら観察）。最後はゴール
 // → 2026-12-12 に作り替えた：「公園は全員いた方がいい。しかし、他のプレイヤーが公園マスに来るまで待つのはイタダケナイので、公園マスのイベントは全員強制参加にして、１ターンのみにする」
 //    「対決も同じ形で、対決マスにして、乗ったプレイヤーが対決種目を決める」
@@ -714,6 +716,7 @@ function buildBoard() {
   draw();
 }
 function draw() {
+  if (S.phase && S.phase !== 'shiki' && S.phase !== 'end') HENSHIN.yomu();   // 変身しそうな子の絵と 3D を先に読む（2026-12-26）
   SQUARES.forEach((q, i) => { const el = $('tk' + i); if (el) el.innerHTML = S.kids.map((k, n) => k.pos === i ? `<span class="tok" style="background:${k.color}" title="${k.name}ちゃん">${n + 1}P</span>` : '').join(''); });
   document.querySelectorAll('.sq.now').forEach(e => e.classList.remove('now'));
   const cur = S.kids[S.turn]; if (cur && S.phase !== 'end' && $('sq' + cur.pos)) $('sq' + cur.pos).classList.add('now');
@@ -919,6 +922,7 @@ document.addEventListener('keydown', e => {
 // ---- 手番 ----
 function startTurn() {
   const k = S.kids[S.turn];
+  if (HENSHIN.saki(k)) { S.phase = 'henshin'; $('rollBtn').disabled = true; S.chg = {}; turnText(undefined, '変身！'); draw(); return HENSHIN.go(S.turn).then(() => { henshinKoen(); startTurn(); }); }   // 性格の変身（2026-12-26。henshin.js）
   hozon('turn');                                     // 途中の保存（2026-12-23）
   S.phase = 'roll'; S.dice = null; $('die').textContent = '–';
   // turnText(undefined, k.cpu ? 'CPU が振ります…' : 'サイコロを振ってください');   // 前（サイコロ）。2026-12-20 スロットに
@@ -1587,6 +1591,7 @@ function loadWatch() {
   f.src = 'koen_e.html?kids=' + encodeURIComponent(JSON.stringify(kidsForWatch()));
   $('watch').appendChild(f); S.frame = f;
 }
+const henshinKoen = () => tellWatch({ type: 'kansatsu-genre', genre: S.kids.map(k => k.genre) });   // 変身した子を、公園の娘と札の顔にも（2026-12-26）
 const tellWatch = m => { try { S.frame && S.frame.contentWindow.postMessage(m, '*'); } catch (e) { /* 送れなくても双六は続けられる */ } };
 addEventListener('message', ev => {
   if (!S.frame || ev.source !== S.frame.contentWindow || !ev.data) return;
@@ -1603,7 +1608,7 @@ addEventListener('message', ev => {
     if (ev.data.state === 'guide' || ev.data.state === 'run') $('watchNote').textContent = hs ? MISSION_NOTE : '緊急ミッション：犬から逃げろ！　4 人とも CPU なので、みんな自分で逃げます。';
     return;
   }
-  if (ev.data.type === 'kansatsu-ready') { S.ready = true; if (S.phase === 'watch') showWatchNow(); else tellWatch({ type: 'kansatsu-show', on: false }); }   // 見ていない間は、公園の絵を止めておく
+  if (ev.data.type === 'kansatsu-ready') { S.ready = true; henshinKoen(); if (S.phase === 'watch') showWatchNow(); else tellWatch({ type: 'kansatsu-show', on: false }); }   // 見ていない間は、公園の絵を止めておく
 });
 // 公園で 1 つ遊び終わるたびに届く：その結果を能力に足す（公園のマスには能力を持たせず、したことの結果だけが入る）
 function watchGain(m) {

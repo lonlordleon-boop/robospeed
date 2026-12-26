@@ -461,6 +461,7 @@
 <script src="shiki_kimari.js"></script>   <!-- 入学式・卒業式の絵の置き方（2026-12-23） -->
 <script src="settei.js"></script>   <!-- 音の大きさ・曲・声・CPU の速さ（ホームの設定と同じ物。2026-12-26） -->
 <script src="menu_ban.js"></script>   <!-- 盤の画面とメニューの見た目（幼児期の盤と同じ物。2026-12-26） -->
+<script src="henshin.js"></script>   <!-- 性格の変身（2026-12-26） -->
 <script src="../preview/scratchart_data.js"></script>   <!-- スクラッチ宝くじの絵（幼児期の盤と同じ物） -->
 <script>
 // ---- 決めごと（数は、幼児期の盤 board.html と同じ）----
@@ -474,7 +475,8 @@ const FIRST = [
   { name: 'さくら', genre: '元気少女', cpu: false }, { name: 'ひなた', genre: '秀才少女', cpu: true },
   { name: 'みお', genre: 'お嬢様', cpu: true }, { name: 'りん', genre: 'ギャル少女', cpu: true },
 ];
-const STAT_HIGH = 12, STAT_BASE = 6;
+const STAT_HIGH = 14, STAT_BASE = 10;   // 前は 12 と 6。2026-12-26「初期値が高過ぎるのかな？」→ 通し（はじまりの画面の 35 と 10）も単独も、差 4 の 14 と 10 にそろえた。前半でも変身するように
+
 // ---- 育児ポートフォリオ（小学校の前）の効き目（2026-12-23「OK、端数は半々で、小学期を通しにつなげて」）----
 //   晴れ・曇り・雨のイベントで能力が動く時に効かせる（幼児期の盤の pfAdj と同じ所）：
 //     私立小学校＝上がる分が 1.5 倍（下がる分は 1 倍）。1.5・4.5 のような端数は、半々で切り上げか切り捨て（平均で、ちょうど 1.5 倍）。くじは 1 つの出来事に 1 回だけ引くので、「全ステータス」は、そろって動く
@@ -668,6 +670,7 @@ function buildBoard() {
   draw();
 }
 function draw() {
+  if (S.phase && S.phase !== 'shiki' && S.phase !== 'end') HENSHIN.yomu();   // 変身しそうな子の絵と 3D を先に読む（2026-12-26）
   document.querySelectorAll('.toks').forEach(t => { t.innerHTML = ''; });
   S.kids.forEach((k, n) => { const t = $('tk' + kagi(masuOfKid(k))); if (t) t.insertAdjacentHTML('beforeend', `<span class="tok" style="background:${k.color}" title="${k.name}ちゃん">${n + 1}P</span>`); });
   document.querySelectorAll('.ms.now').forEach(e => e.classList.remove('now'));
@@ -981,6 +984,7 @@ document.addEventListener('keydown', e => {
 // ---- 番 ----
 async function startTurn() {
   const k = S.kids[S.turn];
+  if (HENSHIN.saki(k)) { S.phase = 'henshin'; $('rollBtn').disabled = true; S.chg = {}; turnText(undefined, '変身！'); draw(); await HENSHIN.go(S.turn); henshinTsugi(); }   // 性格の変身（2026-12-26。henshin.js）
   hozon();                                            // 途中の保存（2026-12-23）
   S.dice = null; $('die').textContent = '–'; $('rollBtn').disabled = true; S.phase = 'michi'; turnText(); draw();
   k.byoIma = !!k.byouki;                              // この番は、病気の番か
@@ -1053,6 +1057,8 @@ function gakkouYomu() {
   if (G.f) return; const f = G.f = document.createElement('iframe'); f.title = '小学校';
   f.src = 'gakkou_asobi.html?ban=1#' + encodeURIComponent(JSON.stringify(S.kids.map(k => ({ name: k.name, genre: k.genre, cpu: k.cpu })))); $('gakkou').prepend(f);
 }
+// 変身した時：先に読んであった学校・対決のページは前の姿なので、片づける。学校は番の始めに裏で、対決は次にする時に読み直す（2026-12-26）
+function henshinTsugi() { if (G.f && G.on === null) { G.f.remove(); G.f = null; G.junbi = false; } if (TK.on === null) taiketsuKatazuke(); }
 function gakkouHe(n) {
   const k = S.kids[n]; S.phase = 'event'; turnText('みんなで学校へ', `${k.name}ちゃんが止まった`);
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：みんなでのマスに止まった。全員で学校へ</span>`; log(`${k.name}ちゃん：${doko(k)}・みんなでのマス`); draw(); gakkouYomu();

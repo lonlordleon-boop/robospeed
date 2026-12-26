@@ -6306,6 +6306,15 @@ function watchFollow(i) {                            // 1 人を近くで見る�
   if (i === null) $('zoomAll').click(); else { selected = i; if (zoomMode !== 'game') $('zoomGame').click(); else followNow(); }
   watchCards();
 }
+async function watchKawaru(i, name) {
+  const ch = CHARS[i], to = GENRES.findIndex(g => g.name === name); if (!ch || to < 0) return;
+  ch.kawaruTo = to; if (to === ch.genre) return;
+  let model; try { model = await loadGenreModel(to, i); } catch (e) { return; }                        // 読めない時は、前の姿のまま遊べる
+  while (!ch.root || ch.segs || ch.ride || ch.act) await new Promise(r => setTimeout(r, 300));
+  if (ch.kawaruTo !== to || ch.genre === to) return;
+  const y = ch.root.position.y + ch.footY; swapModel({ i, to, model }); ch.root.position.y = y - ch.footY; ch.persona = GENRE_STAT[to]; ch.pendingPersona = null;
+  const src = kidSrc(to, i); ch.url = src.url; ch.tex = src.tex; ch.scaleAdj = src.scaleAdj; WATCH_ST.sig = '';
+}
 function watchSetStats(list) {                       // 双六から受け取った能力を入れる（名前・キャラは開いた時に決まっている）
   if (!Array.isArray(list)) return;
   CHARS.forEach((ch, i) => { const st = list[i]; if (st) STATS.forEach(s => { if (Number.isFinite(+st[s])) ch.stats[s] = Math.max(0, Math.round(+st[s])); }); });
@@ -6398,6 +6407,7 @@ addEventListener('message', ev => {                  // 双六の盤（board.htm
     renderer.setAnimationLoop(m.on ? WATCH_LOOP : null); if (m.on) { clock.getDelta(); resize(); }
     return;
   }
+  if (m.type === 'kansatsu-genre') { if (Array.isArray(m.genre)) m.genre.forEach((g, i) => watchKawaru(i, g)); return; }
   if (m.type !== 'kansatsu-stats') return;
   if (m.duel === 'balloon' && !ROOM.built) buildRoom(); if (m.duel === 'amida' && !AM.built) buildAmidaStatic(); if (m.duel === 'nawa' && !NW.built) buildNawa(); if (m.duel === 'daruma' && !DR.built) buildDaruma();
   watchSumiIreru(m.sumi);                            // 途中の保存から始めた時：済んだ出来事（2026-12-23）
