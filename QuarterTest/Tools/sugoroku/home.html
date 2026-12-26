@@ -21,7 +21,7 @@
   <h1 id="hoLogo" hidden><img src="menu_e/logo.webp" alt="親娘の狂詩曲（おやこのラプソディ）"></h1>
   <button class="hud" id="hudTurn" hidden><span id="hdKao"></span><span class="j"><span id="turnName"></span><span id="hdGoal"></span><span id="turnSub"></span></span></button>
   <div class="hud" id="hdNou" hidden></div>
-  <a class="hud" id="hoHub" href="index.html">双六案ハブ</a>   <!-- 作っている間だけの入口。出来上がったら、設定（音など）に替える -->
+  <button class="hud" id="setBtn" aria-label="設定"><img src="menu_e/i_set.webp" alt=""></button>   <!-- 2026-12-26「OK、ホームの設定（音など）を作って」：前は「双六案ハブ」へのリンク（id="hoHub"）。リンクは設定の窓の中へ -->
   <img id="hdKo" alt=""><div id="hdFuki"></div>
   <button id="hoHoka" hidden></button>
   <div id="hudBtns">
@@ -32,13 +32,15 @@
   <div id="hoWin" role="dialog" aria-modal="true" aria-labelledby="hoWt"><div id="hoBox"><div id="hoWh"><b id="hoWt"></b><button id="hoX" aria-label="閉じる">×</button></div><div id="hoWb"></div></div></div>
 </div>
 <script>const S = {}, STATS = ['体力', '知性', '魅力', '品格', '感性', '精神力'];</script>
+<script src="home_ugoki.js"></script>
+<script src="settei.js"></script>
 <script src="menu_ban.js"></script>
 <script>
 document.head.insertAdjacentHTML('beforeend', `<style>
 /* ホームの置き方（盤の決まり menu_ban.js の上に重ねる） */
 #game [hidden]{display:none!important}
 #hoLogo{position:absolute;left:50%;top:calc(10 * var(--u));transform:translateX(-50%);margin:0;z-index:12;width:calc(560 * var(--u));padding:calc(8 * var(--u)) calc(26 * var(--u));background:radial-gradient(closest-side,rgba(255,255,255,.96) 55%,rgba(255,255,255,0))} #hoLogo img{display:block;width:100%}
-#game #hoHub{right:calc(12 * var(--u));top:calc(12 * var(--u));border-radius:99px;padding:calc(9 * var(--u)) calc(16 * var(--u));font-size:max(12px,calc(13.5 * var(--u)));font-weight:700;text-decoration:none}
+#hoWb .hoHubL{margin:18px 0 0;font-size:14px} .hoHubL a{color:#8a5a3a}
 #game #hdNou{cursor:default}
 #game.ho #hdKo{transform:translate(calc(50vw - 327 * var(--u)),calc(-14 * var(--u)))} #game.ho.logo #hdKo{transform:translate(calc(50vw - 294 * var(--u)),calc(96 * var(--u))) scale(.9)}
 #game.ho #hdFuki{left:calc(50% + 190 * var(--u));bottom:calc(530 * var(--u))} #game.ho.logo #hdFuki{bottom:calc(430 * var(--u))}
@@ -50,15 +52,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .tsuL{display:grid;gap:10px} .tsuL button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:16px;background:#fff;box-shadow:0 0 0 1.5px #ead9c6,0 4px 0 #e3c3a2;padding:10px 14px;color:inherit;cursor:pointer;--d:52px;--u:.8px} .tsuL button:hover{box-shadow:0 0 0 2.5px #f79a35,0 4px 0 #e3c3a2} .tsuL b{display:block;font-size:16px;line-height:1.4} .tsuL small{display:block;font-size:12.5px;line-height:1.45;color:#7d5d49}
 .hoOk{display:flex;gap:10px;flex-wrap:wrap} .hoOk button{border:0;border-radius:99px;padding:11px 24px;font-size:16px;font-weight:800;cursor:pointer;background:#eadfd2;color:var(--fu)} .hoOk .ore{background:linear-gradient(#f08a24,#d45a0c);color:#fff}
 #game.akachan #hdKo{display:none}
+#hdKoE{display:none}   /* 動く娘（canvas）が出ている間の、元の立ち絵 */
 @media (max-aspect-ratio:1/1){
-#game.ho #hdKo,#game.ho.logo #hdKo{transform:translate(calc(50vw - 279 * var(--u)),calc(58 * var(--u))) scale(.86)} #game.ho.logo #hdKo{transform:translate(calc(50vw - 260 * var(--u)),calc(118 * var(--u))) scale(.8)}
-#game.ho #hdFuki,#game.ho.logo #hdFuki{left:calc(50% + 4 * var(--u));bottom:calc(586 * var(--u))} #game.ho.logo #hdFuki{left:auto;right:calc(12 * var(--u));bottom:calc(250 * var(--u))} #game.ho #hdFuki::after{right:auto;left:calc(24 * var(--u));bottom:calc(-15 * var(--u));border-right-color:transparent;border-top-color:rgba(255,253,250,.96)} #game.ho.logo #hdFuki::after{bottom:auto;top:calc(-15 * var(--u));left:calc(30 * var(--u));border-top-color:transparent;border-bottom-color:rgba(255,253,250,.96)}
+/* 縦のスマホ：振る手が画面の端で切れないように、少し小さくし、手をふくめたまん中（--naka。娘ごと）で置く（2026-12-26。前は 279・58・.86 と 260・118・.8） */
+#game.ho #hdKo,#game.ho.logo #hdKo{transform:translate(calc(50vw - var(--naka,428) * .615 * var(--u)),calc(104 * var(--u))) scale(.8)} #game.ho.logo #hdKo{transform:translate(calc(50vw - var(--naka,428) * .6 * var(--u)),calc(134 * var(--u))) scale(.78)}
+#game.ho #hdFuki,#game.ho.logo #hdFuki{left:calc(50% + 4 * var(--u));bottom:calc(586 * var(--u))} #game.ho.logo #hdFuki{left:auto;right:calc(24 * var(--u));bottom:calc(572 * var(--u))} #game.ho #hdFuki::after{right:auto;left:calc(24 * var(--u));bottom:calc(-15 * var(--u));border-right-color:transparent;border-top-color:rgba(255,253,250,.96)}
 #hoLogo{width:calc(350 * var(--u));top:calc(56 * var(--u));padding:calc(6 * var(--u)) calc(16 * var(--u))} #game #hudTurn{max-width:calc(100% - 132 * var(--u))} #game.akachan #hoBg{object-position:46% 50%}
 #hoHoka{left:auto;right:calc(12 * var(--u));bottom:calc(210 * var(--u))}
 }
 @media (max-height:520px) and (min-aspect-ratio:1/1){
 #game.ho #hdKo,#game.ho.logo #hdKo{transform:translate(calc(50vw - 200 * var(--u)),calc(206 * var(--u))) scale(.6)} #game.ho.logo #hdKo{transform:translate(calc(50vw - 400 * var(--u)),calc(206 * var(--u))) scale(.6)}
-#game.ho #hdFuki{left:calc(50% + 120 * var(--u));bottom:calc(370 * var(--u))} #game.ho.logo #hdFuki{left:calc(50% - 90 * var(--u));bottom:calc(210 * var(--u))} #hoLogo{width:calc(430 * var(--u));left:calc(50% + 110 * var(--u))} #game #hdNou{right:calc(130 * var(--u))} #game #hudTurn{max-width:calc(100% - 590 * var(--u))}
+#game.ho #hdFuki{left:calc(50% + 120 * var(--u));bottom:calc(370 * var(--u))} #game.ho.logo #hdFuki{left:calc(50% - 30 * var(--u));bottom:calc(306 * var(--u))} #hoLogo{width:calc(430 * var(--u));left:calc(50% + 110 * var(--u))} #game #hdNou{right:calc(130 * var(--u))} #game #hudTurn{max-width:calc(100% - 590 * var(--u))}
 #hoHoka{left:auto;right:calc(12 * var(--u))}
 }
 </style>`);
@@ -82,7 +86,19 @@ const jikan = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.
 const iku = url => { el('game').classList.add('iku'); setTimeout(() => { location.href = url; }, 250); };
 const tsuzuki = t => iku(t.b.url + '?tsuzuki=1');
 // はじめから：前に通しで覚えた物を消してから、はじまりのページへ（tooshi.html と同じ。途中の保存は消さない）
-const hajime = () => { try { ['oyako_handoff', 'sugoroku_handoff', 'sugoroku_handoff_shou', 'sugoroku_settei'].forEach(k => sessionStorage.removeItem(k)); } catch (e) { /* 消せなくても始められる */ } iku('hajime.html?flow=1'); };
+const hajime = () => { try { ['oyako_handoff', 'sugoroku_handoff', 'sugoroku_handoff_shou', 'sugoroku_settei'].forEach(k => sessionStorage.removeItem(k)); } catch (e) { /* 消せなくても始められる */ } iku('hajime.html?flow=1&ninzu=1'); };   // ninzu=1：タイトルをとばして「何人で遊びますか？」から（2026-12-26「ホームで「はじめる」を押したら、何人で遊ぶか？に行って欲しい」）
+
+// 動く娘：立ち絵の img を、同じ置き方の canvas に替える（home_ugoki.js）。動かせない時・絵が無い時は、img のまま（2026-12-26「OK、ほかの娘にも広げて本番のホームに入れて」）
+let ugo = null, ugoN = '';
+async function ugokasu(n) {
+  if (ugo && ugoN === n) return; ugoN = n;
+  if (ugo) { ugo.suteru(); ugo = null; } const c0 = document.querySelector('canvas#hdKo'); if (c0) c0.remove(); const i = el('hdKoE') || el('hdKo'); i.id = 'hdKo'; if (!n) return;
+  const c = document.createElement('canvas'); c.width = 867; c.height = 1300; c.style.cssText = 'visibility:hidden;position:absolute;left:0;top:0'; i.after(c);
+  try { const u = await UGOKI.tsukuru(c, n); if (!u) throw 0; if (ugoN !== n) { u.suteru(); c.remove(); return; } ugo = u; i.id = 'hdKoE'; c.id = 'hdKo'; c.style.cssText = 'transition:none'; }   /* 替えた時に、置き場所まですべって来ないように */ catch (e) { c.remove(); }
+}
+el('game').addEventListener('click', e => {                // 娘を押すと、手を振る
+  if (!ugo || e.target.closest('button,a,#hoWin')) return; const r = el('hdKo').getBoundingClientRect(), x = (e.clientX - r.x) / r.width, y = (e.clientY - r.y) / r.height; if (x > .25 && x < .78 && y > .08 && y < .75) ugo.te();
+});
 
 let modoru = null;                                     // 窓を閉じた時に、押していたボタンへもどす
 function mado(ttl, naka) { modoru = document.activeElement; el('hoWt').textContent = ttl; el('hoWb').replaceChildren(...naka); el('hoWin').classList.add('on'); el('hoX').focus(); }
@@ -104,13 +120,21 @@ function tsuzukiErabu(L) {
 const TAI = [['風船ふくらまし', '順番に空気を入れる', 'koen_e.html?taiketsu=balloon&host=0', 'taiketsu'], ['鉄骨あみだ', '順番に鉄骨を選ぶ', 'koen_e.html?taiketsu=amida&host=0', 'amida'], ['縄跳び', '15 秒で跳んだ回数を競う', 'nawatobi.html', 'nawatobi'], ['そろばん', '30 秒で解いた数を競う', 'soroban.html', 'soroban'], ['大砲スイッチ', '当たりを押すとプールへ', 'taihou.html', 'taihou']];
 el('menuBtn').onclick = () => { const w = tsukuru('div', 'taiL', TAI.map(t => `<a href="${t[2]}"><img src="hub_e/${t[3]}.webp" alt=""><b>${t[0]}</b><small>${t[1]}</small></a>`).join('')); mado('対決で遊ぶ', [w]); };
 
+// 設定：項目は settei.js（盤の設定の窓と同じ物）
+let otoP = null;
+el('setBtn').onclick = () => { otoP = otoP || OTOSET.dasu(); mado('設定', [otoP, tsukuru('p', 'hoHubL', '<a href="index.html">双六案ハブへ</a>')]); };
+// 続きが無い時の娘：開くたびに、6 人の中から（前の時と同じ子は続けて出さない。2026-12-26「OK、全部進めて」。前は、いつも元気少女）
+let hoKo = 'genki';
+function koErabu() { let m = null; try { m = localStorage.getItem('sugoroku_home_ko'); } catch (e) { /* 覚えられなくてもよい */ } const L = Object.values(KEY).filter(k => k !== m); hoKo = L[Math.floor(Math.random() * L.length)]; try { localStorage.setItem('sugoroku_home_ko', hoKo); } catch (e) { /* 同上 */ } }
+
 function dasu() {
-  const L = yomu(), t = L[0], g = el('game'); g.classList.remove('iku'); toji();
+  const L = yomu(), t = L[0], g = el('game'); if (!t) koErabu(); g.classList.remove('iku'); toji();
   g.classList.toggle('logo', !t); g.classList.toggle('akachan', !!t && t.b.e === 'nyuuji');
   ['hudTurn', 'hdNou'].forEach(i => { el(i).hidden = !t; }); el('hoLogo').hidden = !!t; el('hoHoka').hidden = L.length < 2;
   el('cardBtn').style.visibility = t ? '' : 'hidden';                  // 続きが無い時は、まん中の「はじめる」だけでよい
   el('hoBg').src = `menu_e/ho_${t ? t.b.e + (t.b.e === 'nyuuji' ? '' : shiritsu(t.b, t.k)) : 'youji'}.webp`;
-  el('hdKo').src = !t ? 'menu_e/ko_genki.webp' : t.b.e === 'shou' ? `menu_e/ko_shou_${KEY[t.k.genre] || 'genki'}.webp` : `menu_e/ko_${KEY[t.k.genre] || 'genki'}${shiritsu(t.b, t.k)}.webp`;
+  (el('hdKoE') || el('hdKo')).src = !t ? `menu_e/ko_${hoKo}.webp` : t.b.e === 'shou' ? `menu_e/ko_shou_${KEY[t.k.genre] || 'genki'}.webp` : `menu_e/ko_${KEY[t.k.genre] || 'genki'}${shiritsu(t.b, t.k)}.webp`;
+  const nE = !t ? hoKo : t.b.e === 'nyuuji' ? '' : t.b.e === 'shou' ? `shou_${KEY[t.k.genre] || 'genki'}` : (KEY[t.k.genre] || 'genki') + shiritsu(t.b, t.k); g.style.setProperty('--naka', UGOKI.naka(nE)); ugokasu(nE);
   el('hdFuki').textContent = !t ? 'いっしょに、大きくなろう！' : t.d.ten === 'tsugi' && t.b.tsugi || t.b.fuki || '';
   el('hoJi').innerHTML = t ? 'つづきを<br>遊ぶ' : 'はじめる';
   if (t) {

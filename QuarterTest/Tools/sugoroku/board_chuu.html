@@ -452,6 +452,7 @@
 <script src="masu_chuu.js"></script>
 <script src="card_kimari.js"></script>
 <script src="card_uriba.js"></script>
+<script src="settei.js"></script>   <!-- 音の大きさ・曲・声・CPU の速さ（ホームの設定と同じ物。2026-12-26） -->
 <script src="menu_ban.js"></script>   <!-- 盤の画面とメニューの見た目（幼児期・小学期の盤と同じ物。2026-12-26） -->
 <script src="../preview/scratchart_data.js"></script>   <!-- スクラッチ宝くじの絵（小学期の盤と同じ物） -->
 <script src="event_kouho.js"></script>   <!-- キャラの名前の表と、曇りで動く幅だけ使う -->
@@ -1450,7 +1451,7 @@ if (HOZON) {
   h.kids.forEach(o => { const e = document.createElement('span'), i = document.createElement('i'); i.className = 'dot'; i.style.background = o.color; e.append(i, `${o.name}ちゃん ${o.goal ? 'ゴール' : doko(o)}`); $('tsKo').append(e); });
   $('tsAt').textContent = `${hozonJi(HOZON.at)} に保存`;
   $('tsBtn').onclick = () => {                         // 保存した所から始める（街が読めるのを待ってから、番を始める）
-    Object.assign(S, h); S.chg = {}; S.slChg = {}; $('optFast').checked = !!HOZON.fast; machiYomu();
+    Object.assign(S, h); S.chg = {}; S.slChg = {}; $('optFast').checked = OTOSET.hayasa(HOZON.fast); machiYomu();
     $('tsuzuki').hidden = true; $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
     buildBoard();
     if (HOZON_TEN[HOZON.ten]) { S.phase = 'end'; $('rollBtn').disabled = true; draw(); return shimekukuri(); }   // ゴールの後から（街は待たない）

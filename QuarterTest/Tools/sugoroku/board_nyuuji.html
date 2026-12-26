@@ -508,6 +508,7 @@
 <!-- 赤ちゃんの駒（前の開発段階の物を読むだけ）と、マスの天気の絵（幼児期の盤と同じ絵）。読めない時は、マスの一覧で遊ぶ -->
 <script src="../preview/baby_data.js"></script>
 <!-- スクラッチ宝くじの台紙・王冠・小石・銀の膜の絵（前の乳児期の双六と同じ物を読むだけ。読めない時は、絵の無い形で出す） -->
+<script src="settei.js"></script>   <!-- 音の大きさ・曲・声・CPU の速さ（ホームの設定と同じ物。2026-12-26） -->
 <script src="menu_ban.js"></script>   <!-- 盤の画面とメニューの見た目（ほかの時期の盤と同じ物。2026-12-26） -->
 <script src="../preview/scratchart_data.js"></script>
 <script src="machi_masu_data.js"></script>
@@ -574,7 +575,7 @@ const MODE_NAME = { mijikai: 'みじかい', hyoujun: '標準' };
 let MODE = 'hyoujun';
 const setteiKaku = () => { try { sessionStorage.setItem('sugoroku_settei', JSON.stringify({ mode: MODE, fast: $('optFast').checked })); } catch (e) { /* 覚えられない時は、次の盤が、標準・速いで始まる */ } };
 function setteiYomu() { try { const s = JSON.parse(sessionStorage.getItem('sugoroku_settei') || 'null'); if (s) { if (MODE_NAME[s.mode]) MODE = s.mode; $('optFast').checked = s.fast !== false; } } catch (e) { /* 読めない時は、標準・速い */ } }
-function setteiModosu(d) { MODE = MODE_NAME[d.mode] ? d.mode : 'hyoujun'; $('optFast').checked = !!d.fast; }   // 途中の保存から
+function setteiModosu(d) { MODE = MODE_NAME[d.mode] ? d.mode : 'hyoujun'; $('optFast').checked = OTOSET.hayasa(d.fast); }   // 途中の保存から
 const chips = d => Object.entries(d || {}).map(([s, v]) => `<span class="chip ${v > 0 ? 'up' : 'down'}">${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}</span>`).join('');
 // 6 つの能力が全部同じ数の時は、1 枚にまとめて「全ステータス +1」と出す（幼児期の盤と同じ）
 const evChips = d => { const v = Object.values(d); return v.length === STATS.length && v.every(x => x === v[0]) ? `<span class="chip ${v[0] > 0 ? 'up' : 'down'}">全ステータス ${v[0] > 0 ? '+' : '−'}${Math.abs(v[0])}</span>` : chips(d); };

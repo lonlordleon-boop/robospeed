@@ -62,6 +62,7 @@
 <div id="kazu" hidden><b>0</b><small> 回</small><div></div></div>
 <button id="tobu" hidden>跳ぶ<small>長押しで二重</small></button>
 <div id="maku"></div>
+<script src="settei.js"></script>   <!-- 音の大きさ・曲・声・CPU の速さ（ホームの設定と同じ物。2026-12-26） -->
 <script src="nawatobi_kimari.js"></script>
 <script type="module">
 import * as THREE from 'three';
@@ -166,7 +167,7 @@ function nawaKaku() { nawaC.needsUpdate = true; nawaC.updateArcLengths(); nawaM.
 let AC = null; const oto = (f, d, type, vol, to) => { if (!R.oto || !AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02); };
 const otoOki = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (x) { /* 鳴らせなくても遊べる */ } };
 const OTO = { tobu: () => oto(420, 0.1, 'sine', 0.08, 700), toutta: () => oto(170, 0.08, 'triangle', 0.3, 80), nijuu: () => { oto(880, 0.12, 'sine', 0.12); setTimeout(() => oto(1320, 0.16, 'sine', 0.12), 80); }, kokeru: () => oto(240, 0.3, 'sawtooth', 0.09, 90), owari: () => oto(784, 0.5, 'sine', 0.18), kazoe: () => oto(520, 0.1, 'sine', 0.14), hajime: () => oto(1040, 0.25, 'sine', 0.16) };
-$('oto').onclick = () => { R.oto = !R.oto; $('oto').textContent = R.oto ? '音 あり' : '音 なし'; $('oto').setAttribute('aria-pressed', R.oto); };
+OTOSET.botan($('oto'), R);   // 音 あり／なし。ホームの設定（settei.js）で音が「なし」の時は、「なし」から始まる（2026-12-26）
 
 // ---- 進め方：用意 →（1P から順番に）番の札 → 縄跳び → 記録 → … → 結果 ----
 const moji = t => t.replace(/[<>&"]/g, ''), chan = k => moji(k.name) + 'ちゃん', fuda = h => { $('maku').innerHTML = h; $('maku').hidden = !h; };

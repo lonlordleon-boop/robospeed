@@ -19,89 +19,89 @@
   /* ゲーム画面（横持ちの 16:9） */
   #stage{position:relative;width:100%;aspect-ratio:16/9;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;
          container-type:inline-size;user-select:none}
-  .scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2cqw;padding:3cqw}
+  .scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(2.2 * var(--k));padding:calc(3 * var(--k))}
   .scr[hidden]{display:none!important}
   .soft{background:linear-gradient(#fff7f9,#fdf2e9)}
-  .ttl{font-size:clamp(16px,2.8cqw,34px);font-weight:700;margin:0;text-align:center}
-  .sub{font-size:clamp(12px,1.6cqw,19px);color:var(--sub);margin:0;text-align:center}
-  .btn{font:inherit;font-size:clamp(13px,1.7cqw,20px);padding:.55em 1.3em;border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--ink)}
+  .ttl{font-size:clamp(16px,calc(2.8 * var(--k)),34px);font-weight:700;margin:0;text-align:center}
+  .sub{font-size:clamp(12px,calc(1.6 * var(--k)),19px);color:var(--sub);margin:0;text-align:center}
+  .btn{font:inherit;font-size:clamp(13px,calc(1.7 * var(--k)),20px);padding:.55em 1.3em;border:1px solid var(--line);background:#fff;border-radius:10px;cursor:pointer;color:var(--ink)}
   .btn:hover{border-color:#b6bdca}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  .row{display:flex;flex-wrap:wrap;gap:1.2cqw;justify-content:center}
-  .chip{display:inline-flex;align-items:center;gap:.5em;font-size:clamp(12px,1.5cqw,18px);font-weight:700;padding:.2em .9em;border-radius:99px;background:#fff;border:2px solid var(--pc,#e8618c);color:var(--pc,#e8618c)}
+  .row{display:flex;flex-wrap:wrap;gap:calc(1.2 * var(--k));justify-content:center}
+  .chip{display:inline-flex;align-items:center;gap:.5em;font-size:clamp(12px,calc(1.5 * var(--k)),18px);font-weight:700;padding:.2em .9em;border-radius:99px;background:#fff;border:2px solid var(--pc,#e8618c);color:var(--pc,#e8618c)}
 
   /* タイトル（ロゴは水彩で淡いので、背景は白に近い暖かい色にとどめる） */
-  #sTitle{background:radial-gradient(ellipse at 50% 42%,#fffefb 0,#fdf6ee 60%,#f8ece2 100%);gap:2.6cqw;cursor:pointer}
+  #sTitle{background:radial-gradient(ellipse at 50% 42%,#fffefb 0,#fdf6ee 60%,#f8ece2 100%);gap:calc(2.6 * var(--k));cursor:pointer}
   .logoWrap{margin:0;line-height:0}
-  .logoWrap img{width:min(82cqw,1100px);height:auto;display:block}
+  .logoWrap img{width:min(calc(82 * var(--k)),1100px);height:auto;display:block}
 
   /* 遊ぶ長さ（双六案 2026-12-24） */
-  .modes{display:grid;grid-template-columns:1fr 1fr;gap:2cqw;width:min(80cqw,820px)}
-  .mode{font:inherit;text-align:left;padding:1.8cqw 2.2cqw;background:#fff;border:3px solid var(--line);border-radius:14px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:.4cqw}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:calc(2 * var(--k));width:min(calc(80 * var(--k)),820px)}
+  .mode{font:inherit;text-align:left;padding:calc(1.8 * var(--k)) calc(2.2 * var(--k));background:#fff;border:3px solid var(--line);border-radius:14px;cursor:pointer;color:var(--ink);display:flex;flex-direction:column;gap:calc(.4 * var(--k))}
   .mode:hover{border-color:#b6bdca}
   .mode.on{border-color:var(--accent);background:#f2f7ff}
-  .mode b{font-size:clamp(17px,2.8cqw,34px);line-height:1.3}
-  .mode strong{font-size:clamp(15px,2.2cqw,27px);color:var(--accent)}
-  .mode span{font-size:clamp(12px,1.5cqw,18px);color:var(--sub);line-height:1.5}
-  .hayasa{display:flex;align-items:center;gap:1cqw;font-size:clamp(13px,1.7cqw,20px);font-weight:600}
+  .mode b{font-size:clamp(17px,calc(2.8 * var(--k)),34px);line-height:1.3}
+  .mode strong{font-size:clamp(15px,calc(2.2 * var(--k)),27px);color:var(--accent)}
+  .mode span{font-size:clamp(12px,calc(1.5 * var(--k)),18px);color:var(--sub);line-height:1.5}
+  .hayasa{display:flex;align-items:center;gap:calc(1 * var(--k));font-size:clamp(13px,calc(1.7 * var(--k)),20px);font-weight:600}
   .hayasa[hidden]{display:none}
   .hayasa button{font:inherit;padding:.25em 1.2em;border:2px solid var(--line);background:#fff;border-radius:99px;cursor:pointer;color:var(--ink)}
   .hayasa button.on{border-color:var(--accent);background:var(--accent);color:#fff}
 
   /* 名前 */
-  .nameBox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:2.2cqw 3cqw;display:grid;grid-template-columns:auto 1fr;gap:1.4cqw 2cqw;align-items:center;width:min(78cqw,760px)}
-  .nameBox label{font-size:clamp(13px,1.7cqw,20px);font-weight:600}
-  .nameBox input{font:inherit;font-size:clamp(15px,2.3cqw,28px);padding:.3em .6em;border:1px solid var(--line);border-radius:8px;width:100%}
-  .cands{grid-column:2;display:flex;flex-wrap:wrap;gap:.6cqw;margin-top:-.6cqw}
-  .cands button{font:inherit;font-size:clamp(11px,1.3cqw,15px);padding:.15em .7em;border:1px solid var(--line);background:#f6f7f9;border-radius:99px;cursor:pointer}
+  .nameBox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:calc(2.2 * var(--k)) calc(3 * var(--k));display:grid;grid-template-columns:auto 1fr;gap:calc(1.4 * var(--k)) calc(2 * var(--k));align-items:center;width:min(calc(78 * var(--k)),760px)}
+  .nameBox label{font-size:clamp(13px,calc(1.7 * var(--k)),20px);font-weight:600}
+  .nameBox input{font:inherit;font-size:clamp(15px,calc(2.3 * var(--k)),28px);padding:.3em .6em;border:1px solid var(--line);border-radius:8px;width:100%}
+  .cands{grid-column:2;display:flex;flex-wrap:wrap;gap:calc(.6 * var(--k));margin-top:-calc(.6 * var(--k))}
+  .cands button{font:inherit;font-size:clamp(11px,calc(1.3 * var(--k)),15px);padding:.15em .7em;border:1px solid var(--line);background:#f6f7f9;border-radius:99px;cursor:pointer}
   .cands button:hover{border-color:var(--accent)}
   /* 男性・女性の行を足したら縦にあふれ、上の札が枠で切れたので、名前の画面だけ余白を詰める */
-  #sName{gap:1.2cqw;padding:2cqw 3cqw}
-  #sName .nameBox{padding:1.5cqw 3cqw;gap:1cqw 2cqw}
+  #sName{gap:calc(1.2 * var(--k));padding:calc(2 * var(--k)) calc(3 * var(--k))}
+  #sName .nameBox{padding:calc(1.5 * var(--k)) calc(3 * var(--k));gap:calc(1 * var(--k)) calc(2 * var(--k))}
   /* プレイヤーが男性か女性か（キャラによって呼び方が変わる） */
-  .parentSel{display:flex;gap:1cqw}
-  .parentSel button{font:inherit;font-size:clamp(14px,2cqw,24px);font-weight:600;padding:.25em 1.4em;border:2px solid var(--line);background:#fff;border-radius:99px;cursor:pointer;color:var(--ink)}
+  .parentSel{display:flex;gap:calc(1 * var(--k))}
+  .parentSel button{font:inherit;font-size:clamp(14px,calc(2 * var(--k)),24px);font-weight:600;padding:.25em 1.4em;border:2px solid var(--line);background:#fff;border-radius:99px;cursor:pointer;color:var(--ink)}
   .parentSel button:hover{border-color:#b6bdca}
   .parentSel button.on{border-color:var(--pc,#e8618c);background:var(--pc,#e8618c);color:#fff}
-  .turnCall{font-size:clamp(13px,1.7cqw,20px);font-weight:700;margin:0;text-align:center}
+  .turnCall{font-size:clamp(13px,calc(1.7 * var(--k)),20px);font-weight:700;margin:0;text-align:center}
   .turnCall span{display:inline-block;margin:.1em .4em;padding:.15em .8em;border-radius:99px;background:#fff;border:2px solid var(--pc)}
-  .err{margin:0;font-size:clamp(12px,1.6cqw,18px);font-weight:600;color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:8px;padding:.3em 1em}
+  .err{margin:0;font-size:clamp(12px,calc(1.6 * var(--k)),18px);font-weight:600;color:#b42318;background:#fef3f2;border:1px solid #fecdca;border-radius:8px;padding:.3em 1em}
   .err[hidden]{display:none}
 
   /* 誕生の絵 */
   #birth{padding:0;justify-content:flex-end;cursor:pointer}
   #birthCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .money{position:absolute;right:2cqw;top:2cqw;background:rgba(255,255,255,.95);border:2px solid #e0b100;border-radius:12px;padding:.3em .9em;
-         font-size:clamp(14px,2.2cqw,26px);font-weight:700;color:#7a5b00;opacity:0;transition:opacity .3s}
+  .money{position:absolute;right:calc(2 * var(--k));top:calc(2 * var(--k));background:rgba(255,255,255,.95);border:2px solid #e0b100;border-radius:12px;padding:.3em .9em;
+         font-size:clamp(14px,calc(2.2 * var(--k)),26px);font-weight:700;color:#7a5b00;opacity:0;transition:opacity .3s}
   .money small{font-size:.6em;color:#9a7a1a;display:block;font-weight:600;line-height:1.2}
-  .msgWin{position:relative;margin:0 2.5cqw 2.5cqw;width:calc(100% - 5cqw);min-height:10cqw;background:rgba(255,255,255,.96);border:2px solid #f0c8d2;border-radius:14px;
-          padding:1.4cqw 2.2cqw;font-size:clamp(14px,2.2cqw,26px);font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.12)}
-  .msgWin .next{position:absolute;right:1.6cqw;bottom:1cqw;color:#e8618c;font-size:.8em;animation:blink 1s infinite}
+  .msgWin{position:relative;margin:0 calc(2.5 * var(--k)) calc(2.5 * var(--k));width:calc(100% - calc(5 * var(--k)));min-height:calc(10 * var(--k));background:rgba(255,255,255,.96);border:2px solid #f0c8d2;border-radius:14px;
+          padding:calc(1.4 * var(--k)) calc(2.2 * var(--k));font-size:clamp(14px,calc(2.2 * var(--k)),26px);font-weight:600;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+  .msgWin .next{position:absolute;right:calc(1.6 * var(--k));bottom:calc(1 * var(--k));color:#e8618c;font-size:.8em;animation:blink 1s infinite}
   @keyframes blink{50%{opacity:.2}}
   .msgWin b{color:#c2410c}
 
   /* 願い */
-  .choices{display:grid;grid-template-columns:1fr 1fr;gap:1.4cqw;width:min(90cqw,980px)}   /* 6択にした時、Eの「夢中になれるものを見つけて欲しい」が2行に割れたので、欄を広げ文字を少し小さくした */
-  .choice{font:inherit;text-align:left;font-size:clamp(13px,1.8cqw,22px);font-weight:600;padding:1.3cqw 1.8cqw;background:#fff;border:2px solid var(--line);border-radius:14px;cursor:pointer;display:flex;gap:1cqw;align-items:center;color:var(--ink)}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:calc(1.4 * var(--k));width:min(calc(90 * var(--k)),980px)}   /* 6択にした時、Eの「夢中になれるものを見つけて欲しい」が2行に割れたので、欄を広げ文字を少し小さくした */
+  .choice{font:inherit;text-align:left;font-size:clamp(13px,calc(1.8 * var(--k)),22px);font-weight:600;padding:calc(1.3 * var(--k)) calc(1.8 * var(--k));background:#fff;border:2px solid var(--line);border-radius:14px;cursor:pointer;display:flex;gap:calc(1 * var(--k));align-items:center;color:var(--ink)}
   .choice:hover{border-color:#e8618c;background:#fff7f9}
   .choice i{font-style:normal;flex:0 0 auto;width:2.2em;height:2.2em;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fde8ee;color:#be185d;font-size:.8em}
 
   /* 結果 */
-  #result{flex-direction:row;gap:3cqw}
-  #viewer{position:relative;width:34cqw;height:44cqw;max-height:90%;background:radial-gradient(circle at 50% 45%,#fff,#fdeef3);border-radius:16px}
+  #result{flex-direction:row;gap:calc(3 * var(--k))}
+  #viewer{position:relative;width:calc(34 * var(--k));height:calc(44 * var(--k));max-height:90%;background:radial-gradient(circle at 50% 45%,#fff,#fdeef3);border-radius:16px}
   #viewer canvas{display:block;width:100%!important;height:100%!important;border-radius:16px}
-  #viewerMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:clamp(12px,1.4cqw,16px)}
+  #viewerMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:clamp(12px,calc(1.4 * var(--k)),16px)}
   #viewerMsg[hidden]{display:none}   /* display:flex が hidden より強く、読み込み後も文字が顔に重なって残ったため */
-  .resBox{width:40cqw;display:flex;flex-direction:column;gap:.9cqw}   /* 能力を6つにしたら縦に伸びて上の札が切れたので、間を詰めた */
+  .resBox{width:calc(40 * var(--k));display:flex;flex-direction:column;gap:calc(.9 * var(--k))}   /* 能力を6つにしたら縦に伸びて上の札が切れたので、間を詰めた */
   .resBox .ttl{text-align:left}
-  .stats{display:grid;grid-template-columns:4.2em 1fr 2.4em;gap:.35cqw 1cqw;align-items:center;font-size:clamp(11px,1.4cqw,17px)}
+  .stats{display:grid;grid-template-columns:4.2em 1fr 2.4em;gap:calc(.35 * var(--k)) calc(1 * var(--k));align-items:center;font-size:clamp(11px,calc(1.4 * var(--k)),17px)}
   .bar{height:1.1em;background:#eef0f3;border-radius:99px;overflow:hidden}
   .bar div{height:100%;border-radius:99px;transition:width .6s}
   .stats b{text-align:right}
-  .resMoney{font-size:clamp(13px,1.8cqw,21px);font-weight:700;color:#7a5b00}
+  .resMoney{font-size:clamp(13px,calc(1.8 * var(--k)),21px);font-weight:700;color:#7a5b00}
 
   /* まとめ */
-  table.sum{border-collapse:collapse;background:#fff;font-size:clamp(12px,1.5cqw,17px);border:1px solid var(--line);border-radius:10px;overflow:hidden;width:min(86cqw,960px)}
+  table.sum{border-collapse:collapse;background:#fff;font-size:clamp(12px,calc(1.5 * var(--k)),17px);border:1px solid var(--line);border-radius:10px;overflow:hidden;width:min(calc(86 * var(--k)),960px)}
   table.sum th,table.sum td{padding:.5em .8em;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
   table.sum th{background:#f0f2f5}
   table.sum tr:last-child td{border-bottom:none}
@@ -111,12 +111,52 @@
   .card h2{font-size:14px;margin:0 0 6px}
   .card p{margin:4px 0;color:var(--sub);font-size:13px}
   #times{font-size:13px}
+
+  /* ---- ホームにそろえる（双六案 2026-12-26） ---- */
+  :root{--ink:#5b4032;--sub:#75574a;--line:#ead9c6;--accent:#cf5a10}
+  body{overflow:hidden;background:#f3e6dc} main{padding:0;margin:0;max-width:none} h1,.lead,main>label,main>.card,#sumTime{display:none!important}
+  #stage{position:fixed;inset:0;overflow:clip;width:auto;aspect-ratio:auto;border:0;border-radius:0;container-type:size;background:#f7ece3}
+  #stage::before{content:"";position:absolute;inset:-24px;background:url(../sugoroku/menu_e/ho_youji.webp) 50% 60%/cover;filter:blur(7px) brightness(1.06);opacity:.85}
+  .scr{--k:min(1cqw,1.778cqh)}
+  .scr.soft{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 24px);max-height:calc(100% - 20px);overflow:auto;justify-content:safe center;
+    background:rgba(255,250,244,.96);border-radius:26px;box-shadow:0 0 0 3px #fff,0 14px 40px rgba(80,45,25,.32);padding:calc(2.6 * var(--k)) calc(4 * var(--k))}
+  .scr.soft{animation:fudaIn .28s ease-out} @keyframes fudaIn{from{opacity:0;margin-top:14px}} @media (prefers-reduced-motion:reduce){.scr.soft{animation:none}}
+  header{position:fixed;inset:0 0 auto;z-index:5;max-width:none;padding:12px;display:flex;justify-content:space-between;pointer-events:none}
+  header>a,header>button{pointer-events:auto;margin:0;height:46px;border:1.5px solid #fff;border-radius:99px;background:rgba(255,250,245,.9);box-shadow:0 4px 12px rgba(80,45,25,.24);color:var(--ink);font:700 15px/1 inherit;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;padding:0 18px;text-decoration:none}
+  header>button{width:46px;padding:0;justify-content:center} header>button img{height:28px}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+  .btn{border:0;border-radius:99px;background:#eadfd2;font-weight:800;min-height:44px;padding:.5em 1.6em} .btn:hover{filter:brightness(1.04)}
+  .btn.primary{background:linear-gradient(#e8761c,#cf5a10);box-shadow:0 4px 0 #a8450a,0 8px 14px rgba(80,40,10,.25);text-shadow:0 1px 2px rgba(110,40,0,.5)} .btn.primary:active{transform:translateY(3px);box-shadow:0 1px 0 #a8450a}
+  #countBtns{gap:calc(1.6 * var(--k))} #countBtns .btn{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:max(132px,calc(14 * var(--k)));padding:14px 12px 12px;border-radius:20px;font-size:clamp(17px,calc(2.1 * var(--k)),27px);background:#fff;color:var(--ink);text-shadow:none;box-shadow:0 0 0 2px var(--line),0 4px 0 #e3c3a2} #countBtns .btn:hover,#countBtns .btn:focus-visible{box-shadow:0 0 0 3px #f79a35,0 4px 0 #e3c3a2}
+  .kaoN{display:flex;justify-content:center} .kaoN img{width:46px;height:46px;border-radius:50%;border:3px solid var(--iro);background:#d9ecfa} .kaoN img+img{margin-left:-20px}
+  .mode{border-radius:20px;border-color:var(--line)} .mode.on{background:#fff3e6} .mode:hover,.choice:hover{border-color:#f79a35;background:#fff9f1}
+  .hayasa button,.cands button,.parentSel button{min-height:40px} .cands button{background:#fff;font-size:clamp(13px,calc(1.3 * var(--k)),16px);padding:.15em .9em}
+  .nameBox{background:none;border:0;padding:0!important} .nameBox input{background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:12px}
+  .choice{border-radius:18px;border-color:var(--line);min-height:48px;box-shadow:0 3px 0 #ead0b4} .choice i{background:#ffe6cd;color:#a8450a}
+  .bar{background:#efe3d5} table.sum th{background:#f7ebdc} #viewer{background:radial-gradient(circle at 50% 45%,#fff,#fdeedd);width:calc(30 * var(--k));height:calc(38 * var(--k))} #result{max-width:calc(100% - 230px)}
+  #sTitle .btn{font-size:clamp(18px,calc(2.4 * var(--k)),30px)} #sTitle{position:absolute}
+  @media (max-aspect-ratio:1/1){
+    .scr.soft{width:calc(100% - 24px);max-height:calc(100% - 140px);padding:22px 16px;gap:16px} .ttl{font-size:20px} .sub{font-size:13px}
+    #countBtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%} .modes{grid-template-columns:1fr;width:100%;gap:12px} .mode{padding:12px 16px}
+    .nameBox{width:100%;grid-template-columns:auto minmax(0,1fr);gap:10px 12px} .nameBox input{font-size:18px} .cands{gap:7px;margin-top:-2px} .parentSel{gap:8px} .parentSel button{padding:.25em .9em}
+    .choices{grid-template-columns:1fr;width:100%;gap:10px} .choice{padding:9px 14px;gap:12px;font-size:15px}
+    #result{flex-direction:column;gap:14px} #result{max-width:none} #viewer{width:100%;height:min(26cqh,280px);flex:none} .resBox{width:100%;gap:8px} .stats{font-size:14px;gap:4px 10px}
+    #birth{justify-content:center;gap:14px} #birthCanvas{position:static;height:auto;object-fit:contain;box-shadow:0 0 0 3px #fff,0 10px 26px rgba(80,45,25,.3)} .money{top:70px;right:12px} .msgWin{margin:0;width:calc(100% - 24px);min-height:110px;padding:14px 18px;font-size:17px}
+    table.sum{width:100%} table.sum tbody,table.sum tr{display:block} table.sum tr{padding:8px 12px;border-bottom:1px solid var(--line)} table.sum tr:first-child{display:none} table.sum td{display:inline-block;white-space:normal;border:0;padding:2px 12px 2px 0;font-size:14px}
+    .logoWrap img{width:88cqw} #sTitle{gap:26px}
+  }
+  @media (max-height:520px) and (min-aspect-ratio:1/1){
+    header>a{width:46px;padding:0;justify-content:center} header>a span{display:none} .scr.soft{max-width:calc(100% - 140px);padding:10px 22px;gap:8px;border-radius:20px} .ttl{font-size:18px} .btn{min-height:40px}
+    .hayasa button,.cands button{min-height:32px} #sName .nameBox{gap:4px 14px;padding:0} #sName{gap:6px} .nameBox{width:min(64cqw,560px)} .nameBox input{font-size:16px;padding:.15em .6em} .cands{flex-wrap:nowrap;overflow:hidden;margin-top:0} .parentSel button{min-height:36px;padding:0 1.2em}
+    .choices{width:min(70cqw,640px);gap:8px} .choice{min-height:44px;padding:4px 12px} .mode{padding:8px 14px} #result{max-width:calc(100% - 140px)} #viewer{height:min(300px,66cqh)} .resBox{gap:5px} .stats{font-size:12.5px;gap:1px 10px} #result .ttl{font-size:16px}
+    table.sum{width:100%;font-size:12px} table.sum th,table.sum td{padding:.35em .5em} table.sum td:nth-child(6){white-space:normal}
+  }
 </style>
 
 <header>
   <h1>ゲーム開始の流れ（試作）</h1>
   <p class="lead">タイトル → 1. 娘の氏名を決める → 2. 誕生の絵と国の補助金1千万円 → 3.「この子に何を願いますか？」でキャラが決まる。横持ちの画面（16:9）で表示します。</p>
-  <a href="../sugoroku/tooshi.html">← 通しの入口へ戻る（双六案）</a>
+  <a href="../sugoroku/tooshi.html" aria-label="戻る">←<span>通しの入口</span></a><button type="button" id="hajiSet" aria-label="設定"><img src="../sugoroku/menu_e/i_set.webp" alt=""></button>
 </header>
 
 <main>
@@ -214,6 +254,7 @@
 </main>
 
 <!-- 結果の画面の赤ちゃん（乳児期の双六と同じ、ひじを伸ばしたままハイハイする駒。2P〜4P の色の絵も入っている） -->
+<script src="../sugoroku/settei.js"></script>
 <script src="baby_data.js"></script>
 <script type="importmap">
 { "imports": {
@@ -264,6 +305,9 @@ const cut = (s, n) => [...(s || '').trim()].slice(0, n).join('');
 // ---- タイトル ----
 $('sTitle').onclick = () => show('sCount');   // 「はじめる」も画面のどこを押しても同じ
 
+// 双六案：ホームから来た時（?ninzu=1）は、人数から始める
+if (new URLSearchParams(location.search).has('ninzu')) { show('sCount'); const a = document.querySelector('header a'); a.href = '../sugoroku/home.html'; a.lastChild.textContent = 'ホーム'; }
+
 // ---- 人数 ----
 [1, 2, 3, 4].forEach(n => {
   const b = document.createElement('button'); b.className = 'btn' + (n === 1 ? ' primary' : ''); b.textContent = n + '人';
@@ -276,8 +320,12 @@ function startGame(n) {
   askName();
 }
 
+// 双六案：人数のボタンに、その人数ぶんの赤ちゃんの顔を出す
+document.querySelectorAll('#countBtns .btn').forEach((b, i) => { const s = document.createElement('span'); s.className = 'kaoN'; for (let n = 0; n <= i; n++) { const e = new Image(); e.src = '../sugoroku/menu_e/kao_nyuuji_' + (n + 1) + '.webp'; e.alt = ''; e.style.setProperty('--iro', PLAYER_COLORS[n]); s.append(e); } b.prepend(s); });
+$('hajiSet').onclick = OTOSET.mado;   // 右上の歯車：音などの設定（settei.js）
+
 // ---- 遊ぶ長さと、CPU の番の速さ（双六案 2026-12-24）----
-const SETTEI = { mode: 'hyoujun', fast: true };
+const SETTEI = { mode: 'hyoujun', fast: OTOSET.v.fast };   // 速さの最初は、ホームの設定（settei.js）で選んだ方
 const MODE_FUN = { mijikai: { hito1: 22.8, hito: 9, osoi: 2.3 }, hyoujun: { hito1: 25, hito: 10.1, osoi: 2.8 } };   // 目安の分：1 人の時／人が 1 人増えるごと／CPU を普通の速さにした時の、CPU 1 人ごと
 let modeN = 1;
 function modeDasu() {
@@ -290,7 +338,8 @@ function modeDasu() {
 }
 function modeHe(n) { modeN = n; modeDasu(); show('sMode'); $('modeOk').focus(); }
 document.querySelectorAll('#modeBtns .mode').forEach(b => b.onclick = () => { SETTEI.mode = b.dataset.m; modeDasu(); });
-document.querySelectorAll('#hayasa button').forEach(b => b.onclick = () => { SETTEI.fast = b.dataset.f === '1'; modeDasu(); });
+document.querySelectorAll('#hayasa button').forEach(b => b.onclick = () => { OTOSET.set('fast', b.dataset.f === '1'); });
+OTOSET.kiku(v => { SETTEI.fast = v.fast; modeDasu(); });
 $('modeBack').onclick = () => show('sCount');
 $('modeOk').onclick = () => startGame(modeN);
 

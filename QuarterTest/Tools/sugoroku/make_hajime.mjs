@@ -21,7 +21,7 @@ function make(from, to, edits) {
   // 絵・音・データは前のフォルダから読む（このページは sugoroku フォルダにあるので、相対の読み先を preview へ向ける）
   rep('<meta charset="utf-8">\n', `<meta charset="utf-8">\n<!-- このファイルは make_hajime.mjs が ../preview/${from} から作る。直接直さない（直す所は make_hajime.mjs） -->\n<base href="../preview/">\n`, 'meta charset');
   rep('  <a href="index.html">← ハブへ戻る</a>', '  <a href="../sugoroku/tooshi.html">← 通しの入口へ戻る（双六案）</a>', 'ハブへ戻る');
-  edits(rep);
+  edits(rep, g => { s = g(s); });
   fs.writeFileSync(path.join(here, to), s);
   console.log(`${to} を書いた（${from} から。書き足し ${n} か所・${s.length} 文字）`);
 }
@@ -54,7 +54,7 @@ const MODE_HTML = String.raw`    <!-- 遊ぶ長さ（双六案 2026-12-24） -->
     </section>
 `;
 const MODE_JS = String.raw`// ---- 遊ぶ長さと、CPU の番の速さ（双六案 2026-12-24）----
-const SETTEI = { mode: 'hyoujun', fast: true };
+const SETTEI = { mode: 'hyoujun', fast: OTOSET.v.fast };   // 速さの最初は、ホームの設定（settei.js）で選んだ方
 const MODE_FUN = { mijikai: { hito1: 22.8, hito: 9, osoi: 2.3 }, hyoujun: { hito1: 25, hito: 10.1, osoi: 2.8 } };   // 目安の分：1 人の時／人が 1 人増えるごと／CPU を普通の速さにした時の、CPU 1 人ごと
 let modeN = 1;
 function modeDasu() {
@@ -67,23 +67,85 @@ function modeDasu() {
 }
 function modeHe(n) { modeN = n; modeDasu(); show('sMode'); $('modeOk').focus(); }
 document.querySelectorAll('#modeBtns .mode').forEach(b => b.onclick = () => { SETTEI.mode = b.dataset.m; modeDasu(); });
-document.querySelectorAll('#hayasa button').forEach(b => b.onclick = () => { SETTEI.fast = b.dataset.f === '1'; modeDasu(); });
+document.querySelectorAll('#hayasa button').forEach(b => b.onclick = () => { OTOSET.set('fast', b.dataset.f === '1'); });
+OTOSET.kiku(v => { SETTEI.fast = v.fast; modeDasu(); });
 $('modeBack').onclick = () => show('sCount');
 $('modeOk').onclick = () => startGame(modeN);
 `;
 
+// ---- 見た目をホーム画面にそろえる（2026-12-26「OK、全部進めて、見た目もホームにそろえて」）----
+//   画面いっぱいに出し、ホームの背景をぼかした上に、クリーム色の札。押す所はホームと同じオレンジ。試作の見出し・説明・かかった時間は隠す（消してはいない）
+//   大きさの単位 cqw（16:9 の枠の幅の 1%）は、枠が画面いっぱいになったので、画面に 16:9 を収めた時の幅の 1%（--k）に読み替える（下の zenbu）
+const HOME_CSS = String.raw`
+  /* ---- ホームにそろえる（双六案 2026-12-26） ---- */
+  :root{--ink:#5b4032;--sub:#75574a;--line:#ead9c6;--accent:#cf5a10}
+  body{overflow:hidden;background:#f3e6dc} main{padding:0;margin:0;max-width:none} h1,.lead,main>label,main>.card,#sumTime{display:none!important}
+  #stage{position:fixed;inset:0;overflow:clip;width:auto;aspect-ratio:auto;border:0;border-radius:0;container-type:size;background:#f7ece3}
+  #stage::before{content:"";position:absolute;inset:-24px;background:url(../sugoroku/menu_e/ho_youji.webp) 50% 60%/cover;filter:blur(7px) brightness(1.06);opacity:.85}
+  .scr{--k:min(1cqw,1.778cqh)}
+  .scr.soft{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 24px);max-height:calc(100% - 20px);overflow:auto;justify-content:safe center;
+    background:rgba(255,250,244,.96);border-radius:26px;box-shadow:0 0 0 3px #fff,0 14px 40px rgba(80,45,25,.32);padding:calc(2.6 * var(--k)) calc(4 * var(--k))}
+  .scr.soft{animation:fudaIn .28s ease-out} @keyframes fudaIn{from{opacity:0;margin-top:14px}} @media (prefers-reduced-motion:reduce){.scr.soft{animation:none}}
+  header{position:fixed;inset:0 0 auto;z-index:5;max-width:none;padding:12px;display:flex;justify-content:space-between;pointer-events:none}
+  header>a,header>button{pointer-events:auto;margin:0;height:46px;border:1.5px solid #fff;border-radius:99px;background:rgba(255,250,245,.9);box-shadow:0 4px 12px rgba(80,45,25,.24);color:var(--ink);font:700 15px/1 inherit;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;padding:0 18px;text-decoration:none}
+  header>button{width:46px;padding:0;justify-content:center} header>button img{height:28px}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+  .btn{border:0;border-radius:99px;background:#eadfd2;font-weight:800;min-height:44px;padding:.5em 1.6em} .btn:hover{filter:brightness(1.04)}
+  .btn.primary{background:linear-gradient(#e8761c,#cf5a10);box-shadow:0 4px 0 #a8450a,0 8px 14px rgba(80,40,10,.25);text-shadow:0 1px 2px rgba(110,40,0,.5)} .btn.primary:active{transform:translateY(3px);box-shadow:0 1px 0 #a8450a}
+  #countBtns{gap:calc(1.6 * var(--k))} #countBtns .btn{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:max(132px,calc(14 * var(--k)));padding:14px 12px 12px;border-radius:20px;font-size:clamp(17px,calc(2.1 * var(--k)),27px);background:#fff;color:var(--ink);text-shadow:none;box-shadow:0 0 0 2px var(--line),0 4px 0 #e3c3a2} #countBtns .btn:hover,#countBtns .btn:focus-visible{box-shadow:0 0 0 3px #f79a35,0 4px 0 #e3c3a2}
+  .kaoN{display:flex;justify-content:center} .kaoN img{width:46px;height:46px;border-radius:50%;border:3px solid var(--iro);background:#d9ecfa} .kaoN img+img{margin-left:-20px}
+  .mode{border-radius:20px;border-color:var(--line)} .mode.on{background:#fff3e6} .mode:hover,.choice:hover{border-color:#f79a35;background:#fff9f1}
+  .hayasa button,.cands button,.parentSel button{min-height:40px} .cands button{background:#fff;font-size:clamp(13px,calc(1.3 * var(--k)),16px);padding:.15em .9em}
+  .nameBox{background:none;border:0;padding:0!important} .nameBox input{background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:12px}
+  .choice{border-radius:18px;border-color:var(--line);min-height:48px;box-shadow:0 3px 0 #ead0b4} .choice i{background:#ffe6cd;color:#a8450a}
+  .bar{background:#efe3d5} table.sum th{background:#f7ebdc} #viewer{background:radial-gradient(circle at 50% 45%,#fff,#fdeedd);width:calc(30 * var(--k));height:calc(38 * var(--k))} #result{max-width:calc(100% - 230px)}
+  #sTitle .btn{font-size:clamp(18px,calc(2.4 * var(--k)),30px)} #sTitle{position:absolute}
+  @media (max-aspect-ratio:1/1){
+    .scr.soft{width:calc(100% - 24px);max-height:calc(100% - 140px);padding:22px 16px;gap:16px} .ttl{font-size:20px} .sub{font-size:13px}
+    #countBtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%} .modes{grid-template-columns:1fr;width:100%;gap:12px} .mode{padding:12px 16px}
+    .nameBox{width:100%;grid-template-columns:auto minmax(0,1fr);gap:10px 12px} .nameBox input{font-size:18px} .cands{gap:7px;margin-top:-2px} .parentSel{gap:8px} .parentSel button{padding:.25em .9em}
+    .choices{grid-template-columns:1fr;width:100%;gap:10px} .choice{padding:9px 14px;gap:12px;font-size:15px}
+    #result{flex-direction:column;gap:14px} #result{max-width:none} #viewer{width:100%;height:min(26cqh,280px);flex:none} .resBox{width:100%;gap:8px} .stats{font-size:14px;gap:4px 10px}
+    #birth{justify-content:center;gap:14px} #birthCanvas{position:static;height:auto;object-fit:contain;box-shadow:0 0 0 3px #fff,0 10px 26px rgba(80,45,25,.3)} .money{top:70px;right:12px} .msgWin{margin:0;width:calc(100% - 24px);min-height:110px;padding:14px 18px;font-size:17px}
+    table.sum{width:100%} table.sum tbody,table.sum tr{display:block} table.sum tr{padding:8px 12px;border-bottom:1px solid var(--line)} table.sum tr:first-child{display:none} table.sum td{display:inline-block;white-space:normal;border:0;padding:2px 12px 2px 0;font-size:14px}
+    .logoWrap img{width:88cqw} #sTitle{gap:26px}
+  }
+  @media (max-height:520px) and (min-aspect-ratio:1/1){
+    header>a{width:46px;padding:0;justify-content:center} header>a span{display:none} .scr.soft{max-width:calc(100% - 140px);padding:10px 22px;gap:8px;border-radius:20px} .ttl{font-size:18px} .btn{min-height:40px}
+    .hayasa button,.cands button{min-height:32px} #sName .nameBox{gap:4px 14px;padding:0} #sName{gap:6px} .nameBox{width:min(64cqw,560px)} .nameBox input{font-size:16px;padding:.15em .6em} .cands{flex-wrap:nowrap;overflow:hidden;margin-top:0} .parentSel button{min-height:36px;padding:0 1.2em}
+    .choices{width:min(70cqw,640px);gap:8px} .choice{min-height:44px;padding:4px 12px} .mode{padding:8px 14px} #result{max-width:calc(100% - 140px)} #viewer{height:min(300px,66cqh)} .resBox{gap:5px} .stats{font-size:12.5px;gap:1px 10px} #result .ttl{font-size:16px}
+    table.sum{width:100%;font-size:12px} table.sum th,table.sum td{padding:.35em .5em} table.sum td:nth-child(6){white-space:normal}
+  }
+`;
+// 人数のボタンの顔（1P〜4P の服の色の赤ちゃん。絵は dougu/menu_nyuuji.js）
+const NINZU_JS = String.raw`// 双六案：人数のボタンに、その人数ぶんの赤ちゃんの顔を出す
+document.querySelectorAll('#countBtns .btn').forEach((b, i) => { const s = document.createElement('span'); s.className = 'kaoN'; for (let n = 0; n <= i; n++) { const e = new Image(); e.src = '../sugoroku/menu_e/kao_nyuuji_' + (n + 1) + '.webp'; e.alt = ''; e.style.setProperty('--iro', PLAYER_COLORS[n]); s.append(e); } b.prepend(s); });
+$('hajiSet').onclick = OTOSET.mado;   // 右上の歯車：音などの設定（settei.js）
+
+`;
+
 // ---- はじまり（オープニング）----
-make('opening.html', 'hajime.html', rep => {
+make('opening.html', 'hajime.html', (rep, zenbu) => {
   rep('<title>ゲーム開始の流れ（試作）</title>', '<title>はじまり：名前・誕生・願い（双六案）</title>', 'title');
+  // 見た目をホームにそろえる（HOME_CSS の説明を見る）。戻るボタンと、設定の歯車。nyuuji.html には入れない
+  rep('<a href="../sugoroku/tooshi.html">← 通しの入口へ戻る（双六案）</a>', '<a href="../sugoroku/tooshi.html" aria-label="戻る">←<span>通しの入口</span></a><button type="button" id="hajiSet" aria-label="設定"><img src="../sugoroku/menu_e/i_set.webp" alt=""></button>', '戻ると設定');
+  rep('<script src="baby_data.js"></script>', '<script src="../sugoroku/settei.js"></script>\n<script src="baby_data.js"></script>', '設定の部品');
   // このページは通し専用なので、いつも次（乳児期の双六）へつなぐ。単独で試すのは、前のフォルダの opening.html
   rep("const FLOW = new URLSearchParams(location.search).has('flow');", "const FLOW = true;   // 双六案：いつも乳児期の双六へつなぐ（前：new URLSearchParams(location.search).has('flow')）", 'FLOW');
   rep("  location.href = 'babysugoroku.html?flow=1';", "  location.href = '../sugoroku/board_nyuuji.html?flow=1';   // 双六案：このフォルダの乳児期の盤へ（前：babysugoroku.html?flow=1。その次は ../sugoroku/nyuuji.html?flow=1）", '乳児期の双六へ');
+  // 2026-12-26「ホームで「はじめる」を押したら、何人で遊ぶか？に行って欲しい」：ホーム（home.html）から ?ninzu=1 で来た時は、タイトルをとばして人数から。上の戻り先もホームにする
+  rep("// ---- 人数 ----\n", `// 双六案：ホームから来た時（?ninzu=1）は、人数から始める
+if (new URLSearchParams(location.search).has('ninzu')) { show('sCount'); const a = document.querySelector('header a'); a.href = '../sugoroku/home.html'; a.lastChild.textContent = 'ホーム'; }
+
+// ---- 人数 ----
+`, '人数から始める');
   // 2026-12-24「OK、CPUの速さの引き継ぎとモードを選ぶ画面を入れて」：人数の次に、遊ぶ長さと CPU の番の速さを選ぶ画面を足す。選んだ物は sugoroku_settei で、3 つの盤へ渡す
   rep('  /* 名前 */\n', MODE_CSS + '\n  /* 名前 */\n', 'モードの画面の見た目');
   rep('    <!-- 1. 名前 -->\n', MODE_HTML + '\n    <!-- 1. 名前 -->\n', 'モードの画面');
   rep('  b.onclick = () => startGame(n);\n', '  b.onclick = () => modeHe(n);   // 双六案：人数の次は、遊ぶ長さ（前：startGame(n)）\n', '人数のボタン');
-  rep('// ---- 1. 名前 ----\n', MODE_JS + '\n// ---- 1. 名前 ----\n', 'モードの画面の動き');
+  rep('// ---- 1. 名前 ----\n', NINZU_JS + MODE_JS + '\n// ---- 1. 名前 ----\n', 'モードの画面の動き');
   rep("  try {\n    sessionStorage.setItem('oyako_handoff'", "  try {\n    sessionStorage.setItem('sugoroku_settei', JSON.stringify(SETTEI));   // 双六案：遊ぶ長さと CPU の番の速さ\n    sessionStorage.setItem('oyako_handoff'", '設定を渡す');
+  zenbu(t => t.replace(/([\d.]+)cqw/g, (m, n) => `calc(${n} * var(--k))`).replace('</style>', () => HOME_CSS + '</style>'));
 });
 
 // ---- 乳児期の双六（前の開発段階の物。作り直すまで、そのまま入れる）----

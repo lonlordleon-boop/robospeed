@@ -76,6 +76,7 @@
 <button id="oto" class="shiro" aria-pressed="true">音 あり</button>
 <div id="ban"><div id="sw" class="mada"></div></div>
 <div id="maku"></div>
+<script src="settei.js"></script>   <!-- 音の大きさ・曲・声・CPU の速さ（ホームの設定と同じ物。2026-12-26） -->
 <script src="taihou_kimari.js"></script>
 <script>
 const T = window.TAIHOU, $ = id => document.getElementById(id), sleep = s => new Promise(r => setTimeout(r, s * 1000));
@@ -93,7 +94,7 @@ let AC = null; const otoOki = () => { try { AC = AC || new (window.AudioContext 
 const oto = (f, d, type, vol, to) => { if (!R.oto || !AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.02); };
 const zatsu = (d, f, vol) => { if (!R.oto || !AC) return; const n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0); for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5); const s = AC.createBufferSource(), l = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; l.type = 'lowpass'; l.frequency.value = f; g.gain.value = vol; s.connect(l).connect(g).connect(AC.destination); s.start(); };
 const OTO = { osu: () => oto(900, 0.05, 'square', 0.08, 500), hazure: () => oto(660, 0.18, 'sine', 0.14, 880), furue: () => oto(90, 0.7, 'sawtooth', 0.1, 260), don: () => { zatsu(0.6, 700, 0.6); oto(120, 0.35, 'sine', 0.4, 40); }, hyuu: () => oto(1400, 1.2, 'sine', 0.07, 420), zabun: () => zatsu(0.7, 2600, 0.35), kachi: () => [784, 988, 1175].forEach((f, i) => setTimeout(() => oto(f, 0.3, 'sine', 0.14), i * 120)) };
-$('oto').onclick = () => { R.oto = !R.oto; $('oto').textContent = R.oto ? '音 あり' : '音 なし'; $('oto').setAttribute('aria-pressed', R.oto); };
+OTOSET.botan($('oto'), R);   // 音 あり／なし。ホームの設定（settei.js）で音が「なし」の時は、「なし」から始まる（2026-12-26）
 
 // ---- 絵 ----
 const kaoE = (k, sugata, c = '') => `<div class="kao ${c}"><img src="${e(k, sugata)}" alt=""></div>`;
