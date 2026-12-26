@@ -50,6 +50,6 @@ precision mediump float; in vec2 t; out vec4 c; uniform sampler2D e; uniform flo
     return { te: () => { const t = ima(); if (t < te || t > te + FURU) te = t; }, tomeru: () => { ugoku = false; }, suteru: () => { ugoku = false; const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }, kaku, okuru: (a, b) => { te = a; me = b; } };   // kaku・okuru は確かめ用
   }
   // 手を振った時の左右もふくめた、まん中の x（ホームの置き場所に使う）。左の腕を振る子は左へ、ギャルは両手を広げているが、振る手が切れない方を先にする（前は 470 で、縦のスマホで指先が切れていた）
-  const naka = n => /^(shusai|wanpaku)/.test(n) ? 362 : n.startsWith('shou') ? 495 : n === 'gal' ? 515 : n.startsWith('gal') ? 500 : 520;
+  const naka = n => /^(shusai|wanpaku)/.test(n) ? 362 : n.startsWith('shou') ? 495 : n.startsWith('chuu') ? 480 : n === 'gal' ? 515 : n.startsWith('gal') ? 500 : 520;
   return { tsukuru, naka };
 })();
