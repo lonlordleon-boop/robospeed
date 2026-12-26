@@ -1117,7 +1117,7 @@ function taiketsuYaru(n, g, e = n) {                    // n：止まった子�
   const k = S.kids[e]; TK.g = g; S.lastGame = g.key; turnText('全員で対決', `対決：${g.name}`);
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>${k.cpu ? '（CPU）' : ''}は「${g.name}」を選んだ</span>`; draw();
   setTimeout(() => { S.chg = {}; TK.on = n; $('taiketsuTobasu').hidden = true; MAKU.hairu(); $('taiketsu').classList.add('on'); $('mapWrap').style.display = 'none';   // 街は隠して、描くのを休ませる
-    if (!TK.p[g.key]) { const f = document.createElement('iframe'); f.title = g.name; TK.p[g.key] = { f, junbi: false }; f.src = g.koen ? g.src + '?kids=' + encodeURIComponent(JSON.stringify(S.kids.map(x => ({ name: x.name, genre: x.genre, cpu: x.cpu, money: 0, stats: { ...x.stats } })))) : g.src + '?ban=1#' + encodeURIComponent(JSON.stringify(S.kids.map(x => ({ name: x.name, genre: x.genre, cpu: x.cpu })))); $('taiketsu').prepend(f); }
+    if (!TK.p[g.key]) { const f = document.createElement('iframe'); f.title = g.name; TK.p[g.key] = { f, junbi: false }; f.src = g.koen ? g.src + '?karada=chuu&kids=' + encodeURIComponent(JSON.stringify(S.kids.map(x => ({ name: x.name, genre: x.genre, cpu: x.cpu, money: 0, stats: { ...x.stats } })))) : g.src + '?ban=1&karada=chuu#' + encodeURIComponent(JSON.stringify(S.kids.map(x => ({ name: x.name, genre: x.genre, cpu: x.cpu })))); $('taiketsu').prepend(f); }
     Object.entries(TK.p).forEach(([key, q]) => q.f.classList.toggle('ima', key === g.key));
     tkOoi(g.koen ? `<b>対決：${g.name}</b><p>用意しています…</p>` : '');
     TK.jikan = setTimeout(() => { $('taiketsuTobasu').hidden = false; }, 20000); if (TK.p[g.key].junbi) taiketsuHajime(); }, ms(k.cpu ? WAIT.event : 200, k.cpu));

@@ -483,6 +483,7 @@
 <!-- ?v= は、古い中身がブラウザに残らないようにするための版の印。keiko_games.js の VER を変えたら、ここも同じ値に変える -->
 <script src="keiko_games.js?v=2026-11-07a"></script>
 <script src="../sugoroku/settei.js"></script>
+<script src="../sugoroku/kid_karada.js"></script>
 <script src="../sugoroku/koen_e_add.js"></script>
 <script src="../sugoroku/koen_e_data.js"></script>
 <script src="../sugoroku/koen_e_toshiyori_data.js"></script>
@@ -1037,22 +1038,25 @@ const KIDS_M7 = {   // ジャンル名 → [モデル（CDN の名前）, 1〜4P
   '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef.zip', ["1611bbc0-8db9-43bb-af26-cdd9485b75cb.jpg", "a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4.jpg", "1a7ccda4-77a7-4992-b936-9b8d7d7b1739.jpg", "8bd2d185-1cca-4ef3-810b-1d4a2a42c48b.jpg"]],   // meshy7/art_kinder_m7_v18.glb ・ meshy7/art_kinder_m7_1〜4p_tex_eye.png
   'わんぱく少女': ['a0b675fb-d663-4b2c-aabb-e1d9b2f86f80.zip', ["a3847206-2c0f-41e4-a791-bb8cddc001cb.jpg", "bdd98594-1704-42a7-8d89-a6b4547d0861.jpg", "3f8395f3-044c-4650-84b0-1c8fd8ae5814.jpg", "f2796fbc-fabc-47c9-9064-2436c809a0d6.jpg"]],   // meshy7/wanpaku_t3_m7_v20.glb ・ meshy7/wanpaku_t3_m7_v5_1〜4p_tex.png
 };
+const KARADA = window.KID_KARADA && KID_KARADA[new URLSearchParams(location.search).get('karada')] || null;   // 時期ごとの娘の体（kid_karada.js）。幼児期は null
 function kidSrc(genre, color) {                   // そのジャンル・色のモデルの読み先（color は 0〜3）
-  const G = GENRES[genre], m = !KIDS_OLD && KIDS_M7[G.name];
+  const G = GENRES[genre], m = !KIDS_OLD && KIDS_M7[G.name], w = KARADA && KARADA.kids[G.name];
+  if (w) return { url: CDN + w[0] + '.zip', tex: CDN + w[1][color] + '.jpg', scaleAdj: 1 };
   return m ? { url: CDN + m[0], tex: CDN + m[1][color], scaleAdj: KIDS_M7_ADJ[G.name] || 1 } : { url: CDN + G.urls[color] + '.zip', tex: null, scaleAdj: G.scaleAdj };
 }
 // 2026-10-01「ギャルの幼児だけ大きいから、0.9倍にしてみて」：新しいモデルの大きさの手直し（首の高さでそろえたあとに掛ける）
 const KIDS_M7_ADJ = { 'ギャル少女': 0.9 };
 // 対決・VS 画面・ステータス画面では、場面ごとに全員の背を骨の高さでそろえ直すので、そこでも同じ倍率を掛ける
-const kidSizeAdj = ch => (!KIDS_OLD && KIDS_M7_ADJ[GENRES[ch.genre].name]) || 1;
+const kidSizeAdj = ch => (!KARADA && !KIDS_OLD && KIDS_M7_ADJ[GENRES[ch.genre].name]) || 1;
 function kidTex(root, url) {                      // 新しいモデルに、その子の色の絵を貼る（meshy7.html と同じく、上下を返さない）
   if (!url) return;
   // 2026-10-01「公園ではちゃんと明るく発色してるのに、対決だと風船以外暗い」：材質を meshy7.html の見え方と同じにそろえる。
   // Meshy の骨入れの glb は、金属（metalness 1）のままだったり、色の絵を光る絵（emissive）にも入れて白く光らせていたりした。金属 0・ざらつき 1・光らせない
   root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => {
     m.metalness = 0; m.roughness = 1; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive.setRGB(0, 0, 0);
-    m.userData.kid = true; m.needsUpdate = true; }); });
-  new THREE.TextureLoader().load(url, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
+    m.userData.kid = true; m.needsUpdate = true;
+    if (KARADA) { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D(map, vMapUv, -2.0);\n#endif'); }; m.customProgramCacheKey = () => 'kid-kukkiri'; } }); });
+  new THREE.TextureLoader().load(url, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; if (KARADA) t.anisotropy = 8;
     root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.map = t; m.needsUpdate = true; }); }); });
 }
 // 対決の場面（だるま・大縄・鉄骨あみだ）は公園より明かりが弱く、新しいモデルが暗く沈んだ。
@@ -1171,7 +1175,7 @@ CHARS.forEach(ch => {
     loadedChars++;
     if (ch === CHARS[selected] && $('optFollow').checked) followNow();
     $('charNote').textContent = `キャラは身長 1.73（Unity と同じ）。読み込み ${loadedChars}/${CHARS.length}`;
-    if (loadedChars === CHARS.length) { $('introFull').disabled = false; $('introShort').disabled = false; if (WATCH) startWatch(); else if (DUEL_ONLY) setTimeout(() => duelTest(DUEL_ONLY_N), 400); else if (PARK_HANDOFF) startIntro(false); }   // 通しの時は、公園に着いたらステージ開始の演出から始める（対決だけを見る時は、すぐ対決）
+    if (loadedChars === CHARS.length) { $('introFull').disabled = false; $('introShort').disabled = false; if (WATCH) Promise.race([Promise.all([SWING_SRC, PLAY_SRC, OLD_CLIP_SRC].map(p => p && p.catch(() => null))), new Promise(r => setTimeout(r, 4000))]).then(() => setTimeout(startWatch)); else if (DUEL_ONLY) setTimeout(() => duelTest(DUEL_ONLY_N), 400); else if (PARK_HANDOFF) startIntro(false); }   // 通しの時は、公園に着いたらステージ開始の演出から始める（対決だけを見る時は、すぐ対決）
   }, undefined, () => { $('charNote').textContent = ch.name + " の読み込みに失敗しました（ネット接続が要ります）"; });
 });
 $('optChar').onchange = () => { charGroup.visible = $('optChar').checked; };
@@ -2002,11 +2006,23 @@ function captureRest(root) {
 // 出し側の動きを、受け側の骨の向きに直す
 //   差（体の空間）= 出し側の体の向き × (出し側の素の向き⁻¹ × 動きの向き) × 出し側の体の向き⁻¹
 //   受け側の向き   = 受け側の素の向き × 受け側の体の向き⁻¹ × 差 × 受け側の体の向き
+function sebone2(clip, src) {
+  const T = n => clip.tracks.find(t => t.name === n + '.quaternion'), a = T('Spine02'), b = T('Spine01'), c = T('Spine'); if (!a || !b || !c) return null;
+  const sa = (n, q) => { const S = src[n]; return q.premultiply(S.q.clone().invert()).premultiply(S.arm).multiply(S.arm.clone().invert()); };   // 素の姿勢からの回転（体の空間で）
+  const ib = b.createInterpolant(), v = c.values.slice(), q = new THREE.Quaternion(), p = new THREE.Quaternion();
+  for (let i = 0; i < c.times.length; i++) sa('Spine01', q.fromArray(ib.evaluate(c.times[i]))).multiply(sa('Spine', p.fromArray(c.values, i * 4))).toArray(v, i * 4);
+  const w = a.values.slice(); for (let i = 0; i < w.length; i += 4) sa('Spine02', q.fromArray(a.values, i)).toArray(w, i);
+  return { Spine: [a.times, w], Spine02: [c.times, v] };   // 受け側の骨の名前 → 体の空間での回転
+}
 function retargetClip(clip, src, dst) {
   const tracks = [], q = new THREE.Quaternion(), d = new THREE.Quaternion();
   const ratio = dst.Hips.p.length() / Math.max(1e-6, src.Hips.p.length());
+  const se2 = !dst.Spine01 && dst.Spine02 && src.Spine01 ? sebone2(clip, src) : null;
+  if (se2) Object.entries(se2).forEach(([n, [times, w]]) => { const D = dst[n], ai = D.arm.clone().invert(), v = w.slice();
+    for (let i = 0; i < v.length; i += 4) q.copy(D.q).multiply(ai).multiply(d.fromArray(w, i)).multiply(D.arm).normalize().toArray(v, i);
+    tracks.push(new THREE.QuaternionKeyframeTrack(n + '.quaternion', times.slice(), v)); });
   clip.tracks.forEach(tr => {
-    const [name, prop] = tr.name.split('.');
+    const [name, prop] = tr.name.split('.'); if (se2 && se2[name] && prop === 'quaternion') return;
     if (!src[name] || !dst[name]) return;
     const S = src[name], D = dst[name], v = tr.values.slice();
     if (prop === 'quaternion') {
@@ -4532,7 +4548,7 @@ function amidaEnter(who, saved) {
     const ch = CHARS[k], r = ch.root, s0 = saved.find(s => s.k === k).s.x;
     let top = 0; r.scale.setScalar(s0); r.position.set(0, 0, 0); r.updateMatrixWorld(true);
     r.traverse(o => { if (o.isBone) top = Math.max(top, o.getWorldPosition(new THREE.Vector3()).y); });
-    const k2 = 1.7 / Math.max(0.1, top * 1.25) * kidSizeAdj(ch);
+    const k2 = KARADA ? (KARADA.kids[GENRES[ch.genre].name][2] || 1) * 1.7 / 0.934 / s0 : 1.7 / Math.max(0.1, top * 1.25) * kidSizeAdj(ch);
     AM.scene.add(r); r.scale.setScalar(s0 * k2); ch.amK = k2;
     r.position.set((j - (n - 1) / 2) * 1.1, -ch.footY * k2, 1.6); ch.yaw = 0; r.rotation.set(0, 0, 0);
     playAnim(ch, 'Duel_Ready', 0.2);
@@ -5575,7 +5591,7 @@ function startVs(who) {
     const x = (L.center(j, yMid) / W - 0.5) * 2 * hw * asp;
     let top = 0; r.updateMatrixWorld(true);                        // 今の背の高さを骨から測って合わせる（頭の骨の上に頭が乗る分を足す）
     r.traverse(o => { if (o.isBone) top = Math.max(top, o.getWorldPosition(new THREE.Vector3()).y - r.position.y); });
-    const k2 = tall / Math.max(0.1, top * 1.25) * kidSizeAdj(ch);
+    const k2 = KARADA ? tall / KARADA.se * (KARADA.kids[GENRES[ch.genre].name][2] || 1) / r.scale.x : tall / Math.max(0.1, top * 1.25) * kidSizeAdj(ch);
     VS.scene.add(r); r.scale.multiplyScalar(k2); r.position.set(x, -ch.footY * k2, 0);
     r.rotation.set(0, (j < (who.length - 1) / 2 ? 0.3 : j > (who.length - 1) / 2 ? -0.3 : 0), 0);   // 少し真ん中を向く
     playAnim(ch, VS_POSE, 0);

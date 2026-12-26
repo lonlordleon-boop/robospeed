@@ -41,5 +41,38 @@ rep('function watchSetStats(list) {', `async function watchKawaru(i, name) {
   const src = kidSrc(to, i); ch.url = src.url; ch.tex = src.tex; ch.scaleAdj = src.scaleAdj; WATCH_ST.sig = '';
 }
 function watchSetStats(list) {`, '変身の入れ替え');
+// 時期ごとの娘の体（2026-12-27「対決の体もそろえて」）。小学期・中学期の盤が鉄骨あみだを開く時は ?karada=shou・chuu を付けるので、その時期の体（kid_karada.js）にする。無ければ、今までどおり幼稚園児
+rep('<script src="../sugoroku/koen_e_add.js"></script>', '<script src="../sugoroku/kid_karada.js"></script>\n<script src="../sugoroku/koen_e_add.js"></script>', '体の表');
+rep("function kidSrc(genre, color) {", "const KARADA = window.KID_KARADA && KID_KARADA[new URLSearchParams(location.search).get('karada')] || null;   // 時期ごとの娘の体（kid_karada.js）。幼児期は null\nfunction kidSrc(genre, color) {", '体を選ぶ');
+rep("  const G = GENRES[genre], m = !KIDS_OLD && KIDS_M7[G.name];\n", "  const G = GENRES[genre], m = !KIDS_OLD && KIDS_M7[G.name], w = KARADA && KARADA.kids[G.name];\n  if (w) return { url: CDN + w[0] + '.zip', tex: CDN + w[1][color] + '.jpg', scaleAdj: 1 };\n", '体の読み先');
+rep("const kidSizeAdj = ch => (!KIDS_OLD", "const kidSizeAdj = ch => (!KARADA && !KIDS_OLD", '大きさの手直し');
+// 絵の部品が細かいので、縮め方を 2 段弱める（盤の街と同じ）
+rep("    m.userData.kid = true; m.needsUpdate = true; }); });\n", "    m.userData.kid = true; m.needsUpdate = true;\n    if (KARADA) { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\\n diffuseColor *= texture2D(map, vMapUv, -2.0);\\n#endif'); }; m.customProgramCacheKey = () => 'kid-kukkiri'; } }); });\n", 'くっきり');
+rep("t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;\n", "t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; if (KARADA) t.anisotropy = 8;\n", '絵');
+// 小学生の体は背骨が 2 本（腰 → Spine → Spine02 → 首。幼児・中学生は 腰 → Spine02 → Spine01 → Spine → 首）。下の 1 本はそのまま、上の 2 本の曲がりは 1 本にまとめて写す
+rep("function retargetClip(clip, src, dst) {\n", `function sebone2(clip, src) {
+  const T = n => clip.tracks.find(t => t.name === n + '.quaternion'), a = T('Spine02'), b = T('Spine01'), c = T('Spine'); if (!a || !b || !c) return null;
+  const sa = (n, q) => { const S = src[n]; return q.premultiply(S.q.clone().invert()).premultiply(S.arm).multiply(S.arm.clone().invert()); };   // 素の姿勢からの回転（体の空間で）
+  const ib = b.createInterpolant(), v = c.values.slice(), q = new THREE.Quaternion(), p = new THREE.Quaternion();
+  for (let i = 0; i < c.times.length; i++) sa('Spine01', q.fromArray(ib.evaluate(c.times[i]))).multiply(sa('Spine', p.fromArray(c.values, i * 4))).toArray(v, i * 4);
+  const w = a.values.slice(); for (let i = 0; i < w.length; i += 4) sa('Spine02', q.fromArray(a.values, i)).toArray(w, i);
+  return { Spine: [a.times, w], Spine02: [c.times, v] };   // 受け側の骨の名前 → 体の空間での回転
+}
+function retargetClip(clip, src, dst) {
+`, '背骨 2 本');
+rep("  const ratio = dst.Hips.p.length() / Math.max(1e-6, src.Hips.p.length());\n  clip.tracks.forEach(tr => {\n    const [name, prop] = tr.name.split('.');\n", `  const ratio = dst.Hips.p.length() / Math.max(1e-6, src.Hips.p.length());
+  const se2 = !dst.Spine01 && dst.Spine02 && src.Spine01 ? sebone2(clip, src) : null;
+  if (se2) Object.entries(se2).forEach(([n, [times, w]]) => { const D = dst[n], ai = D.arm.clone().invert(), v = w.slice();
+    for (let i = 0; i < v.length; i += 4) q.copy(D.q).multiply(ai).multiply(d.fromArray(w, i)).multiply(D.arm).normalize().toArray(v, i);
+    tracks.push(new THREE.QuaternionKeyframeTrack(n + '.quaternion', times.slice(), v)); });
+  clip.tracks.forEach(tr => {
+    const [name, prop] = tr.name.split('.'); if (se2 && se2[name] && prop === 'quaternion') return;
+`, '背骨 2 本を使う');
+// 鉄骨あみだ：頭の大きさは幼児期と同じで、背だけ伸ばす（幼児は 0.934 m を 1.7 に映している）
+rep("    const k2 = 1.7 / Math.max(0.1, top * 1.25) * kidSizeAdj(ch);\n", "    const k2 = KARADA ? (KARADA.kids[GENRES[ch.genre].name][2] || 1) * 1.7 / 0.934 / s0 : 1.7 / Math.max(0.1, top * 1.25) * kidSizeAdj(ch);\n", 'あみだの背');
+// VS の画面の背：新しい体は、わんぱくの待機が腰を落とした構えなので、その場で測らず、体の表の背で合わせる
+rep("    const k2 = tall / Math.max(0.1, top * 1.25) * kidSizeAdj(ch);\n", "    const k2 = KARADA ? tall / KARADA.se * (KARADA.kids[GENRES[ch.genre].name][2] || 1) / r.scale.x : tall / Math.max(0.1, top * 1.25) * kidSizeAdj(ch);\n", 'VS の背');
+// 対決の動き（意気込むポーズなど）が娘に付いてから始める。前は、体が先に読み終わると、VS の画面が待機のままだった。4 秒待っても付かない時は、そのまま始める
+rep("if (WATCH) startWatch(); else", "if (WATCH) Promise.race([Promise.all([SWING_SRC, PLAY_SRC, OLD_CLIP_SRC].map(p => p && p.catch(() => null))), new Promise(r => setTimeout(r, 4000))]).then(() => setTimeout(startWatch)); else", '動きを待つ');
 fs.writeFileSync(path.join(here, 'koen_e.html'), s);
 console.log('koen_e.html を書き出した（差し込み ' + n + ' か所）');
