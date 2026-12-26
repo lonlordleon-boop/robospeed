@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>親娘の狂詩曲（双六案）</title>
+<!-- ホーム画面（2026-12-26「OK、その順番で幼児期の盤に組み込んで」→「OK、ほかの子の花も外して、ホーム画面に進んで」）。見本は menu_an.html の G 案の 1。
+     途中の保存があれば、いちばん新しい続きの娘が出て「つづきを遊ぶ」。無ければ、題名のロゴと「はじめる」。
+     見た目の元は、盤と同じ menu_ban.js（名札・能力・まん中の大きなボタン）。ここでは、ホームだけの置き方を足す。
+     続きの読み方と、はじめから始める時に消す物は、通しの入口（tooshi.html）と同じ。あちらを直したら、ここも直す。 -->
+<style>
+  :root{--up:#1b7f4b;--down:#c0342b}
+  *{box-sizing:border-box} body{margin:0;overflow:hidden;background:#f3e6dc;font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif} button{font:inherit}
+  #game{position:fixed;inset:0;overflow:hidden;transition:opacity .25s} #game.iku{opacity:0}
+  #hoBg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
+</style>
+</head>
+<body>
+<div id="game" class="ho">
+  <img id="hoBg" alt="">
+  <h1 id="hoLogo" hidden><img src="menu_e/logo.webp" alt="親娘の狂詩曲（おやこのラプソディ）"></h1>
+  <button class="hud" id="hudTurn" hidden><span id="hdKao"></span><span class="j"><span id="turnName"></span><span id="hdGoal"></span><span id="turnSub"></span></span></button>
+  <div class="hud" id="hdNou" hidden></div>
+  <a class="hud" id="hoHub" href="index.html">双六案ハブ</a>   <!-- 作っている間だけの入口。出来上がったら、設定（音など）に替える -->
+  <img id="hdKo" alt=""><div id="hdFuki"></div>
+  <button id="hoHoka" hidden></button>
+  <div id="hudBtns">
+    <button class="side" id="cardBtn"><img src="menu_e/i_log.webp" alt=""><span id="hiJi">はじめから</span></button>
+    <button class="maruG" id="rollBtn"><img src="menu_e/i_coin.webp" alt=""><span id="hoJi"></span></button>
+    <button class="side" id="menuBtn"><img src="menu_e/i_stat.webp" alt="" id="taiE">対決</button>
+  </div>
+  <div id="hoWin" role="dialog" aria-modal="true" aria-labelledby="hoWt"><div id="hoBox"><div id="hoWh"><b id="hoWt"></b><button id="hoX" aria-label="閉じる">×</button></div><div id="hoWb"></div></div></div>
+</div>
+<script>const S = {}, STATS = ['体力', '知性', '魅力', '品格', '感性', '精神力'];</script>
+<script src="menu_ban.js"></script>
+<script>
+document.head.insertAdjacentHTML('beforeend', `<style>
+/* ホームの置き方（盤の決まり menu_ban.js の上に重ねる） */
+#game [hidden]{display:none!important}
+#hoLogo{position:absolute;left:50%;top:calc(10 * var(--u));transform:translateX(-50%);margin:0;z-index:12;width:calc(560 * var(--u));padding:calc(8 * var(--u)) calc(26 * var(--u));background:radial-gradient(closest-side,rgba(255,255,255,.96) 55%,rgba(255,255,255,0))} #hoLogo img{display:block;width:100%}
+#game #hoHub{right:calc(12 * var(--u));top:calc(12 * var(--u));border-radius:99px;padding:calc(9 * var(--u)) calc(16 * var(--u));font-size:max(12px,calc(13.5 * var(--u)));font-weight:700;text-decoration:none}
+#game #hdNou{cursor:default}
+#game.ho #hdKo{transform:translate(calc(50vw - 327 * var(--u)),calc(-14 * var(--u)))} #game.ho.logo #hdKo{transform:translate(calc(50vw - 294 * var(--u)),calc(96 * var(--u))) scale(.9)}
+#game.ho #hdFuki{left:calc(50% + 190 * var(--u));bottom:calc(530 * var(--u))} #game.ho.logo #hdFuki{bottom:calc(430 * var(--u))}
+#hoHoka{position:absolute;left:calc(50% + 262 * var(--u));bottom:calc(14 * var(--u));z-index:12;border:1.5px solid #fff;border-radius:99px;background:rgba(255,250,245,.9);color:var(--fu);font-weight:700;font-size:max(12px,calc(14 * var(--u)));padding:calc(9 * var(--u)) calc(18 * var(--u));cursor:pointer;box-shadow:0 3px 10px rgba(80,45,25,.24);white-space:nowrap}
+#hudBtns .side .san{display:flex;justify-content:center;height:calc(48 * var(--u));align-items:center} #hudBtns .side .san .kaoG{--d:calc(38 * var(--u));border:2px solid #fff;margin:0 calc(-5 * var(--u))} #game #hudBtns .kaoG img{height:100%;margin:0}
+#hoWin{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(70,45,30,.45)} #hoWin.on{display:flex}
+#hoBox{width:min(720px,100%);max-height:100%;display:flex;flex-direction:column;background:#fffaf4;border-radius:22px;box-shadow:0 0 0 3px #fff,0 14px 40px rgba(60,30,10,.4);color:var(--fu)} #hoWh{display:flex;align-items:center;justify-content:space-between;padding:12px 10px 8px 20px;font-size:18px} #hoX{width:44px;height:44px;border:0;background:none;font-size:26px;line-height:1;color:#7d5d49;cursor:pointer} #hoWb{overflow:auto;padding:4px 20px 20px} #hoWb p{margin:0 0 14px;font-size:15px}
+.taiL{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px} .taiL a{display:block;border-radius:16px;overflow:hidden;background:#fff;box-shadow:0 0 0 1.5px #ead9c6,0 4px 0 #e3c3a2;color:inherit;text-decoration:none} .taiL a:hover{box-shadow:0 0 0 2.5px #f79a35,0 4px 0 #e3c3a2} .taiL img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover} .taiL b{display:block;padding:7px 12px 0;font-size:16px} .taiL small{display:block;padding:0 12px 9px;font-size:12.5px;line-height:1.45;color:#7d5d49}
+.tsuL{display:grid;gap:10px} .tsuL button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:16px;background:#fff;box-shadow:0 0 0 1.5px #ead9c6,0 4px 0 #e3c3a2;padding:10px 14px;color:inherit;cursor:pointer;--d:52px;--u:.8px} .tsuL button:hover{box-shadow:0 0 0 2.5px #f79a35,0 4px 0 #e3c3a2} .tsuL b{display:block;font-size:16px;line-height:1.4} .tsuL small{display:block;font-size:12.5px;line-height:1.45;color:#7d5d49}
+.hoOk{display:flex;gap:10px;flex-wrap:wrap} .hoOk button{border:0;border-radius:99px;padding:11px 24px;font-size:16px;font-weight:800;cursor:pointer;background:#eadfd2;color:var(--fu)} .hoOk .ore{background:linear-gradient(#f08a24,#d45a0c);color:#fff}
+#game.akachan #hdKo{display:none}
+@media (max-aspect-ratio:1/1){
+#game.ho #hdKo,#game.ho.logo #hdKo{transform:translate(calc(50vw - 279 * var(--u)),calc(58 * var(--u))) scale(.86)} #game.ho.logo #hdKo{transform:translate(calc(50vw - 260 * var(--u)),calc(118 * var(--u))) scale(.8)}
+#game.ho #hdFuki,#game.ho.logo #hdFuki{left:calc(50% + 4 * var(--u));bottom:calc(586 * var(--u))} #game.ho.logo #hdFuki{left:auto;right:calc(12 * var(--u));bottom:calc(250 * var(--u))} #game.ho #hdFuki::after{right:auto;left:calc(24 * var(--u));bottom:calc(-15 * var(--u));border-right-color:transparent;border-top-color:rgba(255,253,250,.96)} #game.ho.logo #hdFuki::after{bottom:auto;top:calc(-15 * var(--u));left:calc(30 * var(--u));border-top-color:transparent;border-bottom-color:rgba(255,253,250,.96)}
+#hoLogo{width:calc(350 * var(--u));top:calc(56 * var(--u));padding:calc(6 * var(--u)) calc(16 * var(--u))} #game #hudTurn{max-width:calc(100% - 132 * var(--u))} #game.akachan #hoBg{object-position:46% 50%}
+#hoHoka{left:auto;right:calc(12 * var(--u));bottom:calc(210 * var(--u))}
+}
+@media (max-height:520px) and (min-aspect-ratio:1/1){
+#game.ho #hdKo,#game.ho.logo #hdKo{transform:translate(calc(50vw - 200 * var(--u)),calc(206 * var(--u))) scale(.6)} #game.ho.logo #hdKo{transform:translate(calc(50vw - 400 * var(--u)),calc(206 * var(--u))) scale(.6)}
+#game.ho #hdFuki{left:calc(50% + 120 * var(--u));bottom:calc(370 * var(--u))} #game.ho.logo #hdFuki{left:calc(50% - 90 * var(--u));bottom:calc(210 * var(--u))} #hoLogo{width:calc(430 * var(--u));left:calc(50% + 110 * var(--u))} #game #hdNou{right:calc(130 * var(--u))} #game #hudTurn{max-width:calc(100% - 590 * var(--u))}
+#hoHoka{left:auto;right:calc(12 * var(--u))}
+}
+</style>`);
+
+const el = id => document.getElementById(id), COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'];
+const KEY = { 元気少女: 'genki', お嬢様: 'ojou', 秀才少女: 'shusai', ギャル少女: 'gal', 芸術少女: 'art', わんぱく少女: 'wanpaku' };
+// 続き：盤が自動で残した保存を読むだけ（書きも消しもしない）。ten・HOZON_V は、通しの入口（tooshi.html）と同じ
+const BAN = [
+  { ki: '乳児期', e: 'nyuuji', key: 'sugoroku_save_nyuuji', url: 'board_nyuuji.html', ten: { race: 'ハイハイレースから', tanjoubi: '1 歳の誕生日から', pf: '育児ポートフォリオから', tsugi: 'これから幼児期へ' } },
+  { ki: '幼児期', e: 'youji', key: 'sugoroku_save_youji', url: 'board.html', ten: { final: '最終の公園から', end: 'お金の清算から', tsugi: 'これから小学期へ' }, fuki: '今日も、いっしょに遊ぼう！', tsugi: 'もうすぐ、小学生！' },
+  { ki: '小学期', e: 'shou', key: 'sugoroku_save_shou', url: 'board_shou.html', ten: { usagi: '緊急ミッションから', end: '卒業式とお金の清算から' }, fuki: 'ねえ、今日はなにする？' },
+];
+const HOZON_V = 1;
+const yomu = () => BAN.map(b => { try { const d = JSON.parse(localStorage.getItem(b.key) || 'null'); return d && d.v === HOZON_V && d.S && Array.isArray(d.S.kids) && d.S.kids[d.S.turn] ? { b, d, k: d.S.kids.find(k => !k.cpu) || d.S.kids[0] } : null; } catch (e) { return null; } })
+  .filter(Boolean).sort((x, y) => y.d.at - x.d.at);
+const shiritsu = (b, k) => (b.e === 'youji' ? k.kinder : k.school) === 'private' ? '_shiritsu' : '';
+const kaoE = (b, k) => b.e === 'nyuuji' ? 'kao_nyuuji' : b.e === 'shou' ? 'kao_shou_' + (KEY[k.genre] || 'genki') : 'kao_' + (KEY[k.genre] || 'genki') + shiritsu(b, k);
+const kaoH = (e, iro) => `<span class="kaoG" style="--iro:${/^#[0-9a-f]{3,8}$/i.test(iro) ? iro : '#d9537f'}"><img src="menu_e/${e}.webp" alt=""></span>`;
+const dokoJi = ({ b, d }) => b.ten[d.ten] || `${+d.S.round} 周目・${d.S.kids[d.S.turn].name}の番から`;
+const jikan = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
+const iku = url => { el('game').classList.add('iku'); setTimeout(() => { location.href = url; }, 250); };
+const tsuzuki = t => iku(t.b.url + '?tsuzuki=1');
+// はじめから：前に通しで覚えた物を消してから、はじまりのページへ（tooshi.html と同じ。途中の保存は消さない）
+const hajime = () => { try { ['oyako_handoff', 'sugoroku_handoff', 'sugoroku_handoff_shou', 'sugoroku_settei'].forEach(k => sessionStorage.removeItem(k)); } catch (e) { /* 消せなくても始められる */ } iku('hajime.html?flow=1'); };
+
+let modoru = null;                                     // 窓を閉じた時に、押していたボタンへもどす
+function mado(ttl, naka) { modoru = document.activeElement; el('hoWt').textContent = ttl; el('hoWb').replaceChildren(...naka); el('hoWin').classList.add('on'); el('hoX').focus(); }
+function toji() { if (!el('hoWin').classList.contains('on')) return; el('hoWin').classList.remove('on'); if (modoru) modoru.focus(); }
+const tsukuru = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+el('hoX').onclick = toji; el('hoWin').onclick = e => { if (e.target === el('hoWin')) toji(); }; addEventListener('keydown', e => { if (e.key === 'Escape') toji(); });
+
+function hajimeKiku() {
+  const p = tsukuru('p'), w = tsukuru('div', 'hoOk'), a = tsukuru('button', 'ore'), b = tsukuru('button');
+  p.textContent = '新しい 4 人で、誕生から始めます。前の続きは、すぐには消えません。同じ時期の双六に着いた時に、続けるか、新しく始めるかを選べます。';
+  a.textContent = '新しく始める'; b.textContent = 'やめる'; a.onclick = hajime; b.onclick = toji; w.append(a, b); mado('はじめから', [p, w]);
+}
+function tsuzukiErabu(L) {
+  const w = tsukuru('div', 'tsuL');
+  L.forEach(t => { const x = tsukuru('button', '', kaoH(kaoE(t.b, t.k), t.k.color)), j = tsukuru('span'), n = tsukuru('b'), s = tsukuru('small'); n.textContent = `${t.b.ki}　${dokoJi(t)}`; s.textContent = `${t.d.S.kids.map(k => k.name).join('・')}　${jikan(t.d.at)} に保存`; j.append(n, s); x.append(j); x.onclick = () => tsuzuki(t); w.append(x); });
+  mado('どの続きを遊ぶ？', [w]);
+}
+// 対決：1 つだけ遊べるページ。だるまさんが転んだ・大縄跳びは保留中なので出さない（2026-12-24）
+const TAI = [['風船ふくらまし', '順番に空気を入れる', 'koen_e.html?taiketsu=balloon&host=0', 'taiketsu'], ['鉄骨あみだ', '順番に鉄骨を選ぶ', 'koen_e.html?taiketsu=amida&host=0', 'amida'], ['縄跳び', '15 秒で跳んだ回数を競う', 'nawatobi.html', 'nawatobi'], ['そろばん', '30 秒で解いた数を競う', 'soroban.html', 'soroban'], ['大砲スイッチ', '当たりを押すとプールへ', 'taihou.html', 'taihou']];
+el('menuBtn').onclick = () => { const w = tsukuru('div', 'taiL', TAI.map(t => `<a href="${t[2]}"><img src="hub_e/${t[3]}.webp" alt=""><b>${t[0]}</b><small>${t[1]}</small></a>`).join('')); mado('対決で遊ぶ', [w]); };
+
+function dasu() {
+  const L = yomu(), t = L[0], g = el('game'); g.classList.remove('iku'); toji();
+  g.classList.toggle('logo', !t); g.classList.toggle('akachan', !!t && t.b.e === 'nyuuji');
+  ['hudTurn', 'hdNou'].forEach(i => { el(i).hidden = !t; }); el('hoLogo').hidden = !!t; el('hoHoka').hidden = L.length < 2;
+  el('cardBtn').style.visibility = t ? '' : 'hidden';                  // 続きが無い時は、まん中の「はじめる」だけでよい
+  el('hoBg').src = `menu_e/ho_${t ? t.b.e + (t.b.e === 'nyuuji' ? '' : shiritsu(t.b, t.k)) : 'youji'}.webp`;
+  el('hdKo').src = !t ? 'menu_e/ko_genki.webp' : t.b.e === 'shou' ? `menu_e/ko_shou_${KEY[t.k.genre] || 'genki'}.webp` : `menu_e/ko_${KEY[t.k.genre] || 'genki'}${shiritsu(t.b, t.k)}.webp`;
+  el('hdFuki').textContent = !t ? 'いっしょに、大きくなろう！' : t.d.ten === 'tsugi' && t.b.tsugi || t.b.fuki || '';
+  el('hoJi').innerHTML = t ? 'つづきを<br>遊ぶ' : 'はじめる';
+  if (t) {
+    const k = t.k; el('hdKao').innerHTML = kaoH(kaoE(t.b, k), k.color); el('turnName').textContent = k.name + 'ちゃん';
+    el('hdGoal').textContent = t.b.ki + (Number.isFinite(k.money) ? `・${k.money.toLocaleString('ja-JP')}万円` : ''); el('turnSub').textContent = dokoJi(t);
+    el('hdNou').innerHTML = STATS.map(s => `<span>${s}<b>${+(k.stats || {})[s] || 0}</b></span>`).join('');
+    el('hoHoka').textContent = `ほかの続き（${L.length - 1}）`;
+  }
+  el('rollBtn').onclick = () => t ? tsuzuki(t) : hajime(); el('cardBtn').onclick = hajimeKiku; el('hoHoka').onclick = el('hudTurn').onclick = () => tsuzukiErabu(L);
+}
+{ const s = tsukuru('span', 'san', ['ojou', 'wanpaku', 'gal'].map((n, i) => kaoH('kao_' + n, COLORS[i + 1])).join('')); el('taiE').replaceWith(s); }
+addEventListener('pageshow', dasu);                    // 盤から「戻る」で帰ってきた時も、新しい保存で出し直す
+</script>
+</body>
+</html>

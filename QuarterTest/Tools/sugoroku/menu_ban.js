@@ -1,0 +1,129 @@
+// 盤の画面とメニューの見た目（2026-12-26「凄い良くなった！　DEFを混ぜることは出来ないか？」→「OK、その順番で幼児期の盤に組み込んで」）
+//   見本は menu_an.html の G 案。娘・左上の名札・下のまん中のオレンジのボタンは、いつも同じ所。まん中だけが「街」と「地図のメニュー」で変わる。
+//   使う側（board.html と board_shou.html。2026-12-26「OK、小学期の盤にも組み込んで」）：この下の id を持つ部品を #game の中に置き、draw() と turnText() の終わりで hudG() を呼ぶ。S・STATS・GOAL・evKey・fmtMoney は盤の物を読む。
+//   絵は menu_e/（作り方：dougu/menu_ko.js・dougu/menu_machi.mjs・dougu/menu_kiru.mjs）。セリフは Claude の仮
+const MENU_G = {
+  machi: 'menu_e/machi_youji.webp',                    // 街の全体の絵。街を直したら dougu/menu_machi.mjs で撮り直し、下の basho も写す
+  basho: [[.208,.802],[.291,.802],[.375,.802],[.458,.802],[.542,.802],[.625,.802],[.709,.802],[.792,.802],[.789,.718],[.786,.637],[.782,.557],[.702,.557],[.621,.557],[.54,.557],[.46,.557],[.379,.557],[.298,.557],[.218,.557],[.221,.479],[.224,.402],[.227,.328],[.305,.328],[.383,.328],[.461,.328],[.539,.328],[.617,.328],[.695,.328],[.773,.328],[.77,.255],[.767,.183],[.765,.113]],   // マスの場所（絵の中の割合）
+  serifu: { 元気少女: 'よーし、回すよ！', 秀才少女: 'よく見て、止めるね', お嬢様: 'それでは、まいります', ギャル少女: 'いい目、出しちゃうよ！', 芸術少女: 'どんな目が出るかな', わんぱく少女: 'いっくぞー！' },
+ // ↓ 盤ごとに違う所。小学期の盤は、始めに Object.assign(MENU_G, …) で入れ替える
+ mk: 1.19, mb: '100%',                                // 地図の大きさ（枠の幅の何倍か）／絵の下の、街の無い所を草の色でかくす高さ
+ fuku: k => evKey(k) + (k.kinder === 'private' ? '_shiritsu' : ''),                              // 園服：私立幼稚園の子は、私立の園服
+ tokoro: k => MENU_G.basho[k.pos] || MENU_G.basho[0], kagi: k => k.pos,                          // 地図の中の場所／同じマスかどうか
+ nokori: k => GOAL - k.pos, goalJi: k => `ゴールまで ${GOAL - k.pos} マス`,
+ shirushi: null,                                      // 効いているカード・菌・病気の印（名札の下）。無い盤は null
+};
+document.head.insertAdjacentHTML('beforeend', `<style>
+#game{--u:clamp(.62px,min(100vw / 1280,100dvh / 720),1.5px);--fu:#5b4032;--oy:calc((100dvh - 720 * var(--u)) / 2);color:var(--fu)}
+#game .hud,#game #hudBtns{position:absolute;color:var(--fu);background:rgba(255,250,245,.86);border:1.5px solid rgba(255,255,255,.95);box-shadow:0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(80,45,25,.24);font-family:inherit}
+#game .hud{cursor:pointer;z-index:16}
+#game button:focus-visible{outline:3px solid #2f6fd0;outline-offset:2px}
+.kaoG{display:block;border-radius:50%;overflow:hidden;flex:none;background:#d9ecfa;border:calc(4 * var(--u)) solid var(--iro,#d9537f);width:var(--d);height:var(--d)} .kaoG img{display:block;width:100%;height:100%}
+.kazuG{position:absolute;min-width:calc(23 * var(--u));height:calc(23 * var(--u));padding:0 calc(5 * var(--u));border-radius:99px;background:#d63a53;color:#fff;font:700 calc(14 * var(--u))/calc(20 * var(--u)) inherit;font-size:calc(14 * var(--u));line-height:calc(20 * var(--u));font-weight:700;text-align:center;border:1.5px solid #fff;font-style:normal}
+/* 左上の名札 */
+#game #hudTurn{left:calc(12 * var(--u));top:calc(12 * var(--u));min-height:calc(76 * var(--u));max-width:calc(396 * var(--u));border-radius:calc(40 * var(--u));display:flex;align-items:center;gap:calc(10 * var(--u));padding:calc(4 * var(--u)) calc(22 * var(--u)) calc(4 * var(--u)) calc(6 * var(--u));text-align:left;line-height:1.3}
+#game #hdKao{--d:calc(64 * var(--u))} #game #hdKao:empty{display:none}
+#game #hudTurn .j{min-width:0} #game #hudTurn .j>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #game #hudTurn .j>:empty{display:none}
+#game #turnName{font-size:max(14px,calc(20 * var(--u)));font-weight:700} #game #turnName .dot{display:none}
+#game #hdGoal,#game #turnSub{font-size:max(11.5px,calc(13.5 * var(--u)));font-weight:600;color:#6d4f3d}
+/* 名札の下の印（効いているカード・菌・病気）。出ている間は、その場の知らせを少し下げる */
+#hdShirushi{position:absolute;left:calc(20 * var(--u));top:calc(96 * var(--u));z-index:12;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(380 * var(--u));pointer-events:none} #hdShirushi:empty{display:none} #hdShirushi .kou{margin:0;font-size:max(12px,calc(13.5 * var(--u)));padding:4px 9px 5px;border-radius:99px;border:1.5px solid #fff;box-shadow:0 2px 6px rgba(60,30,20,.25)} #game #turnName .kou{display:none} #game[data-ph=shiki] #hdShirushi,#game[data-ph=end] #hdShirushi,#game.me #hdShirushi{display:none}
+/* 右上の設定・上の能力 */
+#game #setBtn{right:calc(12 * var(--u));top:calc(12 * var(--u));width:max(44px,calc(62 * var(--u)));height:max(44px,calc(62 * var(--u)));border-radius:50%;padding:0} #setBtn img{display:block;height:64%;margin:auto}
+#game #hdNou{left:calc(50% - 230 * var(--u));top:calc(18 * var(--u));width:calc(460 * var(--u));height:calc(62 * var(--u));border-radius:calc(16 * var(--u));display:grid;grid-template-columns:repeat(6,1fr);align-items:center;text-align:center;padding:0}
+#hdNou span{position:relative;font-size:max(10.5px,calc(12.5 * var(--u)));font-weight:700;line-height:1.2;white-space:nowrap} #hdNou b{display:block;font-size:max(16px,calc(21 * var(--u)));line-height:1.15;color:#2e2a33;font-variant-numeric:tabular-nums} #hdNou span+span{border-left:1px solid rgba(91,64,50,.16)} #hdNou .u b{color:var(--up)} #hdNou .d b{color:var(--down)} #hdNou em{font-style:normal;font-size:.68em;margin-left:.15em}
+/* 娘と、ひと言 */
+#hdKo{position:absolute;left:0;top:calc(100% - 720 * var(--u));height:calc(1000 * var(--u));max-width:none;transform-origin:0 0;transform:translate(calc(-14 * var(--u)),calc(372 * var(--u))) scale(.52);z-index:11;pointer-events:none;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 6px 10px rgba(60,30,20,.3));transition:transform .5s cubic-bezier(.2,.75,.25,1),opacity .2s}
+#hdKo.kawaru{animation:koIn .3s ease-out} @keyframes koIn{from{opacity:0;margin-left:calc(-60 * var(--u))}}
+#hdFuki{position:absolute;left:calc(262 * var(--u));bottom:calc(206 * var(--u));z-index:11;border-radius:calc(18 * var(--u));background:rgba(255,253,250,.96);padding:calc(9 * var(--u)) calc(16 * var(--u));font-size:max(12.5px,calc(16 * var(--u)));font-weight:700;line-height:1.45;box-shadow:0 3px 10px rgba(80,40,30,.22);white-space:nowrap;pointer-events:none} #hdFuki:empty{display:none}
+#hdFuki::after{content:"";position:absolute;right:100%;bottom:calc(12 * var(--u));border:calc(8 * var(--u)) solid transparent;border-right-color:rgba(255,253,250,.96)}
+/* 下の 3 つのボタン */
+#game #hudBtns{left:calc(50% - 250 * var(--u));right:auto;bottom:0;width:calc(500 * var(--u));height:calc(80 * var(--u));border-bottom:0;border-radius:calc(26 * var(--u)) calc(26 * var(--u)) 0 0;z-index:12;display:block;transition:transform .35s} #game.me #hudBtns{transform:translateY(200%)}
+#hudBtns .side,.maruG{cursor:pointer;font-family:inherit}
+#hudBtns .side{position:absolute;bottom:0;width:calc(160 * var(--u));height:100%;border:0;background:none;color:var(--fu);font-weight:800;font-size:max(12px,calc(14.5 * var(--u)));line-height:1.2;white-space:nowrap;padding:0} #hudBtns .side img{display:block;height:calc(46 * var(--u));margin:0 auto calc(2 * var(--u))} #hudBtns #cardBtn{left:calc(10 * var(--u))} #game #hudBtns #menuBtn{top:auto;z-index:auto;display:block;right:calc(10 * var(--u))} #hudBtns .kazuG{top:calc(3 * var(--u));left:calc(50% + 20 * var(--u))}
+#game #die{display:none}   /* 出た数は、オレンジのボタンの中に出す */
+.maruG{position:absolute;left:50%;bottom:calc(12 * var(--u));margin-left:calc(-72 * var(--u));width:calc(144 * var(--u));height:calc(144 * var(--u));border-radius:50%;border:calc(6 * var(--u)) solid #fff;color:#fff;font-weight:800;font-size:max(13px,calc(20 * var(--u)));line-height:1.15;padding:0;background:radial-gradient(circle at 50% 22%,#ffc673,transparent 52%),linear-gradient(#f79a35,#dd6212);box-shadow:0 0 0 calc(3 * var(--u)) #d96a18,0 calc(7 * var(--u)) 0 calc(2 * var(--u)) #b9540d,0 calc(12 * var(--u)) calc(18 * var(--u)) rgba(80,40,10,.45);text-shadow:0 2px 3px #8f3f08,0 0 4px #b5520a}
+.maruG:active:not(:disabled){transform:translateY(calc(5 * var(--u)))} .maruG img{display:block;height:calc(66 * var(--u));margin:calc(-6 * var(--u)) auto 0} .maruG u{display:block;text-decoration:none;font-size:calc(52 * var(--u));line-height:1}
+#rollBtn:not(:disabled)::before{content:"";position:absolute;inset:calc(-14 * var(--u));border-radius:50%;border:calc(4 * var(--u)) solid rgba(255,190,90,.9);animation:hiroG 1.8s ease-out infinite} @keyframes hiroG{0%{transform:scale(.9);opacity:1}80%,100%{transform:scale(1.12);opacity:0}}
+#rollBtn:disabled{cursor:default;color:var(--fu);text-shadow:none;background:linear-gradient(#fbf6ef,#e6dccf);box-shadow:0 0 0 calc(3 * var(--u)) #cdbfae,0 calc(5 * var(--u)) 0 calc(2 * var(--u)) #b3a492,0 calc(10 * var(--u)) calc(16 * var(--u)) rgba(80,40,10,.3);font-size:max(12px,calc(16 * var(--u)))} #rollBtn .kaoG{--d:calc(66 * var(--u));margin:calc(-4 * var(--u)) auto calc(3 * var(--u))}
+/* メニュー */
+#game #menu{position:absolute;inset:0;width:auto;max-height:none;z-index:14;overflow:hidden;border:0;border-radius:0;box-shadow:none;background:#e9dfd0;transform:none;visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s} #game #menu.on{visibility:visible;opacity:1}
+#menu .bokasu{position:absolute;inset:-6%;background:var(--machi) center/cover;filter:blur(14px);opacity:.5}
+#mpG{--mw:calc(476 * var(--u));--mh:calc(456 * var(--u));--ms:min(var(--mw) * var(--mk,1.19),(var(--mh) - 14 * var(--u)) * 1.3);position:absolute;left:calc(50% - 226 * var(--u));top:calc(98 * var(--u) + var(--oy));width:var(--mw);height:var(--mh);border-radius:calc(30 * var(--u));border:calc(7 * var(--u)) solid #fffaf4;box-shadow:0 0 0 calc(3 * var(--u)) #e9b98a,0 calc(14 * var(--u)) calc(26 * var(--u)) rgba(90,50,20,.4);overflow:hidden;background:#5a6d35;transform:scale(1.25);transition:transform .45s cubic-bezier(.2,.75,.25,1)} #menu.on #mpG{transform:none}
+#mpG .e{position:absolute;width:var(--ms);height:var(--ms);left:calc(50% - var(--ms) / 2);top:calc(50% - var(--ms) * .455);background:linear-gradient(transparent var(--mb,100%),#5a6d35 var(--mb,100%)),var(--machi) 0 0/100% 100%}
+#mpG .koma{position:absolute;transform:translate(-50%,-100%);border:0;background:none;padding:0;cursor:pointer;--d:calc(46 * var(--u))} #mpG .koma .kaoG{border-width:calc(3 * var(--u));box-shadow:0 0 0 calc(2 * var(--u)) #fff,0 4px 8px rgba(0,0,0,.4)} #mpG .koma.ima{--d:calc(62 * var(--u));z-index:2} #mpG .koma.ima .kaoG{border-width:calc(5 * var(--u))} #mpG .koma::after{content:"";display:block;margin:1px auto 0;width:0;border:calc(8 * var(--u)) solid transparent;border-top:calc(11 * var(--u)) solid #fff;border-bottom:0}
+#game #menu .mi{position:absolute;width:calc(158 * var(--u));height:calc(142 * var(--u));left:calc(50% + 274 * var(--u) + (var(--c2) * 176 + var(--off)) * var(--u));top:calc((98 + var(--r2) * 158) * var(--u) + var(--oy));background:rgba(255,250,244,.97);border:0;border-radius:calc(20 * var(--u));box-shadow:0 0 0 calc(3 * var(--u)) #fff,0 calc(6 * var(--u)) 0 calc(2 * var(--u)) #e3c3a2,0 calc(12 * var(--u)) calc(18 * var(--u)) rgba(90,50,20,.26);text-align:center;color:var(--fu);padding:0;font-family:inherit;transform:translateX(calc(50 * var(--u)));transition:transform .4s cubic-bezier(.2,.75,.25,1)} #game #menu.on .mi{transform:none} #game #menu.on .mi:active{transform:translateY(calc(4 * var(--u)))} #game #menu .mi:hover{background:#fff}
+#menu .mi>img{display:block;height:calc(68 * var(--u));margin:0 auto calc(2 * var(--u))} #menu .mi .san{display:flex;justify-content:center;align-items:center;height:calc(70 * var(--u))} #menu .mi .san .kaoG{--d:calc(42 * var(--u));border:2px solid #fff;margin:0 calc(-5 * var(--u))} #menu .mi b{display:block;font-size:max(12.5px,calc(17 * var(--u)));line-height:1.25;white-space:nowrap} #menu .mi small{display:block;font-size:max(11px,calc(12.5 * var(--u)));line-height:1.3;font-weight:600;color:#7d5d49;white-space:nowrap} #menu .mi .kazuG{top:calc(-8 * var(--u));right:calc(-7 * var(--u))} #menu .kazuG:empty,#hudBtns .kazuG:empty{display:none}
+#game.me #hdKo{z-index:15;transform:translate(calc(50vw - 726 * var(--u)),calc(84 * var(--u))) scale(.92)}
+#game.me #hdFuki{z-index:15;left:calc(50% - 610 * var(--u));bottom:auto;top:calc(100% - 606 * var(--u))} #game.me #hdFuki::after{right:auto;left:calc(150 * var(--u));bottom:calc(-15 * var(--u));border-right-color:transparent;border-top-color:rgba(255,253,250,.96)}
+#game.me #last{display:none}
+/* 番の外（入園式・盤面の紹介・願い）は、名札だけ。スロットの間は、ひと言とその場の知らせを隠す。おわりは、まん中のボタンなし */
+#game[data-ph=shiki] :is(#hudBtns,#hdNou,#hdKo,#hdFuki,#setBtn){display:none} #game.kara #hudTurn{display:none} #game[data-ph=slot]:not(.me) #hdFuki{display:none} #game[data-ph=end] :is(#rollBtn,#hdFuki){display:none}
+/* その場の知らせ：前は左下。娘が左下に来たので、上のまん中へ */
+#game #last{left:50%;bottom:auto;top:calc(92 * var(--u));transform:translateX(-50%);width:max-content;max-width:min(calc(100% - 20px),760px);border-color:#fff;border-radius:14px;color:#33261f}
+#game #board{padding:max(150px,calc(150 * var(--u))) 12px calc(220 * var(--u))} #game.ichi:not(.me) :is(#hdKo,#hdFuki){display:none}   /* マスの一覧では、娘がマスに重なるので出さない */
+#shSkip{white-space:nowrap;flex:none}
+#game.ari #last{top:calc(128 * var(--u))}
+/* ぴったりの行き先を選ぶ間は、街だけを見せる（名札は残す） */
+body.ikisaki #game :is(#hdKo,#hdFuki,#hdNou,#setBtn,#hudBtns){visibility:hidden}
+#game .win{z-index:17;top:calc(86 * var(--u));bottom:calc(14 * var(--u));border-color:#e6d6c4;color:var(--ink)}
+#wSet #mapBar{flex-wrap:wrap;margin:0 0 14px}
+/* 縦長（スマホ） */
+@media (max-aspect-ratio:1/1){
+#game{--u:clamp(.72px,min(100vw / 390,100dvh / 700),1.7px)}
+#game #hudTurn{min-height:calc(64 * var(--u));max-width:calc(100% - 84 * var(--u));gap:calc(8 * var(--u));padding-right:calc(18 * var(--u))} #game #hdKao{--d:calc(54 * var(--u))} #game #turnName{font-size:calc(17 * var(--u))} #game #hdGoal,#game #turnSub{font-size:calc(12 * var(--u))} #game #setBtn{width:calc(54 * var(--u));height:calc(54 * var(--u))}
+#game #hdNou{left:calc(50% - 185 * var(--u));width:calc(370 * var(--u));top:auto;bottom:calc(146 * var(--u));height:calc(54 * var(--u));z-index:12} #hdNou span{font-size:calc(12 * var(--u))} #hdNou b{font-size:calc(20 * var(--u))} #game.me #hdNou{display:none}
+#game #hudBtns{left:0;width:100%;border-radius:calc(24 * var(--u)) calc(24 * var(--u)) 0 0} #hudBtns .side{width:calc(122 * var(--u))} #hudBtns #cardBtn{left:calc(50% - 190 * var(--u))} #game #hudBtns #menuBtn{right:calc(50% - 190 * var(--u))} .maruG{width:calc(128 * var(--u));height:calc(128 * var(--u));margin-left:calc(-64 * var(--u));bottom:calc(10 * var(--u));font-size:calc(18 * var(--u))} .maruG img{height:calc(58 * var(--u))} #rollBtn:disabled{font-size:calc(15 * var(--u))} #rollBtn .kaoG{--d:calc(58 * var(--u))}
+#hdKo{transform:translate(calc(-46 * var(--u)),calc(374 * var(--u))) scale(.38)} #hdFuki{left:calc(150 * var(--u));bottom:calc(214 * var(--u));font-size:calc(14 * var(--u))}
+#mpG{--mw:calc(362 * var(--u));--mh:min(calc(362 * var(--u)),calc(100dvh - 432 * var(--u)));left:calc(50% - 181 * var(--u));top:calc(84 * var(--u));border-width:calc(6 * var(--u));border-radius:calc(24 * var(--u))} #mpG .koma{--d:calc(36 * var(--u))} #mpG .koma.ima{--d:calc(48 * var(--u))}
+#game #menu .mi{width:calc(114 * var(--u));height:calc(84 * var(--u));left:calc(50% + (var(--c3) * 124 - 181) * var(--u));top:calc((97 + var(--r3) * 96) * var(--u) + min(362 * var(--u),100dvh - 432 * var(--u)));border-radius:calc(16 * var(--u))} #menu .mi>img{height:calc(42 * var(--u))} #menu .mi .san{height:calc(44 * var(--u))} #menu .mi .san .kaoG{--d:calc(30 * var(--u))} #menu .mi b{font-size:calc(13.5 * var(--u))} #menu .mi small{font-size:calc(11.5 * var(--u))}
+#game.me #hdKo{transform:translate(calc(50vw - 239 * var(--u)),calc(548 * var(--u))) scale(.36)} #game.me #hdFuki{display:none} #menu .maruG{width:calc(118 * var(--u));height:calc(118 * var(--u));margin-left:calc(-59 * var(--u))}
+#game[data-ph=slot]:not(.me) :is(#hdKo,#hdNou){display:none}
+#game #last{top:calc(86 * var(--u))} #game.ari #last{top:calc(114 * var(--u))} #hdShirushi{left:calc(14 * var(--u));top:calc(82 * var(--u));max-width:calc(100% - 28 * var(--u))} #game .win{top:calc(80 * var(--u))}
+}
+/* 横長で低い（スマホの横向き）：メニューは地図とボタンだけ */
+@media (max-height:520px) and (min-aspect-ratio:1/1){
+#game{--u:clamp(.62px,min(100vw / 900,100dvh / 520),1px)}
+#game #hdNou{left:auto;right:calc(12 * var(--u) + 52px);width:calc(430 * var(--u))} #game #hudTurn{max-width:calc(100% - 520 * var(--u) - 50px)}
+#hdKo{transform:translate(calc(-14 * var(--u)),calc(452 * var(--u))) scale(.42)} #hdFuki{left:calc(210 * var(--u));bottom:calc(140 * var(--u))}
+.maruG{width:calc(126 * var(--u));height:calc(126 * var(--u));margin-left:calc(-63 * var(--u))} .maruG img{height:calc(54 * var(--u))}
+#mpG{--mh:calc(100dvh - 104 * var(--u));--mw:calc(100dvh - 60 * var(--u));left:calc(50% - 430 * var(--u));top:calc(90 * var(--u))}
+#game #menu .mi{left:calc(50% + (var(--c3) * 134 + 38) * var(--u));top:calc((94 + var(--r3) * 134) * var(--u));width:calc(122 * var(--u));height:calc(118 * var(--u))} #menu .mi>img{height:calc(54 * var(--u))} #menu .mi .san{height:calc(56 * var(--u))}
+#menu .maruG{left:calc(50% + 233 * var(--u));bottom:calc(16 * var(--u))} #game.me :is(#hdKo,#hdFuki){display:none}
+}
+@media (max-width:1000px){#game[data-ph=slot]:not(.me) #hdKo{display:none}}
+@media (prefers-reduced-motion:reduce){#rollBtn::before,#hdKo.kawaru{animation:none!important} #hdKo,#mpG,#menu .mi,#hudBtns{transition:none!important}}
+</style>`);
+
+const gEl = id => document.getElementById(id);
+const gFuku = k => MENU_G.fuku(k);
+const kaoG = k => `<span class="kaoG" style="--iro:${k.color}"><img src="menu_e/kao_${gFuku(k)}.webp" alt=""></span>`;
+const gIre = (id, h) => { const e = gEl(id); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } };   // 変わった時だけ入れ替える（押している途中で、ボタンの中身が作り直されないように）
+let gKo = '', gLogMita = -1, gYomi = null;
+// 名札・能力・娘・ボタン・メニューの中身を、今の番の子に合わせる
+function hudG() {
+  if (!S.kids || !S.kids.length || !S.kids[S.turn]) return;
+  const k = S.kids[S.turn], g = gEl('game'), ph = !S.phase || S.phase === 'shoukai' || S.phase === 'setup' ? 'shiki' : S.phase, me = g.classList.contains('me'), ban = ph !== 'shiki' && ph !== 'end';
+  if (!gYomi) gYomi = S.kids.flatMap(o => ['ko_', 'kao_'].map(t => { const i = new Image(); i.src = `menu_e/${t}${gFuku(o)}.webp`; return i; }));   // 番が変わった時にすぐ出るように、先に読んでおく
+  for (const [n, v] of [['--machi', `url(${MENU_G.machi})`], ['--mk', MENU_G.mk], ['--mb', MENU_G.mb]]) if (g.style.getPropertyValue(n) !== String(v)) g.style.setProperty(n, v);
+  g.classList.toggle('ichi', typeof mapView !== 'undefined' && mapView === 'list');
+  g.dataset.ph = ph; g.classList.toggle('kara', !gEl('turnName').textContent);
+  gIre('hdKao', ban ? kaoG(k) : '');
+  gEl('hdGoal').textContent = ban ? `${k.goal ? 'ゴールしました' : MENU_G.goalJi(k)}・${fmtMoney(k.money)}` : '';
+  if (gEl('hdShirushi')) { const h = ban && MENU_G.shirushi ? MENU_G.shirushi(k) : ''; gIre('hdShirushi', h); g.classList.toggle('ari', !!h); }
+  gIre('hdNou', STATS.map(s => { const c = (S.chg || {})[S.turn + s]; return `<span class="${c > 0 ? 'u' : c < 0 ? 'd' : ''}">${s}<b>${k.stats[s]}${c ? `<em>${c > 0 ? '+' : '−'}${Math.abs(c)}</em>` : ''}</b></span>`; }).join(''));
+  const ko = gEl('hdKo'), src = `menu_e/ko_${gFuku(k)}.webp`;
+  if (gKo !== src + S.turn) { gKo = src + S.turn; ko.src = src; ko.classList.remove('kawaru'); void ko.offsetWidth; ko.classList.add('kawaru'); }
+  gEl('hdFuki').textContent = me ? 'みんな、ここにいるよ！' : ph === 'roll' ? MENU_G.serifu[k.genre] || '' : '';
+  gIre('rollBtn', ph === 'move' ? `<u>${S.dice}</u>マス` : ph === 'roll' && !k.cpu ? '<img src="menu_e/i_coin.webp" alt="">スロットを<br>回す' : `${kaoG(k)}${k.name}<br>の番`);
+  // 地図：同じマスに居る子は、横へ少しずらす
+  gIre('mpKo', S.kids.map((o, i) => { const b = MENU_G.tokoro(o), n = S.kids.filter(x => MENU_G.kagi(x) === MENU_G.kagi(o)), j = n.indexOf(o) - (n.length - 1) / 2;
+    return `<button class="koma${i === S.turn && ban ? ' ima' : ''}" data-i="${i}" aria-label="${o.name}ちゃんのステータス" style="left:${b[0] * 100 + j * 8}%;top:${b[1] * 100}%">${kaoG(o)}</button>`; }).join(''));
+  const top = STATS.reduce((a, s) => k.stats[s] > k.stats[a] ? s : a);
+  gEl('miStat').textContent = `${top}がいちばん`; gEl('miMinna').textContent = `${k.name}は ${1 + S.kids.filter(o => MENU_G.nokori(o) < MENU_G.nokori(k)).length} 番目`;
+  gIre('miKao', S.kids.filter(o => o !== k).map(kaoG).join(''));
+  if (gLogMita < 0) gLogMita = S.log.length; if (gEl('wLog').classList.contains('on')) gLogMita = S.log.length;
+  const atara = Math.max(0, S.log.length - gLogMita); gEl('miLogN').textContent = atara || ''; gEl('miLog').textContent = atara ? `新しい出来事 ${atara}` : 'これまでの出来事';
+  const ichi = typeof mapView !== 'undefined' && mapView === 'list' && !!window.MAP3D; gEl('miIchi').textContent = ichi ? '街を見る' : 'マスの一覧'; gEl('miIchi2').textContent = ichi ? '3D の街にもどる' : '晴れ・雨など';
+}
+function menuG(on) { gEl('menu').classList.toggle('on', on); gEl('game').classList.toggle('me', on); gEl('menuBtn').setAttribute('aria-expanded', String(on)); hudG(); }
