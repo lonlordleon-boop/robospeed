@@ -28,6 +28,7 @@
   .start{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:16px}
   .btn{font:inherit;font-size:16px;font-weight:700;padding:.6em 1.8em;border:0;border-radius:10px;background:var(--accent);color:#fff;cursor:pointer}
   .btn:hover{filter:brightness(1.05)}
+  a.btn{text-decoration:none}
   .btn.sub{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:400;font-size:14px}
   /* 続きから（2026-12-23）：途中の保存がある盤だけ、新しい順に並べる */
   .tsuzuki{border:2px solid var(--accent)}
@@ -46,6 +47,12 @@
   <h1>通しで遊ぶ（双六案）</h1>
   <p class="lead">タイトルから小学期の双六まで、決めた名前・キャラ・能力・お金を引き継いで、続けて遊べます。</p>
   <a class="back" href="index.html">← 双六案ハブへ</a>
+
+  <!-- 2026-12-26「双六案ハブと通しの入口からホームへ入れるようにして」 -->
+  <div class="panel start">
+    <a class="btn sub" href="home.html">ホーム画面へ</a>
+    <p class="note">ゲームのホーム画面を開きます。続きから・はじめから・対決を選べます。</p>
+  </div>
 
   <!-- 2026-12-23「OK、通しの入口に「続きから」を入れて」：乳児期・幼児期の盤の途中の保存を、ここに出す（下の tsuzukiDasu） -->
   <div id="tsuzuki"></div>
