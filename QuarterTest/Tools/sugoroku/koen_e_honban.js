@@ -4,6 +4,7 @@
 //   単独で開いた時も同じ見た目（違うのは、ハブへのリンクと、試し用のボタンが出る事だけ）。make_koen_e.mjs が koen_e.html へ差し込む
 (function () {
   const KAO = { 元気少女: 'genki', お嬢様: 'ojou', 秀才少女: 'shusai', ギャル少女: 'gal', 芸術少女: 'art', わんぱく少女: 'wanpaku' };
+  const FUKU = ['shou', 'chuu'].includes(new URLSearchParams(location.search).get('karada')) ? 'shou_' : '';   // 札の顔（2026-12-27「札の顔も小学生の絵に替えて」）：小学期・中学期の盤から開いた時は、盤と同じ小学生の絵。中学生の絵ができたら、chuu を分ける
   let K = null; try { K = JSON.parse(new URLSearchParams(location.search).get('kids') || 'null'); } catch (e) { /* 読めない時は、ページの仮の 4 人 */ }
   if (!Array.isArray(K) || K.length !== 4) K = ['元気少女', '秀才少女', 'お嬢様', 'ギャル少女'].map(genre => ({ genre }));
   const st = document.createElement('style');
@@ -51,8 +52,8 @@
     #watchGuideBox{left:0;right:0;margin:auto;top:calc(160 * var(--u))}
   }`;
   document.head.appendChild(st);
-  K.forEach((k, i) => st.sheet.insertRule(`#watchCards .wcard[data-i="${i}"]{--iro:${['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'][i]};--kao:url("../sugoroku/menu_e/kao_${KAO[k.genre] || 'genki'}.webp")}`, st.sheet.cssRules.length));
-  addEventListener('message', ev => { const m = ev.data; if (m && m.type === 'kansatsu-genre' && Array.isArray(m.genre)) m.genre.forEach((g, i) => { if (KAO[g]) for (const r of st.sheet.cssRules) if (r.selectorText === `#watchCards .wcard[data-i="${i}"]`) r.style.setProperty('--kao', `url("../sugoroku/menu_e/kao_${KAO[g]}.webp")`); }); });   // 双六の盤で変身した子の、札の顔（2026-12-26）
+  K.forEach((k, i) => st.sheet.insertRule(`#watchCards .wcard[data-i="${i}"]{--iro:${['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'][i]};--kao:url("../sugoroku/menu_e/kao_${FUKU}${KAO[k.genre] || 'genki'}.webp")}`, st.sheet.cssRules.length));
+  addEventListener('message', ev => { const m = ev.data; if (m && m.type === 'kansatsu-genre' && Array.isArray(m.genre)) m.genre.forEach((g, i) => { if (KAO[g]) for (const r of st.sheet.cssRules) if (r.selectorText === `#watchCards .wcard[data-i="${i}"]`) r.style.setProperty('--kao', `url("../sugoroku/menu_e/kao_${FUKU}${KAO[g]}.webp")`); }); });   // 双六の盤で変身した子の、札の顔（2026-12-26）
   // 指示を待っている間だけ下の案内を出す・対決の間は「対決中」の字を札に出さない（watchCards から呼ばれる）
   window.__koenHonban = (shiji, duel) => { document.body.classList.toggle('shijiChuu', shiji); document.body.classList.toggle('duelIma', duel); };
   // 一枚絵・VS の画面が出ている間を、盤に知らせる（盤の札とボタンをどけるため）
