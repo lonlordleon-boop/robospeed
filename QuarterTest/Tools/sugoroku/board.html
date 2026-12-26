@@ -832,7 +832,7 @@ function slTick() {
 }
 slTick();
 function slSlip() { const r = Math.random(); return r < .45 ? 0 : r < .85 ? 1 : 2; }   // 滑り「少し」
-function slMark() { document.querySelectorAll('.slStop').forEach((b, i) => b.classList.toggle('off', SL.phase !== 'spin' || SL.reels[i].stop !== null)); }
+function slMark() { document.querySelectorAll('.slStop').forEach((b, i) => b.classList.toggle('off', SL.phase !== 'spin' || SL.reels[i].stop !== null)); slOse(); }   // slOse：「ここを押して！」（menu_ban.js。2026-12-26）
 // 回し始める。3 本止まって結果が出たら done(出た数) を呼ぶ
 function slotSpin(done) {
   const k = S.kids[S.turn];
@@ -842,7 +842,7 @@ function slotSpin(done) {
   // $('slCands').innerHTML = ''; $('slMsg').innerHTML = k.cpu ? 'CPU が止めます…' : 'ストップボタンで止めよう';   // 前。2026-12-22「上の枠に演出として文字を出すようにしたいね。」：上の札に、番の子の名前（子の色）と一言
   // $('slCands').innerHTML = ''; slSay(`<span class="na" style="color:${k.color}">${k.name}</span>ちゃん、${k.cpu ? 'いくよ！' : 'ストップで止めてね！'}`);   // 前
   // 2026-12-22「枠に名前入れるのは問題がある、なぜなら、名前は最大６文字だからだ！」：札には名前を入れない（名前は左上の「○○ちゃんの番」に出ている）
-  $('slCands').innerHTML = ''; slSay(k.cpu ? 'いくよ！' : 'ストップで止めてね！');
+  $('slCands').innerHTML = ''; slSay(k.cpu ? 'いくよ！' : 'ボタンを押して止めてね！');
   $('slot').hidden = false; document.body.classList.add('slotOn');
   $('slot').classList.remove('pop'); $('slMachine').classList.remove('jack', 'reach'); void $('slot').offsetWidth; $('slot').classList.add('pop');
   slMark(); if (k.cpu) slCpu();

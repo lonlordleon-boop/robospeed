@@ -134,3 +134,32 @@ function hudG() {
   const ichi = typeof mapView !== 'undefined' && mapView === 'list' && !!window.MAP3D; gEl('miIchi').textContent = ichi ? '街を見る' : 'マスの一覧'; gEl('miIchi2').textContent = ichi ? '3D の街にもどる' : '晴れ・雨など';
 }
 function menuG(on) { gEl('menu').classList.toggle('on', on); gEl('game').classList.toggle('me', on); gEl('menuBtn').setAttribute('aria-expanded', String(on)); hudG(); }
+
+// ---- スロットの「ここを押して！」（2026-12-26「スロットを知らない人の為にストップボタンを「此処を押せ」的な演出を入れて欲しい。」）----
+//   次に止めるボタン（まだ回っている中で一番左。スペースキーと同じ）を光の輪で目立たせ、指の絵と「ここを押して！」の札で押す所を教える。止める順番は、今までどおり自由。
+//   指と札は、その子の初めの 2 回（1 つの通しの中で数える）はすぐ出す。慣れた後は邪魔になるので、2.5 秒押さない時だけ出す。輪は毎回。CPU の番と、押し終わった後は出さない（回数・秒は Claude の仮）
+//   札は、リールの下の段（通り過ぎた絵柄）にだけかぶる。まん中の段と、これから来る上の段は隠さない。4 つの盤の slMark から slOse() を呼ぶ
+document.head.insertAdjacentHTML('beforeend', `<style>
+#slMachine .slStop.tsugi{animation:osuB 1s ease-in-out infinite} @keyframes osuB{50%{filter:brightness(1.18) saturate(1.25)}}
+#slMachine .slStop.tsugi::after{content:"";position:absolute;inset:-4%;border-radius:50%;border:calc(var(--sw) * .009) solid #ff8a1f;animation:osuW 1s ease-out infinite;pointer-events:none} @keyframes osuW{from{transform:none;opacity:1}to{transform:scale(1.45);opacity:0}}
+#slOse{position:absolute;left:0;top:0;width:0;height:100%;z-index:3;pointer-events:none;transition:left .18s ease-out} #slOse[hidden]{display:none}
+#slOse b{position:absolute;bottom:29.5%;left:0;transform:translateX(-50%);white-space:nowrap;padding:.22em .7em;border-radius:99px;background:#ff7a1a;color:#fff;font-weight:800;font-size:max(12px,calc(var(--sw) * .036));line-height:1.35;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(80,40,10,.4);animation:osuF 1s ease-in-out infinite}
+#slOse b::after{content:"";position:absolute;left:50%;top:calc(100% - 1px);margin-left:-.4em;border:.4em solid transparent;border-top-color:#ff7a1a;border-bottom:0}
+#slOse svg{position:absolute;left:calc(var(--sw) * -.022);top:78.5%;width:calc(var(--sw) * .1);height:auto;filter:drop-shadow(0 2px 3px rgba(60,30,10,.45));animation:osuT 1s ease-in-out infinite}
+@keyframes osuT{0%,100%{transform:translate(18%,20%) rotate(-14deg)}45%,60%{transform:rotate(-14deg)}} @keyframes osuF{50%{transform:translate(-50%,-8%)}}
+@media (prefers-reduced-motion:reduce){#slOse :is(b,svg),#slMachine .slStop.tsugi,#slMachine .slStop.tsugi::after{animation:none}}
+</style>`);
+let oseT = 0, oseMae = null;                           // oseMae：数え終わった回（1 回に 1 度だけ数える）
+function slOse() {
+  const B = [...document.querySelectorAll('#slMachine .slStop')], cpu = S.kids[S.turn].cpu, n = cpu ? -1 : B.findIndex(b => !b.classList.contains('off'));
+  B.forEach((b, i) => b.classList.toggle('tsugi', i === n)); clearTimeout(oseT);
+  let e = document.getElementById('slOse');
+  if (!e) { e = document.createElement('div'); e.id = 'slOse'; e.hidden = true; e.setAttribute('aria-hidden', 'true');
+    e.innerHTML = '<b>ここを押して！</b><svg viewBox="0 0 64 84"><path d="M22 6c5 0 8 3.500 8 8v22c1.500-2 4-3 6.500-2.500 3 .5 4.700 2.300 5.300 4.500 1.700-1.300 4-1.600 6-.8 2.600 1 3.900 3 4.200 5.300 4.500-1.200 9 1.500 9 7V58c0 8-3 13-6 17v6H25v-6C18 69 10 60 5 52c-2.500-4-1-8 2.500-9.300 2.700-1 5 .1 6.500 2.300V14c0-4.500 3-8 8-8z" fill="#fff5e9" stroke="#6b4226" stroke-width="3.500" stroke-linejoin="round"/><path d="M30 36v13M42 39v11M52.200 43v9" fill="none" stroke="#6b4226" stroke-width="3" stroke-linecap="round"/><path d="M23 73h34v9H23z" fill="#ff9d4d" stroke="#6b4226" stroke-width="3.500" stroke-linejoin="round"/></svg>';
+    document.getElementById('slMachine').append(e); }
+  if (n < 0) { e.hidden = true; if (cpu || B.every(b => b.classList.contains('off'))) oseMae = null; return; }
+  e.style.left = [26.2, 50.1, 74][n] + '%';
+  if (oseMae === null) { const key = 'sugoroku_ose'; let k = {}; try { k = JSON.parse(sessionStorage.getItem(key)) || {}; } catch (x) { /* 覚えられない時は、毎回すぐ出す */ }
+    const na = S.turn + S.kids[S.turn].name; k[na] = (k[na] || 0) + 1; oseMae = k[na]; try { sessionStorage.setItem(key, JSON.stringify(k)); } catch (x) { /* 同じ */ } }
+  if (oseMae <= 2) e.hidden = false; else { e.hidden = true; oseT = setTimeout(() => { e.hidden = false; }, 2500); }
+}
