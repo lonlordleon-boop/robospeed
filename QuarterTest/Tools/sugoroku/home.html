@@ -61,6 +61,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #hoLogo{width:calc(350 * var(--u));top:calc(56 * var(--u));padding:calc(6 * var(--u)) calc(16 * var(--u))} #game #hudTurn{max-width:calc(100% - 132 * var(--u))} #game.akachan #hoBg{object-position:46% 50%}
 #hoHoka{left:auto;right:calc(12 * var(--u));bottom:calc(210 * var(--u))}
 }
+@media (min-aspect-ratio:1/1){#game.ho.chuu #hdKo{translate:0 4.6%}}   /* 中学生は背が高いので、横長の画面では、頭が上の能力の帯に隠れないように、小学生と同じ高さまで下げる（2026-12-27） */
 @media (max-height:520px) and (min-aspect-ratio:1/1){
 #game.ho #hdKo,#game.ho.logo #hdKo{transform:translate(calc(50vw - 200 * var(--u)),calc(206 * var(--u))) scale(.6)} #game.ho.logo #hdKo{transform:translate(calc(50vw - 400 * var(--u)),calc(206 * var(--u))) scale(.6)}
 #game.ho #hdFuki{left:calc(50% + 120 * var(--u));bottom:calc(370 * var(--u))} #game.ho.logo #hdFuki{left:calc(50% - 30 * var(--u));bottom:calc(306 * var(--u))} #hoLogo{width:calc(430 * var(--u));left:calc(50% + 110 * var(--u))} #game #hdNou{right:calc(130 * var(--u))} #game #hudTurn{max-width:calc(100% - 590 * var(--u))}
@@ -75,13 +76,14 @@ const BAN = [
   { ki: '乳児期', e: 'nyuuji', key: 'sugoroku_save_nyuuji', url: 'board_nyuuji.html', ten: { race: 'ハイハイレースから', tanjoubi: '1 歳の誕生日から', pf: '育児ポートフォリオから', tsugi: 'これから幼児期へ' } },
   { ki: '幼児期', e: 'youji', key: 'sugoroku_save_youji', url: 'board.html', ten: { final: '最終の公園から', end: 'お金の清算から', tsugi: 'これから小学期へ' }, fuki: '今日も、いっしょに遊ぼう！', tsugi: 'もうすぐ、小学生！' },
   { ki: '小学期', e: 'shou', key: 'sugoroku_save_shou', url: 'board_shou.html', ten: { usagi: '緊急ミッションから', end: '卒業式とお金の清算から' }, fuki: 'ねえ、今日はなにする？' },
-  { ki: '中学期', e: 'shou', key: 'sugoroku_save_chuu', url: 'board_chuu.html', v: 2, ten: { end: 'お金の清算から' }, fuki: 'ねえ、今日はなにする？' },   // 2026-12-26「ホームの「つづきを遊ぶ」に中学期も入れて」。e：娘と背景の絵は、中学生の絵ができるまで小学生の仮。v：この盤だけ保存の形の番号が 2
+  { ki: '中学期', e: 'shou', ko: 'chuu', key: 'sugoroku_save_chuu', url: 'board_chuu.html', v: 2, ten: { end: 'お金の清算から' }, fuki: 'ねえ、今日はなにする？' },   // 2026-12-26「ホームの「つづきを遊ぶ」に中学期も入れて」。e：背景の絵は、小学期の仮。ko：娘は中学生の立ち絵（2026-12-27「盤と札とホームを中学生の絵に差し替えて」。1P〜4P で制服の色が違う。手を振る部品はまだ無いので、動かない絵）。v：この盤だけ保存の形の番号が 2
 ];
 const HOZON_V = 1;                                     // 盤の側の HOZON_V と同じ数。違う盤は、BAN に v を書く（盤で上げたら、ここも上げる）
 const yomu = () => BAN.map(b => { try { const d = JSON.parse(localStorage.getItem(b.key) || 'null'); return d && d.v === (b.v || HOZON_V) && d.S && Array.isArray(d.S.kids) && d.S.kids[d.S.turn] ? { b, d, k: d.S.kids.find(k => !k.cpu) || d.S.kids[0] } : null; } catch (e) { return null; } })
   .filter(Boolean).sort((x, y) => y.d.at - x.d.at);
 const shiritsu = (b, k) => (b.e === 'youji' ? k.kinder : k.school) === 'private' ? '_shiritsu' : '';
-const kaoE = (b, k) => b.e === 'nyuuji' ? 'kao_nyuuji' : b.e === 'shou' ? 'kao_shou_' + (KEY[k.genre] || 'genki') : 'kao_' + (KEY[k.genre] || 'genki') + shiritsu(b, k);
+const chuuE = (t, k) => `chuu_${KEY[k.genre] || 'genki'}_${1 + Math.max(0, t.d.S.kids.indexOf(k))}`;   // 中学生の絵の名前
+const kaoE = (t, k, b = t.b) => b.ko === 'chuu' ? 'kao_' + chuuE(t, k) : b.e === 'nyuuji' ? 'kao_nyuuji' : b.e === 'shou' ? 'kao_shou_' + (KEY[k.genre] || 'genki') : 'kao_' + (KEY[k.genre] || 'genki') + shiritsu(b, k);
 const kaoH = (e, iro) => `<span class="kaoG" style="--iro:${/^#[0-9a-f]{3,8}$/i.test(iro) ? iro : '#d9537f'}"><img src="menu_e/${e}.webp" alt=""></span>`;
 const dokoJi = ({ b, d }) => b.ten[d.ten] || `${+d.S.round} 周目・${d.S.kids[d.S.turn].name}の番から`;
 const jikan = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
@@ -115,7 +117,7 @@ function hajimeKiku() {
 }
 function tsuzukiErabu(L) {
   const w = tsukuru('div', 'tsuL');
-  L.forEach(t => { const x = tsukuru('button', '', kaoH(kaoE(t.b, t.k), t.k.color)), j = tsukuru('span'), n = tsukuru('b'), s = tsukuru('small'); n.textContent = `${t.b.ki}　${dokoJi(t)}`; s.textContent = `${t.d.S.kids.map(k => k.name).join('・')}　${jikan(t.d.at)} に保存`; j.append(n, s); x.append(j); x.onclick = () => tsuzuki(t); w.append(x); });
+  L.forEach(t => { const x = tsukuru('button', '', kaoH(kaoE(t, t.k), t.k.color)), j = tsukuru('span'), n = tsukuru('b'), s = tsukuru('small'); n.textContent = `${t.b.ki}　${dokoJi(t)}`; s.textContent = `${t.d.S.kids.map(k => k.name).join('・')}　${jikan(t.d.at)} に保存`; j.append(n, s); x.append(j); x.onclick = () => tsuzuki(t); w.append(x); });
   mado('どの続きを遊ぶ？', [w]);
 }
 // 対決：1 つだけ遊べるページ。だるまさんが転んだ・大縄跳びは保留中なので出さない（2026-12-24）
@@ -131,16 +133,16 @@ function koErabu() { let m = null; try { m = localStorage.getItem('sugoroku_home
 
 function dasu() {
   const L = yomu(), t = L[0], g = el('game'); if (!t) koErabu(); g.classList.remove('iku'); toji();
-  g.classList.toggle('logo', !t); g.classList.toggle('akachan', !!t && t.b.e === 'nyuuji');
+  g.classList.toggle('logo', !t); g.classList.toggle('akachan', !!t && t.b.e === 'nyuuji'); g.classList.toggle('chuu', !!t && t.b.ko === 'chuu');
   ['hudTurn', 'hdNou'].forEach(i => { el(i).hidden = !t; }); el('hoLogo').hidden = !!t; el('hoHoka').hidden = L.length < 2;
   el('cardBtn').style.visibility = t ? '' : 'hidden';                  // 続きが無い時は、まん中の「はじめる」だけでよい
   el('hoBg').src = `menu_e/ho_${t ? t.b.e + (t.b.e === 'nyuuji' ? '' : shiritsu(t.b, t.k)) : 'youji'}.webp`;
-  (el('hdKoE') || el('hdKo')).src = !t ? `menu_e/ko_${hoKo}.webp` : t.b.e === 'shou' ? `menu_e/ko_shou_${KEY[t.k.genre] || 'genki'}.webp` : `menu_e/ko_${KEY[t.k.genre] || 'genki'}${shiritsu(t.b, t.k)}.webp`;
-  const nE = !t ? hoKo : t.b.e === 'nyuuji' ? '' : t.b.e === 'shou' ? `shou_${KEY[t.k.genre] || 'genki'}` : (KEY[t.k.genre] || 'genki') + shiritsu(t.b, t.k); g.style.setProperty('--naka', UGOKI.naka(nE)); ugokasu(nE);
+  (el('hdKoE') || el('hdKo')).src = !t ? `menu_e/ko_${hoKo}.webp` : t.b.ko === 'chuu' ? `menu_e/ko_${chuuE(t, t.k)}.webp` : t.b.e === 'shou' ? `menu_e/ko_shou_${KEY[t.k.genre] || 'genki'}.webp` : `menu_e/ko_${KEY[t.k.genre] || 'genki'}${shiritsu(t.b, t.k)}.webp`;
+  const nE = !t ? hoKo : t.b.e === 'nyuuji' || t.b.ko === 'chuu' ? '' : t.b.e === 'shou' ? `shou_${KEY[t.k.genre] || 'genki'}` : (KEY[t.k.genre] || 'genki') + shiritsu(t.b, t.k); g.style.setProperty('--naka', t && t.b.ko === 'chuu' ? 433 : UGOKI.naka(nE)); ugokasu(nE);
   el('hdFuki').textContent = !t ? 'いっしょに、大きくなろう！' : t.d.ten === 'tsugi' && t.b.tsugi || t.b.fuki || '';
   el('hoJi').innerHTML = t ? 'つづきを<br>遊ぶ' : 'はじめる';
   if (t) {
-    const k = t.k; el('hdKao').innerHTML = kaoH(kaoE(t.b, k), k.color); el('turnName').textContent = k.name + 'ちゃん';
+    const k = t.k; el('hdKao').innerHTML = kaoH(kaoE(t, k), k.color); el('turnName').textContent = k.name + 'ちゃん';
     el('hdGoal').textContent = t.b.ki + (Number.isFinite(k.money) ? `・${k.money.toLocaleString('ja-JP')}万円` : ''); el('turnSub').textContent = dokoJi(t);
     el('hdNou').innerHTML = STATS.map(s => `<span>${s}<b>${+(k.stats || {})[s] || 0}</b></span>`).join('');
     el('hoHoka').textContent = `ほかの続き（${L.length - 1}）`;
