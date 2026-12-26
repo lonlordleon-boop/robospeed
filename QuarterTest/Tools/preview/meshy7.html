@@ -731,7 +731,8 @@ const CATALOG = {
     //   （肘の曲がりを変えてから肩を支点に腕を回す 2 本の骨の IK。右手が肩より上がっている間だけ効かせる）。scratchpad の el/wavefwd.py … 0.10 → el/animzero0.py。genki_e4_m7_v8 は meshy7/genki_e4_m7_v8.glb
     // 2026-11-21 v10（「顔にひび割れのような線が入っているので綺麗にして欲しい」）：首より上の法線をなめらかにした（scratchpad の jh/facesmooth.py → jh/glbpatch.mjs。60 度より急な折れ目と、
     //   法線が面と 90 度より食い違う 39 頂点（首の付け根）はそのまま）。形・絵・骨・動きは v9 のまま。v9 は残してある（戻すときは glb を v9 に）
-    genki: { glb: "meshy7/genki_e4_m7_v10.glb", tex: { "1P": "meshy7/genki_e4_m7_v3_1p_tex.png" },
+    // v11（2026-12-27）：「元気、お嬢、秀才の待機が、余りにも猫背なので、何か他にないかな？」「元気は A、お嬢様と秀才は Cで」→ 待機だけを A：小学期のギャル・芸術と同じ待機（gal_e3_m7_v7 の Idle） に入れ替え（道具は sugoroku/dougu/idle_utsusu.mjs。ほかの動き・形・絵はそのまま）。前の版は meshy7/genki_e4_m7_v10.glb
+    genki: { glb: "meshy7/genki_e4_m7_v11.glb", tex: { "1P": "meshy7/genki_e4_m7_v3_1p_tex.png" },
       desc: "入れ直した小学元気.glb（31,021 三角形・そのまま）に Meshy-7 で骨を入れた版（待機・歩き・走り・スキップ・手を振る・頭 0.9 倍・身長 約 1.16m）", colors: "1P のみ（赤いパーカー・紺のスカート）" },
     // v4（2026-09-30）：「全てのキャラの動き、直立・待機・歩き・走り・スキップ・手を振るのＸＹＺの位置を合わせて！」→ 腰の骨の位置だけ動かした（scratchpad の el/clipalign.py）：
     //   前後・左右は動きの中の腰の平均を直立の腰の位置に（歩きは前へ 1.1〜1.6cm ずれていた）、高さは歩きをコマごとに足の裏を床に（3〜7cm 浮くコマがあった）、
@@ -773,7 +774,8 @@ const CATALOG = {
     // e3 v7（2026-10-01）：「手を振る、振ってる右手が顔に埋まらないように１０ｃｍくらい前に出して」→ shusai_e3_m7_v6 の手を振る（Wave）だけ、右手首を体の前へ 10cm 出した
     //   （肘の曲がりを変えてから肩を支点に腕を回す 2 本の骨の IK。右手が肩より上がっている間だけ効かせる）。scratchpad の el/wavefwd.py … 0.10 → el/animzero0.py。shusai_e3_m7_v6 は meshy7/shusai_e3_m7_v6.glb
     // 2026-11-21 v8：顔のひび割れの線を消した（元気の v10 と同じ。首より上の法線をなめらかに）。v7 は残してある
-    shusai: { glb: "meshy7/shusai_e3_m7_v8.glb", tex: { "1P": "meshy7/shusai_e3_m7_v1_1p_tex.png" },
+    // v9（2026-12-27）：「元気、お嬢、秀才の待機が、余りにも猫背なので、何か他にないかな？」「元気は A、お嬢様と秀才は Cで」→ 待機だけを C：中学期のお嬢様の待機（ojou_jh_user_v4 の Idle_12） に入れ替え（道具は sugoroku/dougu/idle_utsusu.mjs。ほかの動き・形・絵はそのまま）。前の版は meshy7/shusai_e3_m7_v8.glb
+    shusai: { glb: "meshy7/shusai_e3_m7_v9.glb", tex: { "1P": "meshy7/shusai_e3_m7_v1_1p_tex.png" },
       desc: "Meshy-7 で骨・動きを入れた小学秀才（30,571 三角形・待機・歩き・走り・スキップ・手を振る・頭 0.9 倍・身長 約 1.16m）", colors: "1P のみ（水色の長袖・ベージュのサロペット）" },
     // v4（2026-09-30）：「全てのキャラの動き、直立・待機・歩き・走り・スキップ・手を振るのＸＹＺの位置を合わせて！」→ 腰の骨の位置だけ動かした（scratchpad の el/clipalign.py）：
     //   前後・左右は動きの中の腰の平均を直立の腰の位置に（歩きは前へ 1.1〜1.6cm ずれていた）、高さは歩きをコマごとに足の裏を床に（3〜7cm 浮くコマがあった）、
@@ -830,7 +832,8 @@ const CATALOG = {
     //   （Tools/blender/neckthick.py … v10.glb v11.glb 1.30。動かした頂点 236・最大 8.5mm。頂点の位置だけ。頭・えり・髪・重み・絵・骨・動きはそのまま）。幅 5.0〜5.1 × 厚み 4.9cm・左右同じ。
     //   見本では首の右側の頂点 1 つ（髪との境）が動かずへこんでいたので、境の頂点も肌と一緒に動かすよう直してある。
     //   見くらべの絵は Tools/map/elem/_ojou_e3_v10_v11_neck.png（左 v10・右 v11）。v10 は meshy7/ojou_e3_m7_v10.glb（戻すときは下の glb をこれに）
-    ojou: { glb: "meshy7/ojou_e3_m7_v11.glb", tex: { "1P": "meshy7/ojou_e3_m7_v2_1p_tex.png" },
+    // v12（2026-12-27）：「元気、お嬢、秀才の待機が、余りにも猫背なので、何か他にないかな？」「元気は A、お嬢様と秀才は Cで」→ 待機だけを C：中学期のお嬢様の待機（ojou_jh_user_v4 の Idle_12） に入れ替え（道具は sugoroku/dougu/idle_utsusu.mjs。ほかの動き・形・絵はそのまま）。前の版は meshy7/ojou_e3_m7_v11.glb
+    ojou: { glb: "meshy7/ojou_e3_m7_v12.glb", tex: { "1P": "meshy7/ojou_e3_m7_v2_1p_tex.png" },
       desc: "Meshy-7 で骨・動きを入れた小学お嬢（30,632 三角形・待機・歩き・走り・スキップ・手を振る・頭 0.9 倍・身長 約 1.16m）", colors: "1P のみ（白いボレロ・小花柄のワンピース）" },
     // ギャル e2（2026-09-30）：新しい小学ギャル.glb（口が開いた顔・約 118 万三角形）を 3 万に（decibake.py --face 3 --zh 0.70 --nonormal → preview/小学ギャル_3万_2.glb）、
     //   園児期のギャル v5 から el/elempipe.sh --clothsrc --colorhead --lighthair --colorz=0.25 で骨・動きを写し、骨を左右対称に（el/restsym.py）

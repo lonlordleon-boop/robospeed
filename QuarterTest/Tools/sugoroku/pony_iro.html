@@ -1,0 +1,28 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>横ポニーテールの娘の色違いを見る</title>
+<!-- 2026-12-27「OK、2P〜4Pの色違いも作って」：横ポニーテールの娘の 1P〜4P を並べ、今の盤の娘と切り替えて比べる、確かめ用のページ。引数：?u=動き &a=横の角度 &ima=1（今の娘） &t=秒（止める） -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<style>body{margin:0;background:#dfe6ea;font:600 15px/1.5 "Yu Gothic UI",sans-serif;color:#1c1f26;overflow:hidden}canvas{display:block}
+#t{position:fixed;left:0;right:0;top:12px;display:flex;pointer-events:none}#t b{flex:1;text-align:center;font-size:20px}.r{position:fixed;left:0;right:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#d{bottom:100px}#u{bottom:44px}
+button{font:inherit;min-height:44px;padding:0 18px;border:1px solid #b9c3ca;border-radius:10px;background:#fff;cursor:pointer}button.on{background:#1f6fb2;color:#fff;border-color:#1f6fb2}#n{position:fixed;left:0;right:0;bottom:12px;text-align:center;color:#555}</style>
+<div id="t"><b>1P</b><b>2P</b><b>3P</b><b>4P</b></div><div id="d" class="r"></div><div id="u" class="r"></div><div id="n">ドラッグで回す・ホイールで寄る</div>
+<script src="pony_iro_data.js"></script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const Q = new URLSearchParams(location.search), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.prepend(r.domElement); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.toneMapping = THREE.LinearToneMapping; r.toneMappingExposure = .85; r.setClearColor(0xdfe6ea); r.setScissorTest(true);
+const e = async b => { const i = new Image(); i.src = 'data:image/jpeg;base64,' + b; await i.decode(); const t = new THREE.Texture(i); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; return t; };
+// 体は 1 つ、絵だけ 4 枚を差し替えて描く（盤と同じやり方）
+const tsukuru = async (b, ts) => { const g = await new Promise((ok, ng) => new GLTFLoader().parse(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer, '', ok, ng)), s = new THREE.Scene(), ms = [];
+  s.add(new THREE.HemisphereLight(0xeef3f8, 0xcfc4b6, 1.6)); const sun = new THREE.DirectionalLight(0xfff0dc, 2.8); sun.position.set(-4, 9, 7); const f = new THREE.DirectionalLight(0xdfe8f2, .5); f.position.set(6, 3, -5); s.add(sun, f);
+  g.scene.traverse(o => { if (!o.isMesh) return; if (/^Icosphere/.test(o.name)) { o.visible = false; return; } o.frustumCulled = false; [].concat(o.material).forEach(x => { x.metalness = 0; x.roughness = 1; x.metalnessMap = x.roughnessMap = null; if (x.emissive) { x.emissive.setRGB(0, 0, 0); x.emissiveMap = null; } ms.push(x); }); });
+  s.add(g.scene, new THREE.Mesh(new THREE.CircleGeometry(.42, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xc3ccd1 }))); return { s, ms, ts: await Promise.all(ts.map(e)), mx: new THREE.AnimationMixer(g.scene), an: g.animations }; };
+const [A, B] = await Promise.all([tsukuru(IRO.a, IRO.at), tsukuru(IRO.b, IRO.bt)]);
+const cam = new THREE.PerspectiveCamera(28, 1, .01, 50), a = +(Q.get('a') || 0) * Math.PI / 180, D = +(Q.get('d') || 2.9); cam.position.set(Math.sin(a) * D, .75, Math.cos(a) * D); const ctl = new OrbitControls(cam, r.domElement); ctl.target.set(0, .4, 0); ctl.update();
+let X = Q.get('ima') ? B : A, U = Q.get('u') || 'Idle', T = 0; const $ = q => document.querySelector(q), NA = { Idle: '待機', Walk: '歩く', Run: '走る', Skip: 'スキップ', Wave: '手を振る' };
+const awase = () => { for (const s of [A, B]) { s.mx.stopAllAction(); s.ac = s.mx.clipAction(s.an.find(x => x.name === U)).reset().play(); } document.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.n === U || b.X === X)); };
+const btn = (o, t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => { f(); awase(); }; $(o).append(b); return b; };
+btn('#d', '新しい娘（横ポニーテール）', () => X = A).X = A; btn('#d', '今の盤の娘', () => X = B).X = B; for (const n in NA) btn('#u', NA[n], () => { U = n; T = 0; }).dataset.n = n; awase();
+let t0 = performance.now(); (function kaku(t) { const W = innerWidth, H = innerHeight; T += Math.min(.05, Math.max(0, (t - t0) / 1000 || 0)); t0 = t || t0; if (Q.get('t')) T = +Q.get('t'); X.mx.setTime(T % X.ac.getClip().duration); ctl.update(); r.setSize(W, H, false); r.domElement.style.width = W + 'px'; r.domElement.style.height = H + 'px'; cam.aspect = W / 4 / H; cam.updateProjectionMatrix();
+  X.ts.forEach((m, i) => { X.ms.forEach(x => x.map = m); r.setViewport(i * W / 4, 0, W / 4, H); r.setScissor(i * W / 4, 0, W / 4, H); r.render(X.s, cam); }); requestAnimationFrame(kaku); })(t0);
+window.DEKITA = true;
+</script></html>

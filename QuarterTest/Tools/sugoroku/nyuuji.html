@@ -1438,7 +1438,8 @@ function stvCam(c) { STV.cam.position.copy(c.pos); STV.cam.lookAt(c.at); }
 // モデル・色違いの絵・大きさの手直しは park12.html の KIDS_M7・KIDS_M7_ADJ と同じ（直す時は両方）。上の GIRLS の urls（古いモデル）は抑えとして残し、?kids=old で使う
 const KIDS_OLD = new URLSearchParams(location.search).get('kids') === 'old';
 const KIDS_M7 = {   // ジャンル名 → [モデル（CDN の名前）, 1〜4P の色違いの絵（CDN の名前）]
-  '元気少女': ['0ea6bb97-c953-4bbc-9de1-37c7757c9407.zip', ["4f258e40-0432-463b-9ec7-3dcfa1a7f084.jpg", "4f73fa66-88c5-42f9-be6c-84e3e4769529.jpg", "d2f4dc56-5a7b-47fc-9420-bf3a936f8b65.jpg", "573ebf75-11d5-48e3-b045-199965c0d9c3.jpg"]],
+  // 2026-12-27「この色で決定、盤・公園・学校・対決の娘を入れ替えて」：元気少女を横ポニーテールの娘に（map/kinder_pony/genki_yoko2_m71_v2_karui.glb と 1〜4p_tex.jpg）。前は meshy7/genki_g2_m7_v17（0ea6bb97-c953-4bbc-9de1-37c7757c9407）、絵は 4f258e40-0432-463b-9ec7-3dcfa1a7f084 ほか
+  '元気少女': ['eae0c3a4-bb3e-43d7-9fad-a044a5caa2a3.zip', ["85f90dc3-f281-4896-86c2-298c1a2cd070.jpg", "4581070b-f8f5-4732-abca-d4ab1d6772a7.jpg", "1c221af9-5c0e-433b-aa69-ede70356029f.jpg", "a21f8720-cfb5-4e20-a6f2-48a160b245af.jpg"]],
   'お嬢様': ['f94037ad-5ef8-4b93-bddf-f35e71395e9e.zip', ["41269e65-6526-44e3-8adf-67e8549be27c.jpg", "4c0e4618-d63f-40ce-ae96-edfc9a4163c6.jpg", "44b2374e-c245-499b-bff7-3554f820e84f.jpg", "34018bf6-cca6-46d4-a479-0734855bfe3a.jpg"]],
   '秀才少女': ['cdb0b8e8-45e1-415d-b895-7e9a5e77fce8.zip', ["09ee78a4-49f5-45fd-8bb3-dfdae0e37b7d.jpg", "f8e2d31b-5647-4e72-ba55-38c60e5bef72.jpg", "b6579905-6729-4612-a3e5-d2f17bca569a.jpg", "9f20aefd-79f0-4889-b4a2-b13094a73cca.jpg"]],
   'ギャル少女': ['746dcb98-e8cb-49cd-94ad-f1a5afe8212b.zip', ["85dede86-8943-4649-be18-4b83a42341f9.jpg", "01a5fd79-dc14-4c49-9779-1c17c70a524c.jpg", "b2c66b52-0055-492c-b661-0c020856a163.jpg", "038752d7-0157-408a-9298-c6a31e6092b1.jpg"]],

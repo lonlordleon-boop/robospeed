@@ -1,0 +1,29 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>横ポニーテールの娘の動きを見る</title>
+<!-- 2026-12-27：横ポニーテールの娘（1P）に骨と動きを入れた物を、今の盤の娘と並べて見る、確かめ用のページ。確かめ用の引数：?ko=コマ割り で 1 つの動きを並べる（&u=動き &a=横の角度 &e=上下の角度 &d=遠さ &y=高さ &dare=ima） -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<style>body{margin:0;background:#dfe6ea;font:600 15px/1.5 "Yu Gothic UI",sans-serif;color:#1c1f26;overflow:hidden}canvas{display:block}
+#u{position:fixed;left:0;right:0;bottom:44px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#u button{font:inherit;min-height:44px;padding:0 18px;border:1px solid #b9c3ca;border-radius:10px;background:#fff;cursor:pointer}#u button.on{background:#1f6fb2;color:#fff;border-color:#1f6fb2}#t{position:fixed;left:0;right:0;top:12px;display:flex;pointer-events:none}#t b{flex:1;text-align:center}#n{position:fixed;left:0;right:0;bottom:12px;text-align:center;color:#555}</style>
+<div id="t"><b>新しい娘（横ポニーテール）</b><b>今の盤の娘</b></div><div id="u"></div><div id="n">ドラッグで回す・ホイールで寄る</div>
+<script src="pony_ugoki_data.js"></script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const Q = new URLSearchParams(location.search), MEN = Q.get('men'), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.prepend(r.domElement); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.toneMapping = THREE.LinearToneMapping; r.toneMappingExposure = .85; r.setClearColor(0xdfe6ea); r.setScissorTest(true);
+const yomu = b => new Promise((ok, ng) => new GLTFLoader().parse(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer, '', ok, ng));
+const tsukuru = async (b, ima) => { const g = await yomu(b), s = new THREE.Scene(), m = g.scene; s.add(new THREE.HemisphereLight(0xeef3f8, 0xcfc4b6, 1.6)); const sun = new THREE.DirectionalLight(0xfff0dc, 2.8); sun.position.set(-4, 9, 7); const f = new THREE.DirectionalLight(0xdfe8f2, .5); f.position.set(6, 3, -5); s.add(sun, f);
+  let n = 0; m.traverse(o => { if (!o.isMesh) return; if (/^Icosphere/.test(o.name)) { o.visible = false; return; } n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; [].concat(o.material).forEach(x => { x.metalness = 0; x.roughness = 1; x.metalnessMap = x.roughnessMap = null; if (x.emissive) { x.emissive.setRGB(0, 0, 0); x.emissiveMap = null; } if (Q.get('shiro')) { x.map = null; x.normalMap = null; } x.needsUpdate = true; }); });
+  const bx = new THREE.Box3(); m.updateMatrixWorld(true); m.traverse(o => { if (o.isMesh && o.visible) bx.expandByObject(o); }); const h = bx.max.y - bx.min.y;  const c = bx;
+  s.add(m); { const y = new THREE.Mesh(new THREE.CircleGeometry(.5, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xc3ccd1 })); s.add(y); }
+  s.userData.mx = new THREE.AnimationMixer(m); s.userData.an = g.animations;
+  s.userData.men = Math.round(n); s.userData.ookisa = [c.max.x - c.min.x, c.max.y - c.min.y, c.max.z - c.min.z].map(v => +v.toFixed(3)); return s; };
+const A = await tsukuru(PONY.atarashii), B = PONY.ima ? await tsukuru(PONY.ima, true) : null; window.KAZU = { A: A.userData, B: B && B.userData };
+const cam = new THREE.PerspectiveCamera(28, 1, .01, 50), YY = +(Q.get('y') || .47); cam.position.set(0, .62, 2.6); const ctl = new OrbitControls(cam, r.domElement); ctl.target.set(0, YY, 0); ctl.update();
+const kaku = (s, x, y, w, h, c) => { r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); c.aspect = w / h; c.updateProjectionMatrix(); r.render(s, c); };
+let T = 0; const NA = { Idle: '待機', Walk: '歩く', Run: '走る', Skip: 'スキップ', Wave: '手を振る' }, U = document.querySelector('#u');
+const erabu = n => { T = 0; for (const s of [A, B]) { s.userData.mx.stopAllAction(); s.userData.ac = s.userData.mx.clipAction(s.userData.an.find(x => x.name === n)).reset().play(); } [...U.children].forEach(b => b.classList.toggle('on', b.dataset.n === n)); };
+const awase = t => { for (const s of [A, B]) { s.userData.mx.setTime(t % s.userData.ac.getClip().duration); s.updateMatrixWorld(true); } };
+for (const n in NA) { const b = document.createElement('button'); b.textContent = NA[n]; b.dataset.n = n; b.onclick = () => erabu(n); U.append(b); } erabu(Q.get('u') || 'Walk');
+const KO = +Q.get('ko'); if (KO) { ['#t', '#n', '#u'].forEach(q => document.querySelector(q).style.display = 'none'); const W = innerWidth, H = innerHeight, n = Math.ceil(Math.sqrt(KO * W / H)), m = Math.ceil(KO / n), s = Q.get('dare') ? B : A, a = +(Q.get('a') || 0) * Math.PI / 180, e = +(Q.get('e') || 4) * Math.PI / 180, d = +(Q.get('d') || 2.3), c = cam.clone(); r.setSize(W, H, false); c.position.set(Math.sin(a) * Math.cos(e) * d, YY + Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d); c.lookAt(0, YY, 0); for (let i = 0; i < KO; i++) { awase(s.userData.ac.getClip().duration * i / KO); kaku(s, (i % n) * W / n, H * (1 - ((i / n | 0) + 1) / m), W / n, H / m, c); } }
+else { let t0 = performance.now(); (function f(t) { const W = innerWidth, H = innerHeight; T += Math.min(.05, Math.max(0, (t - t0) / 1000 || 0)); t0 = t || t0; awase(T); ctl.update(); r.setSize(W, H, false); r.domElement.style.width = W + 'px'; r.domElement.style.height = H + 'px'; kaku(A, 0, 0, W / 2, H, cam); kaku(B, W / 2, 0, W / 2, H, cam); requestAnimationFrame(f); })(t0); }
+window.DEKITA = true;
+</script></html>

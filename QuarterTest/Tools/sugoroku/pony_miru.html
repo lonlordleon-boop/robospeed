@@ -1,0 +1,32 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>横ポニーテールの 3D を見る</title>
+<!-- 2026-12-26：Higgsfield 経由の Meshy 7.1 でどれだけできるかを見る、確かめ用のページ。左＝新しい 3D、右＝今の盤の娘。光は幼児期の街（machi3d.js）と同じ。?men=1 で、6 方向を並べる -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<style>body{margin:0;background:#dfe6ea;font:600 15px/1.5 "Yu Gothic UI",sans-serif;color:#1c1f26;overflow:hidden}canvas{display:block}
+#t{position:fixed;left:0;right:0;top:12px;display:flex;pointer-events:none}#t b{flex:1;text-align:center}#n{position:fixed;left:0;right:0;bottom:12px;text-align:center;color:#555}</style>
+<div id="t"><b>新しい 3D（Meshy 7.1）</b><b>今の盤の娘</b></div><div id="n">ドラッグで回す・ホイールで寄る</div>
+<script src="pony_miru_data.js"></script>
+<script type="module">
+import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const Q = new URLSearchParams(location.search), MEN = Q.get('men'), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.prepend(r.domElement); r.setPixelRatio(Math.min(2, devicePixelRatio)); r.toneMapping = THREE.LinearToneMapping; r.toneMappingExposure = .85; r.setClearColor(0xdfe6ea); r.setScissorTest(true);
+const yomu = b => new Promise((ok, ng) => new GLTFLoader().parse(Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer, '', ok, ng));
+const tsukuru = async (b, ima) => { const g = await yomu(b), s = new THREE.Scene(), m = g.scene; s.add(new THREE.HemisphereLight(0xeef3f8, 0xcfc4b6, 1.6)); const sun = new THREE.DirectionalLight(0xfff0dc, 2.8); sun.position.set(-4, 9, 7); const f = new THREE.DirectionalLight(0xdfe8f2, .5); f.position.set(6, 3, -5); s.add(sun, f);
+  let n = 0; m.traverse(o => { if (!o.isMesh) return; if (/^Icosphere/.test(o.name)) { o.visible = false; return; } n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; [].concat(o.material).forEach(x => { x.metalness = 0; x.roughness = 1; x.metalnessMap = x.roughnessMap = null; if (x.emissive) { x.emissive.setRGB(0, 0, 0); x.emissiveMap = null; } if (Q.get('shiro')) { x.map = null; x.normalMap = null; } x.needsUpdate = true; }); });
+  const bx = new THREE.Box3(); m.updateMatrixWorld(true); m.traverse(o => { if (o.isMesh && o.visible) bx.expandByObject(o); }); const h = bx.max.y - bx.min.y; m.scale.multiplyScalar(1 / h); m.updateMatrixWorld(true); const c = new THREE.Box3(); m.traverse(o => { if (o.isMesh && o.visible) c.expandByObject(o); });
+  m.position.y -= c.min.y; if (!ima) { m.position.x -= (c.min.x + c.max.x) / 2; } m.position.z -= (c.min.z + c.max.z) / 2; s.add(m);
+  if (ima) { const a = g.animations.find(x => x.name === 'Idle'); if (a) { const mx = new THREE.AnimationMixer(m); mx.clipAction(a).play(); mx.update(.01); } }
+  s.userData.men = Math.round(n); s.userData.ookisa = [c.max.x - c.min.x, c.max.y - c.min.y, c.max.z - c.min.z].map(v => +v.toFixed(3)); return s; };
+const A = await tsukuru(PONY.atarashii), B = PONY.ima ? await tsukuru(PONY.ima, true) : null; window.KAZU = { A: A.userData, B: B && B.userData };
+const cam = new THREE.PerspectiveCamera(28, 1, .01, 50), at = new THREE.Vector3(0, +(Q.get('y') || .5), 0); cam.position.set(0, .62, 2.6); const ctl = new OrbitControls(cam, r.domElement); ctl.target.copy(at); ctl.update();
+const kaku = (s, x, y, w, h, c) => { r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); c.aspect = w / h; c.updateProjectionMatrix(); r.render(s, c); };
+const hiku = () => { const W = innerWidth, H = innerHeight; r.setSize(W, H, false); r.domElement.style.width = W + 'px'; r.domElement.style.height = H + 'px';
+  const KK = Q.get('k'); /* ?men=1&k=横の角度:上下の角度:x:y:z:遠さ;… で、好きな向きから寄る。&shiro=1 は絵を外して形だけ、&uv=1 は面の向きの色 */
+  if (KK) { document.querySelector('#t').style.display = document.querySelector('#n').style.display = 'none'; const L = KK.split(';').map(v => v.split(':').map(Number)), n = Math.ceil(Math.sqrt(L.length)), m = Math.ceil(L.length / n); L.forEach(([a, b, x, y, z, d], i) => { const c = cam.clone(), t = new THREE.Vector3(x, y, z); a *= Math.PI / 180; b *= Math.PI / 180; c.near = .01; c.position.set(x + Math.sin(a) * Math.cos(b) * d, y + Math.sin(b) * d, z + Math.cos(a) * Math.cos(b) * d); c.lookAt(t); kaku(MEN === '2' ? B : A, (i % n) * W / n, H * (1 - ((i / n | 0) + 1) / m), W / n, H / m, c); }); }
+  else if (MEN) { document.querySelector('#t').hidden = document.querySelector('#n').hidden = true; document.querySelector('#t').style.display = 'none'; const K = [0, 45, 90, 180, 270, 315], d = +(Q.get('d') || 2.6), s = MEN === '2' ? B : A; K.forEach((k, i) => { const c = cam.clone(), a = k * Math.PI / 180; c.position.set(Math.sin(a) * d, at.y + .1, Math.cos(a) * d); c.lookAt(at); kaku(s, (i % 3) * W / 3, H / 2 * (1 - (i / 3 | 0)), W / 3, H / 2, c); }); }
+  else { kaku(A, 0, 0, W / 2, H, cam); if (B) kaku(B, W / 2, 0, W / 2, H, cam); } };
+if (Q.get('uv')) A.overrideMaterial = new THREE.MeshNormalMaterial();
+if (MEN) { hiku(); onresize = hiku; } else (function m() { ctl.update(); hiku(); requestAnimationFrame(m); })();
+/* 穴の検査：面の裏側を赤く塗り、KENSA([[横,上下],…],[x,y,z],遠さ) で、赤く見える点の数を向きごとに返す */
+window.KENSA = (L, t, d) => { const o = [], N = 500, rt = new THREE.WebGLRenderTarget(N, N), b = new Uint8Array(N * N * 4), ms = []; A.traverse(x => { if (x.isMesh) ms.push([x, x.material]); }); const ao = new THREE.MeshBasicMaterial({ color: 0x0000ff }), ak = new THREE.MeshBasicMaterial({ color: 0xff0000, side: THREE.BackSide }); const ku = ms.map(([x]) => { const y = x.clone(); y.material = ak; x.parent.add(y); x.material = ao; return y; }); r.setRenderTarget(rt); r.setScissorTest(false); const c = new THREE.PerspectiveCamera(28, 1, .01, 50), v = new THREE.Vector3(...t); for (const [p, q] of L) { const a = p * Math.PI / 180, e = q * Math.PI / 180; c.position.set(v.x + Math.sin(a) * Math.cos(e) * d, v.y + Math.sin(e) * d, v.z + Math.cos(a) * Math.cos(e) * d); c.lookAt(v); c.updateMatrixWorld(); r.clear(); r.render(A, c); r.readRenderTargetPixels(rt, 0, 0, N, N, b); let n = 0; for (let i = 0; i < b.length; i += 4) if (b[i] > 200 && b[i + 2] < 60) n++; o.push(n); } r.setRenderTarget(null); r.setScissorTest(true); ku.forEach(y => y.parent.remove(y)); ms.forEach(([x, m]) => x.material = m); return o; };
+window.DEKITA = true;
+</script></html>
