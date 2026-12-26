@@ -4,12 +4,12 @@
 //   「動きを減らす」にしている人には、瞬きだけにする
 const UGOKI = (() => {
   const VS = `#version 300 es
-in vec2 p; out vec2 t; uniform float iki,katamuki,kaze,mage,kubi; uniform int shurui; uniform vec2 hiji; uniform vec3 mageru; uniform vec4 kamiX,kamiY;
+in vec2 p; out vec2 t; uniform float iki,katamuki,kaze,mage,kubi; uniform int shurui; uniform vec2 hiji; uniform vec3 mageru; uniform vec4 kamiX,kamiY; uniform vec2 tomeru;
 float s01(float a,float b,float x){ x=clamp((x-a)/(b-a),0.,1.); return x*x*(3.-2.*x); }
 vec2 mawasu(vec2 q,vec2 n,float r){ vec2 d=q-n; return n+vec2(d.x*cos(r)-d.y*sin(r),d.x*sin(r)+d.y*cos(r)); }
 void main(){ vec2 q=p; float a=s01(kubi+19.,kubi-46.,p.y);
   if(shurui==2){ a=0.; q=mawasu(q,hiji,mage*s01(mageru.x,mageru.y,p.x+sign(mageru.y-mageru.x)*max(0.,mageru.z-p.y))); }                              // ひじから先
-  else { float z=max(s01(kamiX.x,kamiX.y,p.x),s01(kamiX.z,kamiX.w,p.x))*s01(kamiY.z,kamiY.y,p.y),s=clamp((p.y-kamiY.x)/(kamiY.y-kamiY.x),0.,1.); a=max(a,z); q.x+=kaze*kamiY.w*s*s*z; q.y-=abs(kaze)*2.*s*z; }   // 髪：下の先ほど揺れ、頭といっしょに動く
+  else { float z=max(s01(kamiX.x,kamiX.y,p.x)*s01(tomeru.x,tomeru.y,p.y),s01(kamiX.z,kamiX.w,p.x))*s01(kamiY.z,kamiY.y,p.y),s=clamp((p.y-kamiY.x)/(kamiY.y-kamiY.x),0.,1.); a=max(a,z); q.x+=kaze*kamiY.w*s*s*z; q.y-=abs(kaze)*2.*s*z; }   // 髪：下の先ほど揺れ、頭といっしょに動く
   q=mawasu(q,vec2(428.,kubi),katamuki*a);                                                               // 首を中心に、頭をかたむける
   float up=s01(960.,540.,p.y); q.y-=iki*5.*up; q.x+=(q.x-428.)*iki*.006*up;                             // 息づかい：足は動かず、肩から上が上下する
   t=p/vec2(867.,1300.); gl_Position=vec4(q.x/433.5-1.,1.-q.y/650.,0.,1.); }`;
@@ -25,7 +25,7 @@ precision mediump float; in vec2 t; out vec4 c; uniform sampler2D e; uniform flo
     const X = 58, Y = 87, v = [], ix = []; for (let y = 0; y <= Y; y++) for (let x = 0; x <= X; x++) { v.push(x / X * 867, y / Y * 1300); if (x < X && y < Y) { const i = y * (X + 1) + x; ix.push(i, i + 1, i + X + 1, i + 1, i + X + 2, i + X + 1); } }
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
     const p = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(p); gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
-    const U = Object.fromEntries(['iki', 'katamuki', 'kaze', 'mage', 'shurui', 'koi', 'kubi', 'hiji', 'mageru', 'kamiX', 'kamiY'].map(n => [n, gl.getUniformLocation(pr, n)])), T = {};
+    const U = Object.fromEntries(['iki', 'katamuki', 'kaze', 'mage', 'shurui', 'koi', 'kubi', 'hiji', 'mageru', 'kamiX', 'kamiY', 'tomeru'].map(n => [n, gl.getUniformLocation(pr, n)])), T = {};
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     await Promise.all(Object.entries(E).map(async ([n, u]) => { const i = new Image(); i.src = u; await i.decode(); const t = T[n] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, i); gl.generateMipmap(gl.TEXTURE_2D);
       [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(a => gl.texParameteri(gl.TEXTURE_2D, ...a)); }));
@@ -39,7 +39,7 @@ precision mediump float; in vec2 t; out vec4 c; uniform sampler2D e; uniform flo
       const d = shizuka ? -1 : t - te, ageru = d < 0 ? 0 : Math.min(s01(d / .2), s01((FURU - d) / .2)), f = ageru;   // 0＝下ろしている、1＝挙げている
       const furi = d < 0 ? 0 : O.hajime * (1 - s01(d / .38)) + O.hajime * (1 - s01((FURU - d) / .38)) + Math.sin((d - .38) * 11.5) * .2 * s01((d - .3) / .25) * s01((FURU - .35 - d) / .25);
       gl.uniform1f(U.iki, shizuka ? 0 : Math.sin(t * 2.1) * .5 + .5 + f * .25); gl.uniform1f(U.katamuki, shizuka ? 0 : yurayura(t * .9) * .013 + f * .03 * O.muki); gl.uniform1f(U.kaze, shizuka ? 0 : yurayura(t * 1.25 - .7) * .55 + f * Math.sin(d * 5.75 - 1) * .4); gl.uniform1f(U.mage, furi * O.muki);
-      const hari = (n, k = 1, s = 0) => { if (k <= 0) return; gl.uniform1i(U.shurui, s); gl.uniform1f(U.koi, k); gl.bindTexture(gl.TEXTURE_2D, T[n]); gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_SHORT, 0); };
+      const hari = (n, k = 1, s = 0) => { if (k <= 0) return; gl.uniform1i(U.shurui, s); gl.uniform1f(U.koi, k); gl.uniform2fv(U.tomeru, n === 'age' && O.tomeru || [9999, 9998]); gl.bindTexture(gl.TEXTURE_2D, T[n]); gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_SHORT, 0); };
       hari('moto', Math.min(1, 2 - f * 2)); hari('age', Math.min(1, f * 2)); hari('ude', Math.min(1, f * 2), 2); hari('toji', maba(t - me));
     }
     const t0 = performance.now(), ima = () => (performance.now() - t0) / 1000; let ugoku = true;
