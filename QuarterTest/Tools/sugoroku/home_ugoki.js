@@ -44,7 +44,7 @@ precision mediump float; in vec2 t; out vec4 c; uniform sampler2D e,m; uniform f
       const hari = (n, k = 1, s = 0) => { if (k <= 0) return; gl.uniform1i(U.shurui, s); gl.uniform1f(U.koi, k); gl.uniform2fv(U.tomeru, n === 'age' && O.tomeru || [9999, 9998]); gl.bindTexture(gl.TEXTURE_2D, T[n]); gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_SHORT, 0); };
       // 挙げ下ろし：透かして入れ替えると腕が薄く 2 本に見えるので、透かさない（2026-12-26「挙げ始めに腕が薄く重なるのも直して」）。下ろした腕をひじから振り上げ（KIRI 秒）、その勢いのまま挙げた腕に替える。肩ひもを持つ小学生は、手を肩ひもの方から開く（O.hajime がマイナス）
       const hashi = Math.min(d, FURU - d), furiage = O.shita && hashi < KIRI ? hashi / KIRI : 1;
-      if (hashi < 0) hari('moto'); else { gl.uniform1f(U.kiru, furiage < 1 ? O.shita[1] + 40 : -1); hari('age'); gl.uniform1f(U.kiru, -1);   /* 振り上げている間は、挙げた腕の付け根が元の姿からはみ出す所を隠す */ if (furiage < 1) { gl.uniform1f(U.mage, -O.shita[2] * furiage * furiage * O.muki); hari('shita', 1, 3); } else hari('ude', 1, 2); } hari('toji', maba(t - me));
+      if (hashi < 0) hari('moto'); else { gl.uniform1f(U.kiru, furiage < 1 ? O.shita[1] + 40 : -1); hari('age'); gl.uniform1f(U.kiru, -1);   /* 振り上げている間は、挙げた腕の付け根が元の姿からはみ出す所を隠す */ if (furiage < 1) { gl.uniform1f(U.mage, -O.shita[2] * furiage * furiage * O.muki); hari('shita', 1, 3); if (T.kaban) hari('kaban');   /* 鞄は、振り上げる腕より手前（お嬢様・芸術の私立だけ） */ } else hari('ude', 1, 2); } hari('toji', maba(t - me));
     }
     const t0 = performance.now(), ima = () => (performance.now() - t0) / 1000; let ugoku = true;
     const mawasu = () => { if (!ugoku || !cv.isConnected) return; kaku(ima()); requestAnimationFrame(mawasu); }; mawasu();
