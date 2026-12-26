@@ -6399,6 +6399,7 @@ addEventListener('message', ev => {                  // 双六の盤（board.htm
     return;
   }
   if (m.type !== 'kansatsu-stats') return;
+  if (m.duel === 'balloon' && !ROOM.built) buildRoom(); if (m.duel === 'amida' && !AM.built) buildAmidaStatic(); if (m.duel === 'nawa' && !NW.built) buildNawa(); if (m.duel === 'daruma' && !DR.built) buildDaruma();
   watchSumiIreru(m.sumi);                            // 途中の保存から始めた時：済んだ出来事（2026-12-23）
   watchSetStats(m.stats);
   if (typeof m.mission === 'boolean') WATCH_MISSION.want = m.mission;   // 最終の公園かどうか

@@ -12,6 +12,7 @@
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
 </script>
+<script src="maku.js"></script>   <!-- 幕：作りかけの画面を見せない（2026-12-26） -->
 <style>
 /* ↓ 幼児期の盤（board.html）から写した決まり。直した日付のメモは、あちらにある */
   :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; --up:#1f7a4d; --upbg:#e6f4ec; --down:#b42318; --downbg:#fdecea; }
@@ -575,7 +576,8 @@ $('startBtn').onclick = () => {
   buildBoard(); log('スタート！　誰かがゴールしたら、その周の残りの子が回して、おわりです。');
   S.turn = 0; S.phase = 'shoukai'; draw();
   // machiMatsu().then(shoukai).then(negai).then(startTurn);   // 前。2026-12-23：回す前に、入学式を見せる（2026-12-13「入園式、入学式は、スタート時サイコロを振る前に必ず見せる」）。その間に街を読む
-  nyugakuAll().then(() => Promise.all([machiMatsu(), uriba()])).then(shoukai).then(negai).then(startTurn);
+  MAKU.shimeru();                                      // 入学式と売り場は、幕の上に出る（2026-12-26）
+  nyugakuAll().then(() => Promise.all([machiMatsu(), uriba()])).then(() => { MAKU.akeru(); }).then(shoukai).then(negai).then(startTurn);
 };
 
 // ---- 入学式（2026-12-23。幼児期の盤の入園式 shikiMiseru と同じ形）----
@@ -608,9 +610,9 @@ async function shikiAll(s, ko) {                        // 前：nyugakuAll の�
 function machiYomu() { window.SHOU_MAP = MODE; const e = document.createElement('script'); e.src = 'machi3d_shou.js'; document.body.appendChild(e); }
 async function machiMatsu() {
   if (window.MAP3D || AUTO) return;
-  turnText('街を読み込んでいます…', '少しお待ちください'); document.body.classList.add('matsu');
+  turnText('街を読み込んでいます…', '少しお待ちください'); document.body.classList.add('matsu'); MAKU.shimeru();
   const o = performance.now() + 25000; while (!window.MAP3D && performance.now() < o) await matsu(100);
-  document.body.classList.remove('matsu');
+  await MAKU.junbi(0); document.body.classList.remove('matsu');   // 娘や乗り物も出そろうまで（2026-12-26）
 }
 
 // ---- 盤面の紹介（街の shoukai。幼児期の盤と同じ）----
@@ -1054,14 +1056,14 @@ function gakkouYomu() {
 function gakkouHe(n) {
   const k = S.kids[n]; S.phase = 'event'; turnText('みんなで学校へ', `${k.name}ちゃんが止まった`);
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：みんなでのマスに止まった。全員で学校へ</span>`; log(`${k.name}ちゃん：${doko(k)}・みんなでのマス`); draw(); gakkouYomu();
-  setTimeout(() => { S.chg = {}; G.on = n; $('gakkouTobasu').hidden = true; $('gakkou').classList.add('on'); $('mapWrap').style.display = 'none';   // 街は隠して、描くのを休ませる
+  setTimeout(() => { S.chg = {}; G.on = n; $('gakkouTobasu').hidden = true; MAKU.hairu(); $('gakkou').classList.add('on'); $('mapWrap').style.display = 'none';   // 街は隠して、描くのを休ませる
     G.jikan = setTimeout(() => { $('gakkouTobasu').hidden = false; }, 20000); if (G.junbi) gakkouHajime(); }, ms(WAIT.event, k.cpu));
 }
 function gakkouHajime() {
-  clearTimeout(G.jikan); $('gakkouTobasu').hidden = true;
+  clearTimeout(G.jikan); $('gakkouTobasu').hidden = true; MAKU.haitta();
   G.f.contentWindow.postMessage({ type: 'gakkou-hajime', host: G.on, fast: $('optFast').checked, kids: S.kids.map(k => ({ cpu: k.cpu, kizuna: k.kizuna, stats: { ...k.stats }, school: k.school, kai: k.rireki.reduce((o, r) => { o[r.id] = (o[r.id] || 0) + 1; return o; }, {}) })) }, '*'); G.f.focus();
 }
-function gakkouOwari() { if (G.on === null) return; const n = G.on; G.on = null; clearTimeout(G.jikan); $('gakkou').classList.remove('on'); $('mapWrap').style.display = ''; if (G.junbi) G.f.contentWindow.postMessage({ type: 'gakkou-yasumu' }, '*');
+function gakkouOwari() { if (G.on === null) return; const n = G.on; G.on = null; clearTimeout(G.jikan); MAKU.modoru(); $('gakkou').classList.remove('on'); $('mapWrap').style.display = ''; if (G.junbi) G.f.contentWindow.postMessage({ type: 'gakkou-yasumu' }, '*');
   S.last = `${dot(S.kids[n])}<span>学校での結果を能力に入れました。双六の続きです。</span>`; draw(); evTsugi(S.kids.every(k => k.cpu)); }
 addEventListener('message', ev => { if (!G.f || ev.source !== G.f.contentWindow || !ev.data) return; const m = ev.data;
   if (m.type === 'gakkou-junbi') { G.junbi = true; if (G.on !== null) gakkouHajime(); }
@@ -1117,14 +1119,14 @@ async function taiketsuHe(n) {
 function taiketsuYaru(n, g, e = n) {                    // n：止まった子／e：種目を選んだ子（「対決の指名」を使った時は、止まった子とちがう）
   const k = S.kids[e]; TK.g = g; S.lastGame = g.key; turnText('全員で対決', `対決：${g.name}`);
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>${k.cpu ? '（CPU）' : ''}は「${g.name}」を選んだ</span>`; draw();
-  setTimeout(() => { S.chg = {}; TK.on = n; $('taiketsuTobasu').hidden = true; $('taiketsu').classList.add('on'); $('mapWrap').style.display = 'none';   // 街は隠して、描くのを休ませる
+  setTimeout(() => { S.chg = {}; TK.on = n; $('taiketsuTobasu').hidden = true; MAKU.hairu(); $('taiketsu').classList.add('on'); $('mapWrap').style.display = 'none';   // 街は隠して、描くのを休ませる
     if (!TK.p[g.key]) { const f = document.createElement('iframe'); f.title = g.name; TK.p[g.key] = { f, junbi: false }; f.src = g.koen ? g.src + '?kids=' + encodeURIComponent(JSON.stringify(S.kids.map(x => ({ name: x.name, genre: x.genre, cpu: x.cpu, money: 0, stats: { ...x.stats } })))) : g.src + '?ban=1#' + encodeURIComponent(JSON.stringify(S.kids.map(x => ({ name: x.name, genre: x.genre, cpu: x.cpu })))); $('taiketsu').prepend(f); }
     Object.entries(TK.p).forEach(([key, q]) => q.f.classList.toggle('ima', key === g.key));
     tkOoi(g.koen ? `<b>対決：${g.name}</b><p>用意しています…</p>` : '');
     TK.jikan = setTimeout(() => { $('taiketsuTobasu').hidden = false; }, 20000); if (TK.p[g.key].junbi) taiketsuHajime(); }, ms(k.cpu ? WAIT.event : 200, k.cpu));
 }
 const tkOoi = h => { $('tkOoi').innerHTML = h && `<div>${h}</div>`; $('tkOoi').hidden = !h; };   // 種目のページの上にかぶせる札（koen の種目だけ）
-function taiketsuHajime() { const f = TK.p[TK.g.key].f; clearTimeout(TK.jikan); $('taiketsuTobasu').hidden = true;
+function taiketsuHajime() { const f = TK.p[TK.g.key].f; clearTimeout(TK.jikan); $('taiketsuTobasu').hidden = true; MAKU.haitta(TK.g.koen ? 320 : 120);
   if (TK.g.koen) { TK.kk = []; const w = f.contentWindow; w.postMessage({ type: 'kansatsu-stats', stats: S.kids.map(k => k.stats), label: '対決', acts: 1, host: TK.on, mission: false, duel: TK.g.key, orders: null, react: null }, '*'); w.postMessage({ type: 'kansatsu-show', on: true }, '*'); setTimeout(() => tkOoi(''), 300); f.focus(); return; }
   f.contentWindow.postMessage({ type: 'taiketsu-hajime', kids: S.kids.map(k => ({ cpu: k.cpu })) }, '*'); f.focus(); }
 // koen の種目：1 人ずつ届く結果を能力に足し、終わったら、本当に動いた数の表を出す
@@ -1133,7 +1135,7 @@ function koenKekka(m) { const k = S.kids[m.i]; if (!k || TK.kk.some(a => a.i ===
 function koenOwari() { const n = TK.on, moto = TK.kk.slice().sort((a, b) => a.ochita - b.ochita || a.i - b.i), modoru = () => { if (TK.on === n && !$('tkOoi').hidden) taiketsuOwari(moto.length ? '対決の結果を能力に入れました。' : '対決はできませんでした。'); };
   tkOoi(`<b>${TK.g.name}の結果</b>${moto.length ? `<table>${moto.map(a => `<tr><td>${dot(S.kids[a.i])} ${S.kids[a.i].name}ちゃん</td><td>${a.ochita ? '落ちた' : '渡りきった'}</td><td>${chips(a.d) || '±0'}</td></tr>`).join('')}</table>` : '<p>対決はできませんでした</p>'}<button class="btn" id="tkModoru">双六へもどる</button>`);
   $('tkModoru').onclick = modoru; if (S.kids.every(k => k.cpu)) setTimeout(modoru, ms(1800, true)); else $('tkModoru').focus({ preventScroll: true }); }
-function taiketsuOwari(moji) { if (TK.on === null) return; const n = TK.on, q = TK.p[TK.g.key]; TK.on = null; clearTimeout(TK.jikan); $('taiketsu').classList.remove('on'); $('mapWrap').style.display = ''; tkOoi(''); if (q && TK.g.koen) { q.f.remove(); delete TK.p[TK.g.key]; } else if (q && q.junbi) q.f.contentWindow.postMessage({ type: 'taiketsu-yasumu' }, '*');
+function taiketsuOwari(moji) { if (TK.on === null) return; const n = TK.on, q = TK.p[TK.g.key]; TK.on = null; clearTimeout(TK.jikan); MAKU.modoru(); $('taiketsu').classList.remove('on'); $('mapWrap').style.display = ''; tkOoi(''); if (q && TK.g.koen) { q.f.remove(); delete TK.p[TK.g.key]; } else if (q && q.junbi) q.f.contentWindow.postMessage({ type: 'taiketsu-yasumu' }, '*');
   S.last = `${dot(S.kids[n])}<span>${moji}双六の続きです。</span>`; draw(); evTsugi(S.kids.every(k => k.cpu)); }
 addEventListener('message', ev => { const q = Object.values(TK.p).find(x => x.f.contentWindow === ev.source); if (!q || !ev.data) return; const m = ev.data, ima = TK.on !== null && q === TK.p[TK.g.key];
   if (m.type === 'taiketsu-junbi' || m.type === 'kansatsu-ready') { q.junbi = true; if (ima) taiketsuHajime(); }
@@ -1184,14 +1186,14 @@ function owari() {
 function usagiHe() {
   const f = document.createElement('iframe'); f.title = 'うさぎの緊急ミッション';
   f.src = 'gakkou_usagi.html?ban=1' + (S.kids.every(k => k.cpu) ? '&auto=1' : '') + '#' + encodeURIComponent(JSON.stringify(S.kids.map(k => ({ name: k.name, genre: k.genre, cpu: k.cpu }))));
-  $('usagiTobasu').hidden = true; $('usagi').prepend(f); $('usagi').classList.add('on'); $('mapWrap').style.display = 'none';   // 街は隠して、描くのを休ませる
+  $('usagiTobasu').hidden = true; $('usagi').prepend(f); MAKU.hairu(); $('usagi').classList.add('on'); $('mapWrap').style.display = 'none';   // 街は隠して、描くのを休ませる
   let sunda = false; const jikan = setTimeout(() => { $('usagiTobasu').hidden = false; }, 20000);
   const oku = kekka => { if (sunda) return []; sunda = true;
     const ds = S.kids.map((k, i) => { const r = kekka.find(o => o.i === i), d = r ? pfAdj(k, r.d) : {}; Object.entries(d).forEach(([s, v]) => { k.stats[s] = Math.max(0, k.stats[s] + v); }); if (r) log(`${k.name}ちゃん${k.cpu ? '（CPU）' : ''}：うさぎを ${r.toru} 匹（${r.juni} 位） ${chips(d)}`); return d; });
     hozon('end'); draw(); return ds; };
-  const tojiru = () => { clearTimeout(jikan); removeEventListener('message', kiku); f.remove(); $('usagi').classList.remove('on'); $('mapWrap').style.display = ''; shimekukuri(); };
+  const tojiru = () => { clearTimeout(jikan); removeEventListener('message', kiku); f.remove(); MAKU.modoru(); $('usagi').classList.remove('on'); $('mapWrap').style.display = ''; shimekukuri(); };
   const kiku = ev => { if (ev.source !== f.contentWindow || !ev.data) return; const t = ev.data.type;
-    if (t === 'usagi-junbi') { clearTimeout(jikan); $('usagiTobasu').hidden = true; }
+    if (t === 'usagi-junbi') { clearTimeout(jikan); $('usagiTobasu').hidden = true; MAKU.haitta(); }
     if (t === 'usagi-owari' && Array.isArray(ev.data.kekka)) { const ds = oku(ev.data.kekka); f.contentWindow.postMessage({ type: 'usagi-d', ds }, '*'); }
     if (t === 'usagi-tsugi' && sunda) tojiru(); };
   addEventListener('message', kiku);
@@ -1573,8 +1575,8 @@ if (HOZON) {
     Object.assign(S, h); S.chg = {}; S.slChg = {}; setteiModosu(HOZON); modeKimeru();
     $('tsuzuki').hidden = true; $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
     buildBoard();
-    if (HOZON_TEN[HOZON.ten]) { S.phase = 'end'; $('rollBtn').disabled = true; draw(); return HOZON.ten === 'usagi' ? usagiHe() : shimekukuri(); }   // ゴールの後から（街は待たない）
-    S.phase = 'shoukai'; draw(); machiMatsu().then(startTurn);
+    if (HOZON_TEN[HOZON.ten]) { S.phase = 'end'; $('rollBtn').disabled = true; draw(); MAKU.junbi().then(MAKU.akeru); return HOZON.ten === 'usagi' ? usagiHe() : shimekukuri(); }   // ゴールの後から（街は待たない）
+    S.phase = 'shoukai'; draw(); MAKU.shimeru(); machiMatsu().then(() => { MAKU.akeru(); startTurn(); });
   };
   $('startBtn').textContent = 'はじめから'; $('startBtn').classList.add('sub'); $('startBtn').style.cssText = 'flex:none;white-space:nowrap';
   $('startBtn').nextElementSibling.textContent = '上の 4 人で、新しく始めます。前の続きは、最初の番が来た時に消えます。';
@@ -1599,6 +1601,9 @@ if (new URLSearchParams(location.search).has('flow')) {
 }
 // 通しの入口の「続きから」で来た時（?tsuzuki=1）：もう一度押さなくても続きを始める（街を待つのは、tsBtn の中の machiMatsu）
 if (HOZON && new URLSearchParams(location.search).has('tsuzuki')) $('tsBtn').click();
+
+// 幕を掛けて開いたのに、選ぶ画面で待つ時（前の続きがある・渡された 4 人が無い）は、すぐ開ける（2026-12-26）
+if ($('game').style.display !== 'block' && !(HOZON && new URLSearchParams(location.search).has('tsuzuki'))) MAKU.akeru();
 
 // 確かめ用：board_shou.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める（ゴールまで手を触れずに進む）
 if (AUTO) { FIRST.forEach((k, i) => { $('sCpu' + i).value = '1'; }); $('optFast').checked = true; $('startBtn').click(); }

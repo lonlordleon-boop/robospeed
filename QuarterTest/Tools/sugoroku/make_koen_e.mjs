@@ -27,5 +27,7 @@ rep("function showEventScene(key, lines, onClose, auto = false, charSrc = null) 
 rep('</style>\n\n<header>', '</style>\n<script src="../sugoroku/koen_e_honban.js"></script>\n\n<header>', '見た目');
 rep("  const sig = JSON.stringify(rows); if (sig === WATCH_ST.sig) return;", "  if (window.__koenHonban) window.__koenHonban(watchHandOn(), dm);\n  const sig = JSON.stringify(rows); if (sig === WATCH_ST.sig) return;", '札');
 rep('<ol><li>左の札を押して、', '<ol><li>札を押して、', '案内の札');   // 札は四隅にある
+// 対決の舞台は、VS の画面の間に作っておく（2026-12-26「何かがチラリと見える」：前は、舞台へ移る時に作り、背景の絵が読めるまでの 0.2 秒、箱で組んだ前の舞台が見えていた）
+rep("  if (m.type !== 'kansatsu-stats') return;\n", "  if (m.type !== 'kansatsu-stats') return;\n  if (m.duel === 'balloon' && !ROOM.built) buildRoom(); if (m.duel === 'amida' && !AM.built) buildAmidaStatic(); if (m.duel === 'nawa' && !NW.built) buildNawa(); if (m.duel === 'daruma' && !DR.built) buildDaruma();\n", '舞台を先に作る');
 fs.writeFileSync(path.join(here, 'koen_e.html'), s);
 console.log('koen_e.html を書き出した（差し込み ' + n + ' か所）');

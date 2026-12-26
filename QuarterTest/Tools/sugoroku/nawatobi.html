@@ -240,7 +240,8 @@ function koma(dt) {
 }
 let mae = 0; renderer.setAnimationLoop(t => { const dt = Math.min(0.1, (t - mae) / 1000 || 0); mae = t; if (R.yasumi) return; if (!R.tome) koma(dt); renderer.render(scene, cam); });
 window.NAWA = { R, kids, koma, kaku: () => renderer.render(scene, cam), nawa, oya, cam, miseru, tsugi, THREE };   // 確かめ用
-if (BAN) { R.phase = 'yasumi'; R.yasumi = true; ueKaku(); oyaHe({ type: 'taiketsu-junbi' }); } else youi();
+if (BAN) { R.phase = 'yasumi'; R.yasumi = true; ueKaku(); const o = kids.find(k => !k.cpu), junbi = () => oyaHe({ type: 'taiketsu-junbi' });   // 2026-12-26：最初に跳ぶ子が読めてから知らせる（前は、すぐ。子のいない校庭が見えていた）
+  if (o) Promise.race([yomu(o).catch(() => 0), new Promise(r => setTimeout(r, 7000))]).then(junbi); else junbi(); } else youi();
 </script>
 </body>
 </html>

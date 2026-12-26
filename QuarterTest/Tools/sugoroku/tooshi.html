@@ -11,6 +11,7 @@
      前の開発段階の入口（../preview/tooshi.html）と同じ作り：押すと、前に覚えた名前などを消してから、はじまりのページへ行く。
      はじまり（hajime.html）と乳児期（nyuuji.html）は、make_hajime.mjs が前のページから作る写し。
      2026-12-12「通しの乳児期を新しい盤に切り替えて」：乳児期は、新しい乳児期の盤（board_nyuuji.html）を通るようにした（前は nyuuji.html）。 -->
+<script src="maku.js"></script>   <!-- 幕：作りかけの画面を見せない（2026-12-26） -->
 <style>
   /* 色と文字は双六案ハブ（index.html）・前の通しの入口（../preview/tooshi.html）にそろえる */
   :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
@@ -98,7 +99,7 @@ function tsuzukiDasu() {
   document.getElementById('tsuzuki').replaceChildren(...aru.map(({ b, d }, n) => {
     const p = el('div', 'panel tsuzuki'), ko = el('div', 'ko'), st = el('div', 'start'), btn = el('button', 'btn' + (n ? ' sub' : ''), '続きから'), t = new Date(d.at);
     d.S.kids.forEach((k, j) => { const s = el('span'), i = el('i'); i.style.background = k.color; s.append(i, `${k.name}ちゃん ${k.goal ? 'ゴール' : d.doko ? d.doko[j] : k.pos ? k.pos + ' マス目' : 'スタート'}`); ko.append(s); });
-    btn.onclick = () => { location.href = b.url + '?tsuzuki=1'; };
+    btn.onclick = () => { MAKU.iku(b.url + '?tsuzuki=1'); };
     st.append(btn, el('p', 'note', `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')} に保存`));
     p.append(el('div', 'ki', b.ki + 'の双六・遊ぶ長さ：' + (d.mode === 'mijikai' ? 'みじかい' : '標準')), el('div', 'doko', b.ten[d.ten] || `${d.S.round} 周目・${d.S.kids[d.S.turn].name}ちゃんの番から`), ko, st); return p;
   }));
@@ -110,7 +111,7 @@ addEventListener('pageshow', tsuzukiDasu);           // 盤から「戻る」で
 // 押すと、前に通しで覚えた物を消してから、はじまりのページへ（前の入口 ../preview/tooshi.html と同じ）
 document.getElementById('go').onclick = () => {
   try { sessionStorage.removeItem('oyako_handoff'); sessionStorage.removeItem('sugoroku_handoff'); sessionStorage.removeItem('sugoroku_handoff_shou'); sessionStorage.removeItem('sugoroku_settei'); } catch (e) { /* 消せなくても始められる */ }
-  location.href = 'hajime.html?flow=1';
+  MAKU.iku('hajime.html?flow=1');
 };
 </script>
 </body>

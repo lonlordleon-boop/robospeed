@@ -5,6 +5,7 @@
 <base href="../preview/">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>はじまり：名前・誕生・願い（双六案）</title>
+<script src="../sugoroku/maku.js"></script>
 <style>
   /* 色と文字は他のツール（park12.html など）にそろえる */
   :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; }
@@ -307,6 +308,7 @@ $('sTitle').onclick = () => show('sCount');   // 「はじめる」も画面の�
 
 // 双六案：ホームから来た時（?ninzu=1）は、人数から始める
 if (new URLSearchParams(location.search).has('ninzu')) { show('sCount'); const a = document.querySelector('header a'); a.href = '../sugoroku/home.html'; a.lastChild.textContent = 'ホーム'; }
+{ const i = new Image(); i.src = '../sugoroku/menu_e/ho_youji.webp'; Promise.race([i.decode().catch(() => 0), new Promise(r => setTimeout(r, 2500))]).then(MAKU.akeru); }   // 幕は、背景の絵が読めてから開ける（2026-12-26）
 
 // ---- 人数 ----
 [1, 2, 3, 4].forEach(n => {
@@ -554,7 +556,7 @@ function askWish() {
     b.onclick = () => chooseWish(k);
     box.appendChild(b);
   });
-  show('sWish');
+  show('sWish'); setTimeout(() => { if (!$('sWish').hidden) loadBaby(players[cur].i); }, 350);
 }
 function chooseWish(k) {
   const p = players[cur];
@@ -637,7 +639,7 @@ function loadBaby(color) {
   cam.position.copy(BABY_CAM.pos); cam.lookAt(BABY_CAM.at);
   const use = m => {
     if (token !== loadToken) return;
-    shown = m; mixer = m.mixer; scene.add(m.root); $('viewerMsg').hidden = true;
+    shown = m; mixer = m.mixer; scene.add(m.root); $('viewerMsg').hidden = true; if ($('result').hidden) { renderer.setSize(400, 400, false); renderer.render(scene, cam); }
     m.crawl.reset().play();
   };
   if (cache.has(keyName)) return use(cache.get(keyName));
@@ -691,7 +693,7 @@ $('again').onclick = () => {
     sessionStorage.setItem('sugoroku_settei', JSON.stringify(SETTEI));   // 双六案：遊ぶ長さと CPU の番の速さ
     sessionStorage.setItem('oyako_handoff', JSON.stringify(players.map(p => ({ name: p.mei, sei: p.sei, sex: p.sex, genre: p.wish.genre, stat: p.wish.stat, stats: p.stats }))));
   } catch (e) { /* 覚えられない時（プライベートな窓など）は、乳児期の双六が仮の名前で始まる */ }
-  location.href = '../sugoroku/board_nyuuji.html?flow=1';   // 双六案：このフォルダの乳児期の盤へ（前：babysugoroku.html?flow=1。その次は ../sugoroku/nyuuji.html?flow=1）
+  MAKU.iku('../sugoroku/board_nyuuji.html?flow=1');   // 双六案：このフォルダの乳児期の盤へ（前：babysugoroku.html?flow=1。その次は ../sugoroku/nyuuji.html?flow=1）
 };   // みんなの子を見たあとは、乳児期の双六へ（ユーザーの指示 2026-09-26。前は「もう一度」で人数の選択へ戻っていた）
 
 // ---- キー操作 ----

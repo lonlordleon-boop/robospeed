@@ -8,6 +8,7 @@
      途中の保存があれば、いちばん新しい続きの娘が出て「つづきを遊ぶ」。無ければ、題名のロゴと「はじめる」。
      見た目の元は、盤と同じ menu_ban.js（名札・能力・まん中の大きなボタン）。ここでは、ホームだけの置き方を足す。
      続きの読み方と、はじめから始める時に消す物は、通しの入口（tooshi.html）と同じ。あちらを直したら、ここも直す。 -->
+<script src="maku.js"></script>   <!-- 幕：作りかけの画面を見せない（2026-12-26） -->
 <style>
   :root{--up:#1b7f4b;--down:#c0342b}
   *{box-sizing:border-box} body{margin:0;overflow:hidden;background:#f3e6dc;font:14px/1.6 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif} button{font:inherit}
@@ -84,7 +85,7 @@ const kaoE = (b, k) => b.e === 'nyuuji' ? 'kao_nyuuji' : b.e === 'shou' ? 'kao_s
 const kaoH = (e, iro) => `<span class="kaoG" style="--iro:${/^#[0-9a-f]{3,8}$/i.test(iro) ? iro : '#d9537f'}"><img src="menu_e/${e}.webp" alt=""></span>`;
 const dokoJi = ({ b, d }) => b.ten[d.ten] || `${+d.S.round} 周目・${d.S.kids[d.S.turn].name}の番から`;
 const jikan = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
-const iku = url => { el('game').classList.add('iku'); setTimeout(() => { location.href = url; }, 250); };
+const iku = url => MAKU.iku(url);   // 前：#game を薄くしてから移っていた（class の iku）
 const tsuzuki = t => iku(t.b.url + '?tsuzuki=1');
 // はじめから：前に通しで覚えた物を消してから、はじまりのページへ（tooshi.html と同じ。途中の保存は消さない）
 const hajime = () => { try { ['oyako_handoff', 'sugoroku_handoff', 'sugoroku_handoff_shou', 'sugoroku_settei'].forEach(k => sessionStorage.removeItem(k)); } catch (e) { /* 消せなくても始められる */ } iku('hajime.html?flow=1&ninzu=1'); };   // ninzu=1：タイトルをとばして「何人で遊びますか？」から（2026-12-26「ホームで「はじめる」を押したら、何人で遊ぶか？に行って欲しい」）
@@ -144,9 +145,11 @@ function dasu() {
     el('hdNou').innerHTML = STATS.map(s => `<span>${s}<b>${+(k.stats || {})[s] || 0}</b></span>`).join('');
     el('hoHoka').textContent = `ほかの続き（${L.length - 1}）`;
   }
+  Promise.race([Promise.all([el('hoBg'), el('hdKoE') || el('hdKo')].map(i => i.decode().catch(() => 0))), new Promise(r => setTimeout(r, 2500))]).then(MAKU.akeru);   // 背景と娘の絵が出そろってから（2026-12-26）
   el('rollBtn').onclick = () => t ? tsuzuki(t) : hajime(); el('cardBtn').onclick = hajimeKiku; el('hoHoka').onclick = el('hudTurn').onclick = () => tsuzukiErabu(L);
 }
 { const s = tsukuru('span', 'san', ['ojou', 'wanpaku', 'gal'].map((n, i) => kaoH('kao_' + n, COLORS[i + 1])).join('')); el('taiE').replaceWith(s); }
+MAKU.shimeru('');
 addEventListener('pageshow', dasu);                    // 盤から「戻る」で帰ってきた時も、新しい保存で出し直す
 </script>
 </body>

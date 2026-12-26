@@ -28,6 +28,7 @@
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
 </script>
+<script src="maku.js"></script>   <!-- 幕：作りかけの画面を見せない（2026-12-26） -->
 <style>
   /* 色と文字は 双六案ハブ・双六の盤（幼児期）とそろえる */
   :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; --up:#1f7a4d; --upbg:#e6f4ec; --down:#b42318; --downbg:#fdecea; }
@@ -611,7 +612,8 @@ $('startBtn').onclick = () => {
   });
   $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');   // 前：display = 'grid'（2026-12-20：画面いっぱいの盤にした）
   buildBoard(); log('スタート！　だれかがゴール（1 歳の誕生日）に着いたら、幼児期の双六へ進みます。');
-  tip('start'); S.turn = 0; S.goals = []; S.round = 1; startTurn();   // goals：ゴールした子の番号／round：何周目か（2026-12-12）
+  tip('start'); S.turn = 0; S.goals = []; S.round = 1; MAKU.shimeru(); MAKU.junbi(15000).then(() => { MAKU.akeru(); startTurn(); });   // 部屋と赤ちゃんが出そろってから始める（2026-12-26。前は、すぐ startTurn()）
+     // goals：ゴールした子の番号／round：何周目か（2026-12-12）
 };
 
 // ---- 盤（マスの一覧）----
@@ -1430,7 +1432,7 @@ function watasu() {
     kizuna: k.kizuna, karma: k.karma || 0 }));   // 裏の数（絆・カルマ）も渡す（2026-12-12。前は渡さず、幼児期の盤で 0 から）
   try { sessionStorage.setItem('sugoroku_handoff', JSON.stringify(kids)); } catch (e) { /* 覚えられない時は、盤が 4 人の設定の画面から始まる */ }
   setteiKaku();
-  location.href = 'board.html?flow=1';
+  MAKU.iku('board.html?flow=1');
 }
 
 // ---- 託児コーナーの 3D（takuji3d.js）----
@@ -1483,7 +1485,7 @@ if (HOZON) {
   $('tsDoko').textContent = { race: 'ハイハイレースから', tanjoubi: '1 歳の誕生日から', pf: '育児ポートフォリオから', tsugi: '幼児期の双六へ進む所から' }[HOZON.ten] || `${h.round} 周目・${h.kids[h.turn].name}ちゃんの番から`;
   h.kids.forEach(o => { const e = document.createElement('span'), i = document.createElement('i'); i.className = 'dot'; i.style.background = o.color; e.append(i, `${o.name}ちゃん ${o.goal ? 'ゴール' : o.pos ? o.pos + ' マス目' : 'スタート'}`); $('tsKo').append(e); });
   $('tsAt').textContent = `${hozonJi(HOZON.at)} に保存`;
-  $('tsBtn').onclick = () => tsuzukeru(HOZON);
+  $('tsBtn').onclick = async () => { $('tsBtn').disabled = $('startBtn').disabled = true; MAKU.shimeru(); if (HOZON.ten !== 'tsugi') await MAKU.junbi(15000); tsuzukeru(HOZON); if (HOZON.ten !== 'tsugi') MAKU.akeru(); };   // 前：すぐ tsuzukeru(HOZON)
   $('startBtn').textContent = 'はじめから'; $('startBtn').classList.add('sub'); $('startBtn').style.cssText = 'flex:none;white-space:nowrap';
   $('startBtn').nextElementSibling.textContent = '上の 4 人で、新しく始めます。前の続きは消えます。';
   $('tsuzuki').hidden = false;
@@ -1512,9 +1514,10 @@ if (new URLSearchParams(location.search).has('flow')) {
 //   読めない時は 15 秒で始める。使える保存が無ければ、いつもの設定の画面のまま
 if (HOZON && new URLSearchParams(location.search).has('tsuzuki')) (async () => {
   $('tsBtn').disabled = true; $('tsBtn').textContent = '読み込んでいます…'; $('startBtn').disabled = true;
-  for (const o = performance.now() + 15000; !window.MAP3D && performance.now() < o;) await new Promise(r => setTimeout(r, 100));
-  tsuzukeru(HOZON);
+  $('tsBtn').onclick();   // 部屋を待って始める所は、上の tsBtn と同じ（2026-12-26。前は、ここで待っていた）
 })();
+// 幕を掛けて開いたのに、選ぶ画面で待つ時（前の続きがある・渡された 4 人が無い）は、すぐ開ける（2026-12-26）
+if ($('game').style.display !== 'block' && !(HOZON && new URLSearchParams(location.search).has('tsuzuki'))) MAKU.akeru();
 // 確かめ用：board_nyuuji.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める
 if (new URLSearchParams(location.search).has('auto')) { FIRST.forEach((k, i) => { $('sCpu' + i).value = '1'; }); $('optFast').checked = true; $('startBtn').click(); }
 </script>

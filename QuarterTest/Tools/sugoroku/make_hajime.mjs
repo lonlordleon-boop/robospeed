@@ -129,13 +129,19 @@ make('opening.html', 'hajime.html', (rep, zenbu) => {
   rep('<title>ゲーム開始の流れ（試作）</title>', '<title>はじまり：名前・誕生・願い（双六案）</title>', 'title');
   // 見た目をホームにそろえる（HOME_CSS の説明を見る）。戻るボタンと、設定の歯車。nyuuji.html には入れない
   rep('<a href="../sugoroku/tooshi.html">← 通しの入口へ戻る（双六案）</a>', '<a href="../sugoroku/tooshi.html" aria-label="戻る">←<span>通しの入口</span></a><button type="button" id="hajiSet" aria-label="設定"><img src="../sugoroku/menu_e/i_set.webp" alt=""></button>', '戻ると設定');
+  // 願いを選ぶ間に、赤ちゃんを先に読んでおく（2026-12-26。前は、結果の画面に替わる時に読んで、背景だけの画面が 0.2 秒見えていた）
+  rep("  show('sWish');\n", "  show('sWish'); setTimeout(() => { if (!$('sWish').hidden) loadBaby(players[cur].i); }, 350);\n", '赤ちゃんを先に');
+  rep("    shown = m; mixer = m.mixer; scene.add(m.root); $('viewerMsg').hidden = true;\n    m.crawl.reset", "    shown = m; mixer = m.mixer; scene.add(m.root); $('viewerMsg').hidden = true; if ($('result').hidden) { renderer.setSize(400, 400, false); renderer.render(scene, cam); }\n    m.crawl.reset", '先に 1 度描く');
+  // 幕（maku.js。2026-12-26）：?ninzu=1 の時に、タイトルが一瞬見えないように。背景の絵が読めたら開ける
+  rep('<style>\n', '<script src="../sugoroku/maku.js"></script>\n<style>\n', '幕');
   rep('<script src="baby_data.js"></script>', '<script src="../sugoroku/settei.js"></script>\n<script src="baby_data.js"></script>', '設定の部品');
   // このページは通し専用なので、いつも次（乳児期の双六）へつなぐ。単独で試すのは、前のフォルダの opening.html
   rep("const FLOW = new URLSearchParams(location.search).has('flow');", "const FLOW = true;   // 双六案：いつも乳児期の双六へつなぐ（前：new URLSearchParams(location.search).has('flow')）", 'FLOW');
-  rep("  location.href = 'babysugoroku.html?flow=1';", "  location.href = '../sugoroku/board_nyuuji.html?flow=1';   // 双六案：このフォルダの乳児期の盤へ（前：babysugoroku.html?flow=1。その次は ../sugoroku/nyuuji.html?flow=1）", '乳児期の双六へ');
+  rep("  location.href = 'babysugoroku.html?flow=1';", "  MAKU.iku('../sugoroku/board_nyuuji.html?flow=1');   // 双六案：このフォルダの乳児期の盤へ（前：babysugoroku.html?flow=1。その次は ../sugoroku/nyuuji.html?flow=1）", '乳児期の双六へ');
   // 2026-12-26「ホームで「はじめる」を押したら、何人で遊ぶか？に行って欲しい」：ホーム（home.html）から ?ninzu=1 で来た時は、タイトルをとばして人数から。上の戻り先もホームにする
   rep("// ---- 人数 ----\n", `// 双六案：ホームから来た時（?ninzu=1）は、人数から始める
 if (new URLSearchParams(location.search).has('ninzu')) { show('sCount'); const a = document.querySelector('header a'); a.href = '../sugoroku/home.html'; a.lastChild.textContent = 'ホーム'; }
+{ const i = new Image(); i.src = '../sugoroku/menu_e/ho_youji.webp'; Promise.race([i.decode().catch(() => 0), new Promise(r => setTimeout(r, 2500))]).then(MAKU.akeru); }   // 幕は、背景の絵が読めてから開ける（2026-12-26）
 
 // ---- 人数 ----
 `, '人数から始める');

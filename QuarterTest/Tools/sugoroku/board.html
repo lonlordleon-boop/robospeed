@@ -8,6 +8,7 @@
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
 </script>
+<script src="maku.js"></script>   <!-- 幕：作りかけの画面を見せない（2026-12-26） -->
 <style>
   /* 色と文字は QuarterTest ハブ・双六案ハブとそろえる */
   :root{ --ink:#1c1f26; --sub:#6b7280; --line:#d8dce4; --bg:#f6f7f9; --panel:#fff; --accent:#2f6fd0; --up:#1f7a4d; --upbg:#e6f4ec; --down:#b42318; --downbg:#fdecea; }
@@ -662,7 +663,8 @@ $('startBtn').onclick = () => {
   S.phase = 'shiki'; draw();
   // shikiAll('nyuen', S.kids.map((k, i) => i)).then(startTurn);   // 前：すぐ startTurn()。サイコロを振る前に、入園式を見せる（2026-12-13）
   // shikiAll('nyuen', S.kids.map((k, i) => i)).then(shoukai).then(startTurn);   // 前。2026-12-23：最初の番の前に、願いを込める（下の「願い」）
-  shikiAll('nyuen', S.kids.map((k, i) => i)).then(shoukai).then(negai).then(startTurn);   // 入園式のあと、盤面の紹介を見せてから、最初の番へ（2026-12-17）
+  MAKU.shimeru();                                      // 入園式の間に、幕の下で街と娘を読む（2026-12-26）
+  shikiAll('nyuen', S.kids.map((k, i) => i)).then(() => MAKU.junbi(15000)).then(() => { MAKU.akeru(); }).then(shoukai).then(negai).then(startTurn);   // 入園式のあと、盤面の紹介を見せてから、最初の番へ（2026-12-17）
 };
 
 // ---- 盤面の紹介（2026-12-17「幼児期からスタート時に、…コース説明のような感じで、双六の盤面を紹介して欲しい」）----
@@ -1625,7 +1627,7 @@ function startScene(kind, host, game, shiji) {      // shiji：公園マスの�
   ['park', 'duel', 'final'].forEach(x => $('watch').classList.toggle('k-' + x, x === kind)); $('watch').classList.toggle('yomi', !S.ready); $('watch').classList.remove('sumi', 'kakusu');   // 札とボタンの出し方（2026-12-26）
   $('watchNote').textContent = S.ready ? S.scene.note : '公園を読み込んでいます…（ネット接続が要ります）';
   $('watch').classList.toggle('hold', kind === 'duel');   // 対決マスでは公園を映さない（「対決マスに止まると公園が映る。公園を経由しないようにして欲しい」2026-12-12）
-  $('watch').classList.add('on'); if (window.MAP3D) MAP3D.pause(true);   // 公園を見ている間は、街を描かない
+  MAKU.hairu(); $('watch').classList.add('on'); if (window.MAP3D) MAP3D.pause(true);   // 公園を見ている間は、街を描かない
   turnText(kind === 'duel' ? '全員で対決' : '全員で公園へ', S.scene.title);
   if (S.ready) showWatchNow();
 }
@@ -1650,12 +1652,12 @@ function showWatchNow() {
   tellWatch({ type: 'kansatsu-stats', stats: S.kids.map(k => k.stats), label: sc.kind === 'duel' ? '対決' : sc.kind === 'final' ? '最終の公園' : '全員で 1 回ずつ遊びます',
               acts: sc.kind === 'final' ? 0 : 1, host: sc.host, mission: sc.kind === 'final', duel: sc.kind === 'duel' ? sc.game : null, orders: sc.orders, react: sc.react, sumi: S.sumi });
   tellWatch({ type: 'kansatsu-show', on: true });
-  setTimeout(() => $('watch').classList.remove('hold'), 300);
+  setTimeout(() => $('watch').classList.remove('hold'), 300); MAKU.haitta(sc.kind === 'duel' ? 320 : 120);
 }
 $('watchBack').onclick = () => {
   if (S.phase !== 'watch') return;
   clearInterval(backTimer); backTimer = null;
-  $('watch').classList.remove('on'); tellWatch({ type: 'kansatsu-show', on: false }); if (window.MAP3D) MAP3D.pause(false);
+  MAKU.modoru(); $('watch').classList.remove('on'); tellWatch({ type: 'kansatsu-show', on: false }); if (window.MAP3D) MAP3D.pause(false);
   const sc = S.scene, host = S.kids[sc.host];
   log(`${sc.kind === 'duel' ? '対決' : sc.kind === 'final' ? '最終の公園' : '公園'}がおわった`);
   if (sc.kind === 'final') {                                            // 最終の公園まで済んだ：おわり
@@ -1686,7 +1688,7 @@ function shouWatasu() {
   const kids = S.kids.map(k => ({ name: k.name, sex: k.oya === 'mama' ? '女' : '男', genre: k.genre, stats: k.stats, cpu: k.cpu, money: k.money, school: k.school, insurance: k.insurance, lesson: k.lesson, kizuna: k.kizuna, karma: k.karma || 0 }));
   try { sessionStorage.setItem('sugoroku_handoff_shou', JSON.stringify(kids)); } catch (e) { /* 覚えられない時は、小学期の盤が 4 人の設定の画面から始まる */ }
   setteiKaku();
-  location.href = 'board_shou.html?flow=1';
+  MAKU.iku('board_shou.html?flow=1');
 }
 
 // ---- 途中の保存（2026-12-23「ゲームを途中でセーブするのも入れたい」→「OK、幼児期の盤にセーブを試しに入れて」）----
@@ -1729,7 +1731,7 @@ if (HOZON) {
   $('tsDoko').textContent = HOZON.ten === 'final' ? '最終の公園から' : HOZON.ten === 'end' ? 'ゴールのあと、お金の清算から' : HOZON.ten === 'tsugi' ? '小学期の双六へ進む所から' : `${h.round} 周目・${k.name}ちゃんの番から`;
   h.kids.forEach(o => { const e = document.createElement('span'), i = document.createElement('i'); i.className = 'dot'; i.style.background = o.color; e.append(i, `${o.name}ちゃん ${o.goal ? 'ゴール' : o.pos + ' マス目'}`); $('tsKo').append(e); });
   $('tsAt').textContent = `${hozonJi(HOZON.at)} に保存`;
-  $('tsBtn').onclick = () => tsuzukeru(HOZON);
+  $('tsBtn').onclick = async () => { $('tsBtn').disabled = $('startBtn').disabled = true; MAKU.shimeru(); if (HOZON.ten !== 'tsugi') await MAKU.junbi(15000); tsuzukeru(HOZON); if (HOZON.ten !== 'tsugi') MAKU.akeru(); };   // 前：すぐ tsuzukeru(HOZON)
   $('startBtn').textContent = 'はじめから'; $('startBtn').classList.add('sub'); $('startBtn').style.cssText = 'flex:none;white-space:nowrap';
   $('startBtn').nextElementSibling.textContent = '上の 4 人で、新しく始めます。前の続きは、最初の番が来た時に消えます。';
   $('tsuzuki').hidden = false;
@@ -1763,9 +1765,10 @@ if (new URLSearchParams(location.search).has('flow')) {
 //   読めない時は 15 秒で始める。使える保存が無ければ、いつもの設定の画面のまま
 if (HOZON && new URLSearchParams(location.search).has('tsuzuki')) (async () => {
   $('tsBtn').disabled = true; $('tsBtn').textContent = '読み込んでいます…'; $('startBtn').disabled = true;
-  for (const o = performance.now() + 15000; HOZON.ten !== 'tsugi' && !window.MAP3D && performance.now() < o;) await new Promise(r => setTimeout(r, 100));   // tsugi は、すぐ小学期の盤へ行くので待たない
-  tsuzukeru(HOZON);
+  $('tsBtn').onclick();   // 街を待って始める所は、上の tsBtn と同じ（2026-12-26。前は、ここで待っていた）
 })();
+// 幕を掛けて開いたのに、選ぶ画面で待つ時（前の続きがある・渡された 4 人が無い）は、すぐ開ける（2026-12-26）
+if ($('game').style.display !== 'block' && !(HOZON && new URLSearchParams(location.search).has('tsuzuki'))) MAKU.akeru();
 // 確かめ用：board.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める（ゴールまで手を触れずに進む）
 if (new URLSearchParams(location.search).has('auto')) { FIRST.forEach((k, i) => { $('sCpu' + i).value = '1'; }); $('optFast').checked = true; $('startBtn').click(); }
 </script>
