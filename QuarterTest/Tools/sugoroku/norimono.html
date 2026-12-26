@@ -361,7 +361,7 @@ function kickPrep(K) {
   const m = K.model, clip = K.actions.Idle.getClip(), dur = clip.duration, B = n => m.getObjectByName(n);
   const tracks = clip.tracks.map(tr => { const [bn, prop] = tr.name.split('.'); const o = m.getObjectByName(bn); return o && o[prop] ? { o, prop, ip: tr.createInterpolant() } : null; }).filter(Boolean);
   const idle = t => { t = ((t % dur) + dur) % dur; for (const x of tracks) x.o[x.prop].fromArray(x.ip.evaluate(t)); };
-  const b = { hips: B('Hips'), sp2: B('Spine02'), neck: B('neck'), skirt: ['SkirtFL', 'SkirtFR', 'SkirtB'].map(B),   // スカートの骨（ひなた・みお・りんのモデル）
+  const b = { hips: B('Hips'), sp2: [B('Spine02'), B('Spine')].find(o => o && o.parent === B('Hips')) || B('Spine02'), /* 腰のすぐ上の骨。幼児の体は Spine02、小学生の体は Spine（骨の名前の並びが逆。2026-12-27）。前：B('Spine02') */ neck: B('neck'), skirt: ['SkirtFL', 'SkirtFR', 'SkirtB'].map(B),   // スカートの骨（ひなた・みお・りんのモデル）
     L: { up: B('LeftUpLeg'), lo: B('LeftLeg'), ft: B('LeftFoot'), toe: B('LeftToeBase'), arm: B('LeftArm'), fa: B('LeftForeArm'), hand: B('LeftHand') },
     R: { up: B('RightUpLeg'), lo: B('RightLeg'), ft: B('RightFoot'), toe: B('RightToeBase'), arm: B('RightArm'), fa: B('RightForeArm'), hand: B('RightHand') } };
   const bones = []; m.traverse(o => { if (o.isBone) bones.push(o); });

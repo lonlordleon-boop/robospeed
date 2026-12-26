@@ -27,17 +27,21 @@
   const C = { grass: '#9cc173', /* 前：'#b2d494'（2026-12-18 ジオラマの芝生の色に） */ road: '#e8d6b0', masu: '#f7efdc', stone: '#ccc7bd', iron: '#b2b8bf', hashi: '#9fc4cf', hashira: '#c9d3d8', jari: '#b9b2a6', rail: '#6d7075', makura: '#8c6f55',
               eki: '#e4e8ee', yane: '#8a93a0', densha: '#3f8fd6', mado: '#dff0ff', kiiro: '#f2c200', kuro: '#333a44', start: '#3a9a5b', goal: '#d94c4c', wakare: '#2f6fd0' };
   const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
-  // 子どものモデル（幼児期の街と同じ物。小学生の体はまだ無いので、今は幼稚園児の体のまま）
+  // 子どものモデル：小学期の 6 人（1P 赤・2P 緑・3P 青・4P 紫）
+  //   2026-12-27「小学期の３D使ってないんじゃない？」「小学期の３Dは全部完成してるよ」「小学期の盤の娘を入れ替えて」：幼稚園児の体から、小学期の体に入れ替えた。
+  //   もとは preview/meshy7/ の glb（名前は下の右はし）と dougu/shou_iro/ の絵。凹凸の絵を抜いて軽くした物（dougu/shou_karui.mjs）を CDN に上げてある。前の幼稚園児の体は、幼児期の街（machi3d.js）と同じ物
   const KID_SRC = {
-    // 2026-12-27「この色で決定、盤・公園・学校・対決の娘を入れ替えて」：元気少女を横ポニーテールの娘に（map/kinder_pony/genki_yoko2_m71_v2_karui.glb と 1〜4p_tex.jpg）。前は meshy7/genki_g2_m7_v18（dd7f5a33-0465-4541-bd62-943f79ee48c3）、絵は 4f258e40-0432-463b-9ec7-3dcfa1a7f084 ほか
-    '元気少女': ['eae0c3a4-bb3e-43d7-9fad-a044a5caa2a3', ['85f90dc3-f281-4896-86c2-298c1a2cd070', '4581070b-f8f5-4732-abca-d4ab1d6772a7', '1c221af9-5c0e-433b-aa69-ede70356029f', 'a21f8720-cfb5-4e20-a6f2-48a160b245af']],
-    'お嬢様': ['cd9879f4-d9ab-443d-8131-cdc62176d3b5', ['41269e65-6526-44e3-8adf-67e8549be27c', '4c0e4618-d63f-40ce-ae96-edfc9a4163c6', '44b2374e-c245-499b-bff7-3554f820e84f', '34018bf6-cca6-46d4-a479-0734855bfe3a']],
-    '秀才少女': ['c3aacf9a-a6b5-438a-abbc-f21d23820e16', ['09ee78a4-49f5-45fd-8bb3-dfdae0e37b7d', 'f8e2d31b-5647-4e72-ba55-38c60e5bef72', 'b6579905-6729-4612-a3e5-d2f17bca569a', '9f20aefd-79f0-4889-b4a2-b13094a73cca']],
-    'ギャル少女': ['c26b1fb0-c327-4ca4-983c-c4842fcec0aa', ['85dede86-8943-4649-be18-4b83a42341f9', '01a5fd79-dc14-4c49-9779-1c17c70a524c', 'b2c66b52-0055-492c-b661-0c020856a163', '038752d7-0157-408a-9298-c6a31e6092b1']],
-    '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef', ['1611bbc0-8db9-43bb-af26-cdd9485b75cb', 'a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4', '1a7ccda4-77a7-4992-b936-9b8d7d7b1739', '8bd2d185-1cca-4ef3-810b-1d4a2a42c48b']],
-    'わんぱく少女': ['a0b675fb-d663-4b2c-aabb-e1d9b2f86f80', ['a3847206-2c0f-41e4-a791-bb8cddc001cb', 'bdd98594-1704-42a7-8d89-a6b4547d0861', '3f8395f3-044c-4650-84b0-1c8fd8ae5814', 'f2796fbc-fabc-47c9-9064-2436c809a0d6']],
+    '元気少女': ['ef3320c9-ed6f-4a2b-8ccd-4ad25c17cea3', ['4e557f86-b93c-4dd0-8bd9-2da6e6caeb17', '4607a464-c688-4623-8b49-beee25a31d67', '2367122d-59bf-4f1a-b09f-426e7ec091f5', 'f3e20875-00b8-42b6-b6d6-4177b8f44caa']],   // genki_e4_m7_v11
+    'お嬢様': ['9f00d1cb-0532-40ae-bbb6-b08357bf714e', ['931059c6-7242-439c-aa7e-e53b4c165e05', '63c272aa-d938-4370-923c-de2a6c7474f2', 'c6d75318-7046-4785-a904-0706260976a1', '014ca3e7-cb58-4b1f-8767-b85630008a66']],   // ojou_e3_m7_v12
+    '秀才少女': ['6ff23398-03a0-4e7a-9bad-eac3a9d556f1', ['5900a557-187c-4667-8780-09361d6a8e67', 'e57d3751-cb58-4754-b4ca-afda82dd1add', 'bc07ddd2-c4f7-4103-8428-08227c811a08', '6c6f3fa8-cf78-46d4-8ae5-1fef0db447c7']],   // shusai_e3_m7_v9
+    'ギャル少女': ['b1a088c1-7d4b-4d88-bd14-e3cb9a4051d6', ['1bc4e5fe-1500-4a07-aa2a-3b4fac5887c3', '7a5624c4-9fa4-42ce-ae86-7d4508b57ef0', '2f38a73a-b58a-455e-b486-9d9e1de00a99', '869e1e6e-053e-49e8-b970-95efef7b7a9d']],   // gal_e3_m7_v7
+    '芸術少女': ['2d913854-c656-4d8c-b80d-97aa7252ef7d', ['3fd5cb83-6c9f-410d-9965-857f78844cf5', 'b4b03539-ffd3-454a-bbdb-cd7f255e030c', '6d250367-8af4-4588-b5a1-34f205a99ddc', 'bba45406-6bc7-44a0-aa34-0c8c7ddc0cdf']],   // art_e3_m7_v5
+    'わんぱく少女': ['5413c9c6-cd71-48bc-894b-034296e4b1f5', ['a64ef40c-e985-426a-bb98-5aa848cbbff2', '5aa0631f-df3d-410f-81f4-40a80a0c9d4c', 'ae146b36-997a-45c7-9dc5-02912fcac96a', 'e12ae1d7-3737-4386-aa75-9578d094caae']],   // wanpaku_e3_m7_v4
   };
-  const KID_ADJ = { 'ギャル少女': 0.9 };
+  // 前（幼稚園児の体）：const KID_ADJ = { 'ギャル少女': 0.9 };   大きさは、首の骨の高さが 0.438 × KID_H になるように合わせていた
+  //   → 小学生は脚が長く、首の位置が高いので、その合わせ方だと幼児より小さくなる。モデルは 6 人とも本当の身長（頭まで 1.16〜1.2 m）で作ってあるので、同じ倍率を掛けるだけにした。
+  //   KID_M：1 m が街のいくつになるか。幼児期の街の子（0.934 m のモデルが 1.407）と同じ倍率なので、頭の大きさは幼児期と同じで、背だけが伸びる
+  const KID_M = 1.507, KID_SE = 1.16 * KID_M, KID_NOBI = KID_SE - 1.407;   // KID_SE：背の高さ／KID_NOBI：幼稚園児の体より高くなった分（名札・寄りのカメラを、その分だけ上げる）
   const SLOT = [[-0.5, 0.45], [0.5, 0.45], [-0.5, -0.5], [0.5, -0.5]];   // 1 マスを 4 つに分けて立つ（幼児期の街と同じ）
 
   // ---- 道（shou_map_kouho.html の D 案と同じ点。x：左→右、z：手前→奥、高さ 0＝地面・1＝跨線橋の上）----
@@ -1386,7 +1390,7 @@
   //   → 「CPU の番を速く」の時のように、スキップでは足が追いつかない速さ（KID_SKIP_MAX 倍より上）の時は、走りにする
   //   → はじめは公園のページの数（スキップ 1.7）をそのまま使ったが、街で測ると、着地している足が体の速さの半分ほどで前へ滑っていた（体 2.0 の時、つま先のいちばん遅い時で 0.9 前後）。
   //     着地している足が止まる速さを測り直して、スキップは 0.93 にした（動きを等倍で回した時。街の 1 秒あたり）
-  const KID_NAT = { Skip: 0.93, Run: 2.8 * PS * KID_BIG }, KID_SKIP_MAX = 1.5, KID_RUN_MAX = 1.9, KID_HOLD = 0.4;
+  const KID_NAT = { Skip: 1.12, Run: 4.35 }, /* 前（幼稚園児の体）：{ Skip: 0.93, Run: 2.8 * PS * KID_BIG }。2026-12-27：小学生は脚が長いので、足の速さを測り直した（dougu/ashi.mjs） */ KID_SKIP_MAX = 1.5, KID_RUN_MAX = 1.9, KID_HOLD = 0.4;
   // 2026-12-12「賽の目が５以上なら移動を走りに変えて」：盤が run を付けて step を呼んだ時（目が 5・6）は、スキップでなく走り（Run）。1 マスにかける時間は盤の WAIT.run3d（走りの足が滑らない速さに合わせた）
   function moveAnim(K, speed, run) {                   // speed：進む速さ（1 秒あたり）→ [動きの名前, 回す速さ]
     if (run && K.actions && K.actions.Run) { wrap.dataset.kidMove = 'Run'; return ['Run', Math.max(0.6, Math.min(KID_RUN_MAX, speed / KID_NAT.Run))]; }
@@ -1452,19 +1456,21 @@
   function nameTag(k, i) {
     const tex = textTex(256, 72, (g, w, h) => { g.fillStyle = 'rgba(255,255,255,.94)'; rrect(g, 3, 3, w - 6, h - 6, 30); g.fill(); g.lineWidth = 6; g.strokeStyle = k.color; g.stroke();
       g.fillStyle = k.color; g.beginPath(); g.arc(38, h / 2, 17, 0, 7); g.fill(); g.fillStyle = '#1c1f26'; g.font = `700 36px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(`${i + 1}P ${k.name}`, 64, h / 2 + 2, w - 78); });
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); s.scale.set(0.96, 0.27, 1); s.position.y = 1.3 * KID_K; s.renderOrder = 10; return s;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); s.scale.set(0.96, 0.27, 1); s.position.y = 1.3 * KID_K + KID_NOBI; s.renderOrder = 10; return s;
   }
   // 娘のモデルを 1 人分読む（2026-12-26：変身でも使うので、makeKids の中から出した。中身は同じ）。読めない時は null。tex：色の絵が届いたら済む
+  // 小学期の絵は部品がとても細かく、遠くで絵が縮むと隣の部品の白が混ざって、黒い髪（お嬢様・秀才）に白い点々が出た。縮め方を 2 段弱めて、混ざらないようにする（2026-12-27）
+  const KID_KUKKIRI = x => { x.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D(map, vMapUv, -2.0);\n#endif'); }; x.customProgramCacheKey = () => 'kid-kukkiri'; };
   const KID_YOMI = {}, kidYomu = (genre, i) => KID_YOMI[genre + i] ||= new Promise(res => {
       const K = {}, src = KID_SRC[genre]; if (!src) return res(null);
       new GLTFLoader().load(CDN + src[0] + '.zip', gltf => {   // 大きさの合わせ方・材質の直しは、幼児期の街と同じ
         const m = gltf.scene, gbox = new THREE.Box3(); let neckY = null;
         m.traverse(o => { if (o.isMesh && /^Icosphere/.test(o.name)) o.visible = false; else if (o.isMesh) { o.geometry.computeBoundingBox(); gbox.union(o.geometry.boundingBox); o.castShadow = true; o.frustumCulled = false; } });
         m.traverse(o => { if (!o.isSkinnedMesh || neckY !== null || /^Icosphere/.test(o.name)) return; const b = o.skeleton.bones.findIndex(x => x.name === 'neck'); if (b >= 0) neckY = o.skeleton.boneInverses[b].clone().invert().elements[13]; });
-        const sc = ((neckY !== null && neckY - gbox.min.y > 0.1) ? 0.438 / (neckY - gbox.min.y) : 1 / (gbox.max.y - gbox.min.y)) * (KID_ADJ[genre] || 1) * KID_H;
+        const sc = KID_M;   // 前：((neckY !== null && neckY - gbox.min.y > 0.1) ? 0.438 / (neckY - gbox.min.y) : 1 / (gbox.max.y - gbox.min.y)) * (KID_ADJ[genre] || 1) * KID_H（2026-12-27。理由は KID_M の所）
         m.scale.setScalar(sc); m.position.y = -gbox.min.y * sc;
-        m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.metalness = 0; x.roughness = 1; x.metalnessMap = null; x.roughnessMap = null; x.emissiveMap = null; x.emissive.setRGB(0, 0, 0); x.needsUpdate = true; }); });
-        K.tex = new Promise(ok => new THREE.TextureLoader().load(CDN + src[1][i] + '.jpg', t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.map = t; x.needsUpdate = true; }); }); ok(); }, undefined, ok));
+        m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.metalness = 0; x.roughness = 1; x.metalnessMap = null; x.roughnessMap = null; x.emissiveMap = null; x.emissive.setRGB(0, 0, 0); KID_KUKKIRI(x); x.needsUpdate = true; }); });
+        K.tex = new Promise(ok => new THREE.TextureLoader().load(CDN + src[1][i] + '.jpg', t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(x => { x.map = t; x.needsUpdate = true; }); }); ok(); }, undefined, ok));
         K.mixer = new THREE.AnimationMixer(m); K.idle = gltf.animations.find(c => c.name === 'Idle');
         if (ASOBU) { K.actions = {}; gltf.animations.forEach(c => { K.actions[c.name] = K.mixer.clipAction(c); }); K.baseY = m.position.y; K.hane = 0; K.haneOf = haneCurve(m, K.actions.Skip); }   // 盤：歩く・走る・手を振る（2026-12-23）
         K.model = m; res(K);
@@ -1489,7 +1495,7 @@
   // ---- 盤面の紹介（幼児期の街と同じ流れ：ゴール → 道をさかのぼって飛ぶ → スタートに立つ子どもたちへ寄る → 紹介の前のカメラへもどる）----
   //   分かれ道があるので、飛ぶ道は 2 本：① ゴール → 合流 → 遠回り（跨線橋）→ 分かれ道　② 合流（ここへ切り替える）→ 近道（踏切）→ 分かれ道 → スタート。
   //   TOUR_T.haya：飛ぶ速さ（1 秒に進む長さ。道が長いので、幼児期の街（約 10）より少し速い）。ほかの数・カメラの決めは、幼児期の街と同じ
-  const TOUR_T = { hairu: 0.9, zen: 1.8, goal: 1.4, haya: 14, ma: 0.9, yoru: 1.4, up: 1.8, modoru: 1.4 }, TOUR_CAM = { h: 14, back: 12, fwd: 1.5, furi: 0.6, mado: 4 }, TOUR_UP = { y: 1.0, dist: 5.3, h: 1.5 }, MAWARI = 150 * Math.PI / 180;
+  const TOUR_T = { hairu: 0.9, zen: 1.8, goal: 1.4, haya: 14, ma: 0.9, yoru: 1.4, up: 1.8, modoru: 1.4 }, TOUR_CAM = { h: 14, back: 12, fwd: 1.5, furi: 0.6, mado: 4 }, TOUR_UP = { y: 1.0 + KID_NOBI / 2, dist: 5.3 + KID_NOBI, h: 1.5 }, MAWARI = 150 * Math.PI / 180;
   const TOUR = { on: false, dan: '', t: 0, k: 0, k0: 1, sq: -1, kao: false, short: false, cb: null, res: null, pos: new THREE.Vector3(), at: new THREE.Vector3(), mp: new THREE.Vector3(), ma: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() };
   const rev = id => MICHI[id].c.slice().reverse();
   const LEGS = [[...rev('M'), ...rev('L'), WAKARE], [MICHI.M.c[0], ...rev('R'), ...rev('S')]].map(c => ({ c, len: (c.length - 1) * SP }));   // 飛ぶ道（ゴールの側から）
@@ -1548,7 +1554,7 @@
 
   // ---- 盤とのやりとり（2026-12-23）。カメラの決め・ゴールした子へ寄る動きは、幼児期の街（machi3d.js の CAM・VIEW・ZOOM）と同じ。ちがうのは、跨線橋の上では、見る高さも一緒に上がること ----
   const CAM = { near: [0, 5.6, 8.8], fwd: 1.2, mawari: MAWARI, turn: 2.6, hantai: new Set([MICHI.R.c[0]]) }, VIEW = { mode: 'near', yaw: START.yaw, mawari: MAWARI,   /* hantai：カメラを反対の側に置くマス。踏切の前は、いつもの側だと警報機の柱が顔に重なる */ mix: 0, c: null, first: true, pos: new THREE.Vector3(), at: new THREE.Vector3(), all: new THREE.Vector3() };
-  const ZOOM = { i: -1, want: 0, k: 0 }, ZOOM_Y = 1.15, ZOOM_IN = 900, ZOOM_OUT = 900, ZOOM_NEAR = [0, 0.15, 2.0], ZOOM_HEN = [0, 0.7, 5.2], ZOOM_HEN_Y = 0.62;   // HEN：変身の時の寄り（幼児期の街と同じ。2026-12-26）
+  const ZOOM = { i: -1, want: 0, k: 0 }, ZOOM_Y = 1.15 + KID_NOBI, ZOOM_IN = 900, ZOOM_OUT = 900, ZOOM_NEAR = [0, 0.15, 2.0], ZOOM_HEN = [0, 0.7, 5.2 + KID_NOBI], ZOOM_HEN_Y = 0.62 + KID_NOBI / 2;   // HEN：変身の時の寄り（幼児期の街と同じ。2026-12-26）
   // ---- カードの動き（2026-12-25「小学期の盤にも売り場と菌と病気を入れて」。中学期の盤 machi3d_chuu_ban.js の写し）----
   const matte = t => new Promise(ok => setTimeout(ok, t)), nameraka = r => r * r * (3 - 2 * r);
   // 寄り道：来た道を歩いて戻る（踏切の所も通る。電車が動いている間は待つ）
