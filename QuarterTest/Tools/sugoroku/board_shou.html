@@ -7,6 +7,7 @@
 <!-- 2026-12-23「小学期の盤にもスロットを組み込んで」→「OK、その範囲で小学期の盤を作って」
      幼児期の盤（board.html）と同じ画面・同じスロットで、小学期の街（machi3d_shou.js）を進む。ちがうのは、分かれ道（近道／遠回り）と、近道の踏切。
      まだ入れていない物：対決の種目の続き（今は縄跳び・そろばん・大砲スイッチ・鉄骨あみだ。2026-12-24）、中学の前の育児ポートフォリオ（中高一貫が決まってから）
+     中学期の盤へは、2026-12-27「OK、小学期から中学期への引き継ぎを作って」で、まとめの窓から続けて進めるようにした
      （私立小学校・学資保険・習い事の効き目、入学式、幼児期からの引き継ぎは、2026-12-23「OK、端数は半々で、小学期を通しにつなげて」で入れた。
       うさぎの緊急ミッション・卒業式・占い・お金の清算・スクラッチ宝くじは、2026-12-23「OK、この流れと額で小学期の終わりを作って」で入れた） -->
 <script type="importmap">
@@ -154,6 +155,10 @@
   #hoTable th.num{text-align:right} #hoTable .juni{font-weight:700;width:3.2em} #hoTable .gain{color:var(--up);font-weight:700}
   #hoTable small{color:var(--sub);font-size:12px;margin-left:6px} #hoTable .num small{display:block;margin:0;font-weight:400} #hoTable .dot{margin-right:6px;vertical-align:-1px}
   @media (max-width:520px){ #hoBox{padding:16px 8px} #hoTable{font-size:13px} #hoTable th,#hoTable td{padding-left:3px;padding-right:3px} #hoTable td:nth-child(2) small{display:block;margin:0 0 0 20px} #hoTable .num small{white-space:normal} #hoTable .juni{width:auto} }   /* スマホの縦：まとめが右に切れないように（2026-12-26） */
+  /* 幅の狭いスマホ：名前が 6 文字だと所持金が切れたので、1 人を 2 段にする（上：順位・名前・所持金／下：能力の合計・補助金・差し引き）（2026-12-27） */
+  @media (max-width:420px){ #hoTable,#hoTable tbody{display:block} #hoTable tr{display:grid;grid-template-columns:2.6em 1fr 1fr 1fr;padding:6px 4px;border-bottom:1px solid var(--line)} #hoTable tr:first-child{display:none} #hoTable td{border:0;padding:2px 3px}
+    #hoTable td:nth-child(2){grid-column:2/4} #hoTable td:nth-child(6){grid-column:4;grid-row:1;font-weight:700} #hoTable td:nth-child(3){grid-column:2} #hoTable td:nth-child(n+3)::before{display:block;font-size:11px;font-weight:400;color:var(--sub)}
+    #hoTable td:nth-child(3)::before{content:"能力の合計"} #hoTable td:nth-child(4)::before{content:"補助金"} #hoTable td:nth-child(5)::before{content:"差し引き"} #hoTable td:nth-child(6)::before{content:"所持金"} }
   /* お金の清算・占い・スクラッチの窓（2026-12-23。幼児期の盤 board.html の写し） */
   #seWin{position:fixed;inset:0;z-index:46;background:rgba(28,31,38,.5);display:none;align-items:center;justify-content:center;padding:12px}
   #seWin.on{display:flex}
@@ -449,7 +454,7 @@
   <h2 id="hoName">ステージクリア！　小学期のまとめ</h2>
   <p>小学期にかかったお金（どの家も 120万円）を引き、ゴールの順位で国の補助金を、給料から 200万円を足しました。同じ周にゴールした子は同じ順位で、補助金も同じ額です。</p>
   <table id="hoTable"></table>
-  <div id="hoFoot" style="gap:8px"><button class="btn sub" id="hoMiru">盤を見る</button><button class="btn" id="hoOk">もう一度</button></div>
+  <div id="hoFoot" style="gap:8px"><button class="btn sub" id="hoMiru">盤を見る</button><button class="btn" id="hoOk">中学期の双六へ</button></div>
 </div></div>
 
 <script src="masu_shou.js"></script>
@@ -711,9 +716,9 @@ $('cardBtn').onclick = () => openWin('wCard');
 const cardOf = k => k.cards ||= [], motteru = (k, c) => cardOf(k).includes(c), herasu = (k, c) => cardOf(k).splice(cardOf(k).indexOf(c), 1);
 // 売り場：盤の前は、自分で回す子が順番に、まとめて買う。CPU は自動。盤の途中は、自分の番の、スロットを回す前に 1 枚（1.5 倍）
 const kaimasu = (k, L, tochu) => { const g = L.reduce((a, c) => a + CARD.ne(c, tochu), 0); if (!L.length) return; k.money -= g; cardOf(k).push(...L); (k.katta ||= []).push(...L.filter(c => !CARD[c].nanmai).map(c => CARD[c].keitou)); log(`${k.name}ちゃん：カードを ${L.length} 枚買った（−${fmtMoney(g)}）`); };
-const uribaDe = (k, tochu) => CARD.uriba({ ji: '小学期', ko: { name: k.name, color: k.color, ban: S.kids.indexOf(k) + 1 }, money: k.money, sumi: k.katta || [], tochu, mada: MADA });
+const uribaDe = (k, tochu) => CARD.uriba({ ji: '小学期', ko: { name: k.name, color: k.color, ban: S.kids.indexOf(k) + 1 }, money: k.money, sumi: k.katta || [], mochi: k.mochi || [], tochu, mada: MADA });
 async function uriba() {
-  for (const k of S.kids) { k.katta = [...new Set(cardOf(k).filter(c => !CARD[c].nanmai).map(c => CARD[c].keitou))]; kaimasu(k, k.cpu ? CARD.cpuKau(k.money, k.katta, MADA) : await uribaDe(k, false), false); if (!k.cpu && TAMESHI && CARD[TAMESHI]?.na) cardOf(k).push(TAMESHI, TAMESHI, TAMESHI); }
+  for (const k of S.kids) { k.katta = [...new Set(cardOf(k).filter(c => !CARD[c].nanmai).map(c => CARD[c].keitou))]; k.mochi = [...k.katta]; kaimasu(k, k.cpu ? CARD.cpuKau(k.money, k.katta, MADA) : await uribaDe(k, false), false); if (!k.cpu && TAMESHI && CARD[TAMESHI]?.na) cardOf(k).push(TAMESHI, TAMESHI, TAMESHI); }
   draw();
 }
 //   のろのろ 20（2026-12-26「OK、この値段で両方の盤にのろのろを入れて」。中学期は 10）
@@ -1441,14 +1446,23 @@ function scratchGame(k, i) {                         // 削る窓を出し、終
 // ↑ 写しはここまで
 function matome() {                                   // 前の owari：順位の窓。お金も入れて、最後のまとめにした（2026-12-23）
   const rows = S.kids.map((k, n) => ({ k, n })).sort((a, b) => a.k.juni - b.k.juni || a.n - b.n);
-  hozonKesu();                                        // 途中の保存は、清算まで済んだら消す（前：順位が決まったら）
+  hozon('tsugi');                                     // 2026-12-27「OK、小学期から中学期への引き継ぎを作って」：ここで消さずに「中学期へ進む所」として残す。中学期の盤が、最初の番を保存した時に消す（前：hozonKesu()。清算まで済んだら消していた）
   turnText('おわり', `${S.round} 周目でゴール`);
   $('hoTable').innerHTML = '<tr><th>順位</th><th>子</th><th class="num">能力の合計</th><th class="num">補助金</th><th class="num">差し引き</th><th class="num">所持金</th></tr>' + rows.map(({ k }) =>
     `<tr><td class="juni">${k.juni} 位</td><td>${dot(k)}${k.name}ちゃん<small>${k.goal ? 'ゴール' : `あと ${nokori(k)} マス`}</small></td><td class="num">${STATS.reduce((a, s) => a + k.stats[s], 0)}</td><td class="num gain">+${fmtMoney(hojoOf(k))}${hokenJi(k) ? `<small>${hokenJi(k)}</small>` : ''}</td><td class="num">${pm(seNet(hojoOf(k)) + (k.hoken || 0))}</td><td class="num">${fmtMoney(k.money)}</td></tr>`).join('');
   S.last = `<b>おわり</b><button class="btn sub" onclick="$('hoWin').classList.add('on')">まとめを見る</button>`; draw();
   $('hoWin').classList.add('on'); $('hoOk').focus();
 }
-$('hoOk').onclick = () => location.reload(); $('hoMiru').onclick = () => $('hoWin').classList.remove('on');
+$('hoOk').onclick = chuuWatasu;   // 前：もう一度（location.reload()）
+// ---- 中学期の盤へ（2026-12-27「OK、小学期から中学期への引き継ぎを作って」。幼児期の盤の shouWatasu と同じ形）----
+//   名前・キャラ（変身した後）・能力・所持金・裏の数・残ったカードを、中学期の盤（board_chuu.html）へ渡す。小学校・学資保険・習い事は、記録として渡すだけ（中学期での効き目は、中学の前の育児ポートフォリオが決まってから）。菌・病気・願い・場所は渡さない
+function chuuWatasu() {
+  const kids = S.kids.map(k => ({ name: k.name, sex: k.oya === 'mama' ? '女' : '男', genre: k.genre, stats: k.stats, cpu: k.cpu, money: k.money, school: k.school, insurance: k.insurance, lesson: k.lesson, kizuna: k.kizuna, karma: k.karma || 0, cards: cardOf(k) }));
+  try { sessionStorage.setItem('sugoroku_handoff_chuu', JSON.stringify(kids)); } catch (e) { /* 覚えられない時は、中学期の盤が 4 人の設定の画面から始まる */ }
+  setteiKaku();
+  MAKU.iku('board_chuu.html?flow=1');
+}
+$('hoMiru').onclick = () => $('hoWin').classList.remove('on');
 
 // ---- イベント（幼児期の盤と同じ流れ。候補は event_kouho_shou.js の SHOU_EVENTS。候補を見るページ event.html の「小学期」と同じ物）----
 //   人の子は、絵・名前・文・動いた能力を窓で見せる。CPU の子は、能力の変化だけ。
@@ -1547,11 +1561,11 @@ $('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView
 
 // ---- 途中の保存（2026-12-23「OK、小学期の盤にもセーブを入れて」。幼児期の盤 board.html と同じ形）----
 //   手番の始めに、自動で 1 つだけ保存する。途中で閉じた時は、その手番の始めにもどる（分かれ道で選んでいる途中なら、選ぶ所から）。
-//   選んだ道（近道・遠回り）は、子どものデータの michi に入っている。覚える時点は、手番の始め（turn）・うさぎの前（usagi）・卒業式と清算の前（end）。全員のまとめまで済んだら消す（2026-12-23。前は手番の始めだけで、順位が決まったら消した）。
+//   選んだ道（近道・遠回り）は、子どものデータの michi に入っている。覚える時点は、手番の始め（turn）・うさぎの前（usagi）・卒業式と清算の前（end）。全員のまとめまで済んだら、中学期の盤へ進む所（tsugi）として残す（2026-12-27。前は、ここで消した。その前は手番の始めだけで、順位が決まったら消した）。
 //   ?auto=1（確かめ用）の時は、保存も「続きから」もしない。残る所は、遊んだブラウザの中だけ（localStorage）
 const HOZON_KEY = 'sugoroku_save_shou', HOZON_V = 1, HOZON_MICHI = mode => JSON.stringify([goalOf(keiroOf(kukanOf(mode))), WAKARE, FUMIKIRI]);   // HOZON_V：保存の形を変えたら上げる／HOZON_MICHI：道の長さを変えたら、古い保存は使わない
 const hozonJi = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
-const HOZON_TEN = { usagi: '緊急ミッション（うさぎ）から', end: 'ゴールのあと、卒業式とお金の清算から' };
+const HOZON_TEN = { usagi: '緊急ミッション（うさぎ）から', end: 'ゴールのあと、卒業式とお金の清算から', tsugi: '中学期の双六へ進む所から' };
 function hozon(ten = 'turn') {
   if (AUTO) return;
   const { kids, turn, round, goals, log, last } = S, at = Date.now(); let ok = true;
@@ -1578,7 +1592,8 @@ if (HOZON) {
   $('tsBtn').onclick = () => {                         // 保存した所から始める（街が読めるのを待ってから、番を始める）
     HANDOFF = null;                                    // 前の続きを選んだ時は、幼児期から来た 4 人は使わない（幼児期の保存も消さない）
     h.kids.forEach(k => { for (const p in PF_TRIAL) if (k[p] === undefined) k[p] = PF_TRIAL[p]; });   // 引き継ぎを入れる前の保存には、所持金などが無い
-    Object.assign(S, h); S.chg = {}; S.slChg = {}; setteiModosu(HOZON); modeKimeru();
+    Object.assign(S, h); S.chg = {}; S.slChg = {}; setteiModosu(HOZON); if (HOZON.ten === 'tsugi') return chuuWatasu();   // 中学期の盤へ進む所から（街は読まない。幼児期の盤と同じ）
+    modeKimeru();
     $('tsuzuki').hidden = true; $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
     buildBoard();
     if (HOZON_TEN[HOZON.ten]) { S.phase = 'end'; $('rollBtn').disabled = true; draw(); MAKU.junbi().then(MAKU.akeru); return HOZON.ten === 'usagi' ? usagiHe() : shimekukuri(); }   // ゴールの後から（街は待たない）
