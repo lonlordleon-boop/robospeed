@@ -1,13 +1,13 @@
 // 盤の画面とメニューの見た目（2026-12-26「凄い良くなった！　DEFを混ぜることは出来ないか？」→「OK、その順番で幼児期の盤に組み込んで」）
 //   見本は menu_an.html の G 案。娘・左上の名札・下のまん中のオレンジのボタンは、いつも同じ所。まん中だけが「街」と「地図のメニュー」で変わる。
-//   使う側（board.html と board_shou.html。2026-12-26「OK、小学期の盤にも組み込んで」）：この下の id を持つ部品を #game の中に置き、draw() と turnText() の終わりで hudG() を呼ぶ。S・STATS・GOAL・evKey・fmtMoney は盤の物を読む。
+//   使う側（board.html・board_shou.html・board_chuu.html。2026-12-26「OK、小学期の盤にも組み込んで」「OK、小学生の絵を仮に使って中学期の盤にも組み込んで」）：この下の id を持つ部品を #game の中に置き、draw() と turnText() の終わりで hudG() を呼ぶ。S・STATS・GOAL・evKey・fmtMoney は盤の物を読む。
 //   絵は menu_e/（作り方：dougu/menu_ko.js・dougu/menu_machi.mjs・dougu/menu_kiru.mjs）。セリフは Claude の仮
 const MENU_G = {
   machi: 'menu_e/machi_youji.webp',                    // 街の全体の絵。街を直したら dougu/menu_machi.mjs で撮り直し、下の basho も写す
   basho: [[.208,.802],[.291,.802],[.375,.802],[.458,.802],[.542,.802],[.625,.802],[.709,.802],[.792,.802],[.789,.718],[.786,.637],[.782,.557],[.702,.557],[.621,.557],[.54,.557],[.46,.557],[.379,.557],[.298,.557],[.218,.557],[.221,.479],[.224,.402],[.227,.328],[.305,.328],[.383,.328],[.461,.328],[.539,.328],[.617,.328],[.695,.328],[.773,.328],[.77,.255],[.767,.183],[.765,.113]],   // マスの場所（絵の中の割合）
   serifu: { 元気少女: 'よーし、回すよ！', 秀才少女: 'よく見て、止めるね', お嬢様: 'それでは、まいります', ギャル少女: 'いい目、出しちゃうよ！', 芸術少女: 'どんな目が出るかな', わんぱく少女: 'いっくぞー！' },
  // ↓ 盤ごとに違う所。小学期の盤は、始めに Object.assign(MENU_G, …) で入れ替える
- mk: 1.19, mb: '100%',                                // 地図の大きさ（枠の幅の何倍か）／絵の下の、街の無い所を草の色でかくす高さ
+ mk: 1.19, my: .455, mi: '#5a6d35', mb: '100%',                                // 地図の大きさ（枠の幅の何倍か）／枠のまん中に来る高さ（絵の中の割合）／街の外の色／絵の下の、街の無い所を街の外の色でかくす高さ
  fuku: k => evKey(k) + (k.kinder === 'private' ? '_shiritsu' : ''),                              // 園服：私立幼稚園の子は、私立の園服
  tokoro: k => MENU_G.basho[k.pos] || MENU_G.basho[0], kagi: k => k.pos,                          // 地図の中の場所／同じマスかどうか
  nokori: k => GOAL - k.pos, goalJi: k => `ゴールまで ${GOAL - k.pos} マス`,
@@ -49,8 +49,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 /* メニュー */
 #game #menu{position:absolute;inset:0;width:auto;max-height:none;z-index:14;overflow:hidden;border:0;border-radius:0;box-shadow:none;background:#e9dfd0;transform:none;visibility:hidden;opacity:0;transition:opacity .25s,visibility .25s} #game #menu.on{visibility:visible;opacity:1}
 #menu .bokasu{position:absolute;inset:-6%;background:var(--machi) center/cover;filter:blur(14px);opacity:.5}
-#mpG{--mw:calc(476 * var(--u));--mh:calc(456 * var(--u));--ms:min(var(--mw) * var(--mk,1.19),(var(--mh) - 14 * var(--u)) * 1.3);position:absolute;left:calc(50% - 226 * var(--u));top:calc(98 * var(--u) + var(--oy));width:var(--mw);height:var(--mh);border-radius:calc(30 * var(--u));border:calc(7 * var(--u)) solid #fffaf4;box-shadow:0 0 0 calc(3 * var(--u)) #e9b98a,0 calc(14 * var(--u)) calc(26 * var(--u)) rgba(90,50,20,.4);overflow:hidden;background:#5a6d35;transform:scale(1.25);transition:transform .45s cubic-bezier(.2,.75,.25,1)} #menu.on #mpG{transform:none}
-#mpG .e{position:absolute;width:var(--ms);height:var(--ms);left:calc(50% - var(--ms) / 2);top:calc(50% - var(--ms) * .455);background:linear-gradient(transparent var(--mb,100%),#5a6d35 var(--mb,100%)),var(--machi) 0 0/100% 100%}
+#mpG{--mw:calc(476 * var(--u));--mh:calc(456 * var(--u));--ms:min(var(--mw) * var(--mk,1.19),(var(--mh) - 14 * var(--u)) * 1.3);position:absolute;left:calc(50% - 226 * var(--u));top:calc(98 * var(--u) + var(--oy));width:var(--mw);height:var(--mh);border-radius:calc(30 * var(--u));border:calc(7 * var(--u)) solid #fffaf4;box-shadow:0 0 0 calc(3 * var(--u)) #e9b98a,0 calc(14 * var(--u)) calc(26 * var(--u)) rgba(90,50,20,.4);overflow:hidden;background:var(--mi,#5a6d35);transform:scale(1.25);transition:transform .45s cubic-bezier(.2,.75,.25,1)} #menu.on #mpG{transform:none}
+#mpG .e{position:absolute;width:var(--ms);height:var(--ms);left:calc(50% - var(--ms) / 2);top:calc(50% - var(--ms) * var(--my,.455));background:linear-gradient(transparent var(--mb,100%),var(--mi,#5a6d35) var(--mb,100%)),var(--machi) 0 0/100% 100%}
 #mpG .koma{position:absolute;transform:translate(-50%,-100%);border:0;background:none;padding:0;cursor:pointer;--d:calc(46 * var(--u))} #mpG .koma .kaoG{border-width:calc(3 * var(--u));box-shadow:0 0 0 calc(2 * var(--u)) #fff,0 4px 8px rgba(0,0,0,.4)} #mpG .koma.ima{--d:calc(62 * var(--u));z-index:2} #mpG .koma.ima .kaoG{border-width:calc(5 * var(--u))} #mpG .koma::after{content:"";display:block;margin:1px auto 0;width:0;border:calc(8 * var(--u)) solid transparent;border-top:calc(11 * var(--u)) solid #fff;border-bottom:0}
 #game #menu .mi{position:absolute;width:calc(158 * var(--u));height:calc(142 * var(--u));left:calc(50% + 274 * var(--u) + (var(--c2) * 176 + var(--off)) * var(--u));top:calc((98 + var(--r2) * 158) * var(--u) + var(--oy));background:rgba(255,250,244,.97);border:0;border-radius:calc(20 * var(--u));box-shadow:0 0 0 calc(3 * var(--u)) #fff,0 calc(6 * var(--u)) 0 calc(2 * var(--u)) #e3c3a2,0 calc(12 * var(--u)) calc(18 * var(--u)) rgba(90,50,20,.26);text-align:center;color:var(--fu);padding:0;font-family:inherit;transform:translateX(calc(50 * var(--u)));transition:transform .4s cubic-bezier(.2,.75,.25,1)} #game #menu.on .mi{transform:none} #game #menu.on .mi:active{transform:translateY(calc(4 * var(--u)))} #game #menu .mi:hover{background:#fff}
 #menu .mi>img{display:block;height:calc(68 * var(--u));margin:0 auto calc(2 * var(--u))} #menu .mi .san{display:flex;justify-content:center;align-items:center;height:calc(70 * var(--u))} #menu .mi .san .kaoG{--d:calc(42 * var(--u));border:2px solid #fff;margin:0 calc(-5 * var(--u))} #menu .mi b{display:block;font-size:max(12.5px,calc(17 * var(--u)));line-height:1.25;white-space:nowrap} #menu .mi small{display:block;font-size:max(11px,calc(12.5 * var(--u)));line-height:1.3;font-weight:600;color:#7d5d49;white-space:nowrap} #menu .mi .kazuG{top:calc(-8 * var(--u));right:calc(-7 * var(--u))} #menu .kazuG:empty,#hudBtns .kazuG:empty{display:none}
@@ -64,6 +64,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #game #board{padding:max(150px,calc(150 * var(--u))) 12px calc(220 * var(--u))} #game.ichi:not(.me) :is(#hdKo,#hdFuki){display:none}   /* マスの一覧では、娘がマスに重なるので出さない */
 #shSkip{white-space:nowrap;flex:none}
 #game.ari #last{top:calc(128 * var(--u))}
+/* 信号の勝負（中学期）：札は前と同じ形のまま、メニューより下に。スマホでは、娘と能力をかくす */
+#game #shingo{z-index:13;background:rgba(255,253,250,.97);cursor:default} body.shingoOn #hdFuki{display:none}
+@media (max-width:1000px){body.shingoOn #game:not(.me) #hdKo{display:none}} @media (max-aspect-ratio:1/1){body.shingoOn #game #hdNou{display:none}}
 /* ぴったりの行き先を選ぶ間は、街だけを見せる（名札は残す） */
 body.ikisaki #game :is(#hdKo,#hdFuki,#hdNou,#setBtn,#hudBtns){visibility:hidden}
 #game .win{z-index:17;top:calc(86 * var(--u));bottom:calc(14 * var(--u));border-color:#e6d6c4;color:var(--ink)}
@@ -105,7 +108,7 @@ function hudG() {
   if (!S.kids || !S.kids.length || !S.kids[S.turn]) return;
   const k = S.kids[S.turn], g = gEl('game'), ph = !S.phase || S.phase === 'shoukai' || S.phase === 'setup' ? 'shiki' : S.phase, me = g.classList.contains('me'), ban = ph !== 'shiki' && ph !== 'end';
   if (!gYomi) gYomi = S.kids.flatMap(o => ['ko_', 'kao_'].map(t => { const i = new Image(); i.src = `menu_e/${t}${gFuku(o)}.webp`; return i; }));   // 番が変わった時にすぐ出るように、先に読んでおく
-  for (const [n, v] of [['--machi', `url(${MENU_G.machi})`], ['--mk', MENU_G.mk], ['--mb', MENU_G.mb]]) if (g.style.getPropertyValue(n) !== String(v)) g.style.setProperty(n, v);
+  for (const [n, v] of [['--machi', `url(${MENU_G.machi})`], ['--mk', MENU_G.mk], ['--my', MENU_G.my], ['--mi', MENU_G.mi], ['--mb', MENU_G.mb]]) if (g.style.getPropertyValue(n) !== String(v)) g.style.setProperty(n, v);
   g.classList.toggle('ichi', typeof mapView !== 'undefined' && mapView === 'list');
   g.dataset.ph = ph; g.classList.toggle('kara', !gEl('turnName').textContent);
   gIre('hdKao', ban ? kaoG(k) : '');

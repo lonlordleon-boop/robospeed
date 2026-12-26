@@ -361,23 +361,29 @@
       <div id="mapWrap"><div id="map3d"></div><div id="mapTip"></div><div id="mapShoukai"><div class="cap"><b id="shTitle"></b><span id="shSub"></span><span id="shMasu"></span></div><button id="shSkip">とばす</button></div></div>
       <div id="board"></div>
     </div>
-    <div class="hud" id="hudTurn"><div id="turnName"></div><div id="turnSub"></div></div>
-    <button class="hud" id="menuBtn" aria-label="メニュー" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="#1c1f26" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <!-- 2026-12-26「OK、小学生の絵を仮に使って中学期の盤にも組み込んで」：幼児期・小学期の盤と同じ新しい画面（menu_ban.js）。前の並びは dougu/_bak_1226_menu_board_chuu.html -->
+    <button class="hud" id="hudTurn"><span id="hdKao"></span><span class="j"><span id="turnName"></span><span id="hdGoal"></span><span id="turnSub"></span></span></button>
+    <div id="hdShirushi"></div>   <!-- 効いているカード・菌・病気の印（前は、名前のすぐ右） -->
+    <button class="hud" id="hdNou" aria-label="能力。押すとステータス"></button>
+    <button class="hud" id="setBtn" aria-label="設定"><img src="menu_e/i_set.webp" alt=""></button>
+    <img id="hdKo" alt=""><div id="hdFuki"></div>
     <div id="menu">
-      <div id="mapBar"><span class="seg" id="mapSeg"><button data-v="near" class="on">近くを見る</button><button data-v="all">街の全体</button><button data-v="list">マスの一覧</button></span></div>
-      <button class="mi" data-w="wStat">ステータス</button>
-      <button class="mi" data-w="wCard">カード</button>
-      <button class="mi" data-w="wMinna">みんなの様子</button>
-      <button class="mi" data-w="wLog">出来事の記録</button>
-      <button class="mi" data-w="wAsobi">あそびかた</button>
-      <button class="mi" data-w="wSet">設定</button>
-      <a class="mi" href="index.html">← 双六案ハブへ</a>
+      <div class="bokasu"></div>
+      <div id="mpG"><div class="e" id="mpKo"></div></div>
+      <button class="mi" data-w="wStat" style="--c2:0;--r2:0;--c3:0;--r3:0;--off:0"><img src="menu_e/i_stat.webp" alt=""><b>ステータス</b><small id="miStat"></small></button>
+      <button class="mi" data-w="wCard" style="--c2:1;--r2:0;--c3:1;--r3:0;--off:0"><img src="menu_e/i_card.webp" alt=""><b>カード</b><small id="miCard"></small></button>
+      <button class="mi" data-w="wMinna" style="--c2:0;--r2:1;--c3:2;--r3:0;--off:14"><span class="san" id="miKao"></span><b>みんなの様子</b><small id="miMinna"></small></button>
+      <button class="mi" data-w="wLog" style="--c2:1;--r2:1;--c3:0;--r3:1;--off:14"><img src="menu_e/i_log.webp" alt=""><b>出来事の記録</b><small id="miLog"></small><i class="kazuG" id="miLogN"></i></button>
+      <button class="mi" data-w="wAsobi" style="--c2:0;--r2:2;--c3:1;--r3:1;--off:0"><img src="menu_e/i_asobi.webp" alt=""><b>あそびかた</b><small>こまったら</small></button>
+      <button class="mi" id="miIchiran" style="--c2:1;--r2:2;--c3:2;--r3:1;--off:0"><img src="menu_e/i_map.webp" alt=""><b id="miIchi">マスの一覧</b><small id="miIchi2"></small></button>
+      <button class="maruG" id="modoruBtn"><u>↩</u>もどる</button>
     </div>
     <div id="last"></div>
     <div id="hudBtns">
-      <button class="btn sub" id="cardBtn">カード 0</button>
+      <button class="side" id="cardBtn"><img src="menu_e/i_card.webp" alt="">カード</button>
       <div id="die">–</div>
-      <button class="btn" id="rollBtn" disabled>スロットを回す</button>
+      <button class="maruG" id="rollBtn" disabled>スロットを回す</button>
+      <button class="side" id="menuBtn" aria-expanded="false"><img src="menu_e/i_map.webp" alt="">地図・メニュー</button>
     </div>
     <div id="shingo" class="hud" hidden><div id="shLamp" aria-hidden="true"><i class="r"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.6"/><path d="M12 9v7M8.6 9.6v5M15.4 9.6v5M10.4 15v7M13.6 15v7"/></svg></i><i class="g"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2.6"/><path d="M12 9v6L7.6 22M12 15l4.4 7M12 9.6L7 13M12 9.6l5 2.6"/></svg></i></div><div id="shMigi"><div id="shMoji" aria-live="polite"></div><button id="shWataru">渡る！</button><div id="shBar"><i></i></div></div></div>   <!-- 信号の勝負の間だけ -->
     <div id="ikiBar" hidden><span class="tx" id="ikiTx"></span><button class="btn" id="ikiGo" hidden>ここへ行く</button><button class="btn sub" id="ikiYame">やめる</button></div>   <!-- 乗り物カード：行き先を選ぶ間だけ -->
@@ -397,13 +403,17 @@
       <p class="note">スロット：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1・<img class="slClo" src="slot_e/sodatsu2.png" alt="金">＝2 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 7 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、はじめに願いを込めた能力が +1、<img class="slClo" src="slot_e/sodatsu2.png" alt="金"> が 3 つなら +2。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
       <p class="note">分かれ道：着いた時に、行く道を選びます。目が余っていれば、そのまま続けて進みます。ぴったり止まった時は、そのマスの出来事のあと、次の番のはじめに選びます。短い道は雨が多く、長い道は晴れが多めです。　近道には横断歩道の信号があり、渡る時に下の「信号の勝負」になります。遠回りは歩道橋なので、信号はありません。</p>
       <p class="note">信号の勝負（横断歩道のある 5 か所）：目が余ったまま信号の前に着くと、信号が動き始めます。青になった瞬間に「渡る！」を押せたら、残りの目で進みます。早すぎても遅すぎても、そのマスで番が終わり、次の番は押しボタンで必ず渡れます。ぴったり止まった時と、乗り物カードの時は、勝負はありません。</p>
-      <p class="note">カード：自分の番の、スロットを回す前に、右下の「カード」から 1 番に 1 枚使えます。「乗り物」は、12 マス先までの好きなマスまで行けます（その番は、スロットを回しません。信号は、そのまま通れます）。「お守り」は、持っているだけで効きます。効いているカードは、名札の上に印が出ます。カードは、始まる前の売り場で買えます。途中でも、「カード」の中の「カードを買う」から、1.5 倍の値段で 1 番に 1 枚買えます。同じ系統（進む・みんなを動かす・天気・じゃま・対決・お金）は、中学期の間に 1 枚までです。「ワクチン」だけは、何枚でも買えて、雨で菌が付く時に自動で使われます。「対決の指名」は、ほかの子が対決のマスに止まった時に、使うかを聞きます。「ビリ保険」は、始まる前の売り場だけで買えて、ビリで終わると 300万円もらえます。</p>
+      <p class="note">カード：自分の番の、スロットを回す前に、下の「カード」から 1 番に 1 枚使えます。「乗り物」は、12 マス先までの好きなマスまで行けます（その番は、スロットを回しません。信号は、そのまま通れます）。「お守り」は、持っているだけで効きます。効いているカードは、名札の上に印が出ます。カードは、始まる前の売り場で買えます。途中でも、「カード」の中の「カードを買う」から、1.5 倍の値段で 1 番に 1 枚買えます。同じ系統（進む・みんなを動かす・天気・じゃま・対決・お金）は、中学期の間に 1 枚までです。「ワクチン」だけは、何枚でも買えて、雨で菌が付く時に自動で使われます。「対決の指名」は、ほかの子が対決のマスに止まった時に、使うかを聞きます。「ビリ保険」は、始まる前の売り場だけで買えて、ビリで終わると 300万円もらえます。</p>
       <p class="note">菌と病気：雨のマスに止まると、菌が 1 つ付きます。3 つたまると病気です。病気の間（自分の番 3 回）は、スロットが真ん中の 1 本だけになり、銅 1・銀 2・金 3 マス進みます。晴れと曇りのマスも、全部雨になります。カードも使えません。3 回終わると治り、菌も無くなります。</p>
       <p class="note">晴れ・曇り・雨のマス：止まると、能力が 1 つ動きます（晴れは +3、雨は −2、曇りは +2 か −2）。中学期のイベントは、まだありません。　みんなでのマス：全員で学校へ行き（今は、小学校のページを仮に使っています）、1 回ずつ、着いた場所の出来事が起きます（止まった子は結果が 2 倍）。　対決のマス：止まった子が種目（縄跳び＝体力・そろばん＝知性・大砲スイッチ・鉄骨あみだ＝精神力。直前と同じ種目は選べません）を決め、全員で対決します。順位で能力が動きます（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。　ゴール：誰かが着いたら、その周の残りの子が回して、おわりです。同じ周に着いた子は同じ順位です。</p>
     </div></section>
     <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <label style="font-size:14px;display:flex;align-items:center;gap:6px"><input type="checkbox" id="optFast" checked> CPU の番を速く</label>
       <p class="note" id="hozonNote">番が変わるたびに、自動で保存します。画面を閉じても、次に開いた時に「続きから」遊べます。</p>
+      <!-- 2026-12-26：前は、メニューの一番上に「近くを見る・街の全体・マスの一覧」、一番下に「双六案ハブへ」があった -->
+      <div style="font-size:14px;font-weight:700;margin:14px 0 6px">盤の見せ方</div>
+      <div id="mapBar"><span class="seg" id="mapSeg"><button data-v="near" class="on">近くを見る</button><button data-v="all">街の全体</button><button data-v="list">マスの一覧</button></span><span class="hint">マスに矢印を乗せると、出来事が読めます</span></div>
+      <p class="note"><a href="home.html">← ホームへ</a>　　<a href="index.html">双六案ハブへ</a></p>
     </div></section>
   </div>
 </div>
@@ -442,6 +452,7 @@
 <script src="masu_chuu.js"></script>
 <script src="card_kimari.js"></script>
 <script src="card_uriba.js"></script>
+<script src="menu_ban.js"></script>   <!-- 盤の画面とメニューの見た目（幼児期・小学期の盤と同じ物。2026-12-26） -->
 <script src="../preview/scratchart_data.js"></script>   <!-- スクラッチ宝くじの絵（小学期の盤と同じ物） -->
 <script src="event_kouho.js"></script>   <!-- キャラの名前の表と、曇りで動く幅だけ使う -->
 <script>
@@ -530,6 +541,16 @@ $('startBtn').onclick = () => {
   Promise.all([machiMatsu(), uriba()]).then(shoukai).then(negai).then(startTurn);   // 街を読んでいる間に、カードの売り場   // 入学式は、絵が出来たら、この前に入れる
 };
 
+// ---- 盤の画面とメニュー（menu_ban.js）の、中学期だけの所（2026-12-26）----
+//   basho：街の絵の中の、マスの場所（kagi の名前ごと）。街や道を直したら、dougu/menu_machi.mjs で絵を撮り直し、ここへ写す
+//   娘の絵は、中学生の立ち絵が出来るまで、小学生の絵を仮に使う（出来たら fuku の 'shou_' を替える）
+const MENU_BASHO = {"s-a_1":[0.075,0.813],"s-a_2":[0.097,0.82],"s-a_3":[0.12,0.824],"s-a_4":[0.144,0.822],"s-a_5":[0.167,0.815],"s-a_6":[0.19,0.805],"a-d_1":[0.199,0.767],"a-d_2":[0.174,0.743],"a-d_3":[0.143,0.74],"a-d_4":[0.107,0.735],"a-d_5":[0.077,0.728],"a-d_6":[0.053,0.711],"a-d_7":[0.063,0.676],"a-d_8":[0.079,0.649],"a-d_9":[0.099,0.626],"a-d_10":[0.112,0.59],"a-d_11":[0.115,0.561],"a-d_12":[0.115,0.527],"a-b_1":[0.225,0.775],"a-b_2":[0.238,0.755],"a-b_3":[0.256,0.733],"a-b_4":[0.273,0.716],"a-b_5":[0.332,0.676],"a-b_6":[0.358,0.666],"a-b_7":[0.383,0.656],"a-b_8":[0.406,0.649],"a-c_1":[0.241,0.797],"a-c_2":[0.274,0.798],"a-c_3":[0.304,0.802],"a-c_4":[0.333,0.812],"a-c_5":[0.37,0.821],"a-c_6":[0.401,0.82],"a-c_7":[0.437,0.815],"a-c_8":[0.467,0.811],"a-c_9":[0.498,0.809],"a-c_10":[0.534,0.808],"b-e_1":[0.454,0.63],"b-e_2":[0.477,0.618],"b-e_3":[0.5,0.61],"b-e_4":[0.525,0.61],"b-e_5":[0.55,0.616],"b-e_6":[0.574,0.622],"b-e_7":[0.599,0.623],"b-e_8":[0.623,0.618],"b-e_9":[0.647,0.61],"b-g_1":[0.425,0.604],"b-g_2":[0.406,0.54],"b-g_3":[0.395,0.518],"b-g_4":[0.385,0.5],"b-g_5":[0.374,0.478],"b-g_6":[0.364,0.456],"b-g_7":[0.356,0.437],"b-g_8":[0.347,0.415],"b-g_9":[0.339,0.397],"c-e_1":[0.584,0.789],"c-e_2":[0.596,0.76],"c-e_3":[0.586,0.735],"c-e_4":[0.587,0.703],"c-e_5":[0.602,0.682],"c-e_6":[0.627,0.68],"c-e_7":[0.653,0.699],"c-e_8":[0.657,0.725],"c-e_9":[0.669,0.747],"c-e_10":[0.702,0.75],"c-e_11":[0.718,0.73],"c-e_12":[0.724,0.698],"c-e_13":[0.719,0.672],"c-e_14":[0.708,0.648],"c-e_15":[0.689,0.621],"c-f_1":[0.594,0.815],"c-f_2":[0.623,0.823],"c-f_3":[0.653,0.828],"c-f_4":[0.679,0.827],"c-f_5":[0.71,0.823],"c-f_6":[0.743,0.816],"c-f_7":[0.773,0.807],"c-f_8":[0.801,0.796],"c-f_9":[0.825,0.781],"c-f_10":[0.839,0.764],"c-f_11":[0.854,0.741],"d-g_1":[0.116,0.476],"d-g_2":[0.117,0.457],"d-g_3":[0.126,0.435],"d-g_4":[0.145,0.414],"d-g_5":[0.17,0.406],"d-g_6":[0.192,0.422],"d-g_7":[0.21,0.442],"d-g_8":[0.225,0.464],"d-g_9":[0.249,0.475],"d-g_10":[0.276,0.468],"d-g_11":[0.287,0.443],"d-g_12":[0.294,0.417],"d-g_13":[0.311,0.395],"e-h_1":[0.665,0.575],"e-h_2":[0.643,0.51],"e-h_3":[0.634,0.491],"e-h_4":[0.625,0.473],"e-h_5":[0.614,0.456],"e-h_6":[0.602,0.44],"e-h_7":[0.588,0.425],"e-h_8":[0.574,0.41],"e-i_1":[0.703,0.595],"e-i_2":[0.736,0.584],"e-i_3":[0.763,0.569],"e-i_4":[0.789,0.551],"e-i_5":[0.81,0.528],"e-i_6":[0.823,0.5],"e-i_7":[0.828,0.478],"e-i_8":[0.838,0.454],"f-i_1":[0.89,0.694],"f-i_2":[0.909,0.671],"f-i_3":[0.925,0.647],"f-i_4":[0.935,0.624],"f-i_5":[0.943,0.591],"f-i_6":[0.947,0.558],"f-i_7":[0.943,0.528],"f-i_8":[0.935,0.499],"f-i_9":[0.919,0.476],"f-i_10":[0.901,0.46],"f-i_11":[0.875,0.444],"g-h_1":[0.356,0.368],"g-h_2":[0.383,0.36],"g-h_3":[0.406,0.358],"g-h_4":[0.433,0.365],"g-h_5":[0.457,0.376],"g-h_6":[0.482,0.386],"g-h_7":[0.506,0.391],"g-h_8":[0.533,0.393],"g-z_1":[0.299,0.37],"g-z_2":[0.277,0.365],"g-z_3":[0.248,0.351],"g-z_4":[0.22,0.329],"g-z_5":[0.206,0.307],"g-z_6":[0.203,0.278],"g-z_7":[0.208,0.251],"g-z_8":[0.218,0.236],"g-z_9":[0.237,0.217],"g-z_10":[0.262,0.202],"g-z_11":[0.292,0.196],"g-z_12":[0.315,0.196],"g-z_13":[0.345,0.196],"g-z_14":[0.375,0.197],"g-z_15":[0.398,0.197],"g-z_16":[0.428,0.198],"g-z_17":[0.458,0.2],"g-z_18":[0.481,0.201],"i-h_1":[0.83,0.421],"i-h_2":[0.81,0.413],"i-h_3":[0.786,0.404],"i-h_4":[0.766,0.397],"i-h_5":[0.745,0.393],"i-h_6":[0.678,0.388],"i-h_7":[0.653,0.388],"i-h_8":[0.632,0.389],"i-h_9":[0.607,0.391],"i-h_10":[0.586,0.393],"h-z_1":[0.566,0.373],"h-z_2":[0.576,0.353],"h-z_3":[0.586,0.333],"h-z_4":[0.573,0.271],"h-z_5":[0.561,0.253],"h-z_6":[0.542,0.235],"h-z_7":[0.527,0.219],"i-z_1":[0.865,0.402],"i-z_2":[0.874,0.381],"i-z_3":[0.883,0.348],"i-z_4":[0.887,0.311],"i-z_5":[0.884,0.286],"i-z_6":[0.874,0.256],"i-z_7":[0.857,0.23],"i-z_8":[0.839,0.214],"i-z_9":[0.809,0.203],"i-z_10":[0.777,0.2],"i-z_11":[0.745,0.2],"i-z_12":[0.72,0.2],"i-z_13":[0.688,0.201],"i-z_14":[0.655,0.204],"i-z_15":[0.63,0.208],"i-z_16":[0.598,0.209],"i-z_17":[0.566,0.207],"i-z_18":[0.543,0.205],"Na":[0.212,0.796],"Nb":[0.432,0.641],"Nc":[0.564,0.807],"Nd":[0.116,0.499],"Ne":[0.671,0.602],"Nf":[0.871,0.718],"Ng":[0.33,0.375],"Nh":[0.561,0.395],"Ni":[0.85,0.429],"Nz":[0.511,0.203],"Ns":[0.052,0.807]};
+const tsugiWakare = k => { let d = naga(k.michi) - k.pos, n = saigo(k.michi)[2]; while (n !== 'z' && !wakareru(n)) { const id = sakiNo(n)[0]; d += KUKAN[id].length; n = id[2]; } return { d, goal: n === 'z' }; };   // 次に道を選ぶ所（もう無ければゴール）まで、あと何マスか
+Object.assign(MENU_G, {
+  mk: 1, my: .5, mi: '#e9e0d1', machi: 'menu_e/machi_chuu.webp', fuku: k => 'shou_' + evKey(k),
+  tokoro: k => MENU_BASHO[kagi(masuOfKid(k))] || MENU_BASHO.Ns, kagi: k => kagi(masuOfKid(k)), nokori: k => nokori(k), shirushi: k => shirushiHtml(k),
+  goalJi: k => { const t = tsugiWakare(k); return t.goal ? `ゴールまで ${t.d} マス` : t.d ? `分かれ道まで ${t.d} マス` : '分かれ道'; },   // 道を選ぶ前は、ゴールまでの数が決まらない
+});
 const evKey = k => (CHARA.find(c => c[1] === k.genre) || CHARA[0])[0];
 
 // 街は大きいので、読み終わるまで待ってから始める（25 秒たっても読めない時は、マスの一覧で進む。読めたら、その時に街へ替わる）
@@ -611,15 +632,23 @@ function draw() {
   drawStatOne();
   if (window.MAP3D && MAP3D.sync) MAP3D.sync();
   $('log').innerHTML = S.log.slice(0, 40).map(t => `<li>${t}</li>`).join('');
+  hudG();                                              // 名札・能力・娘・ボタン・地図（menu_ban.js。2026-12-26）
 }
 function log(t) { S.log.unshift(t); }
 
 // ---- メニュー・ウィンドウの出し入れ（幼児期の盤と同じ）----
 let statSel = -1;
-function closeWins() { document.querySelectorAll('.win.on').forEach(w => w.classList.remove('on')); $('menu').classList.remove('on'); $('menuBtn').setAttribute('aria-expanded', 'false'); document.querySelectorAll('#menu .mi.on').forEach(m => m.classList.remove('on')); }
-function openWin(id) { closeWins(); $(id).classList.add('on'); const m = document.querySelector(`#menu .mi[data-w="${id}"]`); if (m) m.classList.add('on'); }
-$('menuBtn').onclick = e => { e.stopPropagation(); const on = $('menu').classList.contains('on'); closeWins(); if (!on) { $('menu').classList.add('on'); $('menuBtn').setAttribute('aria-expanded', 'true'); } };
-document.querySelectorAll('#menu .mi[data-w]').forEach(m => m.onclick = () => openWin(m.dataset.w));
+// 2026-12-26：メニューは全画面の地図になったので、ウィンドウはその上に開き、× でメニューへもどる（盤から直接開いた時は、盤へ）。前は、ウィンドウを開くとメニューも閉じていた
+function closeWins() { document.querySelectorAll('.win.on').forEach(w => w.classList.remove('on')); }
+function openWin(id) { closeWins(); $(id).classList.add('on'); hudG(); }
+const openStat = i => { statSel = i; drawStatOne(); openWin('wStat'); };   // その子のステータスを開く
+$('menuBtn').onclick = () => { closeWins(); menuG(true); };
+$('modoruBtn').onclick = () => { closeWins(); menuG(false); };
+document.querySelectorAll('#menu .mi[data-w]').forEach(m => m.onclick = () => m.dataset.w === 'wStat' ? openStat(S.turn) : openWin(m.dataset.w));
+$('miIchiran').onclick = () => { setMapView(mapView === 'list' && window.MAP3D ? 'near' : 'list'); closeWins(); menuG(false); };
+$('mpKo').onclick = e => { const b = e.target.closest('.koma'); if (b) openStat(+b.dataset.i); };   // 地図の顔を押すと、その子のステータス
+$('hdNou').onclick = () => openStat(S.turn); $('hudTurn').onclick = () => openWin('wMinna'); $('setBtn').onclick = () => openWin('wSet');
+const banHe = () => { closeWins(); menuG(false); };     // カードを使う時など：ウィンドウもメニューも閉じて、盤を見せる
 document.querySelectorAll('.win .wx').forEach(x => x.onclick = closeWins);
 $('cardBtn').onclick = () => openWin('wCard');
 // ---- カード（2026-12-25「OK、まず中学期の盤に乗り物カードを入れて」。決まりは card_kimari.js）----
@@ -635,7 +664,7 @@ async function uriba() {
 }
 const kaeru = i => i === S.turn && S.phase === 'roll' && !S.kids[i].cpu && !S.katta;
 async function uribaTochu() {
-  const k = S.kids[S.turn]; closeWins(); S.phase = 'mise'; $('rollBtn').disabled = true;
+  const k = S.kids[S.turn]; banHe(); S.phase = 'mise'; $('rollBtn').disabled = true;
   const L = await uribaDe(k, true); if (L.length) { kaimasu(k, L, true); S.katta = true; }
   S.phase = 'roll'; $('rollBtn').disabled = false; draw(); openWin('wCard');   // 買ったカードは、そのまま使える
 }
@@ -645,14 +674,15 @@ const shirushiOf = k => Object.keys(CARD_SHIRUSHI).filter(c => CARD[c].jidou ? m
 const nokoru = () => S.kids.filter(k => !k.goal), dameNaze = (k, c) => k.byouki ? '病気の間は使えません' : k[c] && !CARD[c].jama ? 'もう効いています' : c === 'shuffle' && new Set(nokoru().map(o => kagi(masuOfKid(o)))).size < 2 ? '今は、全員が同じマスに居ます' : '';   // 使っても何も起きない時は、押せないようにする（じゃまのカードは、自分が受けている間も、ほかの子に使える。2026-12-26）
 function drawCard() {
   const ima = S.kids[S.turn], hito = S.kids.map((k, i) => i).filter(i => !S.kids[i].cpu).sort((a, b) => (b === S.turn) - (a === S.turn));
-  $('cardBtn').textContent = `カード ${ima && !ima.cpu ? cardOf(ima).length : hito.length === 1 ? cardOf(S.kids[hito[0]]).length : 0}`;
+  const mai = ima && !ima.cpu ? cardOf(ima).length : hito.length === 1 ? cardOf(S.kids[hito[0]]).length : 0;
+  gIre('cardBtn', `<img src="menu_e/i_card.webp" alt="">カード<i class="kazuG">${mai || ''}</i>`); $('miCard').textContent = mai ? `${mai} 枚` : '持っていません';
   $('cardList').innerHTML = (hito.length ? `<p class="note" style="margin:0 0 6px">${hito[0] === S.turn && S.tsukatta ? 'この番は、もう 1 枚使いました。' : '自分の番の、スロットを回す前に、1 枚使えます。'}</p>${ima && !ima.cpu ? `<button class="btn sub" id="cardKau"${kaeru(S.turn) && (ima.katta || []).length < CARD.KEITOU.length ? '' : ' disabled'}>${(ima.katta || []).length >= CARD.KEITOU.length ? 'どの系統も、もう買いました' : S.katta ? 'この番は、もう 1 枚買いました' : 'カードを買う（定価の 1.5 倍）'}</button>` : ''}` : '') + hito.map(i => { const k = S.kids[i], C = cardOf(k); return (hito.length > 1 ? `<div class="cardKo">${dot(k)}${k.name}ちゃん${shirushiHtml(k)}</div>` : '') + (C.length ? [...new Set(C)].map(c => { const naze = dameNaze(k, c); return `<div class="cardMai">${CARD.e(c)}<div><h3>${CARD[c].na}${CARD[c].nanmai ? `　${maisuu(k, c)} 枚` : ''}</h3><p>${CARD[c].koka}</p>${CARD[c].chuui ? `<p class="ko">${CARD[c].chuui}</p>` : ''}${CARD[c].warikomi ? `<p class="ji">${CARD[c].warikomi}</p>` : CARD[c].jidou ? '<p class="ji">持っているだけで効きます</p>' : `<button class="btn" data-i="${i}" data-c="${c}"${tsukaeru(i) && !naze ? '' : ' disabled'}>使う</button>${tsukaeru(i) && naze ? `<p class="ko" style="margin:6px 0 0">${naze}</p>` : ''}`}</div></div>`; }).join('') : '<p class="note" style="margin:4px 0">持っているカードはありません。</p>'); }).join('') || '<p class="note" style="margin:0">自分で回す子がいないので、カードはありません。</p>';
   if ($('cardKau')) $('cardKau').onclick = () => { if (kaeru(S.turn)) uribaTochu(); };
   $('cardList').querySelectorAll('button[data-c]').forEach(b => b.onclick = () => { if (tsukaeru(+b.dataset.i)) (CARD[b.dataset.c].tasu ? () => noriTsukau(b.dataset.c) : b.dataset.c === 'norimono' ? () => norimonoTsukau() : b.dataset.c === 'pittari' ? () => pittariTsukau() : () => cardTsukau(b.dataset.c))(); });
 }
 // 乗り物のほかのカード：使った後、同じ番のスロットを回す
 async function cardTsukau(c, cpuJ) {                    // cpuJ：CPU が選んだ相手
-  const i = S.turn, k = S.kids[i]; if (!k.cpu) closeWins(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); turnText(undefined, 'カードを使います');
+  const i = S.turn, k = S.kids[i]; if (!k.cpu) banHe(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); turnText(undefined, 'カードを使います');
   const j = CARD[c].jama ? cpuJ ?? await aiteErabu(k, c) : i;
   if (j !== null) {
     herasu(k, c); S.tsukatta = true; if (CARD[c].jama) k.karma = (k.karma || 0) + 1;   // 画面には出さない
@@ -717,7 +747,7 @@ function cpuCard(i) {
   return null;
 }
 async function norimonoTsukau(cpuO) {                   // cpuO：CPU が選んだ行き先
-  const i = S.turn, k = S.kids[i], L = ikeru(k, CARD.norimono.max); if (!k.cpu) closeWins(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); if (!cpuO) document.body.classList.add('ikisaki');
+  const i = S.turn, k = S.kids[i], L = ikeru(k, CARD.norimono.max); if (!k.cpu) banHe(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); if (!cpuO) document.body.classList.add('ikisaki');
   if (map3dOn()) MAP3D.norimonoYomu();                 // モデルは、演出の間も読み進める
   turnText(undefined, 'カードを使います'); await CARD.fx('norimono', k); if (!cpuO) turnText(undefined, '行き先のマスを選んでください');
   const o = cpuO || (map3dOn() ? await MAP3D.erabu(i, L, { ji: ikiJi, e: q => masuE(q.kind) }) : await ikiIchiran(k, L));
@@ -733,7 +763,7 @@ async function norimonoTsukau(cpuO) {                   // cpuO：CPU が選ん�
 //   S.nori：この番に乗る物。行き先の札（slIki）も、足した後のマスを出す。分かれ道を越える時は、乗る前に、先の道まで選ぶ
 const nori = () => S.nori ? CARD[S.nori] : null;
 async function noriTsukau(c) {
-  const k = S.kids[S.turn]; if (!k.cpu) closeWins(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); turnText(undefined, 'カードを使います');
+  const k = S.kids[S.turn]; if (!k.cpu) banHe(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); turnText(undefined, 'カードを使います');
   if (map3dOn()) MAP3D.norimonoYomu();                 // モデルは、演出とスロットの間に読み進める
   await CARD.fx(c, k); herasu(k, c); S.tsukatta = true; S.nori = c; log(`${k.name}ちゃん：「${CARD[c].na}」カードを使った（出た目 ＋${CARD[c].tasu}）`);
   S.phase = 'roll'; $('rollBtn').disabled = k.cpu; turnText(undefined, `${CARD[c].na}：出た目 ＋${CARD[c].tasu}。${k.cpu ? 'CPU がスロットを回します…' : 'スロットを回してください'}`); draw();
@@ -755,7 +785,7 @@ async function noriSusumu(deme) {
 }
 // ぴったり（2026-12-26）：真上から見て、6 マス先までの好きなマスを選び、歩いて行く。ほかの場所は少し暗くする
 async function pittariTsukau(cpuO) {
-  const i = S.turn, k = S.kids[i], L = ikeru(k, CARD.pittari.max, true); if (!k.cpu) closeWins(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); if (!cpuO) document.body.classList.add('ikisaki');
+  const i = S.turn, k = S.kids[i], L = ikeru(k, CARD.pittari.max, true); if (!k.cpu) banHe(); S.phase = 'card'; $('rollBtn').disabled = true; draw(); if (!cpuO) document.body.classList.add('ikisaki');
   turnText(undefined, 'カードを使います'); await CARD.fx('pittari', k); if (!cpuO) turnText(undefined, '行き先のマスを選んでください');
   const o = cpuO || (map3dOn() ? await MAP3D.erabu(i, L, { ji: ikiJi, e: q => masuE(q.kind), kurai: true, annai: 'どこへ行く？<br>明るいマスを押してください' }) : await ikiIchiran(k, L, 'どこへ行く？', CARD.pittari.koka));
   document.body.classList.remove('ikisaki');
@@ -769,7 +799,8 @@ const ikiIchiran = (k, L, dai = 'どこまで乗る？', setsu = '12 マス先�
   $('pickList').innerHTML = L.map((o, j) => `<button class="pk" data-j="${j}"><span style="color:inherit">${ikiJi(o)}</span></button>`).join(''); $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => sumu(L[+b.dataset.j]));
   $('pickFoot').innerHTML = '<button class="btn sub">やめる</button>'; $('pickFoot').firstChild.onclick = () => sumu(null); $('pick').classList.add('on'); });
 $('stage').addEventListener('pointerdown', closeWins);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWins(); });
+$('menu').addEventListener('pointerdown', e => { if (!e.target.closest('button')) closeWins(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.querySelector('.win.on')) closeWins(); else if ($('menu').classList.contains('on')) menuG(false); });
 function drawStatOne() {
   if (!S.kids.length) return;
   if (statSel < 0) statSel = Math.max(0, S.kids.findIndex(k => !k.cpu));
@@ -779,7 +810,7 @@ function drawStatOne() {
     '<div class="soGrid">' + STATS.map(s => { const c = S.chg[n + s]; return `<div class="soRow ${k.stats[s] === top ? 'top' : ''}"><span>${s}</span><div class="soBar"><i style="width:${Math.min(100, k.stats[s] / full * 100)}%"></i></div><b>${k.stats[s]}</b><em class="${c > 0 ? 'u' : c < 0 ? 'd' : ''}">${c > 0 ? '+' + c : c < 0 ? c : ''}</em></div>`; }).join('') + '</div>';
   $('soTabs').querySelectorAll('button').forEach(b => b.onclick = () => { statSel = +b.dataset.j; drawStatOne(); });
 }
-function turnText(name, sub) { const k = S.kids[S.turn]; $('turnName').innerHTML = name !== undefined ? name : `${dot(k)}${k.name}ちゃんの番${shirushiHtml(k)}`; $('turnSub').textContent = sub || ''; }
+function turnText(name, sub) { const k = S.kids[S.turn]; $('turnName').innerHTML = name !== undefined ? name : `${dot(k)}${k.name}ちゃんの番${shirushiHtml(k)}`; $('turnSub').textContent = sub || ''; hudG(); }
 
 // ---- スロット（幼児期の盤 board.html と同じ物。作り方・直した訳は、あちらのコメント）----
 //   銅＝0・銀＝1・金＝2 の合計だけ進む。銅 3 つは 7 マス、銀 3 つは願い +1、金 3 つは願い +2。
@@ -889,7 +920,7 @@ function slCpu() {
 $('slot').addEventListener('pointerdown', e => { e.preventDefault(); if (S.kids[S.turn].cpu) return; const b = e.target.closest('.slStop'); if (b) slPress(+b.dataset.r); });
 $('slot').addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('keydown', e => {
-  if (e.repeat || !S.kids[S.turn] || S.kids[S.turn].cpu || document.querySelector('.win.on,#pick.on,#evWin.on,#uriba.on')) return;
+  if (e.repeat || !S.kids[S.turn] || S.kids[S.turn].cpu || document.querySelector('.win.on,#menu.on,#pick.on,#evWin.on,#uriba.on')) return;
   const map = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 };
   if (SL.phase === 'spin') { if (e.code in map) { e.preventDefault(); slPress(map[e.code]); } else if (e.code === 'Space') { e.preventDefault(); const i = SL.reels.findIndex(R => R.stop === null); if (i >= 0) slPress(i); } }
   else if (e.code === 'Space' && S.phase === 'roll' && !$('rollBtn').disabled && $('rollBtn').offsetParent) { e.preventDefault(); roll(); }
@@ -935,6 +966,7 @@ const matsu = t => new Promise(ok => setTimeout(ok, t));
 function shingoShoubu(i, id) {
   const k = S.kids[i], el = $('shingo'), b = $('shWataru'), okure = k.cpu ? 1.5 : 1.6 + Math.random() * 1.6, t0 = performance.now(), MAE = 600; let tKi = 0, tAo = 0, owari = false;
   const cpuOk = Math.random() < SHOUBU_K.cpu, cpuHaya = Math.random() < 0.5, cpuT = 0.18 + Math.random() * 0.25;
+  if (!k.cpu) banHe();                                 // 自分の勝負の時は、開いているメニューを閉じて、信号を見せる
   el.className = 'hud' + (k.cpu ? ' cpu' : ''); $('shMoji').innerHTML = k.cpu ? '青になったら渡るよ' : '<b>青になった瞬間</b>に押そう！'; b.disabled = k.cpu; el.style.setProperty('--mado', SHOUBU_K.mado + 's'); el.hidden = false; document.body.classList.add('shingoOn'); turnText(undefined, '信号の勝負！');
   return new Promise(ok => {
     const sumu = async (kekka, moji) => { if (owari) return; owari = true; b.onpointerdown = null; document.removeEventListener('keydown', key); b.disabled = true; el.classList.add(kekka ? 'kachi' : 'make'); $('shMoji').innerHTML = moji; if (kekka !== true && kekka !== 0) S.oshita = null;
@@ -1387,6 +1419,7 @@ function setMapView(v) {
   $('mapSeg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   $('mapWrap').classList.toggle('on', v !== 'list'); $('board').classList.toggle('off', v !== 'list');
   if (machiAru()) { if (v !== 'list') MAP3D.view(v); else MAP3D.shoukaiYame(); }
+  hudG();
 }
 function map3dReady() { $('mapBar').classList.add('on'); setMapView('near'); }
 $('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView(b.dataset.v));
