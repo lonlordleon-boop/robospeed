@@ -5,7 +5,7 @@
      もちろん娘に任せるもある。しかし、絆が低ければ違う場所に行くこともある。」
      → レイヤー置き場（gakkou_layer.html）の並びのまま絵を重ね、行ける場所に名札を付ける。名札を押すと指示、「おまかせ」で娘が自分で決める。
        指示を聞くかどうかは絆で決める（低いと、ほかの場所へ行ってしまう）。数はどれも仮。
-     娘は公園（koen_e.html）と同じ 3D のモデルを、絵と同じ向きのカメラで重ねて描く。今は幼稚園児の体のまま（小学生の体はまだ無い）
+     娘は公園（koen_e.html）と同じ 3D のモデルを、絵と同じ向きのカメラで重ねて描く。2026-12-27 から小学期の体（前は幼稚園児の体）
      2026-12-24「OK、今ある学校を「みんなで」につないで」→ 小学期の盤（board_shou.html の gakkouHe）が ?ban=1 を付けて重ねる。「みんなで」のマスに誰かが止まるたびに、4 人が 1 回ずつ行き先へ行き、
        着いた場所の出来事（gakkou_basho.js）が起きる。決まりは幼児期の公園と同じ：全員 1 回ずつ・指示かおまかせ・止まった子は結果が 2 倍。能力は盤が足し、本当に動いた数を返す。
        単独で開いた時は、仮の 4 人で同じ道を通す（右の記録と確かめ用の札は、単独の時だけ）。娘 1 人で歩かせる前の形は dougu/_bak_gakkou_asobi_1224_minna.html -->
@@ -300,15 +300,17 @@ addEventListener('resize', resize); resize();
 // 公園（koen_e.html）と同じモデルと色違いの絵（CDN）。ジャンル名 → [モデル, 1〜4P の色の絵]
 const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
 const KIDS_M7 = {
-  // 2026-12-27「この色で決定、盤・公園・学校・対決の娘を入れ替えて」：元気少女を横ポニーテールの娘に（map/kinder_pony/genki_yoko2_m71_v2_karui.glb と 1〜4p_tex.jpg）。前は meshy7/genki_g2_m7_v18（dd7f5a33-0465-4541-bd62-943f79ee48c3）、絵は 4f258e40-0432-463b-9ec7-3dcfa1a7f084 ほか
-  '元気少女': ['eae0c3a4-bb3e-43d7-9fad-a044a5caa2a3.zip', ['85f90dc3-f281-4896-86c2-298c1a2cd070.jpg', '4581070b-f8f5-4732-abca-d4ab1d6772a7.jpg', '1c221af9-5c0e-433b-aa69-ede70356029f.jpg', 'a21f8720-cfb5-4e20-a6f2-48a160b245af.jpg']],
-  'お嬢様': ['cd9879f4-d9ab-443d-8131-cdc62176d3b5.zip', ['41269e65-6526-44e3-8adf-67e8549be27c.jpg', '4c0e4618-d63f-40ce-ae96-edfc9a4163c6.jpg', '44b2374e-c245-499b-bff7-3554f820e84f.jpg', '34018bf6-cca6-46d4-a479-0734855bfe3a.jpg']],
-  '秀才少女': ['c3aacf9a-a6b5-438a-abbc-f21d23820e16.zip', ['09ee78a4-49f5-45fd-8bb3-dfdae0e37b7d.jpg', 'f8e2d31b-5647-4e72-ba55-38c60e5bef72.jpg', 'b6579905-6729-4612-a3e5-d2f17bca569a.jpg', '9f20aefd-79f0-4889-b4a2-b13094a73cca.jpg']],
-  'ギャル少女': ['c26b1fb0-c327-4ca4-983c-c4842fcec0aa.zip', ['85dede86-8943-4649-be18-4b83a42341f9.jpg', '01a5fd79-dc14-4c49-9779-1c17c70a524c.jpg', 'b2c66b52-0055-492c-b661-0c020856a163.jpg', '038752d7-0157-408a-9298-c6a31e6092b1.jpg']],
-  '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef.zip', ['1611bbc0-8db9-43bb-af26-cdd9485b75cb.jpg', 'a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4.jpg', '1a7ccda4-77a7-4992-b936-9b8d7d7b1739.jpg', '8bd2d185-1cca-4ef3-810b-1d4a2a42c48b.jpg']],
-  'わんぱく少女': ['a0b675fb-d663-4b2c-aabb-e1d9b2f86f80.zip', ['a3847206-2c0f-41e4-a791-bb8cddc001cb.jpg', 'bdd98594-1704-42a7-8d89-a6b4547d0861.jpg', '3f8395f3-044c-4650-84b0-1c8fd8ae5814.jpg', 'f2796fbc-fabc-47c9-9064-2436c809a0d6.jpg']],
+  // 2026-12-27「学校・うさぎ・縄跳びも入れ替えて」：小学期の 6 人（1P 赤・2P 緑・3P 青・4P 紫）に入れ替え。盤（machi3d_shou.js の KID_SRC）と同じ物。もとは preview/meshy7/ の右はしの名前。前の幼稚園児の体は、公園（koen_e.html）と同じ物
+  '元気少女': ['ef3320c9-ed6f-4a2b-8ccd-4ad25c17cea3.zip', ['4e557f86-b93c-4dd0-8bd9-2da6e6caeb17.jpg', '4607a464-c688-4623-8b49-beee25a31d67.jpg', '2367122d-59bf-4f1a-b09f-426e7ec091f5.jpg', 'f3e20875-00b8-42b6-b6d6-4177b8f44caa.jpg']],   // genki_e4_m7_v11
+  'お嬢様': ['9f00d1cb-0532-40ae-bbb6-b08357bf714e.zip', ['931059c6-7242-439c-aa7e-e53b4c165e05.jpg', '63c272aa-d938-4370-923c-de2a6c7474f2.jpg', 'c6d75318-7046-4785-a904-0706260976a1.jpg', '014ca3e7-cb58-4b1f-8767-b85630008a66.jpg']],   // ojou_e3_m7_v12
+  '秀才少女': ['6ff23398-03a0-4e7a-9bad-eac3a9d556f1.zip', ['5900a557-187c-4667-8780-09361d6a8e67.jpg', 'e57d3751-cb58-4754-b4ca-afda82dd1add.jpg', 'bc07ddd2-c4f7-4103-8428-08227c811a08.jpg', '6c6f3fa8-cf78-46d4-8ae5-1fef0db447c7.jpg']],   // shusai_e3_m7_v9
+  'ギャル少女': ['b1a088c1-7d4b-4d88-bd14-e3cb9a4051d6.zip', ['1bc4e5fe-1500-4a07-aa2a-3b4fac5887c3.jpg', '7a5624c4-9fa4-42ce-ae86-7d4508b57ef0.jpg', '2f38a73a-b58a-455e-b486-9d9e1de00a99.jpg', '869e1e6e-053e-49e8-b970-95efef7b7a9d.jpg']],   // gal_e3_m7_v7
+  '芸術少女': ['2d913854-c656-4d8c-b80d-97aa7252ef7d.zip', ['3fd5cb83-6c9f-410d-9965-857f78844cf5.jpg', 'b4b03539-ffd3-454a-bbdb-cd7f255e030c.jpg', '6d250367-8af4-4588-b5a1-34f205a99ddc.jpg', 'bba45406-6bc7-44a0-aa34-0c8c7ddc0cdf.jpg']],   // art_e3_m7_v5
+  'わんぱく少女': ['5413c9c6-cd71-48bc-894b-034296e4b1f5.zip', ['a64ef40c-e985-426a-bb98-5aa848cbbff2.jpg', '5aa0631f-df3d-410f-81f4-40a80a0c9d4c.jpg', 'ae146b36-997a-45c7-9dc5-02912fcac96a.jpg', 'e12ae1d7-3737-4386-aa75-9578d094caae.jpg']],   // wanpaku_e3_m7_v4
 };
-const KID_H = 62;            // 絵の上での娘の背（画素。仮）。平行投影で縮む分を割り戻してモデルの背にする
+// 小学期の絵は部品がとても細かく、小さく映すと隣の部品の白が混ざって、黒い髪に白い点々が出る。縮め方を 2 段弱めて防ぐ（盤と同じ。2026-12-27）
+const KID_KUKKIRI = x => { x.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D(map, vMapUv, -2.0);\n#endif'); }; x.customProgramCacheKey = () => 'kid-kukkiri'; };
+const KID_H0 = 62, KID_H = 77;            // 絵の上での娘の背（画素。仮）。平行投影で縮む分を割り戻してモデルの背にする。KID_H0：幼稚園児の体の時の背（場所の名札の高さは、この数のまま）。2026-12-27：小学生は、頭の大きさが同じで背だけ伸びるように 62 → 77
 const SPEED = 150, HASHIRU = 235;   // 歩く・走る動きの、足が滑らない速さ（地面の上で 1 秒に進む量。HASHIRU は、うさぎのミッションと同じ）
 const TSUKU = 7;             // 遠い所ほど急ぐ：だいたいこの秒数で着く速さにする（SPEED〜330 の間）
 const kids = KIDS_IN.map((q, i) => ({ ...q, i, color: COLORS[i], kizuna: 0, stats: {}, kai: {}, school: 'public', at: null, last: null, path: [], goal: null, pos: null, root: null, mixer: null, act: {}, cur: null, sp: SPEED, fukiT: 0 }));
@@ -332,8 +334,8 @@ kids.forEach(k => {
     const r = (KID_H / Math.cos(EL)) / (box.max.y - box.min.y);
     root.scale.setScalar(r); k.footY = box.min.y * r;
     // 材質は公園と同じ（金属 0・ざらつき 1・光らせない）にして、その子の色の絵を貼る
-    root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.metalness = 0; m.roughness = 1; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive && m.emissive.setRGB(0, 0, 0); m.needsUpdate = true; }); });
-    new THREE.TextureLoader().load(CDN + M[1][k.i], t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
+    root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.metalness = 0; m.roughness = 1; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive && m.emissive.setRGB(0, 0, 0); KID_KUKKIRI(m); m.needsUpdate = true; }); });
+    new THREE.TextureLoader().load(CDN + M[1][k.i], t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
       root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.map = t; m.needsUpdate = true; }); }); });
     k.mixer = new THREE.AnimationMixer(root);
     g.animations.forEach(c => { k.act[c.name] = k.mixer.clipAction(c); });
@@ -370,7 +372,7 @@ const labs = {};
 PLACES.forEach(k => {
   const b = document.createElement('button'); b.className = 'lab'; b.textContent = N[k].name;
   const lx = N[k].lx ?? N[k].x, ly = N[k].ly ?? N[k].y;   // 名札だけ別の所に出したい時は lx, ly
-  Object.assign(b.style, { left: pct(lx, W), top: pct(ly - KID_H - 14, H) });
+  Object.assign(b.style, { left: pct(lx, W), top: pct(ly - KID_H0 - 14, H) });
   b.onclick = () => order(R.sel, k); stage.appendChild(b); labs[k] = b;
 });
 const iruKo = p => kids.find(k => (k.goal || k.at) === p);     // その場所へ向かっている・居る子

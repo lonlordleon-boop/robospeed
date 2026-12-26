@@ -8,7 +8,7 @@
      → 同じ日「OK、縄跳びを小学期の盤の「対決」につないで」：board_shou.html が ?ban=1 で重ねて出す（4 人は # の後で受け取る）。能力は盤が足し、本当に動いた数を返してもらって結果の表に出す。単独で開いた時は、仮の 4 人で同じ道（人を選ぶ札だけが多い）
      ・1 台で多人数：1P から順番に交代（「一台で多人数の場合は、１Pから順番に交代でやるのが望ましい」）。CPU の子は待たせず、記録だけを出す
      ・多台数：それぞれの画面で同時（「多台数でのプレイの場合は、それぞれの画面で同時プレイにしたい」）→ 通信はまだ無い。ルールの計算（nawatobi_kimari.js）を画面と分けてあるので、そのまま使える
-     ・背景は「二重とびができた」と同じ校庭の絵（event_e/bg_shou_koutei_ki.webp）。娘は盤と同じ 3D モデル（まだ幼稚園児の体）。腕・脚の動きと縄はコードで動かす。新しい絵・3D は作っていない -->
+     ・背景は「二重とびができた」と同じ校庭の絵（event_e/bg_shou_koutei_ki.webp）。娘は盤と同じ 3D モデル（2026-12-27 から小学期の体。前は幼稚園児の体）。腕・脚の動きと縄はコードで動かす。新しい絵・3D は作っていない -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
 </script>
@@ -92,23 +92,25 @@ const kage = (() => { const c = document.createElement('canvas'); c.width = c.he
 // ---- 娘（盤・公園と同じモデルと色違いの絵。CDN）----
 const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
 const KID_SRC = {
-  // 2026-12-27「この色で決定、盤・公園・学校・対決の娘を入れ替えて」：元気少女を横ポニーテールの娘に（map/kinder_pony/genki_yoko2_m71_v2_karui.glb と 1〜4p_tex.jpg）。前は meshy7/genki_g2_m7_v18（dd7f5a33-0465-4541-bd62-943f79ee48c3）、絵は 4f258e40-0432-463b-9ec7-3dcfa1a7f084 ほか
-  '元気少女': ['eae0c3a4-bb3e-43d7-9fad-a044a5caa2a3', ['85f90dc3-f281-4896-86c2-298c1a2cd070', '4581070b-f8f5-4732-abca-d4ab1d6772a7', '1c221af9-5c0e-433b-aa69-ede70356029f', 'a21f8720-cfb5-4e20-a6f2-48a160b245af']],
-  'お嬢様': ['cd9879f4-d9ab-443d-8131-cdc62176d3b5', ['41269e65-6526-44e3-8adf-67e8549be27c', '4c0e4618-d63f-40ce-ae96-edfc9a4163c6', '44b2374e-c245-499b-bff7-3554f820e84f', '34018bf6-cca6-46d4-a479-0734855bfe3a']],
-  '秀才少女': ['c3aacf9a-a6b5-438a-abbc-f21d23820e16', ['09ee78a4-49f5-45fd-8bb3-dfdae0e37b7d', 'f8e2d31b-5647-4e72-ba55-38c60e5bef72', 'b6579905-6729-4612-a3e5-d2f17bca569a', '9f20aefd-79f0-4889-b4a2-b13094a73cca']],
-  'ギャル少女': ['c26b1fb0-c327-4ca4-983c-c4842fcec0aa', ['85dede86-8943-4649-be18-4b83a42341f9', '01a5fd79-dc14-4c49-9779-1c17c70a524c', 'b2c66b52-0055-492c-b661-0c020856a163', '038752d7-0157-408a-9298-c6a31e6092b1']],
-  '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef', ['1611bbc0-8db9-43bb-af26-cdd9485b75cb', 'a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4', '1a7ccda4-77a7-4992-b936-9b8d7d7b1739', '8bd2d185-1cca-4ef3-810b-1d4a2a42c48b']],
-  'わんぱく少女': ['a0b675fb-d663-4b2c-aabb-e1d9b2f86f80', ['a3847206-2c0f-41e4-a791-bb8cddc001cb', 'bdd98594-1704-42a7-8d89-a6b4547d0861', '3f8395f3-044c-4650-84b0-1c8fd8ae5814', 'f2796fbc-fabc-47c9-9064-2436c809a0d6']],
+  // 2026-12-27「学校・うさぎ・縄跳びも入れ替えて」：小学期の 6 人（1P 赤・2P 緑・3P 青・4P 紫）に入れ替え。盤（machi3d_shou.js の KID_SRC）と同じ物。もとは preview/meshy7/ の右はしの名前。前の幼稚園児の体は、公園（koen_e.html）と同じ物
+  '元気少女': ['ef3320c9-ed6f-4a2b-8ccd-4ad25c17cea3', ['4e557f86-b93c-4dd0-8bd9-2da6e6caeb17', '4607a464-c688-4623-8b49-beee25a31d67', '2367122d-59bf-4f1a-b09f-426e7ec091f5', 'f3e20875-00b8-42b6-b6d6-4177b8f44caa']],   // genki_e4_m7_v11
+  'お嬢様': ['9f00d1cb-0532-40ae-bbb6-b08357bf714e', ['931059c6-7242-439c-aa7e-e53b4c165e05', '63c272aa-d938-4370-923c-de2a6c7474f2', 'c6d75318-7046-4785-a904-0706260976a1', '014ca3e7-cb58-4b1f-8767-b85630008a66']],   // ojou_e3_m7_v12
+  '秀才少女': ['6ff23398-03a0-4e7a-9bad-eac3a9d556f1', ['5900a557-187c-4667-8780-09361d6a8e67', 'e57d3751-cb58-4754-b4ca-afda82dd1add', 'bc07ddd2-c4f7-4103-8428-08227c811a08', '6c6f3fa8-cf78-46d4-8ae5-1fef0db447c7']],   // shusai_e3_m7_v9
+  'ギャル少女': ['b1a088c1-7d4b-4d88-bd14-e3cb9a4051d6', ['1bc4e5fe-1500-4a07-aa2a-3b4fac5887c3', '7a5624c4-9fa4-42ce-ae86-7d4508b57ef0', '2f38a73a-b58a-455e-b486-9d9e1de00a99', '869e1e6e-053e-49e8-b970-95efef7b7a9d']],   // gal_e3_m7_v7
+  '芸術少女': ['2d913854-c656-4d8c-b80d-97aa7252ef7d', ['3fd5cb83-6c9f-410d-9965-857f78844cf5', 'b4b03539-ffd3-454a-bbdb-cd7f255e030c', '6d250367-8af4-4588-b5a1-34f205a99ddc', 'bba45406-6bc7-44a0-aa34-0c8c7ddc0cdf']],   // art_e3_m7_v5
+  'わんぱく少女': ['5413c9c6-cd71-48bc-894b-034296e4b1f5', ['a64ef40c-e985-426a-bb98-5aa848cbbff2', '5aa0631f-df3d-410f-81f4-40a80a0c9d4c', 'ae146b36-997a-45c7-9dc5-02912fcac96a', 'e12ae1d7-3737-4386-aa75-9578d094caae']],   // wanpaku_e3_m7_v4
 };
-const SKIRT = ['お嬢様', '秀才少女', 'ギャル少女'], MOMO = 0.2;   // 2026-12-24「スカートから膝が飛び出る」：この子たちは、太ももを前へ上げるのを MOMO（ラジアン）までにし、浮いている間の脚は、かかとを後ろへ曲げてたたむ。前は、みんな太ももを前へ（二重跳びで 0.79）
-const KID_H = 1.2, MODEL = new Map();      // 背（この 3D の中の長さ）
+// 小学期の絵は部品がとても細かく、小さく映すと隣の部品の白が混ざって、黒い髪に白い点々が出る。縮め方を 2 段弱めて防ぐ（盤と同じ。2026-12-27）
+const KID_KUKKIRI = x => { x.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D(map, vMapUv, -2.0);\n#endif'); }; x.customProgramCacheKey = () => 'kid-kukkiri'; };
+const SKIRT = ['元気少女', 'お嬢様', '秀才少女', 'ギャル少女', '芸術少女'], /* 2026-12-27：小学生は、わんぱくのほかはみんなスカート。前：お嬢様・秀才・ギャル */ MOMO = 0.2;   // 2026-12-24「スカートから膝が飛び出る」：この子たちは、太ももを前へ上げるのを MOMO（ラジアン）までにし、浮いている間の脚は、かかとを後ろへ曲げてたたむ。前は、みんな太ももを前へ（二重跳びで 0.79）
+const KID_H = 1.49, /* 前：1.2（幼稚園児の体）。2026-12-27：小学生は、頭の大きさが同じで背だけ伸びる */ MODEL = new Map();      // 背（この 3D の中の長さ）
 function yomu(k) {
   const key = k.genre + k.i; if (MODEL.has(key)) return MODEL.get(key);
   const src = KID_SRC[k.genre] || KID_SRC['元気少女'], p = (async () => {
     const [g, tex] = await Promise.all([new GLTFLoader().loadAsync(CDN + src[0] + '.zip'), new THREE.TextureLoader().loadAsync(CDN + src[1][k.i] + '.jpg')]);
-    const m = g.scene, box = new THREE.Box3(); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace;
+    const m = g.scene, box = new THREE.Box3(); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     m.traverse(o => { if (!o.isMesh) return; if (/^Icosphere/.test(o.name)) { o.visible = false; return; } o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); o.frustumCulled = false;
-      [].concat(o.material).forEach(x => { x.map = tex; x.metalness = 0; x.roughness = 1; x.metalnessMap = x.roughnessMap = x.emissiveMap = null; x.emissive.setRGB(0, 0, 0); x.needsUpdate = true; }); });
+      [].concat(o.material).forEach(x => { x.map = tex; x.metalness = 0; x.roughness = 1; x.metalnessMap = x.roughnessMap = x.emissiveMap = null; x.emissive.setRGB(0, 0, 0); KID_KUKKIRI(x); x.needsUpdate = true; }); });
     const sc = KID_H / (box.max.y - box.min.y); m.scale.setScalar(sc); m.position.y = -box.min.y * sc;
     const B = {}; m.traverse(o => { if (o.isBone) B[o.name] = o; });
     const mixer = new THREE.AnimationMixer(m), act = {}; g.animations.forEach(c => { act[c.name] = mixer.clipAction(c); }); act.Idle.play(); mixer.update(0);
@@ -126,7 +128,8 @@ function mukeru(b, ko, x, y, z) {         // 骨 b を、その先の骨 ko が 
   b.updateWorldMatrix(true, false); ko.updateWorldMatrix(false, false); b.getWorldPosition(v1); ko.getWorldPosition(v2); v2.sub(v1).normalize(); v3.set(x, y, z).normalize().applyQuaternion(OQ);
   q1.setFromUnitVectors(v2, v3); b.getWorldQuaternion(q2).premultiply(q1); b.parent.getWorldQuaternion(q3).invert(); b.quaternion.copy(q3.multiply(q2)); b.updateMatrixWorld(true);
 }
-const nawa = { th: 0.2, mage: 0, kata: 0 };   // th：縄の向き（0＝足元、π＝頭の上。足元 → うしろ → 上 → 前 → 足元）
+const nawa = { th: 0.2, mage: 0, kata: 0, fuku: 0.22, ue: 1.2 };   // fuku：縄が上へ回る間、外へふくらむ幅／ue：頭の上を通る高さ（背の何倍か。前は 1.13）。2026-12-27：小学生のポニーテール・二つ結び・立った髪に、縄がかすったので足した
+// th：縄の向き（0＝足元、π＝頭の上。足元 → うしろ → 上 → 前 → 足元）
 const HL = new THREE.Vector3(), HR = new THREE.Vector3(), GL = new THREE.Vector3(), GR = new THREE.Vector3();
 const nawaM = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ color: '#e5484d' })); nawaM.frustumCulled = false; oya.add(nawaM);
 const motte = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.019, 0.15, 10), new THREE.MeshLambertMaterial({ color: '#f7f4ea' })); oya.add(m); return m; });
@@ -148,7 +151,7 @@ function sugata(V, S, dt) {
     mukeru(B[s + 'Arm'], B[s + 'ForeArm'], sx * (0.42 + up * 0.5), -1 + up, -0.12); mukeru(B[s + 'ForeArm'], B[s + 'Hand'], sx * 0.95, -0.22 - c + up, 0.5 + d);
   }
   V.mae = (V.mae || 0) + ((kokeru ? 0.16 : 0) - (V.mae || 0)) * Math.min(1, dt * 14);          // ひっかかった時は、少し前かがみ（首と背中を、娘から見て前へ倒す）
-  if (V.mae > 0.002) for (const n of ['Spine02', 'neck']) { const b = B[n]; b.updateWorldMatrix(true, false); q1.setFromAxisAngle(v1.set(1, 0, 0).applyQuaternion(OQ), V.mae); b.getWorldQuaternion(q2).premultiply(q1); b.parent.getWorldQuaternion(q3).invert(); b.quaternion.copy(q3.multiply(q2)); b.updateMatrixWorld(true); }
+  if (V.mae > 0.002) for (const n of [B.Spine02.parent === B.Hips ? 'Spine02' : 'Spine', 'neck'])   /* 背中は、腰のすぐ上の骨（幼児の体は Spine02、小学生の体は Spine） */ { const b = B[n]; b.updateWorldMatrix(true, false); q1.setFromAxisAngle(v1.set(1, 0, 0).applyQuaternion(OQ), V.mae); b.getWorldQuaternion(q2).premultiply(q1); b.parent.getWorldQuaternion(q3).invert(); b.quaternion.copy(q3.multiply(q2)); b.updateMatrixWorld(true); }
   V.m.updateMatrixWorld(true); const ay = Math.min(B.LeftFoot.getWorldPosition(v1).y, B.RightFoot.getWorldPosition(v2).y); V.m.position.y = V.y0 + V.ashi0 + h - ay; V.m.updateMatrixWorld(true);
   const s = 0.72 - h * 0.6; kage.scale.set(s, s * 0.72, 1); kage.material.opacity = 1 - h * 1.1;
   // 手と、持ち手の先
@@ -159,8 +162,8 @@ function sugata(V, S, dt) {
   nawaKaku();
 }
 class Nawa extends THREE.Curve { getPoint(u, o = new THREE.Vector3()) {   // 縄：左の持ち手 → 右の持ち手。まん中が平らな U の形
-  const th = nawa.th, ue = (1 - Math.cos(th)) / 2, te = (GL.y + GR.y) / 2, r = (te - 0.015) * (1 - ue) + (KID_H * 1.13 - te) * ue + 0.06 * Math.abs(Math.sin(th)), k = Math.pow(1 - Math.pow(Math.abs(2 * u - 1), 3.2), 0.75);
-  o.lerpVectors(GL, GR, u); o.x += Math.sin(u * Math.PI * 2) * 0.06 * k; o.y += -Math.cos(th) * r * k; o.z += (-Math.sin(th) * r * 0.95) * k; o.y = Math.max(0.014, o.y); return o; } }
+  const th = nawa.th, ue = (1 - Math.cos(th)) / 2, te = (GL.y + GR.y) / 2, r = (te - 0.015) * (1 - ue) + (KID_H * nawa.ue - te) * ue + 0.06 * Math.abs(Math.sin(th)), k = Math.pow(1 - Math.pow(Math.abs(2 * u - 1), 3.2), 0.75);
+  o.lerpVectors(GL, GR, u); o.x += (Math.sin(u * Math.PI * 2) * 0.06 + Math.cos(u * Math.PI) * nawa.fuku * Math.min(1, ue * 2)) * k; o.y += -Math.cos(th) * r * k; o.z += (-Math.sin(th) * r * 0.95) * k; o.y = Math.max(0.014, o.y); return o; } }
 const nawaC = new Nawa(); nawaC.arcLengthDivisions = 60;
 function nawaKaku() { nawaC.needsUpdate = true; nawaC.updateArcLengths(); nawaM.geometry.dispose(); nawaM.geometry = new THREE.TubeGeometry(nawaC, 56, 0.0125, 6, false); }
 
