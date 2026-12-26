@@ -1462,6 +1462,9 @@ if (HOZON) {
   $('tsuzuki').hidden = false;
 }
 
+// ホームの「つづきを遊ぶ」から（board_chuu.html?tsuzuki=1）：「続きから」を押した所まで進める（2026-12-26。小学期の盤と同じ）
+if (HOZON && new URLSearchParams(location.search).has('tsuzuki')) $('tsBtn').click();
+
 // 確かめ用：board_chuu.html?auto=1 で開くと、4 人とも CPU・速くして、すぐ始める（ゴールまで手を触れずに進む）
 if (AUTO) { FIRST.forEach((k, i) => { $('sCpu' + i).value = '1'; }); $('optFast').checked = true; $('startBtn').click(); }
 

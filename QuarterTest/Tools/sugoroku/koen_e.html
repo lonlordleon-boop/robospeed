@@ -318,6 +318,7 @@
   #watchBtns button,#watchBtns a{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;text-decoration:none}
   #watchBtns button:disabled{color:var(--sub);cursor:default}
 </style>
+<script src="../sugoroku/koen_e_honban.js"></script>
 
 <header>
   <h1>公園マップ（12×12）</h1>
@@ -826,6 +827,7 @@ function startElderEvent(ch, hit) {
 }
 // 誕生イベント（opening.html）と同じ出し方：絵を画面いっぱいに出し、下の枠に文字を1文字ずつ出す。押すと次へ、最後で閉じる
 function showEventScene(key, lines, onClose, auto = false, charSrc = null) {
+  if (auto) return onClose();        // CPU の子：絵は見せない（2026-12-26）
   if (WATCH) { auto = true; lines = lines.filter(L => !L.text.includes('ターンはここまで')); }
    // auto：CPU の子の絵。1行出し終わったら少し待って自動で次へ（押せば早く進む）
   // charSrc：背景と切り分けた立ち絵（透明の PNG）。あれば背景の上に重ねる（2026-09-27。築山のヤッホーから）
@@ -6210,7 +6212,7 @@ function watchMissionGuide() {                       // 2 回ずつ遊び終わ�
   box.innerHTML = `<h3>緊急ミッション：犬から逃げろ！</h3>
     <p>このあと、犬が公園に入ってきます。<b>30 秒</b>のあいだ、つかまらないように逃げます。</p>
     ${hs.length ? `<p class="lead">娘を逃がすために、誘導してください。</p>
-    <ol><li>左の札を押して、<b>自分の娘を選ぶ</b>（${hs.map(i => `<i style="border-color:${CHARS[i].color}">${childName(i)}ちゃん</i>`).join(' ')}）</li><li>逃がしたい先の<b>マス目を押す</b>（娘がそこへ走ります）</li></ol>
+    <ol><li>札を押して、<b>自分の娘を選ぶ</b>（${hs.map(i => `<i style="border-color:${CHARS[i].color}">${childName(i)}ちゃん</i>`).join(' ')}）</li><li>逃がしたい先の<b>マス目を押す</b>（娘がそこへ走ります）</li></ol>
     <p class="sub">選んだ子は、押したマスに着くと、次に押すまでそこで待ちます。選んでいない子と CPU の子は、自分で逃げます。すべり台は逃げ道に使えます。</p>
     <button id="watchGo">はじめる</button>` : `<p class="sub">4 人とも CPU なので、みんな自分で逃げます。まもなく始まります。</p>`}`;
   box.onpointerdown = box.onpointerup = ev => ev.stopPropagation();
@@ -6283,6 +6285,7 @@ function watchCards() {
     doing: !ch.root ? '読み込み中…' : ms ? watchMissionDoing(i) : dm ? (WATCH_DUEL.state === 'play' ? `対決中：${WATCH_DUEL_NAME[WATCH_DUEL.want]}` : '対決の準備をしています') : watchDoing(ch, i), why: (ch.segs || ch.next || ch.ride || ch.act) ? WATCH_ST.why[i] : null,
     stats: STATS.map(s => ch.stats[s]), top: topStat(ch), on: ms ? selected === i && !cpuOn(i) : watchHandOn() ? selected === i && WATCH_ST.hand[i] : WATCH_ST.follow === i, res: WATCH_ST.res[i], chg: WATCH_ST.chg[i], end: WATCH_ST.res[i].length >= WATCH_ST.acts }));
   const chip = d => Object.entries(d).map(([s, v]) => `<i${v < 0 ? ' class="dn"' : ''}>${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}</i>`).join('');
+  if (window.__koenHonban) window.__koenHonban(watchHandOn(), dm);
   const sig = JSON.stringify(rows); if (sig === WATCH_ST.sig) return; WATCH_ST.sig = sig;   // 中身が変わった時だけ書き直す
   box.innerHTML = rows.map(r => `<button class="wcard${r.on ? ' on' : ''}" data-i="${r.i}" style="border-left-color:${CHARS[r.i].color}" title="${r.ms ? '押すと、この子を誘導する（CPU の子は選べません）' : '押すと、この子を近くで見る'}">
       <span class="wname">${r.name}ちゃん<small>${GENRES[CHARS[r.i].genre].name}</small>${r.host && !(WATCH_MISSION.want && !WATCH_DUEL.want) ? `<em class="whost">${WATCH_DUEL.want ? '種目を決めた子' : 'マスに止まった子：結果 ' + WATCH_HOST_MUL + ' 倍'}</em>` : ''}</span>

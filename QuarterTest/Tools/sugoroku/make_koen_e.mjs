@@ -21,5 +21,11 @@ rep('  mergeStaticScenery(root);        // 動かない景色をまとめる（�
     '  if (window.__koenE) window.__koenE({ THREE, root, scene, cam, controls, renderer, N, T });   // 1 枚絵の試し（koen_e_add.js）\n', 'mergeStaticScenery');
 // お年寄りのモデルを koen_e_add.js に知らせる（2026-12-14：お年寄りは絵に描き、3D は奥行きだけにする）
 rep('      ELDERS[name] = { obj: o, c, r };\n', '      ELDERS[name] = { obj: o, c, r };\n      if (window.__koenElder) window.__koenElder(o);   // 1 枚絵の試し（koen_e_add.js）\n', 'ELDERS');
+// CPU の子の一枚絵は見せない（2026-12-26「公園や学校でも、CPUのイベント絵は見せなくていい」）。出来事と能力の動きは同じで、絵と文だけをとばす。前は、CPU の子の絵も自動で流していた
+rep("function showEventScene(key, lines, onClose, auto = false, charSrc = null) {\n", "function showEventScene(key, lines, onClose, auto = false, charSrc = null) {\n  if (auto) return onClose();        // CPU の子：絵は見せない（2026-12-26）\n", 'showEventScene');
+// 本番の見た目（koen_e_honban.js。2026-12-26）
+rep('</style>\n\n<header>', '</style>\n<script src="../sugoroku/koen_e_honban.js"></script>\n\n<header>', '見た目');
+rep("  const sig = JSON.stringify(rows); if (sig === WATCH_ST.sig) return;", "  if (window.__koenHonban) window.__koenHonban(watchHandOn(), dm);\n  const sig = JSON.stringify(rows); if (sig === WATCH_ST.sig) return;", '札');
+rep('<ol><li>左の札を押して、', '<ol><li>札を押して、', '案内の札');   // 札は四隅にある
 fs.writeFileSync(path.join(here, 'koen_e.html'), s);
 console.log('koen_e.html を書き出した（差し込み ' + n + ' か所）');

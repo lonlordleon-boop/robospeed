@@ -74,9 +74,10 @@ const BAN = [
   { ki: '乳児期', e: 'nyuuji', key: 'sugoroku_save_nyuuji', url: 'board_nyuuji.html', ten: { race: 'ハイハイレースから', tanjoubi: '1 歳の誕生日から', pf: '育児ポートフォリオから', tsugi: 'これから幼児期へ' } },
   { ki: '幼児期', e: 'youji', key: 'sugoroku_save_youji', url: 'board.html', ten: { final: '最終の公園から', end: 'お金の清算から', tsugi: 'これから小学期へ' }, fuki: '今日も、いっしょに遊ぼう！', tsugi: 'もうすぐ、小学生！' },
   { ki: '小学期', e: 'shou', key: 'sugoroku_save_shou', url: 'board_shou.html', ten: { usagi: '緊急ミッションから', end: '卒業式とお金の清算から' }, fuki: 'ねえ、今日はなにする？' },
+  { ki: '中学期', e: 'shou', key: 'sugoroku_save_chuu', url: 'board_chuu.html', v: 2, ten: { end: 'お金の清算から' }, fuki: 'ねえ、今日はなにする？' },   // 2026-12-26「ホームの「つづきを遊ぶ」に中学期も入れて」。e：娘と背景の絵は、中学生の絵ができるまで小学生の仮。v：この盤だけ保存の形の番号が 2
 ];
-const HOZON_V = 1;
-const yomu = () => BAN.map(b => { try { const d = JSON.parse(localStorage.getItem(b.key) || 'null'); return d && d.v === HOZON_V && d.S && Array.isArray(d.S.kids) && d.S.kids[d.S.turn] ? { b, d, k: d.S.kids.find(k => !k.cpu) || d.S.kids[0] } : null; } catch (e) { return null; } })
+const HOZON_V = 1;                                     // 盤の側の HOZON_V と同じ数。違う盤は、BAN に v を書く（盤で上げたら、ここも上げる）
+const yomu = () => BAN.map(b => { try { const d = JSON.parse(localStorage.getItem(b.key) || 'null'); return d && d.v === (b.v || HOZON_V) && d.S && Array.isArray(d.S.kids) && d.S.kids[d.S.turn] ? { b, d, k: d.S.kids.find(k => !k.cpu) || d.S.kids[0] } : null; } catch (e) { return null; } })
   .filter(Boolean).sort((x, y) => y.d.at - x.d.at);
 const shiritsu = (b, k) => (b.e === 'youji' ? k.kinder : k.school) === 'private' ? '_shiritsu' : '';
 const kaoE = (b, k) => b.e === 'nyuuji' ? 'kao_nyuuji' : b.e === 'shou' ? 'kao_shou_' + (KEY[k.genre] || 'genki') : 'kao_' + (KEY[k.genre] || 'genki') + shiritsu(b, k);

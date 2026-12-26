@@ -344,6 +344,7 @@ gl_Position = projectionMatrix * mvPosition;`);
       syncLayers();
       depth.forEach(d => d.visible = m === 'e');
       plane.visible = m === 'e';
+      if (scene.background && scene.background.isColor) scene.background.set(m === 'e' ? '#faf5ea' : 0xf3f6f9);   // 絵の外も、絵の紙と同じ色に（2026-12-26。縦のスマホで水色の帯に見えた）
       btnE.textContent = m === 'e' ? '絵 → 3D' : '3D → 絵';
     }
 
@@ -364,7 +365,7 @@ gl_Position = projectionMatrix * mvPosition;`);
     btnE.onclick = () => { if (plane.material.map) setMode(mode === 'e' ? '3d' : 'e'); };
     const btnG = mk('マス目');
     btnG.onclick = () => { grid.visible = !grid.visible; btnG.style.background = grid.visible ? '#ffe3ea' : '#fff'; };
-    document.body.appendChild(bar);
+    if (window.__koenTameshi !== false) document.body.appendChild(bar);   // 双六の盤から開いた時は出さない（2026-12-26。koen_e_honban.js）
     window.__koenMode = m => setMode(m);
     window.__koenGrid = v => { grid.visible = v; };
   };

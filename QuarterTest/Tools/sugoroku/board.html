@@ -168,9 +168,23 @@
   /* 観察（公園）を重ねて出す */
   #watch{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;visibility:hidden;pointer-events:none}
   #watch.on{visibility:visible;pointer-events:auto}
-  #watchBar{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line)}
-  #watchBar b{font-size:16px} #watchBar span{color:var(--sub);font-size:13px;flex:1}
-  #watchFrame{flex:1;border:0;width:100%;min-height:0}
+  /* 2026-12-26「OK、白い帯も直して」：前は、上に白い帯（題名・説明・「双六にもどる」）があった。
+     → 公園・対決を画面いっぱいに出し、題名と説明は小さな札、「双六にもどる」は下のボタンに。遊んでいる間は小さく（途中でもどる時・読み込めない時のため）、終わったら大きいオレンジにする。
+     対決と最終の公園は、公園のページ（koen_e_honban.js）の窓に説明があるので、札は読み込み中と終わった時だけ */
+  #watch{--u:clamp(.72px,min(100vw / 1280,100vh / 660),1.4px);--fu:#5b4032}
+  #watchFrame{position:absolute;inset:0;border:0;width:100%;height:100%}
+  #watchBar{position:absolute;inset:0;z-index:2;pointer-events:none;color:var(--fu)}
+  #watchFuda{position:absolute;left:50%;top:calc(12 * var(--u));transform:translateX(-50%);box-sizing:border-box;max-width:calc(100% - 580 * var(--u));width:max-content;text-align:center;background:rgba(255,250,245,.93);border:1.5px solid #fff;border-radius:calc(24 * var(--u));padding:calc(8 * var(--u)) calc(22 * var(--u));box-shadow:0 calc(4 * var(--u)) calc(12 * var(--u)) rgba(80,45,25,.24)}
+  #watchBar b{display:block;font-size:max(14px,calc(17 * var(--u)))} #watchBar span{display:block;color:#7d5d49;font-size:max(12px,calc(13 * var(--u)));line-height:1.45}
+  #watch:is(.k-duel,.k-final):not(.yomi,.sumi) #watchFuda,#watch.kakusu #watchBar{display:none}
+  #watchBack{pointer-events:auto;position:absolute;right:calc(12 * var(--u));bottom:calc(12 * var(--u));font-size:max(13px,calc(14 * var(--u)));font-weight:700;color:var(--fu);background:rgba(255,250,245,.92);border:1.5px solid #fff;border-radius:99px;padding:calc(9 * var(--u)) calc(18 * var(--u));box-shadow:0 calc(3 * var(--u)) calc(9 * var(--u)) rgba(80,45,25,.24)}
+  #watch:is(.k-duel,.k-final) #watchBack{right:auto;left:calc(12 * var(--u))}   /* 対決：右下は鉄骨あみだの窓 */
+  #watch.sumi #watchBack{left:50%;right:auto;bottom:calc(20 * var(--u));transform:translateX(-50%);font-size:max(17px,calc(20 * var(--u)));color:#fff;background:linear-gradient(#ffa63d,#e8751a);border:0;padding:calc(13 * var(--u)) calc(44 * var(--u));box-shadow:0 4px 0 #b9560c,0 8px 18px rgba(90,50,20,.3);text-shadow:0 1px 1px rgba(120,50,0,.5)}
+  @media (max-aspect-ratio:1/1){
+    #watch{--u:clamp(.8px,100vw / 390,1.6px)}
+    #watchFuda,#watch.sumi #watchFuda{top:auto;bottom:calc(84 * var(--u));max-width:calc(100% - 24px)}
+    #watch.k-duel:not(.sumi) #watchBack{bottom:auto;top:calc(142 * var(--u));left:auto;right:calc(6 * var(--u));padding:calc(6 * var(--u)) calc(14 * var(--u))}   /* 縦のスマホの対決：下は窓なので、札のすぐ下 */
+  }
   #watch.hold #watchFrame{visibility:hidden}   /* 対決マス：公園のページが種目の札に切り替わるまでの一瞬、前の公園の絵を見せない */
 
   /* 対決マス：種目を選ぶ */
@@ -524,7 +538,7 @@
 
 <!-- 観察：公園のページ（koen_e.html。2026-12-15 に kansatsu.html から入れ替え）を重ねて出す。はじめる時に裏で読み込み、公園マス・対決マス・ゴールで表に出す -->
 <div id="watch">
-  <div id="watchBar"><b id="watchTitle">観察</b><span id="watchNote"></span><button class="btn" id="watchBack">双六にもどる</button></div>
+  <div id="watchBar"><div id="watchFuda"><b id="watchTitle">観察</b><span id="watchNote"></span></div><button class="btn" id="watchBack">双六にもどる</button></div>
 </div>
 
 <script src="masu.js"></script>
@@ -1606,19 +1620,22 @@ function startScene(kind, host, game, shiji) {      // shiji：公園マスの�
   S.scene.title = kind === 'duel' ? `対決：${g.name}（${k.name}ちゃんが決めた）` : kind === 'final' ? `最終の公園（${goalNames()}がゴール）` : `公園（${k.name}ちゃんが止まった）`;
   S.scene.note = kind === 'duel' ? `全員で対決します。順位で「${g.stat}」が動きます（${DUEL_PTS}）。` + (g.hand ? (hand ? `手で動かすのは${hand.name}ちゃんだけで、ほかの子はおまかせです。` : '4 人ともおまかせです。') : '人の子は、自分の番を自分で押します。')
     : kind === 'final' ? `緊急ミッション「犬から逃げろ」が、すぐに始まります。娘たちは、公園の真ん中からスタートします。`   // 2026-12-11「一度、行動があってから起きているのを無くし、すぐに始めて欲しい」：前は「全員が 1 回ずつ遊んだあと…1 着の子は、遊んだ結果が 2 倍」
-    : (shiji && shiji.orders.includes('hand') ? '「指示する」を選んだ子は、左の札で選んでから、遊ばせたい所のマスを押してください。' : '') + `全員が 1 回ずつ遊びます。任された子は、自分で決めて遊びます。止まった${k.name}ちゃんは、結果が 2 倍です。`;
+    : '全員が 1 回ずつ遊びます。';   // 2026-12-26：前は、指示のしかた・止まった子は 2 倍、も続けていた。どちらも公園のページの札と下の案内に出ているので、丘にかからないよう 1 行に
   $('watchTitle').textContent = S.scene.title;
+  ['park', 'duel', 'final'].forEach(x => $('watch').classList.toggle('k-' + x, x === kind)); $('watch').classList.toggle('yomi', !S.ready); $('watch').classList.remove('sumi', 'kakusu');   // 札とボタンの出し方（2026-12-26）
   $('watchNote').textContent = S.ready ? S.scene.note : '公園を読み込んでいます…（ネット接続が要ります）';
   $('watch').classList.toggle('hold', kind === 'duel');   // 対決マスでは公園を映さない（「対決マスに止まると公園が映る。公園を経由しないようにして欲しい」2026-12-12）
   $('watch').classList.add('on'); if (window.MAP3D) MAP3D.pause(true);   // 公園を見ている間は、街を描かない
   turnText(kind === 'duel' ? '全員で対決' : '全員で公園へ', S.scene.title);
   if (S.ready) showWatchNow();
 }
-const MISSION_NOTE = '緊急ミッション：娘を逃がすために、誘導してください。左の札で娘を選び、逃がしたいマス目を押します。';
+addEventListener('message', ev => { if (ev.data && ev.data.type === 'kansatsu-kakusu') $('watch').classList.toggle('kakusu', !!ev.data.on); });   // 一枚絵・VS の画面の間は、札とボタンをどける（koen_e_honban.js から）
+const MISSION_NOTE = '緊急ミッション：娘を逃がすために、誘導してください。札を押して娘を選び、逃がしたいマス目を押します。';
 // 2026-12-11「自動で双六に戻るようにして」：全員が遊び終わったら、結果を読む間（WAIT.back 秒）だけ待って、自分で双六へもどる。待たずに「双六にもどる」を押してもよい
 let backTimer = null;
 function watchAutoBack() {
   if (S.phase !== 'watch' || backTimer) return;
+  $('watch').classList.add('sumi');
   let left = WAIT.back;
   const tick = () => {
     if (S.phase !== 'watch') { clearInterval(backTimer); backTimer = null; return; }
@@ -1629,7 +1646,7 @@ function watchAutoBack() {
 }
 function showWatchNow() {
   const sc = S.scene;                                  // この回の中身を知らせる：1 人 1 回・止まった子（結果 2 倍）・最終の公園なら犬から逃げろ・対決マスなら種目
-  $('watchNote').textContent = sc.note;
+  $('watchNote').textContent = sc.note; $('watch').classList.remove('yomi');
   tellWatch({ type: 'kansatsu-stats', stats: S.kids.map(k => k.stats), label: sc.kind === 'duel' ? '対決' : sc.kind === 'final' ? '最終の公園' : '全員で 1 回ずつ遊びます',
               acts: sc.kind === 'final' ? 0 : 1, host: sc.host, mission: sc.kind === 'final', duel: sc.kind === 'duel' ? sc.game : null, orders: sc.orders, react: sc.react, sumi: S.sumi });
   tellWatch({ type: 'kansatsu-show', on: true });
