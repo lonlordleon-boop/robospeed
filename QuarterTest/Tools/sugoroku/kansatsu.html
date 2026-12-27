@@ -1020,20 +1020,28 @@ const KIDS_OLD = new URLSearchParams(location.search).get('kids') === 'old';
 // 続けて「公園やミニゲームに反映されてないよ」：ファイルを直接開くと（file://）同じフォルダの meshy7/ の glb が読めず、古いモデル（CDN）のままに見えた。
 // そこで新しいモデルと色違いの絵（PNG → JPEG 2048）も古いモデルと同じ CDN（Higgsfield の置き場）に上げ、そこから読む。元のファイルは meshy7/ にある
 const KIDS_M7 = {   // ジャンル名 → [モデル（CDN の名前）, 1〜4P の色違いの絵（CDN の名前）]
-  // 2026-12-27「この色で決定、盤・公園・学校・対決の娘を入れ替えて」：元気少女を横ポニーテールの娘に（map/kinder_pony/genki_yoko2_m71_v2_karui.glb と 1〜4p_tex.jpg）。前は meshy7/genki_g2_m7_v18（dd7f5a33-0465-4541-bd62-943f79ee48c3）、絵は 4f258e40-0432-463b-9ec7-3dcfa1a7f084 ほか
-  '元気少女': ['eae0c3a4-bb3e-43d7-9fad-a044a5caa2a3.zip', ["85f90dc3-f281-4896-86c2-298c1a2cd070.jpg", "4581070b-f8f5-4732-abca-d4ab1d6772a7.jpg", "1c221af9-5c0e-433b-aa69-ede70356029f.jpg", "a21f8720-cfb5-4e20-a6f2-48a160b245af.jpg"]],
-  'お嬢様': ['cd9879f4-d9ab-443d-8131-cdc62176d3b5.zip', ["41269e65-6526-44e3-8adf-67e8549be27c.jpg", "4c0e4618-d63f-40ce-ae96-edfc9a4163c6.jpg", "44b2374e-c245-499b-bff7-3554f820e84f.jpg", "34018bf6-cca6-46d4-a479-0734855bfe3a.jpg"]],   // meshy7/ojou_t3_m7_v15.glb ・ meshy7/ojou_t3_m7_v5_1〜4p_tex.png
-  '秀才少女': ['c3aacf9a-a6b5-438a-abbc-f21d23820e16.zip', ["09ee78a4-49f5-45fd-8bb3-dfdae0e37b7d.jpg", "f8e2d31b-5647-4e72-ba55-38c60e5bef72.jpg", "b6579905-6729-4612-a3e5-d2f17bca569a.jpg", "9f20aefd-79f0-4889-b4a2-b13094a73cca.jpg"]],   // meshy7/shusai_t4_m7_v16.glb（歩き・走り・スキップのスカートの直し。前の版 v15 は d694289b-…・v14 は e08a8e3a-…）・ meshy7/shusai_t4_m7_v4_1〜4p_tex.png
-  'ギャル少女': ['c26b1fb0-c327-4ca4-983c-c4842fcec0aa.zip', ["85dede86-8943-4649-be18-4b83a42341f9.jpg", "01a5fd79-dc14-4c49-9779-1c17c70a524c.jpg", "b2c66b52-0055-492c-b661-0c020856a163.jpg", "038752d7-0157-408a-9298-c6a31e6092b1.jpg"]],   // meshy7/gal_t3_m7_v13.glb ・ meshy7/gal_t3_m7_v3_1〜4p_tex.png
-  '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef.zip', ["1611bbc0-8db9-43bb-af26-cdd9485b75cb.jpg", "a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4.jpg", "1a7ccda4-77a7-4992-b936-9b8d7d7b1739.jpg", "8bd2d185-1cca-4ef3-810b-1d4a2a42c48b.jpg"]],   // meshy7/art_kinder_m7_v18.glb ・ meshy7/art_kinder_m7_1〜4p_tex_eye.png
-  'わんぱく少女': ['a0b675fb-d663-4b2c-aabb-e1d9b2f86f80.zip', ["a3847206-2c0f-41e4-a791-bb8cddc001cb.jpg", "bdd98594-1704-42a7-8d89-a6b4547d0861.jpg", "3f8395f3-044c-4650-84b0-1c8fd8ae5814.jpg", "f2796fbc-fabc-47c9-9064-2436c809a0d6.jpg"]],   // meshy7/wanpaku_t3_m7_v20.glb ・ meshy7/wanpaku_t3_m7_v5_1〜4p_tex.png
+  // 2026-12-27「OK、公園と対決と変身の娘も入れ替えて」：6 人とも SD の娘に（dougu/sd_ban_e。盤 machi3d.js の KID_SRC と同じ）。前の表は下に残す
+  '元気少女': ['26811686-321f-4f3d-874f-4c57501a0411.zip', ['01a2b8ba-a9b3-4a9c-858d-e98e4b9de525.jpg', '501e2268-ac5e-49bc-b93e-b00379cb712e.jpg', '53f3a7db-86e6-4db0-a965-1fa200cdc6d7.jpg', 'd14a8d37-1bde-48dd-ba5c-00e7946d34cd.jpg']],
+  'お嬢様': ['c443b7ec-8044-42d6-ab96-f225fbf269a2.zip', ['0470149f-e42e-4d8e-a788-169944d88051.jpg', 'fe2f0c4c-e7ba-46e5-9013-82ce979204f7.jpg', 'ccda4c1c-0049-4b3b-ac96-3ffc148040b6.jpg', '1a4d12a6-7211-4c48-9731-c6f21f2b7cc7.jpg']],
+  '秀才少女': ['23872de8-1341-450f-a54a-56c8377d4a7c.zip', ['219f6c25-3ccd-431d-b5e8-03280db9f49f.jpg', 'aac9b644-0809-4775-b01b-07bded9ff0fa.jpg', '16cfa16e-ac45-499b-9442-247c0e156689.jpg', '1a3bc6fe-3e73-485d-85ae-c511073dc1fd.jpg']],
+  'ギャル少女': ['9f6ae225-58ef-4524-8d2c-97f9f818cb98.zip', ['d129d26f-424b-4d25-bfb4-f8f81a9bbe38.jpg', '0526ccb1-e9d3-4c0d-87e2-2fc9cb63a4da.jpg', '56e8633c-67ad-4bcd-9bc4-c0cd4b1388b0.jpg', 'bf42bbb4-6795-48fd-9bd0-e33eadd843f6.jpg']],
+  '芸術少女': ['2b154a32-cb14-411c-b7ce-52156283c73f.zip', ['186b49de-bd1d-4725-9b99-43ef93e8cf87.jpg', 'c1f91a09-9e3f-4f29-86f7-465a53d3d91f.jpg', '952d3a69-4268-402d-85e8-5876d281a169.jpg', '99435d6a-5a12-4228-94dd-b7483266fef7.jpg']],
+  'わんぱく少女': ['64b80e41-5c15-40fa-b07a-ce2547e2362d.zip', ['bf2ab447-5021-456a-844e-17ce4775941f.jpg', 'd803b080-e0cc-487b-bd90-862ee6c4e697.jpg', '37d35a15-6d64-41e3-9c45-7e08bb1e8ed1.jpg', 'cb9772d5-b8c7-43d7-9b14-48481059cb2e.jpg']],
 };
+// 前の表（SD の前。2026-12-27 まで）：
+//   // 2026-12-27「この色で決定、盤・公園・学校・対決の娘を入れ替えて」：元気少女を横ポニーテールの娘に（map/kinder_pony/genki_yoko2_m71_v2_karui.glb と 1〜4p_tex.jpg）。前は meshy7/genki_g2_m7_v18（dd7f5a33-0465-4541-bd62-943f79ee48c3）、絵は 4f258e40-0432-463b-9ec7-3dcfa1a7f084 ほか
+//   '元気少女': ['eae0c3a4-bb3e-43d7-9fad-a044a5caa2a3.zip', ["85f90dc3-f281-4896-86c2-298c1a2cd070.jpg", "4581070b-f8f5-4732-abca-d4ab1d6772a7.jpg", "1c221af9-5c0e-433b-aa69-ede70356029f.jpg", "a21f8720-cfb5-4e20-a6f2-48a160b245af.jpg"]],
+//   'お嬢様': ['cd9879f4-d9ab-443d-8131-cdc62176d3b5.zip', ["41269e65-6526-44e3-8adf-67e8549be27c.jpg", "4c0e4618-d63f-40ce-ae96-edfc9a4163c6.jpg", "44b2374e-c245-499b-bff7-3554f820e84f.jpg", "34018bf6-cca6-46d4-a479-0734855bfe3a.jpg"]],   // meshy7/ojou_t3_m7_v15.glb ・ meshy7/ojou_t3_m7_v5_1〜4p_tex.png
+//   '秀才少女': ['c3aacf9a-a6b5-438a-abbc-f21d23820e16.zip', ["09ee78a4-49f5-45fd-8bb3-dfdae0e37b7d.jpg", "f8e2d31b-5647-4e72-ba55-38c60e5bef72.jpg", "b6579905-6729-4612-a3e5-d2f17bca569a.jpg", "9f20aefd-79f0-4889-b4a2-b13094a73cca.jpg"]],   // meshy7/shusai_t4_m7_v16.glb（歩き・走り・スキップのスカートの直し。前の版 v15 は d694289b-…・v14 は e08a8e3a-…）・ meshy7/shusai_t4_m7_v4_1〜4p_tex.png
+//   'ギャル少女': ['c26b1fb0-c327-4ca4-983c-c4842fcec0aa.zip', ["85dede86-8943-4649-be18-4b83a42341f9.jpg", "01a5fd79-dc14-4c49-9779-1c17c70a524c.jpg", "b2c66b52-0055-492c-b661-0c020856a163.jpg", "038752d7-0157-408a-9298-c6a31e6092b1.jpg"]],   // meshy7/gal_t3_m7_v13.glb ・ meshy7/gal_t3_m7_v3_1〜4p_tex.png
+//   '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef.zip', ["1611bbc0-8db9-43bb-af26-cdd9485b75cb.jpg", "a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4.jpg", "1a7ccda4-77a7-4992-b936-9b8d7d7b1739.jpg", "8bd2d185-1cca-4ef3-810b-1d4a2a42c48b.jpg"]],   // meshy7/art_kinder_m7_v18.glb ・ meshy7/art_kinder_m7_1〜4p_tex_eye.png
+//   'わんぱく少女': ['a0b675fb-d663-4b2c-aabb-e1d9b2f86f80.zip', ["a3847206-2c0f-41e4-a791-bb8cddc001cb.jpg", "bdd98594-1704-42a7-8d89-a6b4547d0861.jpg", "3f8395f3-044c-4650-84b0-1c8fd8ae5814.jpg", "f2796fbc-fabc-47c9-9064-2436c809a0d6.jpg"]],   // meshy7/wanpaku_t3_m7_v20.glb ・ meshy7/wanpaku_t3_m7_v5_1〜4p_tex.png
 function kidSrc(genre, color) {                   // そのジャンル・色のモデルの読み先（color は 0〜3）
   const G = GENRES[genre], m = !KIDS_OLD && KIDS_M7[G.name];
   return m ? { url: CDN + m[0], tex: CDN + m[1][color], scaleAdj: KIDS_M7_ADJ[G.name] || 1 } : { url: CDN + G.urls[color] + '.zip', tex: null, scaleAdj: G.scaleAdj };
 }
 // 2026-10-01「ギャルの幼児だけ大きいから、0.9倍にしてみて」：新しいモデルの大きさの手直し（首の高さでそろえたあとに掛ける）
-const KIDS_M7_ADJ = { 'ギャル少女': 0.9 };
+const KIDS_M7_ADJ = {};   // 前：{ 'ギャル少女': 0.9 }。SD の 6 人は背がそろっているので、手直しは要らない（2026-12-27）
 // 対決・VS 画面・ステータス画面では、場面ごとに全員の背を骨の高さでそろえ直すので、そこでも同じ倍率を掛ける
 const kidSizeAdj = ch => (!KIDS_OLD && KIDS_M7_ADJ[GENRES[ch.genre].name]) || 1;
 function kidTex(root, url) {                      // 新しいモデルに、その子の色の絵を貼る（meshy7.html と同じく、上下を返さない）
@@ -1042,8 +1050,9 @@ function kidTex(root, url) {                      // 新しいモデルに、そ
   // Meshy の骨入れの glb は、金属（metalness 1）のままだったり、色の絵を光る絵（emissive）にも入れて白く光らせていたりした。金属 0・ざらつき 1・光らせない
   root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => {
     m.metalness = 0; m.roughness = 1; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive.setRGB(0, 0, 0);
-    m.userData.kid = true; m.needsUpdate = true; }); });
-  new THREE.TextureLoader().load(url, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
+    m.userData.kid = true; m.needsUpdate = true;
+    if (!KIDS_OLD) { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D(map, vMapUv, -2.0);\n#endif'); }; m.customProgramCacheKey = () => 'kid-kukkiri'; } }); });   // 絵の部品が細かいので、縮め方を 2 段弱める（盤の街と同じ）
+  new THREE.TextureLoader().load(url, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; if (!KIDS_OLD) t.anisotropy = 8;
     root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.map = t; m.needsUpdate = true; }); }); });
 }
 // 対決の場面（だるま・大縄・鉄骨あみだ）は公園より明かりが弱く、新しいモデルが暗く沈んだ。
@@ -1336,6 +1345,8 @@ const MOVE_SPEED = { Skip: 1.7, Walk_Child: 1.0, Run: 2.8, Water_Carry: 1.7 };  
 // 1.25 で1マス0.66秒。緊急ミッションは別に調整してあるので、そちらには掛けない
 const MOVE_TEMPO = 1.25;
 const tempoNow = () => (MISSION.on ? 1 : MOVE_TEMPO);
+// SD の娘は脚が短いので、同じ速さで進む時は、足をその分だけ速く回す（足の滑りを前の娘と同じにする。盤の KID_NAT の比と、体の大きさの比から。2026-12-27）
+const KID_ASHI = KIDS_OLD ? {} : { Skip: 1.07, Run: 1.26, Walk_Child: 1.2, Water_Carry: 1.2 };
 let moveClip = 'Skip';
 document.querySelectorAll('#moveBtns button').forEach(b => b.onclick = () => {
   moveClip = b.dataset.clip;
@@ -1379,7 +1390,7 @@ function beginSeg(ch) {
     // ch.speed: 開始の演出で、全員が同じ時間で着くように決めた速さ。足が滑らないよう、動きの再生速度も同じ割合で変える
     const k = tempoNow();
     s.dur = s.len / ((ch.speed || MOVE_SPEED[ch.clip]) * k); playAnim(ch, ch.clip);
-    if (ch.actions[ch.clip]) ch.actions[ch.clip].timeScale = (ch.animScale || 1) * k;
+    if (ch.actions[ch.clip]) ch.actions[ch.clip].timeScale = (ch.animScale || 1) * k * (KID_ASHI[ch.clip] || 1);
   }
   else {
     // Jump は22コマ（24fps）。8コマ目で踏み切り、15コマ目で着地

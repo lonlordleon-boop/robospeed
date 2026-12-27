@@ -47,8 +47,9 @@ rep("function kidSrc(genre, color) {", "const KARADA = window.KID_KARADA && KID_
 rep("  const G = GENRES[genre], m = !KIDS_OLD && KIDS_M7[G.name];\n", "  const G = GENRES[genre], m = !KIDS_OLD && KIDS_M7[G.name], w = KARADA && KARADA.kids[G.name];\n  if (w) return { url: CDN + w[0] + '.zip', tex: CDN + w[1][color] + '.jpg', scaleAdj: 1 };\n", '体の読み先');
 rep("const kidSizeAdj = ch => (!KIDS_OLD", "const kidSizeAdj = ch => (!KARADA && !KIDS_OLD", '大きさの手直し');
 // 絵の部品が細かいので、縮め方を 2 段弱める（盤の街と同じ）
-rep("    m.userData.kid = true; m.needsUpdate = true; }); });\n", "    m.userData.kid = true; m.needsUpdate = true;\n    if (KARADA) { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\\n diffuseColor *= texture2D(map, vMapUv, -2.0);\\n#endif'); }; m.customProgramCacheKey = () => 'kid-kukkiri'; } }); });\n", 'くっきり');
-rep("t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;\n", "t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; if (KARADA) t.anisotropy = 8;\n", '絵');
+// 2026-12-27：幼児期の娘も SD になり、下の 2 つは kansatsu.html に入れた（どの時期の体にも効く）
+// rep("    m.userData.kid = true; m.needsUpdate = true; }); });\n", "    m.userData.kid = true; m.needsUpdate = true;\n    if (KARADA) { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\\n diffuseColor *= texture2D(map, vMapUv, -2.0);\\n#endif'); }; m.customProgramCacheKey = () => 'kid-kukkiri'; } }); });\n", 'くっきり');
+// rep("t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;\n", "t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; if (KARADA) t.anisotropy = 8;\n", '絵');
 // 小学生の体は背骨が 2 本（腰 → Spine → Spine02 → 首。幼児・中学生は 腰 → Spine02 → Spine01 → Spine → 首）。下の 1 本はそのまま、上の 2 本の曲がりは 1 本にまとめて写す
 rep("function retargetClip(clip, src, dst) {\n", `function sebone2(clip, src) {
   const T = n => clip.tracks.find(t => t.name === n + '.quaternion'), a = T('Spine02'), b = T('Spine01'), c = T('Spine'); if (!a || !b || !c) return null;

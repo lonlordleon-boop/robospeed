@@ -8,13 +8,15 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
   // ↓ ここから nameTag までは、小学期の街（machi3d_shou.js）の写し。数の由来は、あちらと幼児期の街（machi3d.js）のコメント
   // 2026-12-27「中学期の盤も入れ替えて」：中学期の 6 人（1P 赤・2P 緑・3P 青・4P 紫）に入れ替え。前の幼稚園児の体は、幼児期の街（machi3d.js）と同じ物
   //   もとは preview/meshy7/ の glb（名前は下の右はし）。凹凸の絵を抜いて軽くし、骨と動きの名前を幼児期の体と同じ物に付け替えた物（dougu/chuu_karui.mjs）を CDN に上げてある。右の数 k は、preview/meshy7.html で決めた、6 人の身長をそろえる倍率（首の付け根でそろえる）
+  // 2026-12-27「赤は保険で置く形にして、紺で決定」「ギャルは紺のカーディガンで、6人とも盤に入れて」：地は紺、差し色が 1P 赤・2P 深緑・3P くすんだ水色・4P 藤色（ギャルは、カーディガンだけ紺で、ほかは前の色）。作り方は dougu/chuu_kon_zenin.js
+  //   前の鮮やかな色（保険）の番号は dougu/chuu_iro/_cdn_kon.json の mae と、この行の一つ前のコミット（49c5aed）
   const KID_SRC = {
-    '元気少女': ['a9938aa9-475f-4eb6-91cf-762e03e23c26', ['fcc0dcf2-f31a-4606-9226-fc68bbdb7413', '65fa836c-709f-4a88-bb5c-a1c0bc6ef91c', '1c9de854-7afa-41e2-92b5-c24a11550258', '96e290e5-156b-4657-814a-fc6be054e13c'], 0.78],   // genki_jh_user_v6
-    'お嬢様': ['8ed6759a-ed82-4add-bda1-f055e7da6946', ['0f97f6f8-08a1-4fdd-81a2-4d396026cdf4', '775ededc-2787-4886-8931-b2cecac5d3c9', 'e2adceca-cd3e-4a76-a7ff-a7cf3caa4908', 'f9c8e2ec-1298-4cd9-9cff-32df97d58565'], 1.005],   // ojou_jh_user_v4
-    '秀才少女': ['1c3e762c-a423-4235-a425-b5b9cf617ddd', ['8998e090-fc25-434a-8744-37ad3b2f1c2c', 'ae43daf9-e54d-4839-936e-03edf6247901', 'dda840b5-0981-4bfd-8fde-dd2f8bc7a13c', '0f52ac8f-2962-464a-9b11-b63b945f1023'], 0.748],   // shusai_jh_user_v4
-    'ギャル少女': ['fb1585c7-7fb3-429d-90a6-2e4021b06496', ['491e93d4-b4a6-4547-ab40-c24006955fd5', '59bf0fdf-c1c5-44d8-871d-7f3aef08b4b0', '37f3c479-2654-4fa4-863f-831dd83a275a', '2c709bd7-be2f-4e22-bdec-e4f471a37412'], 0.989],   // gal_jh_user_v3
-    '芸術少女': ['73fadd84-b5ff-49e1-8cd9-e05954f5330a', ['e104440a-7d78-4df8-a87a-1736928a3805', 'a7236b5b-e703-43b2-84b2-a53b58238990', '7c655961-914c-46ea-a22d-4dec43803660', '1a80b376-dabf-4e7d-98b5-24d64f0fcaa4'], 1.018],   // art_jh_user_v3
-    'わんぱく少女': ['f6a253a3-2c3a-41cc-a793-f48e9b37103d', ['d3929c89-a980-45f2-a2f2-baffa5c8cf6a', '40d03f54-65ca-47d0-a74e-65985d60e420', '884af2d5-f7df-48dd-b4c7-0136c5d421ef', 'e8e3b83e-44ad-4062-9d80-fa2fa935c04c'], 1.067],   // wanpaku_jh_user_v5
+    '元気少女': ['a9938aa9-475f-4eb6-91cf-762e03e23c26', ['9c45b63d-d60e-4bd8-a82b-f11bdabf4a8e', 'd4d87f4d-a22d-40ca-a33c-b021b3311be3', '3085caac-179c-4ac9-95b5-d9e8f24c8351', '9469ddfe-3b9d-43e8-abbe-aab78a2a9dca'], 0.78],   // genki_jh_user_v6
+    'お嬢様': ['8ed6759a-ed82-4add-bda1-f055e7da6946', ['f1c46d1d-7800-4624-a543-ab20a786db6e', 'd8977744-55de-4b69-a418-1105b28f01ff', '6e23e7d8-e1b0-4cfe-95b7-d643fa1ad851', '24699b3a-e38c-42c5-a6a8-3e14b4f00fe1'], 1.005],   // ojou_jh_user_v4
+    '秀才少女': ['1c3e762c-a423-4235-a425-b5b9cf617ddd', ['aefc3fbe-ead6-42d4-b244-b5f979d08dc1', '9cf7a65a-9758-4f9b-8c97-5562d70d7e29', 'f6737abd-9e3d-4d28-b7f2-723d64cde490', '6dab0647-b5ca-4eae-b4ba-bf5f74911c41'], 0.748],   // shusai_jh_user_v4
+    'ギャル少女': ['fb1585c7-7fb3-429d-90a6-2e4021b06496', ['a7a2b14a-814a-4b92-8fe0-c778836177dc', 'ce38f126-87ab-4b0c-8dca-b6c030a41a73', 'f36851e8-1b8c-4948-8ed0-08685afc6cb8', '2a525e39-7fd7-4187-9457-f41d5c979e03'], 0.989],   // gal_jh_user_v3
+    '芸術少女': ['73fadd84-b5ff-49e1-8cd9-e05954f5330a', ['92b59995-4919-4b89-aa6f-64ce6f3d188b', '4af133c6-f6b9-4656-bf83-3d39f1870c0e', 'a1633632-af5a-4d2f-9e9d-5d9ba9e78c96', '54260260-5e0f-4225-ba57-be305895760c'], 1.018],   // art_jh_user_v3
+    'わんぱく少女': ['f6a253a3-2c3a-41cc-a793-f48e9b37103d', ['0fbd7baf-72cf-4e5b-9349-2a532aa5b40e', '352fc164-d0cd-4f67-b28a-900de06248f2', '367313f0-48cb-494c-8ed3-5ebbc6645407', '57fa86e3-7440-48c7-9c62-173c45d54777'], 1.067],   // wanpaku_jh_user_v5
   };
   // 前（幼稚園児の体）：const KID_ADJ = { 'ギャル少女': 0.9 };   大きさは、首の骨の高さが 0.438 × KID_H になるように合わせていた
   //   KID_M：1 m が街のいくつになるか（幼児期・小学期の街の子と同じ倍率。時期ごとに、本当の身長の分だけ伸びる：幼児 0.93 m → 小学生 1.16 m → 中学生 1.3 m）

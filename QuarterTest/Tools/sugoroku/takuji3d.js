@@ -315,15 +315,23 @@
   //   盤の窓（board_nyuuji.html の 1 歳の誕生日の窓）の中に、マップとは別の小さなキャンバスを置いて描く。
   const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
   const KIDS_M7 = {   // キャラ → [モデル, 1〜4P の色違いの絵]（前の乳児期の双六・公園 park12.html の KIDS_M7 と同じ）
-    // 2026-12-27「この色で決定、盤・公園・学校・対決の娘を入れ替えて」：元気少女を横ポニーテールの娘に（map/kinder_pony/genki_yoko2_m71_v2_karui.glb と 1〜4p_tex.jpg）。前は meshy7/genki_g2_m7_v17（0ea6bb97-c953-4bbc-9de1-37c7757c9407）、絵は 4f258e40-0432-463b-9ec7-3dcfa1a7f084 ほか
-    '元気少女': ['eae0c3a4-bb3e-43d7-9fad-a044a5caa2a3.zip', ['85f90dc3-f281-4896-86c2-298c1a2cd070.jpg', '4581070b-f8f5-4732-abca-d4ab1d6772a7.jpg', '1c221af9-5c0e-433b-aa69-ede70356029f.jpg', 'a21f8720-cfb5-4e20-a6f2-48a160b245af.jpg']],
-    'お嬢様': ['f94037ad-5ef8-4b93-bddf-f35e71395e9e.zip', ['41269e65-6526-44e3-8adf-67e8549be27c.jpg', '4c0e4618-d63f-40ce-ae96-edfc9a4163c6.jpg', '44b2374e-c245-499b-bff7-3554f820e84f.jpg', '34018bf6-cca6-46d4-a479-0734855bfe3a.jpg']],
-    '秀才少女': ['cdb0b8e8-45e1-415d-b895-7e9a5e77fce8.zip', ['09ee78a4-49f5-45fd-8bb3-dfdae0e37b7d.jpg', 'f8e2d31b-5647-4e72-ba55-38c60e5bef72.jpg', 'b6579905-6729-4612-a3e5-d2f17bca569a.jpg', '9f20aefd-79f0-4889-b4a2-b13094a73cca.jpg']],
-    'ギャル少女': ['746dcb98-e8cb-49cd-94ad-f1a5afe8212b.zip', ['85dede86-8943-4649-be18-4b83a42341f9.jpg', '01a5fd79-dc14-4c49-9779-1c17c70a524c.jpg', 'b2c66b52-0055-492c-b661-0c020856a163.jpg', '038752d7-0157-408a-9298-c6a31e6092b1.jpg']],
-    '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef.zip', ['1611bbc0-8db9-43bb-af26-cdd9485b75cb.jpg', 'a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4.jpg', '1a7ccda4-77a7-4992-b936-9b8d7d7b1739.jpg', '8bd2d185-1cca-4ef3-810b-1d4a2a42c48b.jpg']],
-    'わんぱく少女': ['d0594ee3-11fc-4ee8-8a32-216193527341.zip', ['a3847206-2c0f-41e4-a791-bb8cddc001cb.jpg', 'bdd98594-1704-42a7-8d89-a6b4547d0861.jpg', '3f8395f3-044c-4650-84b0-1c8fd8ae5814.jpg', 'f2796fbc-fabc-47c9-9064-2436c809a0d6.jpg']],
+    // 2026-12-27「OK、公園と対決と変身の娘も入れ替えて」：6 人とも SD の娘に（dougu/sd_ban_e。盤 machi3d.js の KID_SRC と同じ）。前の表は下に残す
+    '元気少女': ['26811686-321f-4f3d-874f-4c57501a0411.zip', ['01a2b8ba-a9b3-4a9c-858d-e98e4b9de525.jpg', '501e2268-ac5e-49bc-b93e-b00379cb712e.jpg', '53f3a7db-86e6-4db0-a965-1fa200cdc6d7.jpg', 'd14a8d37-1bde-48dd-ba5c-00e7946d34cd.jpg']],
+    'お嬢様': ['c443b7ec-8044-42d6-ab96-f225fbf269a2.zip', ['0470149f-e42e-4d8e-a788-169944d88051.jpg', 'fe2f0c4c-e7ba-46e5-9013-82ce979204f7.jpg', 'ccda4c1c-0049-4b3b-ac96-3ffc148040b6.jpg', '1a4d12a6-7211-4c48-9731-c6f21f2b7cc7.jpg']],
+    '秀才少女': ['23872de8-1341-450f-a54a-56c8377d4a7c.zip', ['219f6c25-3ccd-431d-b5e8-03280db9f49f.jpg', 'aac9b644-0809-4775-b01b-07bded9ff0fa.jpg', '16cfa16e-ac45-499b-9442-247c0e156689.jpg', '1a3bc6fe-3e73-485d-85ae-c511073dc1fd.jpg']],
+    'ギャル少女': ['9f6ae225-58ef-4524-8d2c-97f9f818cb98.zip', ['d129d26f-424b-4d25-bfb4-f8f81a9bbe38.jpg', '0526ccb1-e9d3-4c0d-87e2-2fc9cb63a4da.jpg', '56e8633c-67ad-4bcd-9bc4-c0cd4b1388b0.jpg', 'bf42bbb4-6795-48fd-9bd0-e33eadd843f6.jpg']],
+    '芸術少女': ['2b154a32-cb14-411c-b7ce-52156283c73f.zip', ['186b49de-bd1d-4725-9b99-43ef93e8cf87.jpg', 'c1f91a09-9e3f-4f29-86f7-465a53d3d91f.jpg', '952d3a69-4268-402d-85e8-5876d281a169.jpg', '99435d6a-5a12-4228-94dd-b7483266fef7.jpg']],
+    'わんぱく少女': ['64b80e41-5c15-40fa-b07a-ce2547e2362d.zip', ['bf2ab447-5021-456a-844e-17ce4775941f.jpg', 'd803b080-e0cc-487b-bd90-862ee6c4e697.jpg', '37d35a15-6d64-41e3-9c45-7e08bb1e8ed1.jpg', 'cb9772d5-b8c7-43d7-9b14-48481059cb2e.jpg']],
   };
-  const KIDS_M7_ADJ = { 'ギャル少女': 0.9 };
+  // 前の表（SD の前。2026-12-27 まで）：
+  //   // 2026-12-27「この色で決定、盤・公園・学校・対決の娘を入れ替えて」：元気少女を横ポニーテールの娘に（map/kinder_pony/genki_yoko2_m71_v2_karui.glb と 1〜4p_tex.jpg）。前は meshy7/genki_g2_m7_v17（0ea6bb97-c953-4bbc-9de1-37c7757c9407）、絵は 4f258e40-0432-463b-9ec7-3dcfa1a7f084 ほか
+  //   '元気少女': ['eae0c3a4-bb3e-43d7-9fad-a044a5caa2a3.zip', ['85f90dc3-f281-4896-86c2-298c1a2cd070.jpg', '4581070b-f8f5-4732-abca-d4ab1d6772a7.jpg', '1c221af9-5c0e-433b-aa69-ede70356029f.jpg', 'a21f8720-cfb5-4e20-a6f2-48a160b245af.jpg']],
+  //   'お嬢様': ['f94037ad-5ef8-4b93-bddf-f35e71395e9e.zip', ['41269e65-6526-44e3-8adf-67e8549be27c.jpg', '4c0e4618-d63f-40ce-ae96-edfc9a4163c6.jpg', '44b2374e-c245-499b-bff7-3554f820e84f.jpg', '34018bf6-cca6-46d4-a479-0734855bfe3a.jpg']],
+  //   '秀才少女': ['cdb0b8e8-45e1-415d-b895-7e9a5e77fce8.zip', ['09ee78a4-49f5-45fd-8bb3-dfdae0e37b7d.jpg', 'f8e2d31b-5647-4e72-ba55-38c60e5bef72.jpg', 'b6579905-6729-4612-a3e5-d2f17bca569a.jpg', '9f20aefd-79f0-4889-b4a2-b13094a73cca.jpg']],
+  //   'ギャル少女': ['746dcb98-e8cb-49cd-94ad-f1a5afe8212b.zip', ['85dede86-8943-4649-be18-4b83a42341f9.jpg', '01a5fd79-dc14-4c49-9779-1c17c70a524c.jpg', 'b2c66b52-0055-492c-b661-0c020856a163.jpg', '038752d7-0157-408a-9298-c6a31e6092b1.jpg']],
+  //   '芸術少女': ['48e758a9-36aa-4762-9cc7-daaa44974fef.zip', ['1611bbc0-8db9-43bb-af26-cdd9485b75cb.jpg', 'a5cfb1f9-ec00-4647-8301-ab2ae64a1dd4.jpg', '1a7ccda4-77a7-4992-b936-9b8d7d7b1739.jpg', '8bd2d185-1cca-4ef3-810b-1d4a2a42c48b.jpg']],
+  //   'わんぱく少女': ['d0594ee3-11fc-4ee8-8a32-216193527341.zip', ['a3847206-2c0f-41e4-a791-bb8cddc001cb.jpg', 'bdd98594-1704-42a7-8d89-a6b4547d0861.jpg', '3f8395f3-044c-4650-84b0-1c8fd8ae5814.jpg', 'f2796fbc-fabc-47c9-9064-2436c809a0d6.jpg']],
+  const KIDS_M7_ADJ = {};   // 前：{ 'ギャル少女': 0.9 }。SD の 6 人は背がそろっているので、手直しは要らない（2026-12-27）
   const HEN = { r: null, el: null, flash: null, scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(26, 3 / 4, 0.1, 50), baby: null, girl: null, fx: null, glow: null };
   const HEN_BABY_CAM = { pos: new THREE.Vector3(1.6, 1.3, 3.4), at: new THREE.Vector3(0, 0.25, 0) };   // 四つんばいで背が低いので、キャラの時より近く・低く（前と同じ）
   // → 2026-12-12「変身前の乳児の位置、真ん中に持って来て欲しい」：窓の真ん中より上・少し右に出ていたので、向きは変えずにカメラごと上へ 0.2・右へ 0.07 ずらした（カメラが右へ動くと、赤ちゃんは左へ寄る）
@@ -355,7 +363,8 @@
   }
   function kidTex(root, url) {                         // モデルに、その子の色の絵を貼る（前と同じ。金属 0・ざらつき 1・光らせない）
     root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => {
-      m.metalness = 0; m.roughness = 1; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive.setRGB(0, 0, 0); m.needsUpdate = true; }); });
+      m.metalness = 0; m.roughness = 1; m.metalnessMap = null; m.roughnessMap = null; m.emissiveMap = null; m.emissive.setRGB(0, 0, 0); m.needsUpdate = true;
+      m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D(map, vMapUv, -2.0);\n#endif'); }; m.customProgramCacheKey = () => 'kid-kukkiri'; }); });   // 絵の縮め方を 2 段弱める（盤の街と同じ）
     return new Promise(res => texLoader.load(url, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
       root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(m => { m.map = t; m.needsUpdate = true; }); }); res(); }, undefined, () => res()));
   }
