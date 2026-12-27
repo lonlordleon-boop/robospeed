@@ -48,7 +48,7 @@ const JI = {
   nyuuji: { name: '乳児期', note: '赤ちゃんは、どのキャラも同じ体です。着ぐるみの色が 1P〜4P で変わります。', se: .5 },
   youji: { name: '幼児期', note: '背 85cm。盤・公園・対決・乳児期の変身で使っています。', se: .85 },
   shou: { name: '小学期', note: '背 105cm。盤・学校・うさぎ・対決で使っています。', se: 1.05 },
-  chuu: { name: '中学期', note: '中学期の盤で使っています。私服の 3D ができるまでの、制服の体です。', se: 1.31 },
+  chuu: { name: '中学期', note: '元絵と三面図は、決まった私服です。3D は、私服の 3D ができるまで盤で使っている、仮の制服の体です。', se: 1.31 },
 };
 const LIST = Object.keys(JI).flatMap(j => j === 'nyuuji' ? [[j, 'baby']] : Object.keys(KA).map(k => [j, k])), namae = (j, k) => k === 'baby' ? '赤ちゃん' : KA[k];
 const E = window.CHARA_E, e = (j, k, x) => E.includes(`${j}_${k}_${x}`) ? `chara_e/${j}_${k}_${x}.webp` : '';
@@ -57,7 +57,7 @@ let J = JI[Q.get('j')] ? Q.get('j') : '', K = KA[Q.get('k')] ? Q.get('k') : '';
 const waku = (j, k, x, cap, hiro) => !e(j, k, x) ? '' : `<figure${hiro ? ' class="hiro"' : ''}><figcaption>${cap}</figcaption><button class="p${x === '3d' ? ' m' : ''}" data-j="${j}" data-k="${k}" data-x="${x}" aria-label="${JI[j].name}の${namae(j, k)}の${cap}を大きく見る"><img src="${e(j, k, x)}" alt="" loading="lazy"></button>${x === '3d' ? '<div class="iro"><span>1P</span><span>2P</span><span>3P</span><span>4P</span></div>' : ''}</figure>`;
 function narabe() {
   $('ichiran').innerHTML = Object.keys(JI).filter(j => !J || j === J).map(j => { const L = LIST.filter(([a, k]) => a === j && (!K || k === K || k === 'baby'));
-    return `<section><h2>${JI[j].name}</h2><p>${JI[j].note}</p>${L.map(([, k]) => `<article class="c"><h3>${namae(j, k)}</h3><div class="r">${waku(j, k, 'moto', j === 'nyuuji' ? '着ぐるみの候補（くまに決定）' : j === 'chuu' ? '元絵（色は、このあと 3D で紺に替えた）' : '元絵', !e(j, k, 'men'))}${waku(j, k, 'men', '三面図（3D の元）')}${waku(j, k, '3d', '3D（押すと回せます）')}</div></article>`).join('')}</section>`; }).join('');
+    return `<section><h2>${JI[j].name}</h2><p>${JI[j].note}</p>${L.map(([, k]) => `<article class="c"><h3>${namae(j, k)}</h3><div class="r">${waku(j, k, 'moto', j === 'nyuuji' ? '着ぐるみの候補（くまに決定）' : '元絵', !e(j, k, 'men'))}${waku(j, k, 'men', j === 'chuu' ? '三面図（これから作る 3D の元）' : '三面図（3D の元）')}${waku(j, k, '3d', j === 'chuu' ? '3D（仮の制服。押すと回せます）' : '3D（押すと回せます）')}</div></article>`).join('')}</section>`; }).join('');
   document.querySelectorAll('.gyo button').forEach(b => { const on = b.dataset.v === (b.parentNode.id === 'gJ' ? J : K); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 const bt = (o, v, t, f) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = v; b.onclick = () => { f(v); narabe(); }; $(o).append(b); };
