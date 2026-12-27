@@ -203,13 +203,21 @@ Object.values(N).forEach(p => { if (!p.ground) return; const c0 = cellOf(p.x, p.
 // 公園（koen_e.html）と同じモデルと色違いの絵（CDN）。ジャンル名 → [モデル, 1〜4P の色の絵]
 const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
 const KIDS_M7 = {
-  // 2026-12-27「学校・うさぎ・縄跳びも入れ替えて」：小学期の 6 人（1P 赤・2P 緑・3P 青・4P 紫）に入れ替え。盤（machi3d_shou.js の KID_SRC）と同じ物。もとは preview/meshy7/ の右はしの名前。前の幼稚園児の体は、公園（koen_e.html）と同じ物
-  '元気少女': ['ef3320c9-ed6f-4a2b-8ccd-4ad25c17cea3.zip', ['4e557f86-b93c-4dd0-8bd9-2da6e6caeb17.jpg', '4607a464-c688-4623-8b49-beee25a31d67.jpg', '2367122d-59bf-4f1a-b09f-426e7ec091f5.jpg', 'f3e20875-00b8-42b6-b6d6-4177b8f44caa.jpg']],   // genki_e4_m7_v11
-  'お嬢様': ['9f00d1cb-0532-40ae-bbb6-b08357bf714e.zip', ['931059c6-7242-439c-aa7e-e53b4c165e05.jpg', '63c272aa-d938-4370-923c-de2a6c7474f2.jpg', 'c6d75318-7046-4785-a904-0706260976a1.jpg', '014ca3e7-cb58-4b1f-8767-b85630008a66.jpg']],   // ojou_e3_m7_v12
-  '秀才少女': ['6ff23398-03a0-4e7a-9bad-eac3a9d556f1.zip', ['5900a557-187c-4667-8780-09361d6a8e67.jpg', 'e57d3751-cb58-4754-b4ca-afda82dd1add.jpg', 'bc07ddd2-c4f7-4103-8428-08227c811a08.jpg', '6c6f3fa8-cf78-46d4-8ae5-1fef0db447c7.jpg']],   // shusai_e3_m7_v9
-  'ギャル少女': ['b1a088c1-7d4b-4d88-bd14-e3cb9a4051d6.zip', ['1bc4e5fe-1500-4a07-aa2a-3b4fac5887c3.jpg', '7a5624c4-9fa4-42ce-ae86-7d4508b57ef0.jpg', '2f38a73a-b58a-455e-b486-9d9e1de00a99.jpg', '869e1e6e-053e-49e8-b970-95efef7b7a9d.jpg']],   // gal_e3_m7_v7
-  '芸術少女': ['2d913854-c656-4d8c-b80d-97aa7252ef7d.zip', ['3fd5cb83-6c9f-410d-9965-857f78844cf5.jpg', 'b4b03539-ffd3-454a-bbdb-cd7f255e030c.jpg', '6d250367-8af4-4588-b5a1-34f205a99ddc.jpg', 'bba45406-6bc7-44a0-aa34-0c8c7ddc0cdf.jpg']],   // art_e3_m7_v5
-  'わんぱく少女': ['5413c9c6-cd71-48bc-894b-034296e4b1f5.zip', ['a64ef40c-e985-426a-bb98-5aa848cbbff2.jpg', '5aa0631f-df3d-410f-81f4-40a80a0c9d4c.jpg', 'ae146b36-997a-45c7-9dc5-02912fcac96a.jpg', 'e12ae1d7-3737-4386-aa75-9578d094caae.jpg']],   // wanpaku_e3_m7_v4
+  // 2026-12-27「OK、学校とうさぎと対決の娘も入れ替えて」：6 人とも SD（背 105cm）の娘に（dougu/sd_ban_sh。盤 machi3d_shou.js の KID_SRC と同じ）。前の表は下に残す
+  '元気少女': ['76a8f8af-1bb0-4a2b-91f0-7f9cd76c35ff.zip', ['d5baf508-257f-4806-9e2a-0fc5476cb031.jpg', 'ac067918-75df-4f9e-bcca-bf9004338ffb.jpg', '54c684d6-505c-4c62-bb29-a547f067f47f.jpg', '1f00ff2a-17cf-4f47-9a22-038d51269438.jpg']],
+  'お嬢様': ['336571c3-7438-4504-8742-94bc18053373.zip', ['4b9ef56a-9bee-48fb-9e3d-199482f8befe.jpg', '93139763-f328-44e9-9704-21da076cac3a.jpg', '35138deb-f1ae-4ad9-920a-cbe950892cc7.jpg', '945d84d6-2702-4e3d-94ff-ee6b5582c173.jpg']],
+  '秀才少女': ['6cb56780-e7d8-4c19-95ac-bea01a67c6a2.zip', ['5755fbbf-6fdc-4cc0-8c48-153c433c1d63.jpg', 'cbc97adb-8bab-44a8-9be9-1122b30f0f6b.jpg', '0418480b-c0ba-44fc-b88c-a40e4c1dd85e.jpg', '2206d6fb-cca0-4f06-99d3-75cf02ff44e9.jpg']],
+  'ギャル少女': ['a32afd01-a619-4ee4-a0f7-e48d100301f1.zip', ['b316a700-42d5-4e3f-b5b4-4cae086532df.jpg', '5228a2cb-9b00-4446-abb5-14cd9de4d2cb.jpg', '5c793c0e-a35d-4caf-a3b2-d7bded5a004d.jpg', 'f8e61f0e-103f-41ae-a9bd-fe6e664861b8.jpg']],
+  '芸術少女': ['07e5b795-a3cb-4502-b280-a31e13a18694.zip', ['ae935fe0-bc22-4dd2-bfad-739e2af66cef.jpg', '11a6d5a4-b008-49a9-944d-39ef05182a37.jpg', '9021c2c5-64b8-477e-ba38-c8c3ef38e10d.jpg', 'fd814fab-f0dd-4138-b234-b8470bb962f5.jpg']],
+  'わんぱく少女': ['d003dea3-7bae-4b45-917b-5d38f73927b7.zip', ['fc3d2e51-e7fe-46a0-a5e5-5c97b13a58e4.jpg', 'e23e7944-1ee6-471c-bd32-e45b7e45baa0.jpg', '659bbf1d-65b3-4fed-b793-c04948274ac8.jpg', 'c780a35d-10bc-452d-920a-a35cf0ddc2b4.jpg']],
+  // 前の表（SD の前。2026-12-27 まで）：
+  //   // 2026-12-27「学校・うさぎ・縄跳びも入れ替えて」：小学期の 6 人（1P 赤・2P 緑・3P 青・4P 紫）に入れ替え。盤（machi3d_shou.js の KID_SRC）と同じ物。もとは preview/meshy7/ の右はしの名前。前の幼稚園児の体は、公園（koen_e.html）と同じ物
+  //   '元気少女': ['ef3320c9-ed6f-4a2b-8ccd-4ad25c17cea3.zip', ['4e557f86-b93c-4dd0-8bd9-2da6e6caeb17.jpg', '4607a464-c688-4623-8b49-beee25a31d67.jpg', '2367122d-59bf-4f1a-b09f-426e7ec091f5.jpg', 'f3e20875-00b8-42b6-b6d6-4177b8f44caa.jpg']],   // genki_e4_m7_v11
+  //   'お嬢様': ['9f00d1cb-0532-40ae-bbb6-b08357bf714e.zip', ['931059c6-7242-439c-aa7e-e53b4c165e05.jpg', '63c272aa-d938-4370-923c-de2a6c7474f2.jpg', 'c6d75318-7046-4785-a904-0706260976a1.jpg', '014ca3e7-cb58-4b1f-8767-b85630008a66.jpg']],   // ojou_e3_m7_v12
+  //   '秀才少女': ['6ff23398-03a0-4e7a-9bad-eac3a9d556f1.zip', ['5900a557-187c-4667-8780-09361d6a8e67.jpg', 'e57d3751-cb58-4754-b4ca-afda82dd1add.jpg', 'bc07ddd2-c4f7-4103-8428-08227c811a08.jpg', '6c6f3fa8-cf78-46d4-8ae5-1fef0db447c7.jpg']],   // shusai_e3_m7_v9
+  //   'ギャル少女': ['b1a088c1-7d4b-4d88-bd14-e3cb9a4051d6.zip', ['1bc4e5fe-1500-4a07-aa2a-3b4fac5887c3.jpg', '7a5624c4-9fa4-42ce-ae86-7d4508b57ef0.jpg', '2f38a73a-b58a-455e-b486-9d9e1de00a99.jpg', '869e1e6e-053e-49e8-b970-95efef7b7a9d.jpg']],   // gal_e3_m7_v7
+  //   '芸術少女': ['2d913854-c656-4d8c-b80d-97aa7252ef7d.zip', ['3fd5cb83-6c9f-410d-9965-857f78844cf5.jpg', 'b4b03539-ffd3-454a-bbdb-cd7f255e030c.jpg', '6d250367-8af4-4588-b5a1-34f205a99ddc.jpg', 'bba45406-6bc7-44a0-aa34-0c8c7ddc0cdf.jpg']],   // art_e3_m7_v5
+  //   'わんぱく少女': ['5413c9c6-cd71-48bc-894b-034296e4b1f5.zip', ['a64ef40c-e985-426a-bb98-5aa848cbbff2.jpg', '5aa0631f-df3d-410f-81f4-40a80a0c9d4c.jpg', 'ae146b36-997a-45c7-9dc5-02912fcac96a.jpg', 'e12ae1d7-3737-4386-aa75-9578d094caae.jpg']],   // wanpaku_e3_m7_v4
 };
 // 小学期の絵は部品がとても細かく、小さく映すと隣の部品の白が混ざって、黒い髪に白い点々が出る。縮め方を 2 段弱めて防ぐ（盤と同じ。2026-12-27）
 const KID_KUKKIRI = x => { x.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D(map, vMapUv, -2.0);\n#endif'); }; x.customProgramCacheKey = () => 'kid-kukkiri'; };
@@ -288,18 +296,19 @@ function susumu(e, mv) {      // 道にそって mv だけ進む。進んだ向�
 const muku = (e, dt, k = 12) => { let a = (e.yawG || 0) - (e.yaw || 0); a = Math.atan2(Math.sin(a), Math.cos(a)); e.yaw = (e.yaw || 0) + a * Math.min(1, dt * k); };
 
 // ---- 娘 ----
-const KID_H = 77, /* 前：62（幼稚園児の体）。2026-12-27：小学生は、頭の大きさが同じで背だけ伸びる */ kids = KIDS_IN.map((k, i) => ({ ...k, i, color: COLORS[i], toru: 0, path: [], act: {}, okure: i * 0.09, yaw: 0.7, yawG: 0.7 }));
+const KID_SE = 1.05, KID_H = 70, /* 前：77（SD の前の小学生。1 m の画素は同じ）。その前：62（幼稚園児の体）。2026-12-27：小学生は、頭の大きさが同じで背だけ伸びる */ kids = KIDS_IN.map((k, i) => ({ ...k, i, color: COLORS[i], toru: 0, path: [], act: {}, okure: i * 0.09, yaw: 0.7, yawG: 0.7 }));
 const GATE_POS = [[0, 0], [46, 16], [92, 32], [138, 48]];
 let sel = Math.max(0, kids.findIndex(k => !k.cpu));
 const jidou = k => k.cpu || AUTO || k.i !== sel;      // 選んでいない子・CPU の子は、自分で追いかける
 kids.forEach(k => { const M = KIDS_M7[k.genre] || KIDS_M7['元気少女'];
   new GLTFLoader().load(CDN + M[0], g => { const root = g.scene, box = new THREE.Box3();
     root.traverse(o => { if (o.isMesh) { if (/^Icosphere/.test(o.name)) o.visible = false; else { o.geometry.computeBoundingBox(); box.union(o.geometry.boundingBox); } o.frustumCulled = false; } });
-    const s = (KID_H / Math.cos(EL)) / (box.max.y - box.min.y); root.scale.setScalar(s); k.footY = box.min.y * s;
+    const s = (KID_H / Math.cos(EL)) / KID_SE; /* 前：/ (box.max.y - box.min.y)。リボンや跳ねた毛の分だけ体が小さくなるので、背（頭まで）で割る（2026-12-27） */ root.scale.setScalar(s); k.footY = box.min.y * s;
     const each = f => root.traverse(o => { if (o.isMesh && !/^Icosphere/.test(o.name)) [].concat(o.material).forEach(f); });
     each(m => { m.metalness = 0; m.roughness = 1; m.metalnessMap = m.roughnessMap = m.emissiveMap = null; m.emissive && m.emissive.setRGB(0, 0, 0); KID_KUKKIRI(m); m.needsUpdate = true; });
     new THREE.TextureLoader().load(CDN + M[1][k.i], t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; each(m => { m.map = t; m.needsUpdate = true; }); });
     k.mixer = new THREE.AnimationMixer(root); g.animations.forEach(c => { k.act[c.name] = k.mixer.clipAction(c); });
+    if (k.act.Run) k.act.Run.timeScale = RULE.kid / 165;   // SD の娘は脚が短いので、足だけ速く回す（走る速さは変えない。165 は学校で遊ぶの ASHI.Run と同じ。2026-12-27）
     k.root = root; scene.add(root); anim(k, 'Idle'); junbi();
   }, undefined, () => { $('bStart').textContent = '娘のモデルが読めません（ネット接続が要ります）'; }); });
 function anim(k, name) { const a = k.act[name] || k.act.Idle; if (!a || k.cur === a) return; if (k.cur) k.cur.fadeOut(0.15); a.reset().fadeIn(0.15).play(); k.cur = a; }

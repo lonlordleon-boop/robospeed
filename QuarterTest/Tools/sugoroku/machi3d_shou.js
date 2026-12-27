@@ -30,6 +30,16 @@
   // 子どものモデル：小学期の 6 人（1P 赤・2P 緑・3P 青・4P 紫）
   //   2026-12-27「小学期の３D使ってないんじゃない？」「小学期の３Dは全部完成してるよ」「小学期の盤の娘を入れ替えて」：幼稚園児の体から、小学期の体に入れ替えた。
   //   もとは preview/meshy7/ の glb（名前は下の右はし）と dougu/shou_iro/ の絵。凹凸の絵を抜いて軽くした物（dougu/shou_karui.mjs）を CDN に上げてある。前の幼稚園児の体は、幼児期の街（machi3d.js）と同じ物
+  // 2026-12-27「進めて」：SD（2.5 頭身・背 105cm）の 6 人に入れ替えた。軽くした物（dougu/sd_karui.mjs・sd_karui_e.py → dougu/sd_ban_sh/）を CDN に上げてある
+  const KID_SRC = {
+    '元気少女': ['76a8f8af-1bb0-4a2b-91f0-7f9cd76c35ff', ['d5baf508-257f-4806-9e2a-0fc5476cb031', 'ac067918-75df-4f9e-bcca-bf9004338ffb', '54c684d6-505c-4c62-bb29-a547f067f47f', '1f00ff2a-17cf-4f47-9a22-038d51269438']],   // map/shou_sd/genki_sh_1p〜4p_te3
+    'お嬢様': ['336571c3-7438-4504-8742-94bc18053373', ['4b9ef56a-9bee-48fb-9e3d-199482f8befe', '93139763-f328-44e9-9704-21da076cac3a', '35138deb-f1ae-4ad9-920a-cbe950892cc7', '945d84d6-2702-4e3d-94ff-ee6b5582c173']],   // map/shou_sd/ojou_sh_1p〜4p_te11
+    '秀才少女': ['6cb56780-e7d8-4c19-95ac-bea01a67c6a2', ['5755fbbf-6fdc-4cc0-8c48-153c433c1d63', 'cbc97adb-8bab-44a8-9be9-1122b30f0f6b', '0418480b-c0ba-44fc-b88c-a40e4c1dd85e', '2206d6fb-cca0-4f06-99d3-75cf02ff44e9']],   // dougu/sd_iro/s4_shusai_1p〜4p_te2
+    'ギャル少女': ['a32afd01-a619-4ee4-a0f7-e48d100301f1', ['b316a700-42d5-4e3f-b5b4-4cae086532df', '5228a2cb-9b00-4446-abb5-14cd9de4d2cb', '5c793c0e-a35d-4caf-a3b2-d7bded5a004d', 'f8e61f0e-103f-41ae-a9bd-fe6e664861b8']],   // dougu/sd_iro/s4_gal_1p〜4p
+    '芸術少女': ['07e5b795-a3cb-4502-b280-a31e13a18694', ['ae935fe0-bc22-4dd2-bfad-739e2af66cef', '11a6d5a4-b008-49a9-944d-39ef05182a37', '9021c2c5-64b8-477e-ba38-c8c3ef38e10d', 'fd814fab-f0dd-4138-b234-b8470bb962f5']],   // dougu/sd_iro/s4_art_1p〜4p_te2
+    'わんぱく少女': ['d003dea3-7bae-4b45-917b-5d38f73927b7', ['fc3d2e51-e7fe-46a0-a5e5-5c97b13a58e4', 'e23e7944-1ee6-471c-bd32-e45b7e45baa0', '659bbf1d-65b3-4fed-b793-c04948274ac8', 'c780a35d-10bc-452d-920a-a35cf0ddc2b4']],   // dougu/sd_iro/s4_wanpaku_1p〜4p_te2
+  };
+  /* 前（SD の前の、小学期の体。2026-12-27 まで）
   const KID_SRC = {
     '元気少女': ['ef3320c9-ed6f-4a2b-8ccd-4ad25c17cea3', ['4e557f86-b93c-4dd0-8bd9-2da6e6caeb17', '4607a464-c688-4623-8b49-beee25a31d67', '2367122d-59bf-4f1a-b09f-426e7ec091f5', 'f3e20875-00b8-42b6-b6d6-4177b8f44caa']],   // genki_e4_m7_v11
     'お嬢様': ['9f00d1cb-0532-40ae-bbb6-b08357bf714e', ['931059c6-7242-439c-aa7e-e53b4c165e05', '63c272aa-d938-4370-923c-de2a6c7474f2', 'c6d75318-7046-4785-a904-0706260976a1', '014ca3e7-cb58-4b1f-8767-b85630008a66']],   // ojou_e3_m7_v12
@@ -38,10 +48,11 @@
     '芸術少女': ['2d913854-c656-4d8c-b80d-97aa7252ef7d', ['3fd5cb83-6c9f-410d-9965-857f78844cf5', 'b4b03539-ffd3-454a-bbdb-cd7f255e030c', '6d250367-8af4-4588-b5a1-34f205a99ddc', 'bba45406-6bc7-44a0-aa34-0c8c7ddc0cdf']],   // art_e3_m7_v5
     'わんぱく少女': ['5413c9c6-cd71-48bc-894b-034296e4b1f5', ['a64ef40c-e985-426a-bb98-5aa848cbbff2', '5aa0631f-df3d-410f-81f4-40a80a0c9d4c', 'ae146b36-997a-45c7-9dc5-02912fcac96a', 'e12ae1d7-3737-4386-aa75-9578d094caae']],   // wanpaku_e3_m7_v4
   };
+  */
   // 前（幼稚園児の体）：const KID_ADJ = { 'ギャル少女': 0.9 };   大きさは、首の骨の高さが 0.438 × KID_H になるように合わせていた
   //   → 小学生は脚が長く、首の位置が高いので、その合わせ方だと幼児より小さくなる。モデルは 6 人とも本当の身長（頭まで 1.16〜1.2 m）で作ってあるので、同じ倍率を掛けるだけにした。
   //   KID_M：1 m が街のいくつになるか。幼児期の街の子（0.934 m のモデルが 1.407）と同じ倍率なので、頭の大きさは幼児期と同じで、背だけが伸びる
-  const KID_M = 1.507, KID_SE = 1.16 * KID_M, KID_NOBI = KID_SE - 1.407;   // KID_SE：背の高さ／KID_NOBI：幼稚園児の体より高くなった分（名札・寄りのカメラを、その分だけ上げる）
+  const KID_M = 1.507, KID_SE = 1.05 * KID_M, KID_NOBI = KID_SE - 1.407;   // KID_SE：背の高さ／KID_NOBI：幼稚園児の体より高くなった分（名札・寄りのカメラを、その分だけ上げる）。SD の前の体は 1.16 だった（2026-12-27）
   const SLOT = [[-0.5, 0.45], [0.5, 0.45], [-0.5, -0.5], [0.5, -0.5]];   // 1 マスを 4 つに分けて立つ（幼児期の街と同じ）
 
   // ---- 道（shou_map_kouho.html の D 案と同じ点。x：左→右、z：手前→奥、高さ 0＝地面・1＝跨線橋の上）----
@@ -1390,7 +1401,7 @@
   //   → 「CPU の番を速く」の時のように、スキップでは足が追いつかない速さ（KID_SKIP_MAX 倍より上）の時は、走りにする
   //   → はじめは公園のページの数（スキップ 1.7）をそのまま使ったが、街で測ると、着地している足が体の速さの半分ほどで前へ滑っていた（体 2.0 の時、つま先のいちばん遅い時で 0.9 前後）。
   //     着地している足が止まる速さを測り直して、スキップは 0.93 にした（動きを等倍で回した時。街の 1 秒あたり）
-  const KID_NAT = { Skip: 1.12, Run: 4.35 }, /* 前（幼稚園児の体）：{ Skip: 0.93, Run: 2.8 * PS * KID_BIG }。2026-12-27：小学生は脚が長いので、足の速さを測り直した（dougu/ashi.mjs） */ KID_SKIP_MAX = 1.5, KID_RUN_MAX = 1.9, KID_HOLD = 0.4;
+  const KID_NAT = { Skip: 0.78, Run: 2.4 }, /* SD の前の小学生の体：{ Skip: 1.12, Run: 4.35 }、KID_SKIP_MAX = 1.5。2026-12-27：SD は脚が短いので測り直した ／ 前（幼稚園児の体）：{ Skip: 0.93, Run: 2.8 * PS * KID_BIG }。2026-12-27：小学生は脚が長いので、足の速さを測り直した（dougu/ashi.mjs） */ KID_SKIP_MAX = 1.8, KID_RUN_MAX = 1.9, KID_HOLD = 0.4;
   // 2026-12-12「賽の目が５以上なら移動を走りに変えて」：盤が run を付けて step を呼んだ時（目が 5・6）は、スキップでなく走り（Run）。1 マスにかける時間は盤の WAIT.run3d（走りの足が滑らない速さに合わせた）
   function moveAnim(K, speed, run) {                   // speed：進む速さ（1 秒あたり）→ [動きの名前, 回す速さ]
     if (run && K.actions && K.actions.Run) { wrap.dataset.kidMove = 'Run'; return ['Run', Math.max(0.6, Math.min(KID_RUN_MAX, speed / KID_NAT.Run))]; }
@@ -1402,7 +1413,7 @@
   //   スキップの動きを測ると、体（腰）の上下は背の 6％ほど、いちばん高い時でも足は地面から背の 2％ほどしか浮いていなかった。
   //   → 脚や腕の振り方は変えずに、体が上がっている間だけ、モデルごと上へ持ち上げる（腰の高さが lo より上の分に合わせて足す。足が地面にある間は 0 なので、足は浮かない）。
   //   a：足す高さのもと（背の 10.5％。いちばん高い跳ねで、背の 14％ほど足される）／lo・hi：腰の高さ（動き 1 周の、いちばん低い所を 0・いちばん高い所を 1 とした時）の、足し始める所と、a だけ足す所
-  const KID_HANE = { a: 0.105 * KID_H, lo: 0.355, hi: 0.869 };
+  const KID_HANE = { a: 0.105 * KID_H * KID_SE / 1.75, lo: 0.355, hi: 0.869 };
   function haneCurve(m, act) {                         // → いまの腰の高さから、足す高さを返す関数（腰の骨かスキップが無いモデルは null ＝ 足さない）
     const hips = m.getObjectByName('Hips'), tr = act && act.getClip().tracks.find(t => t.name === 'Hips.position'); if (!hips || !hips.parent || !tr) return null;
     hips.parent.updateWorldMatrix(true, false);        // 腰の骨の「上」の向き（モデルによって、骨の親が寝ていることがあるので、世界の上を骨の親の向きに直す）
@@ -1428,7 +1439,11 @@
   const yukaY = (x, z, a, b) => { const c = !b || Math.hypot(x - a.pos.x, z - a.pos.z) <= Math.hypot(x - b.pos.x, z - b.pos.z) ? a : b;
     if (sakaMuki.has(c)) return c.pos.y + sakaMuki.get(c) * (x - c.pos.x) * HASHI / (2 * SP);
     return c.pos.y + (c.toori ? 0.1 * Math.max(0, Math.min(1, (SP / 2 - Math.abs(x - c.pos.x)) / 0.3)) : 0); };
-  const standPos = (c, i) => { const x = c.pos.x + SLOT[i][0], z = c.pos.z + SLOT[i][1]; return new THREE.Vector3(x, yukaY(x, z, c) + 0.06, z); };
+  // 前（2026-12-27 まで）：const standPos = (c, i) => { const x = c.pos.x + SLOT[i][0], z = c.pos.z + SLOT[i][1]; …
+  // 2026-12-27：SD は頭が大きく、4 人が同じマスに集まると奥の子が隠れた → 幼児期の街と同じく、カメラから見て、左から 1P・2P・3P・4P、手前と奥に互い違いに立つ（TACHI：カメラから見て［右へ, 手前へ］）
+  const TACHI = [[-0.75, 0.45], [-0.25, -0.45], [0.25, 0.45], [0.75, -0.45]];
+  const tachi = (c, i) => { const y = c.yaw + (CAM.hantai.has(c) ? -CAM.mawari : CAM.mawari) + Math.PI, bx = Math.sin(y), bz = Math.cos(y), [m, t] = TACHI[i]; return [bz * m + bx * t, -bx * m + bz * t]; };
+  const standPos = (c, i) => { const [tx, tz] = tachi(c, i), x = c.pos.x + tx, z = c.pos.z + tz; return new THREE.Vector3(x, yukaY(x, z, c) + 0.06, z); };
   // 番の子の足もとの輪（幼児期の街と同じ）
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 40), new THREE.MeshBasicMaterial({ color: '#2f6fd0', transparent: true, opacity: 0.85, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.visible = false; ring.renderOrder = 2; { const g = new THREE.Group(); g.add(ring); scene.add(g); }   // 入れ物に入れる：街にじかに置いた部品は、下の「まとめる」の対象になるため
@@ -1487,7 +1502,7 @@
       const pawn = K.pawn = new THREE.Group();                  // モデルが読めるまでの駒
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.5, 16), mat(k.color)); body.position.y = 0.25; body.castShadow = true;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), mat(k.color)); head.position.y = 0.62; head.castShadow = true; pawn.add(body, head); root.add(pawn);
-      root.add(K.tag = nameTag(k, i)); root.position.copy(START.pos).add(new THREE.Vector3(SLOT[i][0], 0.06, SLOT[i][1])); scene.add(root); KIDS.push(K);
+      root.add(K.tag = nameTag(k, i)); root.position.copy(standPos(START, i)); scene.add(root); KIDS.push(K);
       kidYomu(k.genre, i).then(D => { if (D && !K.model) { kidNoseru(K, D); if (ASOBU) play(K, K.queue.length ? moveClip(K) : 'Idle'); else if (D.idle) K.mixer.clipAction(D.idle).play(); } });   // 読めない時は駒のまま
     });
   }
@@ -1554,7 +1569,7 @@
 
   // ---- 盤とのやりとり（2026-12-23）。カメラの決め・ゴールした子へ寄る動きは、幼児期の街（machi3d.js の CAM・VIEW・ZOOM）と同じ。ちがうのは、跨線橋の上では、見る高さも一緒に上がること ----
   const CAM = { near: [0, 5.6, 8.8], fwd: 1.2, mawari: MAWARI, turn: 2.6, hantai: new Set([MICHI.R.c[0]]) }, VIEW = { mode: 'near', yaw: START.yaw, mawari: MAWARI,   /* hantai：カメラを反対の側に置くマス。踏切の前は、いつもの側だと警報機の柱が顔に重なる */ mix: 0, c: null, first: true, pos: new THREE.Vector3(), at: new THREE.Vector3(), all: new THREE.Vector3() };
-  const ZOOM = { i: -1, want: 0, k: 0 }, ZOOM_Y = 1.15 + KID_NOBI, ZOOM_IN = 900, ZOOM_OUT = 900, ZOOM_NEAR = [0, 0.15, 2.0], ZOOM_HEN = [0, 0.7, 5.2 + KID_NOBI], ZOOM_HEN_Y = 0.62 + KID_NOBI / 2;   // HEN：変身の時の寄り（幼児期の街と同じ。2026-12-26）
+  const ZOOM = { i: -1, want: 0, k: 0 }, ZOOM_Y = 1.15 + KID_NOBI, ZOOM_IN = 900, ZOOM_OUT = 900, ZOOM_NEAR = [0, 0.15, 2.15] /* 前：2.0（SD は頭とリボンが大きいので、少しだけ離す。2026-12-27） */, ZOOM_HEN = [0, 0.7, 5.2 + KID_NOBI], ZOOM_HEN_Y = 0.62 + KID_NOBI / 2;   // HEN：変身の時の寄り（幼児期の街と同じ。2026-12-26）
   // ---- カードの動き（2026-12-25「小学期の盤にも売り場と菌と病気を入れて」。中学期の盤 machi3d_chuu_ban.js の写し）----
   const matte = t => new Promise(ok => setTimeout(ok, t)), nameraka = r => r * r * (3 - 2 * r);
   // 寄り道：来た道を歩いて戻る（踏切の所も通る。電車が動いている間は待つ）
@@ -1593,7 +1608,7 @@
     const r = KEIRO[michi || 'L'], a = r.indexOf(cellAt(michi, from)), b = r.indexOf(cellAt(michi, to)), L = (b - a) * SP, n = Math.max(2, Math.round(L / KIZAMI));
     const sen = s => { const x = Math.max(0, Math.min(b - a, s / SP)), j = Math.min(b - a - 1, Math.floor(x)); return { x: r[a + j].pos.x + (r[a + j + 1].pos.x - r[a + j].pos.x) * (x - j), z: r[a + j].pos.z + (r[a + j + 1].pos.z - r[a + j].pos.z) * (x - j), A: r[a + j], B: r[a + j + 1] }; };
     const P = []; for (let k = 0; k <= n; k++) { const s = L * k / n, q = sen(s), h = Math.min(KADO, s, L - s); let x = 0, z = 0; for (let m = -4; m <= 4; m++) { const p = sen(s + h * m / 4); x += p.x / 9; z += p.z / 9; }
-      const w = hashira(Math.max(0, 1 - Math.min(s, L - s) / 2.4)); x += SLOT[i][0] * w; z += SLOT[i][1] * w; P.push(new THREE.Vector3(x, yukaY(x, z, q.A, q.B) + 0.06, z)); }
+      const w = hashira(Math.max(0, 1 - Math.min(s, L - s) / 2.4)); const [tx, tz] = tachi(s < L / 2 ? r[a] : r[b], i); x += tx * w; z += tz * w; P.push(new THREE.Vector3(x, yukaY(x, z, q.A, q.B) + 0.06, z)); }
     const l = [0]; for (let j = 1; j < P.length; j++) l.push(l[j - 1] + P[j].distanceTo(P[j - 1])); const all = l[l.length - 1];
     const ten = (s, out) => { if (s <= 0 || s >= all) { const e = s <= 0 ? 0 : P.length - 1, d = s <= 0 ? P[1].clone().sub(P[0]) : P[e].clone().sub(P[e - 1]); return out.copy(P[e]).addScaledVector(d.normalize(), s <= 0 ? s : s - all); } let p = 0, q = l.length - 1; while (q - p > 1) { const c = (p + q) >> 1; if (l[c] <= s) p = c; else q = c; } return out.copy(P[p]).lerp(P[q], (s - l[p]) / (l[q] - l[p] || 1)); };
     const v0 = V(), v1 = V();
