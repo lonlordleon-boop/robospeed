@@ -574,6 +574,7 @@ $('startBtn').onclick = () => {
 //   入学式：人の子を 1P から順に 1 人ずつ。CPU の子の絵は出さない。能力は動かない。
 //   卒業式：1 位でゴールした子だけ（同じ周なら全員）。見た子は絆 +3（CPU の子は絆だけ。画面には出さない）。
 //   絵が読めない時と、その学校の制服の絵がまだ無い時（私立）は、字だけで進む。文は Claude の仮
+//   → 2026-12-28 私立の制服の絵も 6 人分入った（shiki_e/<式>_<キャラ>_shiritsu.png）。子の chuugaku が private なら、私立の背景と制服で出る
 const SHIKI_KIZUNA = 3;
 const SHIKI_TX = { nyugaku_chuu: k => `春。${k.name}ちゃんの、中学校の入学式。`, sotsugyou_chuu: k => `1 位でゴール！　${k.name}ちゃんは、校長先生から卒業証書を受け取りました。` };
 const nyugakuAll = () => shikiAll('nyugaku_chuu', S.kids), sotsugyouAll = () => shikiAll('sotsugyou_chuu', S.kids.filter(k => k.juni === 1));

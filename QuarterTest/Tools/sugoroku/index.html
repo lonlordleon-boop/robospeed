@@ -16,7 +16,7 @@
   header .meta{color:var(--sub);font-size:13px}
   a:focus-visible,summary:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
   /* ジャンルの色：見出しの印と、上の行き先だけに使う */
-  .asobu{--c:#2f6fd0} .minna{--c:#2e8b57} .taiketsu{--c:#d4553a} .event{--c:#8455b8} .card_{--c:#b87a10}
+  .asobu{--c:#2f6fd0} .minna{--c:#2e8b57} .taiketsu{--c:#d4553a} .event{--c:#8455b8} .card_{--c:#b87a10} .chara{--c:#0f8a94}
   nav{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;gap:8px;overflow-x:auto;padding:8px 0;margin-bottom:8px;scrollbar-width:none}
   nav a{flex:none;display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 14px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px}
   nav a::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)} nav a:hover{border-color:var(--c)}
@@ -63,6 +63,7 @@
     <a class="taiketsu" href="#taiketsu">対決</a>
     <a class="event" href="#event">イベント・式・エンディング</a>
     <a class="card_" href="#card">カード・街</a>
+    <a class="chara" href="#chara">キャラ</a>
   </nav>
 
   <div class="ooki">
@@ -221,6 +222,17 @@
     <article class="card">
       <a href="machi.html"><span class="e"><img src="hub_e/machi.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">街のマップ（見るだけ）</span><span class="mijikai">子どもを出さずに、街だけを回して見る。乳児期〜中学期。</span></span></a>
       <details><summary>くわしく</summary><p>双六の盤と同じ街を、子どもを出さずに映す。ドラッグで回す・ホイールで拡大縮小・右ドラッグで見る場所を動かす（上のボタンからもできる）。建物や塀の出来を見るためのページ。</p><code>machi.html</code></details>
+    </article>
+  </div>
+  </section>
+
+  <!-- 2026-12-28「キャラクタの元絵と３Dの一覧をHTMLで作成して、ハブに繋げて欲しい」 -->
+  <section id="chara" class="chara">
+  <h2>キャラ<small>娘たちの絵と 3D を見る</small></h2>
+  <div class="cards n3">
+    <article class="card">
+      <a href="chara_ichiran.html"><span class="e"><img src="chara_e/shou_genki_3d.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">キャラの元絵と 3D の一覧</span><span class="toki">乳児期〜中学期</span><span class="mijikai">6 人の元絵・三面図・3D を、時期ごとに並べて見る。3D は回せる。</span></span></a>
+      <details><summary>くわしく</summary><p>今、双六で使っている娘の一覧。時期とキャラで絞り込める。絵を押すと大きくなり、3D を押すと、1P〜4P の色を並べて回したり、歩く・走る・スキップなどの動きを見たりできる。3D は盤と同じ物を読むので、ネットにつながっている時だけ見られる（写真は、つながっていなくても出る）。盤の娘を替えたら、dougu/chara_e.mjs で絵と番号を作り直す。</p><code>chara_ichiran.html</code></details>
     </article>
   </div>
   </section>

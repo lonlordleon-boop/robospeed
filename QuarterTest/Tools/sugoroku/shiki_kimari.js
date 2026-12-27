@@ -32,6 +32,13 @@ const SHIKI_E = {
   nyugaku_chuu_gal: [1664, 2496, 410, 236, 1235, 2429, 852],
   nyugaku_chuu_art: [1664, 2496, 473, 170, 1143, 2429, 852],
   nyugaku_chuu_wanpaku: [1664, 2496, 522, 204, 1139, 2429, 852],
+  // 中学校の入学式・私立の制服＝クリーム色のブレザー（2026-12-28「私立の制服、３０番で。」）。公立の絵の服だけ替えたので、大きさと足の位置は同じ
+  nyugaku_chuu_genki_shiritsu: [1664, 2496, 424, 260, 1135, 2429, 852],
+  nyugaku_chuu_shusai_shiritsu: [1664, 2496, 513, 226, 1135, 2429, 852],
+  nyugaku_chuu_ojou_shiritsu: [1664, 2496, 488, 207, 1196, 2429, 852],
+  nyugaku_chuu_gal_shiritsu: [1664, 2496, 410, 235, 1235, 2429, 852],
+  nyugaku_chuu_art_shiritsu: [1664, 2496, 474, 170, 1143, 2429, 852],
+  nyugaku_chuu_wanpaku_shiritsu: [1664, 2496, 513, 204, 1135, 2429, 852],
   // 証書を受け取る絵は、7 つ目が「足のまん中」
   // 2026-12-27 卒業式の元気・お嬢様・秀才・芸術は、制服らしくない服の絵に替えた（「ギャルとわんぱく以外は、制服の感じが強めなので、服を改めて考えたい」）。前の絵と数字は dougu/_bak_1227_sotsu
   sotsugyou_genki: [1664, 2496, 249, 121, 1468, 2429, 653],
@@ -44,9 +51,16 @@ const SHIKI_E = {
   sotsugyou_chuu_genki: [1664, 2496, 249, 122, 1467, 2426, 652],
   sotsugyou_chuu_shusai: [1664, 2496, 248, 173, 1467, 2427, 652],
   sotsugyou_chuu_ojou: [1664, 2496, 248, 140, 1467, 2427, 652],
-  sotsugyou_chuu_gal: [1664, 2496, 249, 167, 1466, 2426, 652],
+  sotsugyou_chuu_gal: [1664, 2496, 248, 123, 1467, 2427, 652],   // 2026-12-28 卒業式だけ新しい髪（茶色から金色）に描き直した。前の絵と数字は dougu/_bak_1228_chuushiritsu
   sotsugyou_chuu_art: [1664, 2496, 248, 126, 1467, 2427, 653],
   sotsugyou_chuu_wanpaku: [1664, 2496, 249, 112, 1466, 2426, 652],
+  // 中学校の卒業式・私立の制服（2026-12-28）
+  sotsugyou_chuu_genki_shiritsu: [1664, 2496, 247, 122, 1467, 2427, 652],
+  sotsugyou_chuu_shusai_shiritsu: [1664, 2496, 248, 173, 1467, 2427, 653],
+  sotsugyou_chuu_ojou_shiritsu: [1664, 2496, 248, 140, 1467, 2427, 653],
+  sotsugyou_chuu_gal_shiritsu: [1664, 2496, 247, 123, 1467, 2427, 652],
+  sotsugyou_chuu_art_shiritsu: [1664, 2496, 248, 126, 1466, 2426, 652],
+  sotsugyou_chuu_wanpaku_shiritsu: [1664, 2496, 247, 111, 1467, 2427, 652],
   sotsuen_genki: [1664, 2496, 189, 201, 1502, 2413, 713],
   sotsuen_shusai: [1664, 2496, 349, 209, 1502, 2413, 713],
   sotsuen_ojou: [1664, 2496, 254, 205, 1502, 2413, 713],
@@ -106,7 +120,7 @@ const SHIKI = {
   //   卒業式：校長先生の手の位置は、小学校の背景と同じ。小学生（66）より大きく置く分、足を少し手前（下）にして、証書の先の高さを手に合わせる。h は、体の大きさがそろうよう髪の高さの分だけ変えてある
   sotsugyou_chuu: { name: '卒業式', miru: '中学校の卒業式', fukuBetsu: true, bg: { kouritsu: true, shiritsu: true },
     hito: [{ k: 'kanban_sotsugyou', kanban: true, x: 8, y: 9, h: 70, kage: 9 },
-      { ko: true, r: 58.6, y: 5.8, h: 70, kage: 13, betsu: { ojou: { h: 69.5 }, wanpaku: { h: 70.3 }, shusai: { h: 68.5 }, gal: { h: 68.6 }, art: { h: 69.9 } } }, { k: 'sotsugyou_oya', x: 66, y: 0, h: 42, flip: true }] },
+      { ko: true, r: 58.6, y: 5.8, h: 70, kage: 13, betsu: { ojou: { h: 69.5 }, wanpaku: { h: 70.3 }, shusai: { h: 68.5 }, gal: { h: 70 }, art: { h: 69.9 } } }, { k: 'sotsugyou_oya', x: 66, y: 0, h: 42, flip: true }] },
 };
 const SHIKI_BG = { kouritsu: '公立', shiritsu: '私立' };
 const shikiKoKey = (s, c) => `${s}_${c}`;
