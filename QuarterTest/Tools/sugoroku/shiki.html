@@ -30,6 +30,9 @@
          わんぱく少女は、スカートの代わりに同じ柄の半ズボン。卒園式は、帽子とかばん無し。公立は、水色のスモックと黄色い帽子のまま。
          絵は shiki_e/<式>_<キャラ>_shiritsu.png（入園式・卒園式だけ）。背景が私立の時に、こちらの絵に替わる。
 
+     ・2026-12-27「式の絵のチェックに入れてね」→ 中学校の入学式・卒業式を足した。見分けがつくよう、このページだけ「小学校の」「中学校の」と付けて出す（盤で出す名前は変えない）。
+       中学の制服は公立と私立で別（1P〜4P の色分け無し）。公立＝紺のセーラー。私立はまだ決めていないので、私立の背景では娘を出さない。
+
      絵の重ね方
      ・背景（公立／私立）→ 看板 → 人（親・娘。1 枚ずつ別の透明の絵）の順に重ねる。置き場所は、絵の「中身」（透明でない部分）で決める（event.html の重ねる絵と同じ考え方）。
      ・E は、絵から測った [絵の幅, 絵の高さ, 中身の左, 上, 右, 下]。E に無い絵は「まだ作っていない」として扱う。
@@ -49,6 +52,8 @@
   .bar .kumi{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
   .bar label{color:var(--sub);font-size:13px}
   .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  /* 2026-12-27 式が 6 つに増えたので、幅が足りない時はボタンを折り返す（右に切れないように） */
+  .bar .kumi{max-width:100%} .seg{flex-wrap:wrap}
   .seg button{border:0;background:#fff;color:var(--ink);padding:6px 12px;font:inherit;cursor:pointer;border-left:1px solid var(--line);white-space:nowrap}
   .seg button:first-child{border-left:0}
   .seg button:hover{background:#eef3fb}
@@ -100,6 +105,7 @@
     <li>入園式・卒園式は、幼児期の盤（board.html）につないである（2026-12-13）。入学式・卒業式は、小学期の盤がまだ無いので、つないでいない。</li>
     <li>卒業式は、校長先生から卒業証書を受け取る場面。校長先生は、公立と私立で別の人。</li>
     <li>卒園式も、園長先生から証書を受け取る場面。園長先生も、公立と私立で別の人。</li>
+    <li>中学校の式の制服は、公立と私立で別。公立＝紺のセーラー（6 人とも同じ。式ではジャージ無し）。私立の制服の絵は、まだ無い。中学期の盤（board_chuu.html）につないである（2026-12-27）。</li>
   </ul></div>
 </div>
 <script src="shiki_kimari.js"></script>
@@ -109,28 +115,29 @@ const CHARA = [['genki', '元気少女'], ['shusai', '秀才少女'], ['ojou', '
 // 測った数（SHIKI_E）・式ごとの決まり（SHIKI）・置き方（shikiStage）は、shiki_kimari.js に移した（2026-12-13。盤 board.html も同じ物を読むため）
 const E = SHIKI_E, BG = SHIKI_BG, koKey = shikiKoKey;
 let shiki = 'nyuen', bg = 'kouritsu', ko = 'genki', ji = true;
+const mei = S => S.miru || S.name;   // このページで出す式の名前（小学校と中学校を見分ける）
 const $ = id => document.getElementById(id);
 const seg = (id, list, now) => $(id).innerHTML = list.map(([k, v, mada]) => `<button data-k="${k}" class="${k === now ? 'on' : ''}${mada ? ' mada' : ''}">${v}${mada ? '<small>まだ</small>' : ''}</button>`).join('');
 function draw() {
   const S = SHIKI[shiki];
-  seg('sShiki', Object.entries(SHIKI).map(([k, v]) => [k, v.name, !Object.keys(v.bg).length]), shiki);
+  seg('sShiki', Object.entries(SHIKI).map(([k, v]) => [k, mei(v), !Object.keys(v.bg).length]), shiki);
   seg('sBg', Object.entries(BG).map(([k, v]) => [k, v, !S.bg[k]]), bg);
-  seg('sKo', CHARA.map(([k, v]) => [k, v, !E[koKey(shiki, k)]]), ko);
+  seg('sKo', CHARA.map(([k, v]) => [k, v, !E[shikiKoE(shiki, k, bg)]]), ko);
   seg('sJi', [['1', 'あり'], ['0', 'なし']], ji ? '1' : '0');
   const B = S.bg[bg];
   let h = '';
-  if (!B) h = `<div class="nai">${S.name}の${BG[bg]}の背景は、まだ作っていません</div>`;
+  if (!B) h = `<div class="nai">${mei(S)}の${BG[bg]}の背景は、まだ作っていません</div>`;
   else {
-    const k0 = koKey(shiki, ko);
+    const k0 = shikiKoE(shiki, ko, bg);
     h = shikiStage(shiki, bg, ko, ji)                  // 背景 → 看板 → 人（盤 board.html と同じ物。shiki_kimari.js）
-      + (E[k0] ? '' : `<div class="nai shita">${CHARA.find(c => c[0] === ko)[1]}の${S.name}の絵は、まだ作っていません</div>`);
+      + (E[k0] ? '' : `<div class="nai shita">${CHARA.find(c => c[0] === ko)[1]}の${mei(S)}${S.fukuBetsu ? `（${BG[bg]}の制服）` : ''}の絵は、まだ作っていません</div>`);
   }
   $('stage').innerHTML = h;
   // 出来ている絵の表
   const maru = ok => `<td class="${ok ? 'aru' : 'mada'}">${ok ? '●' : '―'}</td>`;
   $('hyou').innerHTML = `<tr><th>式</th><th>背景 公立</th><th>背景 私立</th><th>看板</th><th>両親</th>${CHARA.map(c => `<th>${c[1]}</th>`).join('')}</tr>`
-    + Object.entries(SHIKI).map(([k, v]) => `<tr><td class="na">${v.name}</td>${maru(v.bg.kouritsu)}${maru(v.bg.shiritsu)}${maru(v.hito.some(o => o.kanban && E[o.k]))}${maru(v.hito.some(o => !o.ko && !o.kanban) && v.hito.filter(o => !o.ko && !o.kanban).every(o => E[o.k]))}${CHARA.map(c => maru(E[koKey(k, c[0])])).join('')}</tr>`
-      + (CHARA.some(c => E[`${k}_${c[0]}_shiritsu`]) ? `<tr><td class="na">${v.name}（私立の園服）</td><td></td><td></td><td></td><td></td>${CHARA.map(c => maru(E[`${k}_${c[0]}_shiritsu`])).join('')}</tr>` : '')).join('');
+    + Object.entries(SHIKI).map(([k, v]) => `<tr><td class="na">${mei(v)}${v.fukuBetsu ? '（公立の制服）' : ''}</td>${maru(v.bg.kouritsu)}${maru(v.bg.shiritsu)}${maru(v.hito.some(o => o.kanban && E[o.k]))}${maru(v.hito.some(o => !o.ko && !o.kanban) && v.hito.filter(o => !o.ko && !o.kanban).every(o => E[o.k]))}${CHARA.map(c => maru(E[koKey(k, c[0])])).join('')}</tr>`
+      + (v.fukuBetsu || CHARA.some(c => E[`${k}_${c[0]}_shiritsu`]) ? `<tr><td class="na">${mei(v)}（私立の${v.fukuBetsu ? '制服' : '園服'}）</td><td></td><td></td><td></td><td></td>${CHARA.map(c => maru(E[`${k}_${c[0]}_shiritsu`])).join('')}</tr>` : '')).join('');
   history.replaceState(null, '', `#${shiki}-${bg}-${ko}`);
 }
 const oseba = (id, f) => $(id).onclick = e => { const b = e.target.closest('button'); if (b) { f(b.dataset.k); draw(); } };

@@ -6,7 +6,8 @@
 <title>双六の盤（中学期）</title>
 <!-- 2026-12-24「中学期の盤を作って」：小学期の盤（board_shou.html）と同じ画面・同じスロットで、中学期の街（machi3d_chuu.js ＋ machi3d_chuu_ban.js）を進む。ちがうのは、分かれ道が 6 か所（最大 3 択）あること。
      まだ仮の所：天気のマス（イベントの候補がまだ無いので、能力だけ動く）、みんなで（小学校のページを借りている）、対決の種目（小学期と同じ 4 つ）、娘の体（幼稚園児のまま）
-     まだ入れていない物：入学式・卒業式、緊急ミッション、前の育児ポートフォリオ（小学期からの引き継ぎは、2026-12-27「OK、小学期から中学期への引き継ぎを作って」で入れた。直接開いた時は、仮の 4 人） -->
+     入学式・卒業式は、2026-12-27「中学期の盤に入学式と卒業式をつないで」で入れた（公立の制服だけ。私立の制服は、まだ決めていない）
+     まだ入れていない物：緊急ミッション、前の育児ポートフォリオ（小学期からの引き継ぎは、2026-12-27「OK、小学期から中学期への引き継ぎを作って」で入れた。直接開いた時は、仮の 4 人） -->
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
 </script>
@@ -426,6 +427,12 @@
 <!-- 願い・分かれ道を選ぶ窓 -->
 <div id="pick"><div id="pickBox"><h2 id="pickTitle"></h2><p id="pickNote"></p><div id="pickList"></div><div id="pickFoot"></div></div></div>
 
+<!-- 式の窓：入学式・卒業式（2026-12-27。小学期の盤のイベントの窓と同じ物。中学期のイベントが出来たら、それにも使う） -->
+<div id="evWin" role="dialog" aria-modal="true" aria-labelledby="evName"><div id="evBox"><div id="evPic"></div><div id="evBody">
+  <div id="evWho"></div><h2 id="evName"></h2><p id="evTx"></p><div id="evKotae"></div><div id="evChips"></div>
+  <div id="evFoot"><button class="btn" id="evNext">つぎへ</button></div>
+</div></div></div>
+
 <!-- みんなで：学校（2026-12-24） -->
 <div id="gakkou"><button class="btn sub" id="gakkouTobasu" hidden>読み込めないので、とばす</button></div>
 <div id="taiketsu"><div id="tkOoi" hidden></div><button class="btn sub" id="taiketsuTobasu" hidden>読み込めないので、とばす</button></div>
@@ -455,6 +462,7 @@
 </div></div>
 
 <script src="masu_chuu.js"></script>
+<script src="shiki_kimari.js"></script>   <!-- 入学式・卒業式の絵の置き方（2026-12-27） -->
 <script src="card_kimari.js"></script>
 <script src="card_uriba.js"></script>
 <script src="settei.js"></script>   <!-- 音の大きさ・曲・声・CPU の速さ（ホームの設定と同じ物。2026-12-26） -->
@@ -550,15 +558,43 @@ $('startBtn').onclick = () => {
              oya: h.sex === '女' ? 'mama' : 'papa', kizuna: Number.isFinite(h.kizuna) ? h.kizuna : 0, karma: Number.isFinite(h.karma) ? h.karma : 0, rireki: [],
              money: Number.isFinite(h.money) ? h.money : KARI_MONEY, cards: Array.isArray(h.cards) ? h.cards.filter(c => CARD[c]) : [], katta: [],   // cards：使わずに残ったカードは持ち越す（その系統は、中学期では買えない。uriba が katta に入れる）
              school: 'public',   // school：みんなでのページ（小学校）に渡すだけ
+             chuugaku: 'public',   // 中学校（式の背景と制服）。中学の前の育児ポートフォリオがまだ無いので、今は全員公立（2026-12-27）
              shouPf: h.stats ? { school: h.school, insurance: h.insurance, lesson: h.lesson } : null,   // 小学校・学資保険・習い事の記録だけ。中学期では効かない（中学の前の育児ポートフォリオが決まってから）
              stats: Object.fromEntries(STATS.map(s => [s, hs ? Math.max(0, Math.round(hs[s])) : s === top ? STAT_HIGH : STAT_BASE])) };
   });
   $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');
   buildBoard(); log('スタート！　誰かがゴールしたら、その周の残りの子が回して、おわりです。');
   S.turn = 0; S.phase = 'shoukai'; draw();
-  MAKU.shimeru();                                      // 売り場は、幕の上に出る（2026-12-26）
-  Promise.all([machiMatsu(), uriba()]).then(() => { MAKU.akeru(); }).then(shoukai).then(negai).then(startTurn);   // 街を読んでいる間に、カードの売り場   // 入学式は、絵が出来たら、この前に入れる
+  MAKU.shimeru();                                      // 入学式と売り場は、幕の上に出る（2026-12-26）
+  // 2026-12-27：回す前に、入学式を見せる（小学期の盤と同じ。その間に街を読む）。前は、すぐカードの売り場だった
+  nyugakuAll().then(() => Promise.all([machiMatsu(), uriba()])).then(() => { MAKU.akeru(); }).then(shoukai).then(negai).then(startTurn);
 };
+
+// ---- 入学式・卒業式（2026-12-27。小学期の盤の shikiAll と同じ形）----
+//   入学式：人の子を 1P から順に 1 人ずつ。CPU の子の絵は出さない。能力は動かない。
+//   卒業式：1 位でゴールした子だけ（同じ周なら全員）。見た子は絆 +3（CPU の子は絆だけ。画面には出さない）。
+//   絵が読めない時と、その学校の制服の絵がまだ無い時（私立）は、字だけで進む。文は Claude の仮
+const SHIKI_KIZUNA = 3;
+const SHIKI_TX = { nyugaku_chuu: k => `春。${k.name}ちゃんの、中学校の入学式。`, sotsugyou_chuu: k => `1 位でゴール！　${k.name}ちゃんは、校長先生から卒業証書を受け取りました。` };
+const nyugakuAll = () => shikiAll('nyugaku_chuu', S.kids), sotsugyouAll = () => shikiAll('sotsugyou_chuu', S.kids.filter(k => k.juni === 1));
+async function shikiAll(s, ko) {
+  for (const k of ko) {
+    if (s === 'sotsugyou_chuu') k.kizuna += SHIKI_KIZUNA;
+    const key = evKey(k), bg = k.chuugaku === 'private' ? 'shiritsu' : 'kouritsu';
+    k.rireki.push({ id: 'shiki_' + s, tenki: 'shiki', key, masu: k.pos, kotae: null, muki: 0, mita: !k.cpu, bg });
+    log(`${k.name}ちゃん${k.cpu ? '（CPU）' : ''}：${SHIKI[s].name}${s === 'sotsugyou_chuu' ? '（1 位でゴール）' : ''}`);
+    if (k.cpu) continue;
+    turnText(SHIKI[s].name, `${k.name}ちゃん`); $('rollBtn').disabled = true;
+    const yomu = src => new Promise(done => { const im = new Image(); im.onload = () => done(true); im.onerror = () => done(false); im.src = src; });
+    const ok = await Promise.race([Promise.all(shikiSrcs(s, bg, key).map(yomu)), matsu(8000).then(() => null)]), aru = !!SHIKI_E[shikiKoE(s, key, bg)] && (!ok || ok.every(Boolean));
+    $('evBox').classList.toggle('shiki', aru); $('evPic').classList.toggle('none', !aru);
+    $('evPic').innerHTML = aru ? `<div class="stage shiki">${shikiStage(s, bg, key)}</div>` : '';
+    $('evWho').innerHTML = `${dot(k)}<span>${k.name}ちゃん・${SHIKI_BG[bg]}中学校</span>`;
+    $('evName').textContent = SHIKI[s].name; $('evTx').textContent = SHIKI_TX[s](k);
+    $('evKotae').innerHTML = ''; $('evChips').innerHTML = ''; $('evNext').style.display = '';
+    await new Promise(done => { $('evNext').onclick = () => { $('evWin').classList.remove('on'); $('evBox').classList.remove('shiki'); $('evNext').onclick = null; done(); }; $('evWin').classList.add('on'); $('evBox').scrollTop = 0; $('evNext').focus(); });
+  }
+}
 
 // ---- 盤の画面とメニュー（menu_ban.js）の、中学期だけの所（2026-12-26）----
 //   basho：街の絵の中の、マスの場所（kagi の名前ごと）。街や道を直したら、dougu/menu_machi.mjs で絵を撮り直し、ここへ写す
@@ -1178,7 +1214,7 @@ function tsugiNoBan() {
   }
   S.turn = (S.turn + 1) % S.kids.length; startTurn();
 }
-// ---- 中学期の終わり：順位 → 1 人ずつの窓（占い → 清算 → スクラッチ）→ 全員のまとめ（2026-12-26。緊急ミッション・卒業式は、決まったら足す）----
+// ---- 中学期の終わり：順位 → 卒業式（1 位の子。2026-12-27）→ 1 人ずつの窓（占い → 清算 → スクラッチ）→ 全員のまとめ（2026-12-26。緊急ミッションは、決まったら足す）----
 // ビリ保険（2026-12-26「ビリ保険カードにして、１００万払っておくと、次の区間でビリの場合、３００万になって返って来る」）：順位が決まった時に 1 度だけ見る。k.hoken＝もらえる額（万円。入っていて、ビリでなければ 0。入っていなければ無し）
 //   ビリ＝残りのマスがいちばん多い子（同じなら、それぞれもらえる）。ゴールした子は、ビリにしない。当たっても外れても、カードは無くなる
 function hokenMiru() { const mx = Math.max(...S.kids.map(nokori)); S.kids.forEach(k => { delete k.hoken; if (!motteru(k, 'biri')) return; herasu(k, 'biri'); k.hoken = !k.goal && nokori(k) === mx ? CARD.biri.kin : 0; }); }
@@ -1189,7 +1225,7 @@ function owari() {
   log(`${S.round} 周目でおわり。順位：${S.kids.slice().sort((a, b) => a.juni - b.juni).map(k => `${k.juni} 位 ${k.name}`).join('／')}`);
   if (G.f) { G.f.remove(); G.f = null; G.junbi = false; } taiketsuKatazuke(); hozon('end'); shimekukuri();
 }
-const shimekukuri = () => { S.last = '<b>ステージクリア！</b>'; draw(); turnText('お金の清算', '占い → 清算 → スクラッチ宝くじ'); return seisan().then(matome); };
+const shimekukuri = () => { S.last = '<b>ステージクリア！</b>'; draw(); return sotsugyouAll().then(() => { turnText('お金の清算', '占い → 清算 → スクラッチ宝くじ'); return seisan(); }).then(matome); };
 
 // ---- お金の清算（2026-12-26「OK、この額で中学期の盤に清算を入れて」。形は小学期の盤の写し）----
 //   かかったお金（どの家も同じ。合計 150万円）→ 国の補助金（ゴールの順位。小学期と同じ額：順位の差を広げても縮めても、道の差が大きくなる。試算 dougu/_chuu_hojo_an.mjs）→ ビリ保険 → 給料から +250万円（100・150・200 の続き）。
@@ -1453,7 +1489,7 @@ $('mapSeg').querySelectorAll('button').forEach(b => b.onclick = () => setMapView
 //   ?auto=1（確かめ用）の時は、保存も「続きから」もしない。残る所は、遊んだブラウザの中だけ（localStorage）
 const HOZON_KEY = 'sugoroku_save_chuu', HOZON_V = 2, HOZON_MICHI = JSON.stringify([CHUU_MASU, CHUU_SHINGO]);   // HOZON_V：保存の形を変えたら上げる（2：売り場。前の保存は、試しのカードを 8 枚持っている）／HOZON_MICHI：道やマスを変えたら、古い保存は使わない
 const hozonJi = at => { const t = new Date(at); return `${t.getMonth() + 1}月${t.getDate()}日 ${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}`; };
-const HOZON_TEN = { end: 'ゴールのあと、お金の清算から' };
+const HOZON_TEN = { end: 'ゴールのあと、卒業式とお金の清算から' };
 function hozon(ten = 'turn') {
   if (AUTO) return;
   const { kids, turn, round, goals, log, last } = S, at = Date.now(); let ok = true;

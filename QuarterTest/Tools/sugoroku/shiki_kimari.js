@@ -25,13 +25,28 @@ const SHIKI_E = {
   nyugaku_gal: [1664, 2496, 409, 234, 1235, 2427],
   nyugaku_art: [1664, 2496, 470, 170, 1204, 2425],
   nyugaku_wanpaku: [1664, 2496, 499, 206, 1159, 2422],
+  // 中学校の入学式（2026-12-27）。公立の制服＝紺のセーラー。6 人とも元気少女の絵の服・ポーズに合わせたので、体の大きさと足の位置は同じ（髪の高さだけ違う）
+  nyugaku_chuu_genki: [1664, 2496, 425, 260, 1139, 2429, 852],
+  nyugaku_chuu_shusai: [1664, 2496, 522, 226, 1139, 2430, 852],
+  nyugaku_chuu_ojou: [1664, 2496, 488, 206, 1196, 2430, 852],
+  nyugaku_chuu_gal: [1664, 2496, 410, 236, 1235, 2429, 852],
+  nyugaku_chuu_art: [1664, 2496, 473, 170, 1143, 2429, 852],
+  nyugaku_chuu_wanpaku: [1664, 2496, 522, 204, 1139, 2429, 852],
   // 証書を受け取る絵は、7 つ目が「足のまん中」
-  sotsugyou_genki: [1664, 2496, 280, 121, 1468, 2429, 656],
-  sotsugyou_shusai: [1664, 2496, 256, 138, 1539, 2429, 662],
-  sotsugyou_ojou: [1664, 2496, 374, 187, 1496, 2412, 731],
+  // 2026-12-27 卒業式の元気・お嬢様・秀才・芸術は、制服らしくない服の絵に替えた（「ギャルとわんぱく以外は、制服の感じが強めなので、服を改めて考えたい」）。前の絵と数字は dougu/_bak_1227_sotsu
+  sotsugyou_genki: [1664, 2496, 249, 121, 1468, 2429, 653],
+  sotsugyou_shusai: [1664, 2496, 240, 138, 1539, 2429, 662],
+  sotsugyou_ojou: [1664, 2496, 342, 187, 1496, 2412, 731],
   sotsugyou_gal: [1664, 2496, 256, 138, 1539, 2429, 662],
-  sotsugyou_art: [1664, 2496, 310, 182, 1494, 2423, 695],
+  sotsugyou_art: [1664, 2496, 281, 149, 1493, 2423, 694],
   sotsugyou_wanpaku: [1664, 2496, 356, 76, 1539, 2429, 661],
+  // 中学校の卒業式（公立の制服。2026-12-27）。6 人とも元気少女の絵の服・ポーズに合わせたので、証書と足の位置は同じ
+  sotsugyou_chuu_genki: [1664, 2496, 249, 122, 1467, 2426, 652],
+  sotsugyou_chuu_shusai: [1664, 2496, 248, 173, 1467, 2427, 652],
+  sotsugyou_chuu_ojou: [1664, 2496, 248, 140, 1467, 2427, 652],
+  sotsugyou_chuu_gal: [1664, 2496, 249, 167, 1466, 2426, 652],
+  sotsugyou_chuu_art: [1664, 2496, 248, 126, 1467, 2427, 653],
+  sotsugyou_chuu_wanpaku: [1664, 2496, 249, 112, 1466, 2426, 652],
   sotsuen_genki: [1664, 2496, 189, 201, 1502, 2413, 713],
   sotsuen_shusai: [1664, 2496, 349, 209, 1502, 2413, 713],
   sotsuen_ojou: [1664, 2496, 254, 205, 1502, 2413, 713],
@@ -58,13 +73,15 @@ const SHIKI_E = {
 //         x＝中身のまん中（左から ％）、y＝中身の下のふち（下から ％）、h＝中身の高さ（枠の高さの ％）、kage＝足もとの影の幅 ％（無ければ影なし）、flip＝左右を返す
 //         r＝中身の右のふち（左から ％）。x の代わりに書く。証書の先を、先生の手に合わせる時に使う
 //         betsu＝娘ごとの置き場所の違い（{ キャラ: { y, h } }）。書いた子だけ、その数に替わる
+//   miru：式の絵のチェック（shiki.html）で出す名前。盤で出すのは name のまま（2026-12-27。小学校と中学校を見分けるため）
+//   fukuBetsu：公立と私立で娘の服が違う式。私立の絵（<式>_<キャラ>_shiritsu）がまだ無い間は、公立の服の娘を代わりに出さない
 const SHIKI = {
   nyuen: { name: '入園式', bg: { kouritsu: true, shiritsu: true },
     // 2026-12-13 はじめは パパ 87・ママ 80・娘 47 で置いたが、門の柱より背が高く見えたので、少し小さくした
     hito: [{ k: 'kanban_nyuen', kanban: true, x: 88, y: 3, h: 70, kage: 15 },
       { k: 'oya_mama', x: 37, y: 4, h: 71, kage: 15 }, { k: 'oya_papa', x: 63, y: 4, h: 77, kage: 15 }, { ko: true, x: 50, y: 2.5, h: 42, kage: 11 }] },
   // 入学式のパパは、入園式と同じ絵（前の絵でも同じ紺のスーツ）。ママは入学式の服の絵
-  nyugaku: { name: '入学式', bg: { kouritsu: true, shiritsu: true },
+  nyugaku: { name: '入学式', miru: '小学校の入学式', bg: { kouritsu: true, shiritsu: true },
     hito: [{ k: 'kanban_nyugaku', kanban: true, x: 86.5, y: 5, h: 74, kage: 17 },
       { k: 'nyugaku_mama', x: 35, y: 4, h: 82, kage: 16 }, { k: 'oya_papa', x: 62, y: 4, h: 88, kage: 16 }, { ko: true, x: 49, y: 2.5, h: 58, kage: 12 }] },
   // 卒園式：卒業式と同じ作り（園長先生は背景に描いてある）。両親の絵は、卒業式と同じ物（うしろ姿）
@@ -75,16 +92,26 @@ const SHIKI = {
   // 卒業式：校長先生は背景に描いてある。娘は、証書の右のふちが校長先生の手に届く所に置く。両親は手前（客席）から、娘の方を見上げている
   //   両親の絵は右上を見上げる向きなので、左右を返して（flip）娘の方を向かせている
   //   2026-12-13 娘は、はじめ まん中を 49 に合わせていた（元気少女）。腕の伸ばし方が子で少し違うので、証書の右のふち（58.6）で合わせる形に変えた。元気少女の位置は同じ
-  sotsugyou: { name: '卒業式', bg: { kouritsu: true, shiritsu: true },
+  sotsugyou: { name: '卒業式', miru: '小学校の卒業式', bg: { kouritsu: true, shiritsu: true },
     hito: [{ k: 'kanban_sotsugyou', kanban: true, x: 8, y: 9, h: 70, kage: 9 },
       //   証書の先の高さは、先生の手（下から 53％ あたり）に合わせる。元気少女は証書を斜め上に持っている（足もとから 68％ の高さ）ので 66・8.5（見本で OK をもらった数のまま）。
-      //   ほかの 5 人は、平らに低く持っている（60％ の高さ）ので、少し大きく・少し奥（校長先生の足と同じ線）に置いて、手に届かせる。わんぱく少女は、はねた髪のぶんだけ大きく
-      { ko: true, r: 58.6, y: 10.5, h: 70, kage: 13, betsu: { genki: { y: 8.5, h: 66 }, wanpaku: { h: 71 } } }, { k: 'sotsugyou_oya', x: 66, y: 0, h: 42, flip: true }] },
+      //   ほかの 5 人は、平らに低く持っている（60％ の高さ）ので、少し大きく・少し奥（校長先生の足と同じ線）に置いて、手に届かせる。わんぱく少女は、はねた髪のぶんだけ大きく（芸術少女も。2026-12-27）
+      { ko: true, r: 58.6, y: 10.5, h: 70, kage: 13, betsu: { genki: { y: 8.5, h: 66 }, wanpaku: { h: 71 }, art: { h: 71 } } }, { k: 'sotsugyou_oya', x: 66, y: 0, h: 42, flip: true }] },
+  // 中学校の入学式・卒業式（2026-12-27「まず、中学の公立私立の背景を描こう」「式の絵のチェックに入れてね」）。看板と両親は小学校の式と同じ絵。中学期の盤 board_chuu.html が読む
+  //   h は、体の大きさが元気少女（69）とそろうよう、髪の高さの分だけ変えてある
+  nyugaku_chuu: { name: '入学式', miru: '中学校の入学式', fukuBetsu: true, bg: { kouritsu: true, shiritsu: true },
+    hito: [{ k: 'kanban_nyugaku', kanban: true, x: 86.5, y: 5, h: 74, kage: 17 },
+      { k: 'nyugaku_mama', x: 35, y: 4, h: 82, kage: 16 }, { k: 'oya_papa', x: 62, y: 4, h: 88, kage: 16 },
+      { ko: true, x: 49, y: 2.5, h: 69, kage: 12, betsu: { ojou: { h: 70.7 }, wanpaku: { h: 70.8 }, shusai: { h: 70.1 }, gal: { h: 69.7 }, art: { h: 71.8 } } }] },
+  //   卒業式：校長先生の手の位置は、小学校の背景と同じ。小学生（66）より大きく置く分、足を少し手前（下）にして、証書の先の高さを手に合わせる。h は、体の大きさがそろうよう髪の高さの分だけ変えてある
+  sotsugyou_chuu: { name: '卒業式', miru: '中学校の卒業式', fukuBetsu: true, bg: { kouritsu: true, shiritsu: true },
+    hito: [{ k: 'kanban_sotsugyou', kanban: true, x: 8, y: 9, h: 70, kage: 9 },
+      { ko: true, r: 58.6, y: 5.8, h: 70, kage: 13, betsu: { ojou: { h: 69.5 }, wanpaku: { h: 70.3 }, shusai: { h: 68.5 }, gal: { h: 68.6 }, art: { h: 69.9 } } }, { k: 'sotsugyou_oya', x: 66, y: 0, h: 42, flip: true }] },
 };
 const SHIKI_BG = { kouritsu: '公立', shiritsu: '私立' };
 const shikiKoKey = (s, c) => `${s}_${c}`;
 // 背景ごとに服が違う絵（<式>_<キャラ>_<背景>.png）があれば、それを使う。無ければ、ふつうの絵
-const shikiKoE = (s, c, b) => SHIKI_E[`${s}_${c}_${b}`] ? `${s}_${c}_${b}` : `${s}_${c}`;
+const shikiKoE = (s, c, b) => SHIKI_E[`${s}_${c}_${b}`] || (SHIKI[s].fukuBetsu && b !== 'kouritsu') ? `${s}_${c}_${b}` : `${s}_${c}`;
 // 中身の置き場所から、絵そのものの left・bottom・height（％）を出す（枠は 16:9）。返すのは [絵の style, 影のまん中（左から ％）]
 function shikiOkiba(key, o) {
   const [W, H, a0, y0, a1, y1, ashi] = SHIKI_E[key], ih = o.h * H / (y1 - y0 + 1), iw = ih * (W / H) * (9 / 16);
@@ -102,7 +129,7 @@ function shikiStage(s, b, c, kanban = true) {
   const S0 = SHIKI[s]; if (!S0 || !S0.bg[b]) return '';
   const k0 = shikiKoKey(s, c), kk = shikiKoE(s, c, b);
   // 服が違う絵は、帽子などで中身の高さが変わる。体の大きさが同じになるよう、中身の高さの比で h を直す
-  const hi = k => SHIKI_E[k][5] - SHIKI_E[k][3] + 1, bai = SHIKI_E[k0] && kk !== k0 ? hi(kk) / hi(k0) : 1;
+  const hi = k => SHIKI_E[k][5] - SHIKI_E[k][3] + 1, bai = SHIKI_E[k0] && SHIKI_E[kk] && kk !== k0 ? hi(kk) / hi(k0) : 1;
   return `<img class="bg" src="shiki_e/bg_${s}_${b}.png" alt="">`
     + S0.hito.map(o0 => { let o = o0.ko && o0.betsu && o0.betsu[c] ? { ...o0, ...o0.betsu[c] } : o0; const k = o.ko ? kk : o.k; if (o.ko && bai !== 1) o = { ...o, h: o.h * bai }; if (!SHIKI_E[k] || (o.kanban && !kanban)) return ''; const [st, kx] = shikiOkiba(k, o); return shikiKage(o, kx) + `<img src="shiki_e/${k}.png" style="${st}" alt="">`; }).join('');
 }
