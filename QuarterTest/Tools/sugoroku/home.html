@@ -56,7 +56,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #hdKoE{display:none}   /* 動く娘（canvas）が出ている間の、元の立ち絵 */
 @media (max-aspect-ratio:1/1){
 /* 縦のスマホ：振る手が画面の端で切れないように、少し小さくし、手をふくめたまん中（--naka。娘ごと）で置く（2026-12-26。前は 279・58・.86 と 260・118・.8） */
-#game.ho #hdKo,#game.ho.logo #hdKo{transform:translate(calc(50vw - var(--naka,428) * .615 * var(--u)),calc(104 * var(--u))) scale(.8)} #game.ho.logo #hdKo{transform:translate(calc(50vw - var(--naka,428) * .6 * var(--u)),calc(134 * var(--u))) scale(.78)}
+#game.ho #hdKo,#game.ho.logo #hdKo{transform:translate(calc(50vw - var(--naka,428) * .615 * var(--bai,1) * var(--u)),calc(104 * var(--u))) scale(calc(.8 * var(--bai,1)))} #game.ho.logo #hdKo{transform:translate(calc(50vw - var(--naka,428) * .6 * var(--bai,1) * var(--u)),calc(134 * var(--u))) scale(calc(.78 * var(--bai,1)))}   /* --bai：髪と振る手を合わせた幅が画面より広い子だけ、小さくする（2026-12-29。home_ugoki.js の bai） */
 #game.ho #hdFuki,#game.ho.logo #hdFuki{left:calc(50% + 4 * var(--u));bottom:calc(586 * var(--u))} #game.ho.logo #hdFuki{left:auto;right:calc(24 * var(--u));bottom:calc(572 * var(--u))} #game.ho #hdFuki::after{right:auto;left:calc(24 * var(--u));bottom:calc(-15 * var(--u));border-right-color:transparent;border-top-color:rgba(255,253,250,.96)}
 #hoLogo{width:calc(350 * var(--u));top:calc(56 * var(--u));padding:calc(6 * var(--u)) calc(16 * var(--u))} #game #hudTurn{max-width:calc(100% - 132 * var(--u))} #game.akachan #hoBg{object-position:46% 50%}
 #hoHoka{left:auto;right:calc(12 * var(--u));bottom:calc(210 * var(--u))}
@@ -138,7 +138,7 @@ function dasu() {
   el('cardBtn').style.visibility = t ? '' : 'hidden';                  // 続きが無い時は、まん中の「はじめる」だけでよい
   el('hoBg').src = `menu_e/ho_${t && t.b.ko === 'chuu' ? 'chuu' : t ? t.b.e + (t.b.e === 'nyuuji' ? '' : shiritsu(t.b, t.k)) : 'youji'}.webp`;
   (el('hdKoE') || el('hdKo')).src = !t ? `menu_e/ko_${hoKo}.webp` : t.b.ko === 'chuu' ? `menu_e/ko_${chuuE(t, t.k)}.webp` : t.b.e === 'shou' ? `menu_e/ko_shou_${KEY[t.k.genre] || 'genki'}.webp` : `menu_e/ko_${KEY[t.k.genre] || 'genki'}${shiritsu(t.b, t.k)}.webp`;
-  const nE = !t ? hoKo : t.b.e === 'nyuuji' ? '' : t.b.ko === 'chuu' ? chuuE(t, t.k) : t.b.e === 'shou' ? `shou_${KEY[t.k.genre] || 'genki'}` : (KEY[t.k.genre] || 'genki') + shiritsu(t.b, t.k); g.style.setProperty('--naka', UGOKI.naka(nE)); ugokasu(nE);
+  const nE = !t ? hoKo : t.b.e === 'nyuuji' ? '' : t.b.ko === 'chuu' ? chuuE(t, t.k) : t.b.e === 'shou' ? `shou_${KEY[t.k.genre] || 'genki'}` : (KEY[t.k.genre] || 'genki') + shiritsu(t.b, t.k); g.style.setProperty('--naka', UGOKI.naka(nE)); g.style.setProperty('--bai', UGOKI.bai(nE)); ugokasu(nE);
   el('hdFuki').textContent = !t ? 'いっしょに、大きくなろう！' : t.d.ten === 'tsugi' && t.b.tsugi || t.b.fuki || '';
   el('hoJi').innerHTML = t ? 'つづきを<br>遊ぶ' : 'はじめる';
   if (t) {
