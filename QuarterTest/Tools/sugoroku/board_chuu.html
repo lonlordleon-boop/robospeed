@@ -471,6 +471,7 @@
 <script src="menu_ban.js"></script>   <!-- 盤の画面とメニューの見た目（幼児期・小学期の盤と同じ物。2026-12-26） -->
 <script src="henshin.js"></script>   <!-- 性格の変身（2026-12-26） -->
 <script src="../preview/scratchart_data.js"></script>   <!-- スクラッチ宝くじの絵（小学期の盤と同じ物） -->
+<script src="event_kouho_chuu.js"></script>   <!-- 中学期のイベントの候補（2026-12-28） -->
 <script src="event_kouho.js"></script>   <!-- キャラの名前の表と、曇りで動く幅だけ使う -->
 <script>
 // ---- 決めごと（数は、幼児期の盤 board.html と同じ）----
@@ -1086,6 +1087,7 @@ function land() {
 function tenkiKari(n, moto) {
   const k = S.kids[n], tenki = tenkiMi(k, moto), kawari = tenki !== moto && !k.byouki, byoAme = tenki !== moto && !!k.byouki, bai = tenki === 'hare' && k.nijuumaru ? 2 : 1, mk = (byoAme ? '→ 病気なので、雨に！' : '') + (kawari ? `→ 「${tenki === 'ame' ? 'ゲリラ豪雨' : '晴れ間'}」で${TENKI[tenki].name}に！` : '') + (bai > 1 ? ' 「二重丸」で 2 倍！' : '');   // カードの効き目（2026-12-25）
   if (kawari) k[tenki === 'ame' ? 'gouu' : 'harema'] = false; if (bai > 1) k.nijuumaru = false; if (mk) turnText(undefined, $('turnSub').textContent);
+  const ev = tenki === 'kumori' && pickEvent(k, tenki); if (ev) return erabuEvent(n, moto, ev);   // 候補がある時は、イベントの窓へ（2026-12-28。今は曇りだけ）
   const s = STATS[Math.floor(Math.random() * STATS.length)], v = bai * (tenki === 'hare' ? 3 : tenki === 'ame' ? -2 : Math.random() < 0.5 ? KUMORI_HABA : -KUMORI_HABA), mae = k.stats[s];
   k.stats[s] = Math.max(0, mae + v); S.chg[n + s] = k.stats[s] - mae; const c = chips({ [s]: k.stats[s] - mae }) || '±0';
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${TENKI[moto].name}のマス${mk}</span><span class="chips">${c}</span>`; let kinMoji = ''; const n0 = k.kin || 0;
@@ -1095,6 +1097,31 @@ function tenkiKari(n, moto) {
   S.phase = 'event'; draw(); if (KIN.on) KIN.miseru(n, Math.max(ms(mk || k.byouki ? 2600 : 1700, k.cpu), AUTO ? 0 : 1000), draw).then(() => tsugiNoBan()); else setTimeout(tsugiNoBan, ms(mk ? 2600 : k.cpu ? WAIT.event : 1700, k.cpu));   // 菌が動いた時は、演出を見せてから次へ（2026-12-28。kin.js）
 }
 const evTsugi = cpu => setTimeout(tsugiNoBan, ms(WAIT.event, cpu));
+
+// ---- 選ぶイベント（曇り。2026-12-28「冷蔵庫のペンギンを中学生の天候マス曇りとして作ってみよう」）：候補は event_kouho_chuu.js。流れは小学期の盤と同じ（答えの能力が、半々で +2 か −2。CPU の子は、能力の変化だけ）----
+function pickEvent(k, tenki) { const L = (typeof CHUU_EVENTS === 'undefined' ? [] : CHUU_EVENTS[tenki]).filter(e => !k.rireki.some(r => r.id === e.id)); return L[Math.floor(Math.random() * L.length)]; }   // 同じ子には 1 回だけ。無ければ undefined
+function evApply(n, e, ci) {
+  const k = S.kids[n], c = e.sentaku[ci], muki = Math.random() < 0.5 ? 1 : -1, d = pfAdj(k, Object.fromEntries(c.d.map(s => [s, muki * KUMORI_HABA])));
+  Object.entries(d).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[n + s] = k.stats[s] - b; }); k.kizuna += muki * KUMORI_HABA;
+  k.rireki.push({ id: e.id, tenki: 'kumori', key: evKey(k), masu: k.pos, michi: k.michi, kotae: ci, muki, mita: !k.cpu }); return { d, c, muki };
+}
+async function erabuEvent(n, moto, e) {
+  const k = S.kids[n]; S.phase = 'event';
+  if (k.cpu) { const { d } = evApply(n, e, Math.floor(Math.random() * e.sentaku.length));
+    S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>（CPU）：${TENKI[moto].name}のマス</span><span class="chips">${chips(d)}</span>`; log(`${k.name}ちゃん（CPU）：${doko(k)}・${TENKI[moto].name}のマス ${chips(d)}`); draw(); return evTsugi(true); }
+  S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${TENKI[moto].name}のマスに止まった</span>`; draw();
+  const es = [e.pic, e.ue].filter(Boolean).map(x => `event_e/${x}.webp`), yomu = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(true); im.onerror = () => ok(false); im.src = src; });
+  const ok = await Promise.race([Promise.all(es.map(yomu)), matsu(2500).then(() => null)]), aru = es.length && (!ok || ok.every(Boolean));   // 絵が無い・読めない時は、字だけ
+  $('evBox').classList.remove('shiki'); $('evPic').classList.toggle('none', !aru); $('evPic').innerHTML = aru ? `<div class="stage">${es.map(x => `<img class="bg" src="${x}" alt="" style="position:absolute;inset:0">`).join('')}</div>` : '';
+  $('evWho').innerHTML = `${dot(k)}<span>${k.name}ちゃん・${doko(k)}</span><span class="tenki kumori">${TENKI.kumori.name}</span>`; $('evName').textContent = e.name; $('evTx').textContent = e.toi || '親として、どう答えますか？'; $('evChips').innerHTML = ''; $('evNext').style.display = 'none';
+  $('evKotae').innerHTML = e.sentaku.map(() => '<button class="kt"></button>').join('');
+  $('evKotae').querySelectorAll('.kt').forEach((b, i) => { b.textContent = e.sentaku[i].q; b.onclick = () => {
+    const { d, c, muki } = evApply(n, e, i); $('evKotae').querySelectorAll('.kt').forEach(o => { o.disabled = true; o.classList.toggle('eranda', o === b); });
+    $('evTx').textContent = muki > 0 ? 'この答えで、能力が上がりました。' : 'この答えで、能力が下がりました。'; $('evChips').innerHTML = chips(d); $('evNext').style.display = ''; $('evNext').focus(); draw();
+    $('evNext').onclick = () => { $('evWin').classList.remove('on'); $('evNext').onclick = null; $('evKotae').innerHTML = '';
+      S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${e.name}</span><span class="chips">${chips(d)}</span>`; log(`${k.name}ちゃん：${doko(k)}・${TENKI[moto].name}「${e.name}」 → ${c.q} ${chips(d)}`); draw(); evTsugi(false); }; }; });
+  $('evWin').classList.add('on'); $('evBox').scrollTop = 0;
+}
 
 // ---- みんなで（仮で小学期の学校のページのまま。中学期の行き先は、まだ決まっていない）：全員で学校へ（2026-12-24「OK、今ある学校を「みんなで」につないで」）----
 //   今ある学校のページ（gakkou_asobi.html?ban=1）を重ねて出す。決まりは幼児期の公園マスと同じ：誰かが止まるたびに全員が 1 回ずつ・指示かおまかせ・止まった子は結果が 2 倍・指示するとカルマ +1（画面には出さない）。
