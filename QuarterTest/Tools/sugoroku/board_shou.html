@@ -1103,6 +1103,8 @@ const TAIKETSU = [
   { key: 'nawa', name: '縄跳び', stat: '体力', src: 'nawatobi.html', tani: '回', how: '15 秒で何回跳べるか。縄に合わせて押す' },
   { key: 'soro', name: 'そろばん', stat: '知性', src: 'soroban.html', tani: '問', how: '30 秒で何問できるか。玉を動かして答えを作る' },
   { key: 'taihou', name: '大砲スイッチ', stat: '精神力', src: 'taihou.html', tani: '', how: '順番にスイッチを押す。当たりを押すと飛ばされ、最後まで残れば勝ち' },   // 2026-12-24「OK、大砲スイッチを小学期の盤の「対決」につないで」。tani が空：回数の無い種目
+  { key: 'tataite', name: 'たたいて・かぶって・ジャンケンポン', stat: '感性', src: 'tataite.html', tani: '回', how: 'メカロボと 6 回勝負。手を見て、勝ったらたたく・負けたらかぶる' },   // 2026-12-29「そろばんと大砲と、このジャンケンは小中高で」
+  { key: 'balloon', name: '風船ふくらまし', stat: '知性', src: 'koen_e.html', koen: true, tani: '', how: '割れるぎりぎりまで、風船に空気を入れる。割った子は最下位' },   // 2026-12-29「風船と鉄骨は全世代にして」。画面は幼児期と同じ公園のページ
   { key: 'amida', name: '鉄骨あみだ', stat: '精神力', src: 'koen_e.html', koen: true, tani: '', how: '夜のビルの間を、鉄骨のあみだで渡る。行き止まりに着いた子は落ちる' },   // 2026-12-24「鉄骨あみだは小学期にも入れる」。画面は幼児期と同じ公園のページ（koen_e.html）をそのまま使う
 ];
 // koen: true の種目：公園のページとは、幼児期の盤（board.html）と同じやりとり（kansatsu-*）をする。ページの中の結果の表は、私立・学資保険・習い事を入れる前の数なので、本当に動いた数の表を盤の側（#tkOoi）で出す。
@@ -1129,7 +1131,7 @@ async function taiketsuHe(n) {
   const yoko = await shimei(n); if (yoko) return taiketsuYaru(n, yoko.g, yoko.j);
   if (k.cpu) return taiketsuYaru(n, cpuShumoku(k));   // 同じ能力の種目（大砲・鉄骨あみだ）は、どちらかをでたらめに
   $('pickTitle').innerHTML = `${dot(k)} ${k.name}ちゃん：対決の種目を選んでください`;
-  $('pickNote').textContent = '全員で対決します。順位で、種目ごとの能力が動きます（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。鉄骨あみだは順位でなく、渡りきった子が落ちた子の数だけ上がり、落ちた子は 3 下がります。';
+  $('pickNote').textContent = '全員で対決します。順位で、種目ごとの能力が動きます（1 着 +3・2 着 +1・3 着 −1・4 着 −3）。鉄骨あみだは順位でなく、渡りきった子が落ちた子の数だけ上がり、落ちた子は 3 下がります。風船ふくらましは、割った子が全員 3 下がります。';
   $('pickList').innerHTML = TAIKETSU.map(g => `<button class="pk" data-g="${g.key}"${dame(g) ? ' disabled' : ''}><b>${g.name}</b><em>動く能力：${g.stat}（${k.name}ちゃんは今 ${k.stats[g.stat]}）</em><span>${dame(g) ? '直前の対決と同じ種目は選べません' : g.how}</span></button>`).join('');
   $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => { $('pick').classList.remove('on'); taiketsuYaru(n, TAIKETSU.find(g => g.key === b.dataset.g)); });
   $('pick').classList.add('on');
@@ -1148,10 +1150,10 @@ function taiketsuHajime() { const f = TK.p[TK.g.key].f; clearTimeout(TK.jikan); 
   if (TK.g.koen) { TK.kk = []; const w = f.contentWindow; w.postMessage({ type: 'kansatsu-stats', stats: S.kids.map(k => k.stats), label: '対決', acts: 1, host: TK.on, mission: false, duel: TK.g.key, orders: null, react: null }, '*'); w.postMessage({ type: 'kansatsu-show', on: true }, '*'); setTimeout(() => tkOoi(''), 300); f.focus(); return; }
   f.contentWindow.postMessage({ type: 'taiketsu-hajime', kids: S.kids.map(k => ({ cpu: k.cpu })) }, '*'); f.focus(); }
 // koen の種目：1 人ずつ届く結果を能力に足し、終わったら、本当に動いた数の表を出す
-function koenKekka(m) { const k = S.kids[m.i]; if (!k || TK.kk.some(a => a.i === m.i)) return; const ochita = String(m.text).includes('失敗'), d = pfAdj(k, Object.fromEntries(Object.entries(m.delta || {}).filter(([s, v]) => STATS.includes(s) && Number.isFinite(+v)).map(([s, v]) => [s, Math.round(+v)])));
-  Object.entries(d).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[m.i + s] = k.stats[s] - b; }); TK.kk.push({ i: m.i, ochita, d }); log(`対決：${k.name}ちゃん${k.cpu ? '（CPU）' : ''}・${TK.g.name}（${ochita ? '落ちた' : '渡りきった'}） ${chips(d)}`); draw(); }
-function koenOwari() { const n = TK.on, moto = TK.kk.slice().sort((a, b) => a.ochita - b.ochita || a.i - b.i), modoru = () => { if (TK.on === n && !$('tkOoi').hidden) taiketsuOwari(moto.length ? '対決の結果を能力に入れました。' : '対決はできませんでした。'); };
-  tkOoi(`<b>${TK.g.name}の結果</b>${moto.length ? `<table>${moto.map(a => `<tr><td>${dot(S.kids[a.i])} ${S.kids[a.i].name}ちゃん</td><td>${a.ochita ? '落ちた' : '渡りきった'}</td><td>${chips(a.d) || '±0'}</td></tr>`).join('')}</table>` : '<p>対決はできませんでした</p>'}<button class="btn" id="tkModoru">双六へもどる</button>`);
+function koenKekka(m) { const k = S.kids[m.i]; if (!k || TK.kk.some(a => a.i === m.i)) return; const ochita = String(m.text).includes('失敗'), chaku = +(String(m.text).match(/(\d+) 着/) || [])[1] || 9, ji = TK.g.key === 'balloon' ? (ochita ? '割れた' : chaku + ' 着') : ochita ? '落ちた' : '渡りきった', d = pfAdj(k, Object.fromEntries(Object.entries(m.delta || {}).filter(([s, v]) => STATS.includes(s) && Number.isFinite(+v)).map(([s, v]) => [s, Math.round(+v)])));
+  Object.entries(d).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[m.i + s] = k.stats[s] - b; }); TK.kk.push({ i: m.i, ochita, d, ji, chaku: TK.g.key === 'balloon' ? chaku : 0 }); log(`対決：${k.name}ちゃん${k.cpu ? '（CPU）' : ''}・${TK.g.name}（${ji}） ${chips(d)}`); draw(); }
+function koenOwari() { const n = TK.on, moto = TK.kk.slice().sort((a, b) => a.ochita - b.ochita || a.chaku - b.chaku || a.i - b.i), modoru = () => { if (TK.on === n && !$('tkOoi').hidden) taiketsuOwari(moto.length ? '対決の結果を能力に入れました。' : '対決はできませんでした。'); };
+  tkOoi(`<b>${TK.g.name}の結果</b>${moto.length ? `<table>${moto.map(a => `<tr><td>${dot(S.kids[a.i])} ${S.kids[a.i].name}ちゃん</td><td>${a.ji}</td><td>${chips(a.d) || '±0'}</td></tr>`).join('')}</table>` : '<p>対決はできませんでした</p>'}<button class="btn" id="tkModoru">双六へもどる</button>`);
   $('tkModoru').onclick = modoru; if (S.kids.every(k => k.cpu)) setTimeout(modoru, ms(1800, true)); else $('tkModoru').focus({ preventScroll: true }); }
 function taiketsuOwari(moji) { if (TK.on === null) return; const n = TK.on, q = TK.p[TK.g.key]; TK.on = null; clearTimeout(TK.jikan); MAKU.modoru(); $('taiketsu').classList.remove('on'); $('mapWrap').style.display = ''; tkOoi(''); if (q && TK.g.koen) { q.f.remove(); delete TK.p[TK.g.key]; } else if (q && q.junbi) q.f.contentWindow.postMessage({ type: 'taiketsu-yasumu' }, '*');
   S.last = `${dot(S.kids[n])}<span>${moji}双六の続きです。</span>`; draw(); evTsugi(S.kids.every(k => k.cpu)); }
