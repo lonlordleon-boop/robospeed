@@ -322,7 +322,7 @@ function draw() {
   if (ki === 'chuu') {                                  // 中学期：同じ子には 1 回だけ。候補が無い天気は、盤では仮（能力が 1 つ動くだけ）
     const C = CHUU_EVENTS;
     $('tabs').innerHTML = TABS.map(t => `<button data-k="${t.key}" class="${t.key === now ? 'on' : ''}">${t.name}<span class="n">${C[t.key].length}</span></button>`).join('');
-    $('lead').textContent = now === 'kumori' ? `止まると、答えを選ぶ。選んだ答えの能力が、まとめて +${KUMORI_HABA} か −${KUMORI_HABA}（ランダム）。同じ子には 1 回だけ。　候補 ${C[now].length}` : `候補は、まだありません。盤では、能力が 1 つ、${now === 'hare' ? '3 上がる' : '2 下がる'}だけです。`;
+    $('lead').textContent = now === 'kumori' ? `止まると、答えを選ぶ。選んだ答えの能力が、まとめて +${KUMORI_HABA} か −${KUMORI_HABA}（ランダム）。同じ子には 1 回だけ。　候補 ${C[now].length}` : C[now].length ? `止まると、起こった事と、能力の変化が出る。${now === 'ame' ? '菌も 1 つ付く。' : ''}同じ子には 1 回だけ。　候補 ${C[now].length}` : `候補は、まだありません。盤では、能力が 1 つ、${now === 'hare' ? '3 上がる' : '2 下がる'}だけです。`;
     $('cards').classList.toggle('erabu', now === 'kumori');
     $('cards').innerHTML = kugiru(C[now], now === 'kumori' ? sKumoriCard : card);
     return;
