@@ -4,7 +4,7 @@
 //   単独で開いた時も同じ見た目（違うのは、ハブへのリンクと、試し用のボタンが出る事だけ）。make_koen_e.mjs が koen_e.html へ差し込む
 (function () {
   const KAO = { 元気少女: 'genki', お嬢様: 'ojou', 秀才少女: 'shusai', ギャル少女: 'gal', 芸術少女: 'art', わんぱく少女: 'wanpaku' };
-  const KARADA = new URLSearchParams(location.search).get('karada'), FUKU = ['shou', 'chuu'].includes(KARADA) ? KARADA + '_' : '', BAN = i => KARADA === 'chuu' ? '_' + (i + 1) : '';   // 札の顔（2026-12-27「札の顔も小学生の絵に替えて」）：小学期・中学期の盤から開いた時は、盤と同じ小学生・中学生の絵。中学生は 1P〜4P で制服の色が違うので、番号が付く（BAN。2026-12-27）
+  const KARADA = new URLSearchParams(location.search).get('karada'), FUKU = KARADA === 'chuu' ? 'chuus_' : KARADA === 'shou' ? 'shou_' : '', BAN = i => KARADA === 'chuu' ? '_' + (i + 1) : '';   // 札の顔（2026-12-27「札の顔も小学生の絵に替えて」）：小学期・中学期の盤から開いた時は、盤と同じ小学生・中学生の絵。中学生は 1P〜4P で制服の色が違うので、番号が付く（BAN。2026-12-27）。→ 2026-12-29 中学生は私服（chuus）に
   let K = null; try { K = JSON.parse(new URLSearchParams(location.search).get('kids') || 'null'); } catch (e) { /* 読めない時は、ページの仮の 4 人 */ }
   if (!Array.isArray(K) || K.length !== 4) K = ['元気少女', '秀才少女', 'お嬢様', 'ギャル少女'].map(genre => ({ genre }));
   const st = document.createElement('style');

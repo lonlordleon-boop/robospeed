@@ -38,6 +38,7 @@
   .met{position:absolute;left:50%;top:1.2%;width:42%;transform:translate(-50%,-160%);opacity:0;transition:transform .13s ease-in,opacity .08s} .met.on{transform:translate(-50%,0);opacity:1}
   /* ハンマーは、たたかれる子の頭の上に置き、相手の側から振り下ろす（柄の先が回る中心） */
   .itaiMe{display:none} .itai .itaiMe{display:inline}
+  body:not(.shou) #jibun .met{width:52%;top:.8%} body:not(.shou) #jibun .met.on+.han{top:-32%} @media (min-width:561px){ body:not(.shou) #jibun .na{bottom:60.6%} }   /* 中学生の私服の絵は、頭が大きい（2026-12-29） */
   #aite .met{width:50%} #aite .met.on+.han{top:-32%!important}   /* ロボは頭が大きいので、ヘルメットも大きく */
   .han{position:absolute;left:8%;top:-23%;width:42%;opacity:0;pointer-events:none;z-index:3} #jibun .han{left:auto;right:8%;transform:scaleX(-1)} .han svg{display:block;width:100%;overflow:visible;transform-origin:15% 93%;transform:rotate(-45deg)}
   .han.on{opacity:1} .han.on svg{animation:furu2 .16s ease-in forwards} .met.on+.han{top:-29%} @keyframes furu2{to{transform:rotate(40deg)}}
@@ -113,7 +114,7 @@ function tsugi() {
 }
 const SHOU = new URLSearchParams(location.search).get('karada') === 'shou';   // 小学期の盤から開いた時は、小学生の絵（1P〜4P の色違いは無い）。2026-12-29「このジャンケンは小中高で」
 document.body.classList.toggle('shou', SHOU);
-const hito = (el, k, na) => { el.style.setProperty('--c', k.color); el.innerHTML = `${k.e || `<img src="menu_e/${SHOU ? `ko_shou_${E[k.genre]}` : `ko_chuu_${E[k.genre]}_${k.i + 1}`}.webp" alt="">`}<div class="met">${MET}</div><div class="han">${HAN}</div><div class="na">${na}</div>`; };
+const hito = (el, k, na) => { el.style.setProperty('--c', k.color); el.innerHTML = `${k.e || `<img src="menu_e/${SHOU ? `ko_shou_${E[k.genre]}` : `ko_chuus_${E[k.genre]}_${k.i + 1}`}.webp" alt="">`}<div class="met">${MET}</div><div class="han">${HAN}</div><div class="na">${na}</div>`; };
 function hajimeru() {
   const k = kids[R.ban]; fuda(''); R.S = J.make(); R.phase = 'asobi'; R.moji = ''; hito($('jibun'), k, `${moji(k.name)}（あなた）`); hito($('aite'), ROBO, ROBO.name); $('teJ').style.setProperty('--c', k.color); $('teA').style.setProperty('--c', ROBO.color); $('asobi').hidden = false; kaiKaku(); document.activeElement?.blur();
 }
