@@ -1541,7 +1541,7 @@ function showEvent(n, e, tenki, es, mk = '', bai = 1) {
     };
   };
   if (tenki === 'kumori') {                             // 親としての答えを選ぶ（ボタンには、動く能力を書かない）
-    $('evTx').textContent = '親として、どう答えますか？'; $('evChips').innerHTML = ''; $('evNext').style.display = 'none';
+    $('evTx').textContent = e.toi || '親として、どう答えますか？'; $('evChips').innerHTML = ''; $('evNext').style.display = 'none';
     $('evKotae').innerHTML = evKotae(e, k).map(() => '<button class="kt"></button>').join('');
     $('evKotae').querySelectorAll('.kt').forEach((b, i) => { b.textContent = evKotae(e, k)[i].q; b.onclick = () => {
       const r = evApply(n, e, tenki, i);
