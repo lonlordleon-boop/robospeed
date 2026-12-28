@@ -1508,18 +1508,20 @@
   }
 
   // ---- 盤面の紹介（幼児期の街と同じ流れ：ゴール → 道をさかのぼって飛ぶ → スタートに立つ子どもたちへ寄る → 紹介の前のカメラへもどる）----
+  //   2026-12-28「なぞるのは１ルートでいい」：ゴール → 合流 → 近道（踏切）→ 分かれ道 → スタート の 1 本だけ。↓ は 2 本だった時の説明
   //   分かれ道があるので、飛ぶ道は 2 本：① ゴール → 合流 → 遠回り（跨線橋）→ 分かれ道　② 合流（ここへ切り替える）→ 近道（踏切）→ 分かれ道 → スタート。
   //   TOUR_T.haya：飛ぶ速さ（1 秒に進む長さ。道が長いので、幼児期の街（約 10）より少し速い）。ほかの数・カメラの決めは、幼児期の街と同じ
   const TOUR_T = { hairu: 0.9, zen: 1.8, goal: 1.4, haya: 14, ma: 0.9, yoru: 1.4, up: 1.8, modoru: 1.4 }, TOUR_CAM = { h: 14, back: 12, fwd: 1.5, furi: 0.6, mado: 4 }, TOUR_UP = { y: 1.0 + KID_NOBI / 2, dist: 5.3 + KID_NOBI, h: 1.5 }, MAWARI = 150 * Math.PI / 180;
   const TOUR = { on: false, dan: '', t: 0, k: 0, k0: 1, sq: -1, kao: false, short: false, cb: null, res: null, pos: new THREE.Vector3(), at: new THREE.Vector3(), mp: new THREE.Vector3(), ma: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() };
   const rev = id => MICHI[id].c.slice().reverse();
-  const LEGS = [[...rev('M'), ...rev('L'), WAKARE], [MICHI.M.c[0], ...rev('R'), ...rev('S')]].map(c => ({ c, len: (c.length - 1) * SP }));   // 飛ぶ道（ゴールの側から）
-  LEGS.forEach((L, n) => { L.T = L.len / TOUR_T.haya; L.ma = n === 0 ? TOUR_T.ma : 0; });   // T：飛ぶ長さ（秒）／ma：飛び終えて止まる長さ（1 本目の終わり＝分かれ道で、少し止まってから 2 本目へ切り替える）
+  // const LEGS = [[...rev('M'), ...rev('L'), WAKARE], [MICHI.M.c[0], ...rev('R'), ...rev('S')]].map(…   ← 2 本だった時
+  const LEGS = [[...rev('M'), ...rev('R'), ...rev('S')]].map(c => ({ c, len: (c.length - 1) * SP }));   // 飛ぶ道（ゴールの側から）
+  LEGS.forEach((L, n) => { L.T = L.len / TOUR_T.haya; L.ma = n < LEGS.length - 1 ? TOUR_T.ma : 0; });   // T：飛ぶ長さ（秒）／ma：飛び終えて止まる長さ（1 本目の終わり＝分かれ道で、少し止まってから 2 本目へ切り替える）
   // 通りかかった時に出す字（マスの数は、スタートを入れない数。幼児期の「ゴールまで 30 マス」と同じ数え方）
   const nMasu = id => MICHI[id].c.filter(c => !c.toori).length,   /* 通り道（踏切の所）は、数えない */ CHIKA = nMasu('S') + nMasu('R') + nMasu('M') - 1, TOO = nMasu('S') + nMasu('L') + nMasu('M') - 1;
   const JI = ['ゴール（駅前）', `遠回り　${nMasu('L')} マス（跨線橋を渡る道）`, '跨線橋', '分かれ道', `近道　${nMasu('R')} マス（踏切を渡る道）`, '踏切', '分かれ道', 'スタート'];
   const koko = (x, z) => c => c.x === x && c.z === z;
-  const MARK = [[[koko(GOAL.x, GOAL.z), 0], [koko(MICHI.M.c[0].x, MICHI.M.c[0].z), 1], [koko(SEN_X, 6), 2], [c => c === WAKARE, 3]], [[koko(MICHI.M.c[0].x, MICHI.M.c[0].z), 4], [koko(...FUMIKIRI), 5], [c => c === START, 7]]];   // 2 本目の分かれ道では、字を替えない（はじめは替えていて、「踏切」が 0.3 秒で消えた）   // 飛ぶ道ごとに、[どのマスで, JI の何番目を出すか]
+  const MARK = [[[koko(GOAL.x, GOAL.z), 0], [koko(MICHI.M.c[0].x, MICHI.M.c[0].z), 4], [koko(...FUMIKIRI), 5], [c => c === START, 7]]];   // 2 本目の分かれ道では、字を替えない（はじめは替えていて、「踏切」が 0.3 秒で消えた）   // 飛ぶ道ごとに、[どのマスで, JI の何番目を出すか]
   const legPoint = (L, s, out) => { const x = Math.max(0, Math.min(L.c.length - 1 - 1e-6, s / SP)), i = Math.floor(x); return out.copy(L.c[i].pos).lerp(L.c[i + 1].pos, x - i); };
   function tourFly(L, u, pos, at) {                    // 飛ぶ道 L の u（0＝ゴールの側〜1）の所を見るカメラ。手前（南）を向いたまま、進む方へ首を振る
     const s = u * L.len, c = legPoint(L, s, TOUR.c), a = legPoint(L, s - TOUR_CAM.mado, TOUR.a), b = legPoint(L, s + TOUR_CAM.mado, TOUR.b);
@@ -1587,11 +1589,12 @@
       K.root.position.set(c.x + px * Math.cos(g) - pz * Math.sin(g), a.y + (b.y - a.y) * e + h * (9 + n * 1.6), c.z + px * Math.sin(g) + pz * Math.cos(g)); K.ooki = nameraka(Math.max(0, Math.min(1, (now - t0) / 350, 1 - (now - t0 - T - 500) / 800))); K.root.scale.setScalar(1 + 8 * K.ooki); K.yaw = x < 1 ? now / 220 + n : camYaw + Math.PI; }; });   // 街の全体では小さくて見えないので、下りてカメラが寄るまで、大きくしておく
     await matte(T + 400); VIEW.mode = mae; await matte(950); L.forEach(({ K, i, cell }) => { K.hakobu = null; K.ooki = 0; K.root.scale.setScalar(1); K.cell = cell; K.root.position.copy(standPos(cell, i)); play(K, 'Idle'); }); await matte(400);
   }
+  const KIN3 = ASOBU && window.KIN && KIN.poly ? KIN.poly(THREE) : null;   // ポリゴンの菌（kin.js。2026-12-28）
   // 名札の上に出す、カードの印
   function shirushi(K, L) {
     const key = L.map(a => a[0]).join(); if (K.mkKey === key) return; K.mkKey = key; if (K.mk) { K.root.remove(K.mk); K.mk.material.map.dispose(); K.mk.material.dispose(); K.mk = null; } if (!L.length) return;
-    const haba = L.map(a => a[0].length * 30 + 34), w = haba.reduce((a, b) => a + b + 8, -8), tex = textTex(w, 52, g => { let x = 0; L.forEach(([ji, iro], n) => { g.fillStyle = iro; rrect(g, x + 1, 1, haba[n] - 2, 50, 24); g.fill(); g.fillStyle = '#fff'; g.font = `700 30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ji, x + haba[n] / 2, 28); x += haba[n] + 8; }); });
-    K.mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); K.mk.renderOrder = 10; K.mk.userData = { w: w * 0.00375, h: 52 * 0.00375 }; K.root.add(K.mk);
+    const haba = L.map(KIN.haba), H = KIN.TAKASA(L), w = haba.reduce((a, b) => a + b + 8, -8), tex = textTex(w, H, g => { let x = 0; L.forEach((a, n) => { KIN.kaku(g, rrect, FONT, a, x, H); x += haba[n] + 8; }); });   // 絵は kin.js（2026-12-28 菌をアイコンに）
+    K.mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); K.mk.renderOrder = 10; K.mk.userData = { w: w * 0.00375, h: H * 0.00375 }; K.root.add(K.mk);
   }
   // ---- 乗り物カードと、ぴったり（2026-12-26「OK、小学期の盤にもつないで」。中学期の盤 machi3d_chuu_ban.js の写し。乗り物の動きは norimono_ugoki.js）----
   //   ちがう所：道は 1 マス 2.6 の直角の道なので、角を丸めて走る（KADO）／踏切の手前で止まるのは、盤（saki）が決める／タクシーは無い（中学期から）
@@ -1678,7 +1681,7 @@
     norimonoYomu: NORI.norimonoYomu, erabu: NORI.erabu, noru: NORI.noru, michisuji: NORI.michisuji, UE2: NORI.UE2,   // 乗り物カード・ぴったり（2026-12-26）
     modoru, mazeru, miru(i) { ZOOM.i = i; ZOOM.want = 0; },   // miru：番でない子を映す（−1 で、番の子へもどる）
     // 盤を描くたびに呼ばれる：歩いていない子を、盤の位置に合わせる
-    sync() { if (!KIDS.length && S.kids.length) makeKids(); KIDS.forEach((K, i) => { const c = cellOf(S.kids[i]); if (typeof shirushiOf === 'function') shirushi(K, shirushiOf(S.kids[i])); if (K.queue.length || K.hakobu || K.noru || K.cell === c) return; K.cell = c; K.root.position.copy(standPos(c, i)); }); },
+    sync() { if (!KIDS.length && S.kids.length) makeKids(); KIDS.forEach((K, i) => { const c = cellOf(S.kids[i]); if (typeof shirushiOf === 'function') shirushi(K, shirushiOf(S.kids[i]).filter(a => !a[2]));   /* 菌は、名札の印でなくポリゴンで出す（KIN3。2026-12-28） */ if (K.queue.length || K.hakobu || K.noru || K.cell === c) return; K.cell = c; K.root.position.copy(standPos(c, i)); }); },
     // 1 マス進む。k.michi・k.pos は、進んだ後の値。返すのは、着くまでの時間（踏切を渡る時は、線路の所を通るので 2 マスぶん）
     step(i, ms, more, run) { const K = KIDS[i], k = S.kids[i]; if (!K) return ms; const to = cellOf(k), r = KEIRO[k.michi || 'L'], b = r.indexOf(to), a = Math.max(0, r.indexOf(K.cell)), t = Math.max(60, ms); K.cell = to;
       const naka = b > a ? r.slice(a, b + 1) : [to]; for (let j = 1; j < naka.length; j++) K.queue.push({ p: standPos(naka[j], i), a: naka[j - 1], b: naka[j], ms: t, more: j < naka.length - 1 || !!more, run: !!run });
@@ -1717,6 +1720,7 @@
     const ci = ZOOM.i >= 0 ? ZOOM.i : S.turn, cur = KIDS[ci], near = (VIEW.mode !== 'all' || ZOOM.i >= 0) && !!cur;
     ZOOM.k += (ZOOM.want - ZOOM.k) * Math.min(1, dt * 4); const zs = ZOOM.k * ZOOM.k * (3 - 2 * ZOOM.k);
     KIDS.forEach(K => K.root.children.forEach(o => { if (o.isSprite) o.visible = zs < 0.15 && !TOUR.kao; }));
+    if (KIN3) KIDS.forEach((K, i) => KIN3.tick(K, S.kids[i], cam, dt));   // ポリゴンの菌
     KIDS.forEach(K => { const o = (1 + 1.2 * NORI.UE2.w) * (1 + 0.9 * (K.ooki || 0)) / K.root.scale.x; K.tag.scale.set(0.96 * o, 0.27 * o, 1); if (K.mk) { K.mk.scale.set(K.mk.userData.w * o, K.mk.userData.h * o, 1); K.mk.position.y = K.tag.position.y + 0.25 * o; } });   // 名札の上に、カードの印
     ring.visible = !!cur && S.phase !== 'end' && !TOUR.on && !cur.hakobu && !cur.noru;
     if (cur) { const p = cur.root.position; ring.position.set(p.x, p.y + 0.065, p.z); ring.material.color.set(S.kids[ci].color); ring.scale.setScalar(KID_K * (1 + 0.08 * Math.sin(clock.elapsedTime * 5)));
@@ -1741,7 +1745,7 @@
   }
   const M = window.MAP3D = {
     ...BANYOU,
-    ready: true, namae: '小学期の街', cam, KIDS, MICHI, TATE, TATEMONO_SHOU, TOUR, TOUR_T, TOUR_CAM, DEN, densha,   // namae：紹介の字の題／ほかは確かめ用
+    ready: true, namae: '小学期の街', KIN3, cam, KIDS, MICHI, TATE, TATEMONO_SHOU, TOUR, TOUR_T, TOUR_CAM, DEN, densha,   // namae：紹介の字の題／ほかは確かめ用
     free: {
       ctl: FREE, LIM,
       look(name, once = false) { const h = HOME[name] || HOME.naname; freeGoal = { pos: new THREE.Vector3(...h.pos), at: new THREE.Vector3(...h.at) };

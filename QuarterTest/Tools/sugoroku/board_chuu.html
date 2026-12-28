@@ -251,7 +251,7 @@
   #evFoot{display:flex;justify-content:flex-end}
   #slot{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:13;display:flex;align-items:center;gap:12px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;--rw:84px;--rh:60px}
   #slot[hidden]{display:none}
-  #slMachine.byo .slReel:nth-of-type(2),#slMachine.byo .slReel:nth-of-type(4){filter:grayscale(1) brightness(.62)} .kinMoji{font-weight:700;color:#5c7a2e} .kinMoji.byo{color:#a3364a}
+  #slMachine.byo .slReel:nth-of-type(2),#slMachine.byo .slReel:nth-of-type(4){filter:grayscale(1) brightness(.62)} .kinMoji{font-weight:700;color:#5f3d80} .kinMoji.byo{color:#a3364a}
   body.slotOn #hudBtns,body.slotOn #last,body.shingoOn #hudBtns,body.shingoOn #last{visibility:hidden}
   #shingo{left:50%;bottom:14px;transform:translateX(-50%);z-index:13;display:flex;align-items:center;gap:16px;padding:12px 18px 12px 12px;width:max-content;max-width:calc(100% - 20px);touch-action:none;user-select:none;-webkit-user-select:none} #shingo[hidden]{display:none}
   #shLamp{background:#20262b;border-radius:12px;padding:6px;display:grid;gap:6px} #shLamp i{display:block;width:62px;height:62px;border-radius:9px;background:#39424a;padding:6px;box-sizing:border-box} #shLamp svg{display:block;width:100%;height:100%;fill:#59646d;stroke:#59646d;stroke-width:2.4;stroke-linecap:round} #shLamp circle{stroke:none}
@@ -465,6 +465,8 @@
 <script src="shiki_kimari.js"></script>   <!-- 入学式・卒業式の絵の置き方（2026-12-27） -->
 <script src="card_kimari.js"></script>
 <script src="card_uriba.js"></script>
+<script src="kin3d_data.js"></script>   <!-- 肩に載る菌の形（dougu/kin_blend.py で作る。2026-12-28） -->
+<script src="kin.js"></script>   <!-- 菌の印と、菌がついた時の演出（2026-12-28） -->
 <script src="settei.js"></script>   <!-- 音の大きさ・曲・声・CPU の速さ（ホームの設定と同じ物。2026-12-26） -->
 <script src="menu_ban.js"></script>   <!-- 盤の画面とメニューの見た目（幼児期・小学期の盤と同じ物。2026-12-26） -->
 <script src="henshin.js"></script>   <!-- 性格の変身（2026-12-26） -->
@@ -727,7 +729,10 @@ async function uribaTochu() {
 }
 const tsukaeru = i => i === S.turn && S.phase === 'roll' && !S.kids[i].cpu && !S.tsukatta;
 const maisuu = (k, c) => cardOf(k).filter(x => x === c).length;
-const shirushiOf = k => Object.keys(CARD_SHIRUSHI).filter(c => CARD[c].jidou ? motteru(k, c) : k[c]).map(c => CARD[c].nanmai ? [`${CARD_SHIRUSHI[c][0]} ${maisuu(k, c)}`, CARD_SHIRUSHI[c][1]] : CARD[c].kai ? [`${CARD_SHIRUSHI[c][0]} あと ${k[c]} 回`, CARD_SHIRUSHI[c][1]] : CARD_SHIRUSHI[c]).concat(k.byouki ? [[`病気 あと ${k.byouki} 回`, '#a3364a']] : k.kin ? [[`菌 ${k.kin}`, '#5c7a2e']] : []), shirushiHtml = k => shirushiOf(k).map(([ji, iro]) => `<span class="kou" style="background:${iro}">${ji}</span>`).join('');
+// 盤の上の印は、効いている最中のカードと、菌・病気だけ。持っているだけのカード（お守り・ワクチン・ビリ保険）は出さず、ステータスで見る（2026-12-28「所持カードの表示もなくていい。ステータスで見れれば良いかな」）。mochi：持っている物も出す（じゃまの相手を選ぶ窓だけ）
+const shirushiOf = (k, mochi) => Object.keys(CARD_SHIRUSHI).filter(c => CARD[c].jidou ? mochi && motteru(k, c) : k[c]).map(c => CARD[c].nanmai ? [`${CARD_SHIRUSHI[c][0]} ${maisuu(k, c)}`, CARD_SHIRUSHI[c][1]] : CARD[c].kai ? [`${CARD_SHIRUSHI[c][0]} あと ${k[c]} 回`, CARD_SHIRUSHI[c][1]] : CARD_SHIRUSHI[c]).concat(KIN.shirushi(k)), shirushiHtml = (k, mochi) => shirushiOf(k, mochi).map(KIN.html).join('');
+// ステータスの「カード」：自分で回す子は名前まで。CPU の子は、前から見えていた物（持っているだけで効くカード）と、ほかの枚数だけ
+const mochiHtml = k => { const C = [...new Set(cardOf(k))], mi = C.filter(c => !k.cpu || CARD[c].jidou), hoka = cardOf(k).length - mi.reduce((a, c) => a + maisuu(k, c), 0); return `<div class="soPf">カード：${mi.map(c => CARD[c].na + (maisuu(k, c) > 1 ? ` ${maisuu(k, c)} 枚` : '')).join('・')}${hoka ? `${mi.length ? '・ほか ' : ''}${hoka} 枚` : ''}${C.length ? '' : '持っていません'}</div>`; };
 const nokoru = () => S.kids.filter(k => !k.goal), dameNaze = (k, c) => k.byouki ? '病気の間は使えません' : k[c] && !CARD[c].jama ? 'もう効いています' : c === 'shuffle' && new Set(nokoru().map(o => kagi(masuOfKid(o)))).size < 2 ? '今は、全員が同じマスに居ます' : '';   // 使っても何も起きない時は、押せないようにする（じゃまのカードは、自分が受けている間も、ほかの子に使える。2026-12-26）
 function drawCard() {
   const ima = S.kids[S.turn], hito = S.kids.map((k, i) => i).filter(i => !S.kids[i].cpu).sort((a, b) => (b === S.turn) - (a === S.turn));
@@ -754,7 +759,7 @@ const aiteDame = (c, o, j) => o.goal ? 'ゴールしています' : c === 'yorim
 const aiteErabu = (k, c) => new Promise(ok => { const sumu = j => { $('pick').classList.remove('on'); $('pickFoot').innerHTML = ''; ok(j); };
   const dame = (o, j) => aiteDame(c, o, j);
   $('pickTitle').innerHTML = `${dot(k)} だれに「${CARD[c].na}」を使う？`; $('pickNote').textContent = CARD[c].koka;
-  $('pickList').innerHTML = S.kids.map((o, j) => o === k ? '' : `<button class="pk" data-j="${j}"${dame(o, j) ? ' disabled' : ''}><b>${dot(o)} ${o.name}ちゃん${shirushiHtml(o)}</b><span>${dame(o, j) || (o.goal ? '' : `${doko(o)}・あと ${nokori(o)} マス`)}</span></button>`).join('');
+  $('pickList').innerHTML = S.kids.map((o, j) => o === k ? '' : `<button class="pk" data-j="${j}"${dame(o, j) ? ' disabled' : ''}><b>${dot(o)} ${o.name}ちゃん${shirushiHtml(o, true)}</b><span>${dame(o, j) || (o.goal ? '' : `${doko(o)}・あと ${nokori(o)} マス`)}</span></button>`).join('');
   $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => sumu(+b.dataset.j)); $('pickFoot').innerHTML = '<button class="btn sub">やめる</button>'; $('pickFoot').firstChild.onclick = () => sumu(null); $('pick').classList.add('on'); });
 // じゃまのカード。防ぐ順は、お守り → 晴れ間（ゲリラ豪雨の時だけ。持っていても、使った後でも、打ち消し合う）
 async function jama(c, j) {
@@ -863,7 +868,7 @@ function drawStatOne() {
   if (statSel < 0) statSel = Math.max(0, S.kids.findIndex(k => !k.cpu));
   const n = statSel, k = S.kids[n], top = Math.max(...STATS.map(s => k.stats[s])), full = Math.max(20, ...S.kids.flatMap(c => STATS.map(s => c.stats[s])));
   $('statOne').innerHTML = `<div id="soTabs">${S.kids.map((c, j) => `<button data-j="${j}" class="${j === n ? 'on' : ''}">${dot(c)}${c.name}</button>`).join('')}</div>` +
-    `<div class="soHead"><b>${k.name}ちゃん</b><span>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}・${doko(k)}${shirushiHtml(k)}</span></div><div class="soMoney">${fmtMoney(k.money)}</div>` +
+    `<div class="soHead"><b>${k.name}ちゃん</b><span>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}・${doko(k)}${shirushiHtml(k)}</span></div><div class="soMoney">${fmtMoney(k.money)}</div>${mochiHtml(k)}` +
     '<div class="soGrid">' + STATS.map(s => { const c = S.chg[n + s]; return `<div class="soRow ${k.stats[s] === top ? 'top' : ''}"><span>${s}</span><div class="soBar"><i style="width:${Math.min(100, k.stats[s] / full * 100)}%"></i></div><b>${k.stats[s]}</b><em class="${c > 0 ? 'u' : c < 0 ? 'd' : ''}">${c > 0 ? '+' + c : c < 0 ? c : ''}</em></div>`; }).join('') + '</div>';
   $('soTabs').querySelectorAll('button').forEach(b => b.onclick = () => { statSel = +b.dataset.j; drawStatOne(); });
 }
@@ -1083,11 +1088,11 @@ function tenkiKari(n, moto) {
   if (kawari) k[tenki === 'ame' ? 'gouu' : 'harema'] = false; if (bai > 1) k.nijuumaru = false; if (mk) turnText(undefined, $('turnSub').textContent);
   const s = STATS[Math.floor(Math.random() * STATS.length)], v = bai * (tenki === 'hare' ? 3 : tenki === 'ame' ? -2 : Math.random() < 0.5 ? KUMORI_HABA : -KUMORI_HABA), mae = k.stats[s];
   k.stats[s] = Math.max(0, mae + v); S.chg[n + s] = k.stats[s] - mae; const c = chips({ [s]: k.stats[s] - mae }) || '±0';
-  S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${TENKI[moto].name}のマス${mk}</span><span class="chips">${c}</span>`; let kinMoji = '';
+  S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${TENKI[moto].name}のマス${mk}</span><span class="chips">${c}</span>`; let kinMoji = ''; const n0 = k.kin || 0;
   const waku = tenki === 'ame' && !k.byouki && motteru(k, 'wakuchin');   // ワクチン：菌が付く時に、自動で 1 枚使う
-  if (waku) { herasu(k, 'wakuchin'); kinMoji = `「ワクチン」で菌を防いだ。${motteru(k, 'wakuchin') ? `残り ${maisuu(k, 'wakuchin')} 枚` : 'ワクチンは、もうありません'}`; S.last += `<span class="kinMoji">${kinMoji}</span>`; turnText(undefined, '「ワクチン」で菌を防いだ'); }
-  else if (tenki === 'ame' && !k.byouki) { k.kin = (k.kin || 0) + 1; if (k.kin >= KIN_BYOUKI) { k.kin = 0; k.byouki = BYOUKI_BAN; k.byoIma = false; kinMoji = `菌が ${KIN_BYOUKI} つたまって、病気になった！ ${BYOUKI_BAN} 回の間、1〜3 マスしか進めません`; } else kinMoji = `菌が 1 つ付いた。あと ${KIN_BYOUKI - k.kin} つで病気`; S.last += `<span class="kinMoji${k.byouki ? ' byo' : ''}">${kinMoji}</span>`; turnText(undefined, k.byouki ? '病気になった！' : kinMoji); } log(`${k.name}ちゃん：${doko(k)}・${TENKI[moto].name}のマス${mk} ${c}${kinMoji ? '・' + kinMoji.split('！')[0] : ''}`);
-  S.phase = 'event'; draw(); setTimeout(tsugiNoBan, ms(mk || waku || k.byouki && kinMoji ? 2600 : k.cpu ? WAIT.event : 1700, k.cpu));
+  if (waku) { herasu(k, 'wakuchin'); kinMoji = `「ワクチン」で菌を防いだ。${motteru(k, 'wakuchin') ? `残り ${maisuu(k, 'wakuchin')} 枚` : 'ワクチンは、もうありません'}`; KIN.okoru(k, n0, 'waku'); S.last += `<span class="kinMoji">${KIN.e}${kinMoji}</span>`; turnText(undefined, '「ワクチン」で菌を防いだ'); }
+  else if (tenki === 'ame' && !k.byouki) { k.kin = (k.kin || 0) + 1; if (k.kin >= KIN_BYOUKI) { k.kin = 0; k.byouki = BYOUKI_BAN; k.byoIma = false; kinMoji = `菌が ${KIN_BYOUKI} つたまって、病気になった！ ${BYOUKI_BAN} 回の間、1〜3 マスしか進めません`; } else kinMoji = `菌が 1 つ付いた。あと ${KIN_BYOUKI - k.kin} つで病気`; KIN.okoru(k, n0, k.byouki ? 'byo' : 'kin'); S.last += `<span class="kinMoji${k.byouki ? ' byo' : ''}">${KIN.e}${kinMoji}</span>`; turnText(undefined, k.byouki ? '病気になった！' : kinMoji); } log(`${k.name}ちゃん：${doko(k)}・${TENKI[moto].name}のマス${mk} ${c}${kinMoji ? '・' + kinMoji.split('！')[0] : ''}`);
+  S.phase = 'event'; draw(); if (KIN.on) KIN.miseru(n, Math.max(ms(mk || k.byouki ? 2600 : 1700, k.cpu), AUTO ? 0 : 1000), draw).then(() => tsugiNoBan()); else setTimeout(tsugiNoBan, ms(mk ? 2600 : k.cpu ? WAIT.event : 1700, k.cpu));   // 菌が動いた時は、演出を見せてから次へ（2026-12-28。kin.js）
 }
 const evTsugi = cpu => setTimeout(tsugiNoBan, ms(WAIT.event, cpu));
 

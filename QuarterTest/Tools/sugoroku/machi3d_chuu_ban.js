@@ -260,11 +260,12 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
       K.root.position.set(c.x + px * Math.cos(g) - pz * Math.sin(g), a.y + (b.y - a.y) * e + h * (9 + n * 1.6), c.z + px * Math.sin(g) + pz * Math.cos(g)); K.ooki = hashira(Math.max(0, Math.min(1, (now - t0) / 350, 1 - (now - t0 - T - 500) / 800))); K.root.scale.setScalar(1 + 8 * K.ooki); K.yaw = x < 1 ? now / 220 + n : camYaw + Math.PI; }; });   // 街の全体では小さくて見えないので、下りてカメラが寄るまで、大きくしておく
     await matte(T + 400); VIEW.mode = mae; await matte(950); L.forEach(({ K, i, cell }) => { K.hakobu = null; K.ooki = 0; K.root.scale.setScalar(1); K.cell = cell; standPos(cell, i, K.root.position); play(K, 'Idle'); }); await matte(400);
   }
+  const KIN3 = window.KIN && KIN.poly ? KIN.poly(THREE) : null;   // 肩に載る菌（kin.js。2026-12-28）
   // 名札の上に出す、カードの印
   function shirushi(K, L) {
     const key = L.map(a => a[0]).join(); if (K.mkKey === key) return; K.mkKey = key; if (K.mk) { K.root.remove(K.mk); K.mk.material.map.dispose(); K.mk.material.dispose(); K.mk = null; } if (!L.length) return;
-    const haba = L.map(a => a[0].length * 30 + 34), w = haba.reduce((a, b) => a + b + 8, -8), tex = textTex(w, 52, g => { let x = 0; L.forEach(([ji, iro], n) => { g.fillStyle = iro; rrect(g, x + 1, 1, haba[n] - 2, 50, 24); g.fill(); g.fillStyle = '#fff'; g.font = `700 30px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ji, x + haba[n] / 2, 28); x += haba[n] + 8; }); });
-    K.mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); K.mk.renderOrder = 10; K.mk.userData = { w: w * 0.00375, h: 52 * 0.00375 }; K.root.add(K.mk);
+    const haba = L.map(KIN.haba), H = KIN.TAKASA(L), w = haba.reduce((a, b) => a + b + 8, -8), tex = textTex(w, H, g => { let x = 0; L.forEach((a, n) => { KIN.kaku(g, rrect, FONT, a, x, H); x += haba[n] + 8; }); });   // 絵は kin.js（2026-12-28 菌をアイコンに）
+    K.mk = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true })); K.mk.renderOrder = 10; K.mk.userData = { w: w * 0.00375, h: H * 0.00375 }; K.root.add(K.mk);
   }
   // 押しボタンを押すしぐさ（2026-12-25 信号の勝負）：近い方の信号の柱を向いて、右手を伸ばす。腕の動きは、元の動きの後に上から重ねる
   const UD = { a: V(), b: V(), t: V(), q: new THREE.Quaternion(), p: new THREE.Quaternion() };
@@ -298,6 +299,7 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
     const ci = ZOOM.i >= 0 ? ZOOM.i : S.turn, cur = KIDS[ci], near = (VIEW.mode !== 'all' || ZOOM.i >= 0) && !!cur;
     ZOOM.k += (ZOOM.want - ZOOM.k) * Math.min(1, dt * 4); const zs = ZOOM.k * ZOOM.k * (3 - 2 * ZOOM.k), tooi = TOUR.on ? (TOUR.dan === 'zen' ? 1 : 0) : Math.max(VIEW.mix, UE2.w * 0.45);
     KIDS.forEach(K => { K.tag.visible = zs < 0.15 && !TOUR.kao; const o = (1 + 2.6 * tooi) * (1 + 0.9 * (K.ooki || 0)) / K.root.scale.x; K.tag.scale.set(0.96 * o, 0.27 * o, 1); if (K.mk) { K.mk.visible = K.tag.visible; K.mk.scale.set(K.mk.userData.w * o, K.mk.userData.h * o, 1); K.mk.position.y = K.tag.position.y + 0.25 * o; } });
+    if (KIN3) KIDS.forEach((K, i) => KIN3.tick(K, S.kids[i], cam, dt));   // 肩の菌
     ring.visible = !!cur && S.phase !== 'end' && !TOUR.on && !cur.noru && !cur.hakobu;
     if (cur) { const p = cur.root.position; ring.position.set(p.x, p.y + 0.06, p.z); ring.material.color.set(S.kids[ci].color); ring.scale.setScalar(KID_K * (1 + 0.08 * Math.sin(performance.now() / 200)) * (1 + 1.5 * VIEW.mix)); ring.quaternion.copy(cur.kage.quaternion); }
     if (near) { const want = (cur.queue.length || cur.noru) && cur.dir !== undefined ? cur.dir : cur.cell.yaw; let dy = want - VIEW.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); VIEW.yaw += dy * (VIEW.first ? 1 : Math.min(1, dt * CAM.turn));
@@ -318,8 +320,8 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
   }
   const kumiai = D.kazu;
   Object.assign(M, {
-    ready: true, cam, KIDS, VIEW, CAM, TOUR, MADO, D, R3,   // ほとんどは確かめ用
-    sync() { if (!KIDS.length && S.kids.length) makeKids(); KIDS.forEach((K, i) => { shirushi(K, shirushiOf(S.kids[i])); const c = cellOf(S.kids[i]); if (K.queue.length || K.hakobu || K.cell === c) return; K.cell = c; standPos(c, i, K.root.position); }); },
+    ready: true, KIN3, cam, KIDS, VIEW, CAM, TOUR, MADO, D, R3,   // ほとんどは確かめ用
+    sync() { if (!KIDS.length && S.kids.length) makeKids(); KIDS.forEach((K, i) => { shirushi(K, shirushiOf(S.kids[i]).filter(a => !a[2]));   /* 菌は、名札の印でなく肩のポリゴンで出す（KIN3。2026-12-28） */ const c = cellOf(S.kids[i]); if (K.queue.length || K.hakobu || K.cell === c) return; K.cell = c; standPos(c, i, K.root.position); }); },
     // 1 マス進む。盤が k.pos を進めた後に呼ぶ。返すのは、着くまでの時間
     step(i, ms, more, run) { const K = KIDS[i]; if (!K) return ms; const B = cellOf(S.kids[i]), c = K.cell; K.cell = B; const uu = c.s === B.s ? c.u : 0, t = Math.max(60, ms * Math.max(1, (B.u - uu) / 70 * B.s.L / 0.95)); K.queue.push({ A: { c, uu }, B, ms: t, haba: (B.u - uu) / 70 * B.s.L / U, more: !!more, run: !!run }); return t; },   // 前の区間の終わり（分かれ道など）からは、次の区間の始め（0）から歩く
     aiteru: id => D.SG[id].hito === 'ao' && D.aiteru(id),        // 横断歩道：歩く人の信号が青で、車が居ない
