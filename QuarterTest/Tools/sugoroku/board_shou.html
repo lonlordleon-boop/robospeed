@@ -1506,7 +1506,7 @@ function evApply(n, e, tenki, ci, bai = 1) {            // bai：「二重丸」
 const evTsugi = cpu => setTimeout(tsugiNoBan, ms(WAIT.event, cpu));
 // 絵：背景 → naka（ほかの子など）→ rand（キャラの色のランドセル）→ 娘。zoom は、娘のほかの全部を寄せる。up は、娘の絵を枠いっぱいに置く（event.html の小学期と同じ重ね方）
 function evE(e, k) {
-  if (e.pic) return [{ src: `event_e/${e.pic}.webp` }];
+  if (e.pic) return [{ src: `event_e/${e.pic}.webp` }, e.ue && { src: `event_e/${e.ue}.webp` }].filter(Boolean);   // ue：いちばん上に重ねる透明の絵（夢のもや。2026-12-28）
   const s = e.kasane, key = evKey(k); if (!s) return [];
   const yose = s.zoom ? `transform:scale(${s.zoom[0]});transform-origin:${s.zoom[1]}% ${s.zoom[2]}%` : '';
   return [{ src: `event_e/bg_${s.bg}.webp`, st: yose }, s.naka && { src: `event_e/bg_${s.naka}.webp`, st: yose }, s.rand && { src: `event_e/bg_${s.rand}_${key}.webp`, st: yose },

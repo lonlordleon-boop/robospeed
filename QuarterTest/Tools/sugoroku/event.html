@@ -265,7 +265,8 @@ function erabuCard(e) {
   // 2026-12-13：kasane.naka（背景と同じ大きさの透明の絵）も、背景と同じ寄せ方で重ねる（壁の落書きなど。背景を使い回すため）
   const naka = k && k.naka ? `<img class="bg" src="event_e/bg_${k.naka}.webp" alt="" style="position:absolute;left:0;top:0${k.zoom ? `;transform:scale(${k.zoom[0]});transform-origin:${k.zoom[1]}% ${k.zoom[2]}%` : ''}">` : '';
   // 2026-12-14「布団かぶって一枚にできそうだから、背景を使いまわさなくていい。」：e.pic（文字）は、6 人共通の 1 枚絵の名前（event_e/<pic>.webp）。キャラのボタンは出さない
-  const pic = e.pic ? `<div class="pic has"><img src="event_e/${e.pic}.webp" alt="${esc(e.name)}の絵"></div>`
+  // 2026-12-28：e.ue は、いちばん上に重ねる透明の絵（夢のもや）
+  const pic = e.pic ? `<div class="pic has">${e.ue ? '<div class="stage">' : ''}<img${e.ue ? ' class="bg"' : ''} src="event_e/${e.pic}.webp" alt="${esc(e.name)}の絵">${e.ue ? `<img class="bg" src="event_e/${e.ue}.webp" alt="" style="position:absolute;left:0;top:0"></div>` : ''}</div>`
             : k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/bg_${k.bg}.webp" alt=""${yose}>${naka}${rand}<img class="ch" id="pic_${e.id}" src="${src(list[0][0])}" style="${okiba(e, list[0][0])}" alt="${esc(e.name)}の絵"></div></div>`
                 : `<div class="pic"><span>絵はまだありません</span><span class="memo">${esc(e.e || '')}</span></div>`;
   const who = k && !e.pic ? `<div class="who">${list.map(([key, n], i) => `<button data-img="pic_${e.id}" data-src="${src(key)}" data-st="${okiba(e, key)}"${k.rand ? ` data-rand="${rsrc(key)}"` : ''} class="${i ? '' : 'on'}">${n}</button>`).join('')}${list.length < CHARA.length ? `<span class="mada">ほかの ${CHARA.length - list.length} 人は、まだ</span>` : ''}</div>` : '';
