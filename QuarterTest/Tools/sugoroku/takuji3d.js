@@ -316,12 +316,12 @@
   const CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
   const KIDS_M7 = {   // キャラ → [モデル, 1〜4P の色違いの絵]（前の乳児期の双六・公園 park12.html の KIDS_M7 と同じ）
     // 2026-12-27「OK、公園と対決と変身の娘も入れ替えて」：6 人とも SD の娘に（dougu/sd_ban_e。盤 machi3d.js の KID_SRC と同じ）。前の表は下に残す
-    '元気少女': ['26811686-321f-4f3d-874f-4c57501a0411.zip', ['01a2b8ba-a9b3-4a9c-858d-e98e4b9de525.jpg', '501e2268-ac5e-49bc-b93e-b00379cb712e.jpg', '53f3a7db-86e6-4db0-a965-1fa200cdc6d7.jpg', 'd14a8d37-1bde-48dd-ba5c-00e7946d34cd.jpg']],
-    'お嬢様': ['085ba800-bf8e-4f40-987d-a123434eb415.zip', ['0470149f-e42e-4d8e-a788-169944d88051.jpg', 'fe2f0c4c-e7ba-46e5-9013-82ce979204f7.jpg', 'ccda4c1c-0049-4b3b-ac96-3ffc148040b6.jpg', '1a4d12a6-7211-4c48-9731-c6f21f2b7cc7.jpg']],
-    '秀才少女': ['23872de8-1341-450f-a54a-56c8377d4a7c.zip', ['219f6c25-3ccd-431d-b5e8-03280db9f49f.jpg', 'aac9b644-0809-4775-b01b-07bded9ff0fa.jpg', '16cfa16e-ac45-499b-9442-247c0e156689.jpg', '1a3bc6fe-3e73-485d-85ae-c511073dc1fd.jpg']],
-    'ギャル少女': ['9f6ae225-58ef-4524-8d2c-97f9f818cb98.zip', ['d129d26f-424b-4d25-bfb4-f8f81a9bbe38.jpg', '0526ccb1-e9d3-4c0d-87e2-2fc9cb63a4da.jpg', '56e8633c-67ad-4bcd-9bc4-c0cd4b1388b0.jpg', 'bf42bbb4-6795-48fd-9bd0-e33eadd843f6.jpg']],
-    '芸術少女': ['2b154a32-cb14-411c-b7ce-52156283c73f.zip', ['186b49de-bd1d-4725-9b99-43ef93e8cf87.jpg', 'c1f91a09-9e3f-4f29-86f7-465a53d3d91f.jpg', '952d3a69-4268-402d-85e8-5876d281a169.jpg', '99435d6a-5a12-4228-94dd-b7483266fef7.jpg']],
-    'わんぱく少女': ['64b80e41-5c15-40fa-b07a-ce2547e2362d.zip', ['bf2ab447-5021-456a-844e-17ce4775941f.jpg', 'd803b080-e0cc-487b-bd90-862ee6c4e697.jpg', '37d35a15-6d64-41e3-9c45-7e08bb1e8ed1.jpg', 'cb9772d5-b8c7-43d7-9b14-48481059cb2e.jpg']],
+    '元気少女': ['bf9b86dc-0365-4ad1-b820-23bc7e4e934d.zip', ['01a2b8ba-a9b3-4a9c-858d-e98e4b9de525.jpg', '501e2268-ac5e-49bc-b93e-b00379cb712e.jpg', '53f3a7db-86e6-4db0-a965-1fa200cdc6d7.jpg', 'd14a8d37-1bde-48dd-ba5c-00e7946d34cd.jpg']],
+    'お嬢様': ['7a2aaaa3-51be-4576-aa20-930ba3c978ca.zip', ['0470149f-e42e-4d8e-a788-169944d88051.jpg', 'fe2f0c4c-e7ba-46e5-9013-82ce979204f7.jpg', 'ccda4c1c-0049-4b3b-ac96-3ffc148040b6.jpg', '1a4d12a6-7211-4c48-9731-c6f21f2b7cc7.jpg']],
+    '秀才少女': ['9b560a42-abe9-481c-b422-bcd6eaafd00a.zip', ['219f6c25-3ccd-431d-b5e8-03280db9f49f.jpg', 'aac9b644-0809-4775-b01b-07bded9ff0fa.jpg', '16cfa16e-ac45-499b-9442-247c0e156689.jpg', '1a3bc6fe-3e73-485d-85ae-c511073dc1fd.jpg']],
+    'ギャル少女': ['a498b3ae-f091-4d9b-a64a-1eed01cb66a3.zip', ['d129d26f-424b-4d25-bfb4-f8f81a9bbe38.jpg', '0526ccb1-e9d3-4c0d-87e2-2fc9cb63a4da.jpg', '56e8633c-67ad-4bcd-9bc4-c0cd4b1388b0.jpg', 'bf42bbb4-6795-48fd-9bd0-e33eadd843f6.jpg']],
+    '芸術少女': ['1239ffb0-21a4-46d9-8416-85a262d73295.zip', ['186b49de-bd1d-4725-9b99-43ef93e8cf87.jpg', 'c1f91a09-9e3f-4f29-86f7-465a53d3d91f.jpg', '952d3a69-4268-402d-85e8-5876d281a169.jpg', '99435d6a-5a12-4228-94dd-b7483266fef7.jpg']],
+    'わんぱく少女': ['d6b7ca25-e890-4447-9f9d-68a638bfdd38.zip', ['bf2ab447-5021-456a-844e-17ce4775941f.jpg', 'd803b080-e0cc-487b-bd90-862ee6c4e697.jpg', '37d35a15-6d64-41e3-9c45-7e08bb1e8ed1.jpg', 'cb9772d5-b8c7-43d7-9b14-48481059cb2e.jpg']],
   };
   // 前の表（SD の前。2026-12-27 まで）：
   //   // 2026-12-27「この色で決定、盤・公園・学校・対決の娘を入れ替えて」：元気少女を横ポニーテールの娘に（map/kinder_pony/genki_yoko2_m71_v2_karui.glb と 1〜4p_tex.jpg）。前は meshy7/genki_g2_m7_v17（0ea6bb97-c953-4bbc-9de1-37c7757c9407）、絵は 4f258e40-0432-463b-9ec7-3dcfa1a7f084 ほか

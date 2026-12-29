@@ -4,12 +4,12 @@
 window.KID_KARADA = {
   shou: { se: 1.05, /* 前：1.16（SD の前の体） */ kids: {
     // 2026-12-27「OK、学校とうさぎと対決の娘も入れ替えて」：6 人とも SD（背 105cm）の娘に（dougu/sd_ban_sh。盤 machi3d_shou.js の KID_SRC と同じ）。前の表は下に残す
-    '元気少女': ['76a8f8af-1bb0-4a2b-91f0-7f9cd76c35ff', ['d5baf508-257f-4806-9e2a-0fc5476cb031', 'ac067918-75df-4f9e-bcca-bf9004338ffb', '54c684d6-505c-4c62-bb29-a547f067f47f', '1f00ff2a-17cf-4f47-9a22-038d51269438'], 1],
-    'お嬢様': ['bff772b0-4a95-4499-9f9a-0cdd4f81c99a', ['4b9ef56a-9bee-48fb-9e3d-199482f8befe', '93139763-f328-44e9-9704-21da076cac3a', '35138deb-f1ae-4ad9-920a-cbe950892cc7', '945d84d6-2702-4e3d-94ff-ee6b5582c173'], 1],
-    '秀才少女': ['6cb56780-e7d8-4c19-95ac-bea01a67c6a2', ['5755fbbf-6fdc-4cc0-8c48-153c433c1d63', 'cbc97adb-8bab-44a8-9be9-1122b30f0f6b', '0418480b-c0ba-44fc-b88c-a40e4c1dd85e', '2206d6fb-cca0-4f06-99d3-75cf02ff44e9'], 1],
-    'ギャル少女': ['a32afd01-a619-4ee4-a0f7-e48d100301f1', ['b316a700-42d5-4e3f-b5b4-4cae086532df', '5228a2cb-9b00-4446-abb5-14cd9de4d2cb', '5c793c0e-a35d-4caf-a3b2-d7bded5a004d', 'f8e61f0e-103f-41ae-a9bd-fe6e664861b8'], 1],
-    '芸術少女': ['07e5b795-a3cb-4502-b280-a31e13a18694', ['ae935fe0-bc22-4dd2-bfad-739e2af66cef', '11a6d5a4-b008-49a9-944d-39ef05182a37', '9021c2c5-64b8-477e-ba38-c8c3ef38e10d', 'fd814fab-f0dd-4138-b234-b8470bb962f5'], 1],
-    'わんぱく少女': ['d003dea3-7bae-4b45-917b-5d38f73927b7', ['fc3d2e51-e7fe-46a0-a5e5-5c97b13a58e4', 'e23e7944-1ee6-471c-bd32-e45b7e45baa0', '659bbf1d-65b3-4fed-b793-c04948274ac8', 'c780a35d-10bc-452d-920a-a35cf0ddc2b4'], 1],
+    '元気少女': ['41d26ccb-092b-4d09-95c0-22105f884dde', ['d5baf508-257f-4806-9e2a-0fc5476cb031', 'ac067918-75df-4f9e-bcca-bf9004338ffb', '54c684d6-505c-4c62-bb29-a547f067f47f', '1f00ff2a-17cf-4f47-9a22-038d51269438'], 1],
+    'お嬢様': ['1ede519e-c351-4e12-bf03-5756dcee14f5', ['4b9ef56a-9bee-48fb-9e3d-199482f8befe', '93139763-f328-44e9-9704-21da076cac3a', '35138deb-f1ae-4ad9-920a-cbe950892cc7', '945d84d6-2702-4e3d-94ff-ee6b5582c173'], 1],
+    '秀才少女': ['4eb95f56-1b05-42b1-b315-5a0809980718', ['5755fbbf-6fdc-4cc0-8c48-153c433c1d63', 'cbc97adb-8bab-44a8-9be9-1122b30f0f6b', '0418480b-c0ba-44fc-b88c-a40e4c1dd85e', '2206d6fb-cca0-4f06-99d3-75cf02ff44e9'], 1],
+    'ギャル少女': ['0ac339a3-fd18-49f7-be3a-22cfc9a362ac', ['b316a700-42d5-4e3f-b5b4-4cae086532df', '5228a2cb-9b00-4446-abb5-14cd9de4d2cb', '5c793c0e-a35d-4caf-a3b2-d7bded5a004d', 'f8e61f0e-103f-41ae-a9bd-fe6e664861b8'], 1],
+    '芸術少女': ['50dc4fbe-883a-4f83-a05f-b2406b2b2e4b', ['ae935fe0-bc22-4dd2-bfad-739e2af66cef', '11a6d5a4-b008-49a9-944d-39ef05182a37', '9021c2c5-64b8-477e-ba38-c8c3ef38e10d', 'fd814fab-f0dd-4138-b234-b8470bb962f5'], 1],
+    'わんぱく少女': ['9cd15b4c-0299-46d4-ba1b-b9baefbc5bbf', ['fc3d2e51-e7fe-46a0-a5e5-5c97b13a58e4', 'e23e7944-1ee6-471c-bd32-e45b7e45baa0', '659bbf1d-65b3-4fed-b793-c04948274ac8', 'c780a35d-10bc-452d-920a-a35cf0ddc2b4'], 1],
     // 前の表（SD の前。2026-12-27 まで）：
     //   '元気少女': ['ef3320c9-ed6f-4a2b-8ccd-4ad25c17cea3', ['4e557f86-b93c-4dd0-8bd9-2da6e6caeb17', '4607a464-c688-4623-8b49-beee25a31d67', '2367122d-59bf-4f1a-b09f-426e7ec091f5', 'f3e20875-00b8-42b6-b6d6-4177b8f44caa']],   // genki_e4_m7_v11
     //   'お嬢様': ['9f00d1cb-0532-40ae-bbb6-b08357bf714e', ['931059c6-7242-439c-aa7e-e53b4c165e05', '63c272aa-d938-4370-923c-de2a6c7474f2', 'c6d75318-7046-4785-a904-0706260976a1', '014ca3e7-cb58-4b1f-8767-b85630008a66']],   // ojou_e3_m7_v12
