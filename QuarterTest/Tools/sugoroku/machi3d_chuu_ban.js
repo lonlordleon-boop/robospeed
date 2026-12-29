@@ -10,6 +10,16 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
   //   もとは preview/meshy7/ の glb（名前は下の右はし）。凹凸の絵を抜いて軽くし、骨と動きの名前を幼児期の体と同じ物に付け替えた物（dougu/chuu_karui.mjs）を CDN に上げてある。右の数 k は、preview/meshy7.html で決めた、6 人の身長をそろえる倍率（首の付け根でそろえる）
   // 2026-12-27「赤は保険で置く形にして、紺で決定」「ギャルは紺のカーディガンで、6人とも盤に入れて」：地は紺、差し色が 1P 赤・2P 深緑・3P くすんだ水色・4P 藤色（ギャルは、カーディガンだけ紺で、ほかは前の色）。作り方は dougu/chuu_kon_zenin.js
   //   前の鮮やかな色（保険）の番号は dougu/chuu_iro/_cdn_kon.json の mae と、この行の一つ前のコミット（49c5aed）
+  // 2026-12-29「OK、ギャルは決まりで、中学期の盤と対決に入れ替えて」：6 人とも私服の SD（約 2.8 頭身・背 118cm）に。1P 赤・2P 緑・3P 青・4P 紫（ギャルと芸術は薄い色）。軽くした物（dougu/chuu_3d/ban）を CDN に上げてある。前の表（仮の制服）は下に残す
+  const KID_SRC = {
+    '元気少女': ['85ff51fa-a541-4796-8595-8a249701b756', ['1b4e4bca-9d01-456f-a0dd-e22a60929e31', '49cf558e-77d9-45d7-929c-71df2806be57', 'fbf353e6-b20b-4ddb-909d-f08a2ca8dd85', '9c5b2bff-909f-414e-a277-ba1320340ed0'], 1],   // map/jh/genki_chuu_1p〜4p_ashi2
+    'お嬢様': ['0a73c6f1-80fc-472c-8a4e-83d7584111ca', ['e11aa98c-cc6a-4222-9f70-09d6f0a004df', '6b5624a7-f3fa-4fe5-9ce1-f9a0c9985540', '4bdf997e-136e-4b15-abce-0a3a914a415e', 'f3d8edab-510f-4b16-8f46-6df3af2dda83'], 1],   // map/jh/ojou_chuu_1p〜4p
+    '秀才少女': ['eb50383c-c5e4-4293-b68f-5aeebdc312ba', ['9ed31b17-2d67-4863-a02c-ba3e676d89ec', 'bf21dfd5-3a93-449a-ba61-3bb1093d36fb', '38e05e34-b206-4973-89e2-8540976ccd01', 'b17280a1-36b6-4f08-a842-7c3496ee93e9'], 1],   // map/jh/shusai_chuu_1p〜4p
+    'ギャル少女': ['0821ba87-3dc2-4adb-a3f1-c9b3d54ccebe', ['d7398871-3c11-4ffa-b8a3-7cd95f417484', 'c055a2ba-143d-4c8b-be08-21f3d2957639', '937fa583-64ff-4d8d-9478-264fe52e6ae9', 'cfe64edb-7311-4506-bf05-ab44cb05efb2'], 1],   // map/jh/gal_chuu_1p〜4p
+    '芸術少女': ['243e4072-2265-44c1-8b35-3a14281e7f32', ['22e3e3b3-3627-4625-86cf-83a3f093b159', '21d3b2ce-11e5-4458-8408-c35f0d109317', '8a0d22f9-978f-40c9-a5d0-c6a9fbb7ffb1', 'dba86c12-2a14-421e-925a-aae47b4adec1'], 1],   // map/jh/art_chuu_1p〜4p
+    'わんぱく少女': ['0f556e5c-ea42-4720-a945-8d027bafad95', ['8a1bde53-12a7-42fb-a6a2-e486f7cc18a2', '94806f08-b229-4069-8e1e-7283c9cf1514', '0b293d1d-21dd-4a24-a469-b561478d9177', 'a96cb4bd-b992-4eee-80ba-f23f976674d1'], 1],   // map/jh/wanpaku_chuu_1p〜4p
+  };
+  /* 前（仮の制服。2026-12-29 まで）
   const KID_SRC = {
     '元気少女': ['a9938aa9-475f-4eb6-91cf-762e03e23c26', ['9c45b63d-d60e-4bd8-a82b-f11bdabf4a8e', 'd4d87f4d-a22d-40ca-a33c-b021b3311be3', '3085caac-179c-4ac9-95b5-d9e8f24c8351', '9469ddfe-3b9d-43e8-abbe-aab78a2a9dca'], 0.78],   // genki_jh_user_v6
     'お嬢様': ['8ed6759a-ed82-4add-bda1-f055e7da6946', ['f1c46d1d-7800-4624-a543-ab20a786db6e', 'd8977744-55de-4b69-a418-1105b28f01ff', '6e23e7d8-e1b0-4cfe-95b7-d643fa1ad851', '24699b3a-e38c-42c5-a6a8-3e14b4f00fe1'], 1.005],   // ojou_jh_user_v4
@@ -18,9 +28,10 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
     '芸術少女': ['73fadd84-b5ff-49e1-8cd9-e05954f5330a', ['92b59995-4919-4b89-aa6f-64ce6f3d188b', '4af133c6-f6b9-4656-bf83-3d39f1870c0e', 'a1633632-af5a-4d2f-9e9d-5d9ba9e78c96', '54260260-5e0f-4225-ba57-be305895760c'], 1.018],   // art_jh_user_v3
     'わんぱく少女': ['f6a253a3-2c3a-41cc-a793-f48e9b37103d', ['0fbd7baf-72cf-4e5b-9349-2a532aa5b40e', '352fc164-d0cd-4f67-b28a-900de06248f2', '367313f0-48cb-494c-8ed3-5ebbc6645407', '57fa86e3-7440-48c7-9c62-173c45d54777'], 1.067],   // wanpaku_jh_user_v5
   };
+  */
   // 前（幼稚園児の体）：const KID_ADJ = { 'ギャル少女': 0.9 };   大きさは、首の骨の高さが 0.438 × KID_H になるように合わせていた
   //   KID_M：1 m が街のいくつになるか（幼児期・小学期の街の子と同じ倍率。時期ごとに、本当の身長の分だけ伸びる：幼児 0.93 m → 小学生 1.16 m → 中学生 1.3 m）
-  const KID_M = 1.507, KID_SE = 1.31 * KID_M, KID_NOBI = KID_SE - 1.407;   // KID_SE：背の高さ／KID_NOBI：幼稚園児の体より高くなった分（名札・寄りのカメラを、その分だけ上げる）
+  const KID_M = 1.507, KID_SE = 1.18 * KID_M, /* 前の体は 1.31（2026-12-29） */ KID_NOBI = KID_SE - 1.407;   // KID_SE：背の高さ／KID_NOBI：幼稚園児の体より高くなった分（名札・寄りのカメラを、その分だけ上げる）
   // 絵の部品が細かく、小さく映すと隣の部品の色が混ざるので、縮め方を 2 段弱める（小学期の街と同じ）
   const KID_KUKKIRI = x => { x.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D(map, vMapUv, -2.0);\n#endif'); }; x.customProgramCacheKey = () => 'kid-kukkiri'; };
   const SLOT = [[-0.5, 0.45], [0.5, 0.45], [-0.5, -0.5], [0.5, -0.5]];   // 1 マスを 4 つに分けて立つ（幼児期の街と同じ）
@@ -32,14 +43,14 @@ window.CHUU_BAN = ({ THREE, GLTFLoader, S: MACHI, cam, R3, D, e: wrap, ctl }) =>
   function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   const KID_MOVE = 'Skip';
   const moveClip = K => { const n = K.actions && K.actions[KID_MOVE] ? KID_MOVE : 'Run'; wrap.dataset.kidMove = n; return n; };
-  const KID_NAT = { Skip: 1.52, Run: 5.2 }, /* 前（幼稚園児の体）：{ Skip: 0.93, Run: 2.8 * PS * KID_BIG }。2026-12-27：中学生は脚が長いので、足の速さを測り直した（dougu/ashi.mjs） */ KID_SKIP_MAX = 1.5, KID_RUN_MAX = 1.9, KID_HOLD = 0.4;
+  const KID_NAT = { Skip: 0.96, Run: 3.6 }, /* 仮の制服の体：{ Skip: 1.52, Run: 5.2 }、KID_SKIP_MAX = 1.5。2026-12-29：SD は脚が短いので測り直した ／ 前（幼稚園児の体）：{ Skip: 0.93, Run: 2.8 * PS * KID_BIG }。2026-12-27：中学生は脚が長いので、足の速さを測り直した（dougu/ashi.mjs） */ KID_SKIP_MAX = 1.8, KID_RUN_MAX = 1.9, KID_HOLD = 0.4;
   function moveAnim(K, speed, run) {                   // speed：進む速さ（1 秒あたり）→ [動きの名前, 回す速さ]
     if (run && K.actions && K.actions.Run) { wrap.dataset.kidMove = 'Run'; return ['Run', Math.max(0.6, Math.min(KID_RUN_MAX, speed / KID_NAT.Run))]; }
     const n = moveClip(K), k = speed / KID_NAT[n];
     if (n === 'Skip' && k > KID_SKIP_MAX && K.actions.Run) { wrap.dataset.kidMove = 'Run'; return ['Run', Math.min(KID_RUN_MAX, speed / KID_NAT.Run)]; }
     return [n, Math.max(0.6, Math.min(n === 'Skip' ? KID_SKIP_MAX : KID_RUN_MAX, k))];
   }
-  const KID_HANE = { a: 0.105 * KID_H, lo: 0.355, hi: 0.869 };
+  const KID_HANE = { a: 0.105 * KID_H * KID_SE / 1.75, lo: 0.355, hi: 0.869 };
   function haneCurve(m, act) {                         // → いまの腰の高さから、足す高さを返す関数（腰の骨かスキップが無いモデルは null ＝ 足さない）
     const hips = m.getObjectByName('Hips'), tr = act && act.getClip().tracks.find(t => t.name === 'Hips.position'); if (!hips || !hips.parent || !tr) return null;
     hips.parent.updateWorldMatrix(true, false);        // 腰の骨の「上」の向き（モデルによって、骨の親が寝ていることがあるので、世界の上を骨の親の向きに直す）

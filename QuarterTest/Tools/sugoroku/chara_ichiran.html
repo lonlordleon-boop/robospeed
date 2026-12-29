@@ -49,7 +49,7 @@ const JI = {
   nyuuji: { name: '乳児期', note: '赤ちゃんは、どのキャラも同じ体です。着ぐるみの色が 1P〜4P で変わります。', se: .5 },
   youji: { name: '幼児期', note: '背 85cm。盤・公園・対決・乳児期の変身で使っています。', se: .85 },
   shou: { name: '小学期', note: '背 105cm。盤・学校・うさぎ・対決で使っています。', se: 1.05 },
-  chuu: { name: '中学期', note: '元絵と三面図は、決まった私服です。元気少女とお嬢様の 3D は、出来上がった私服です（背 118cm。盤はこれから入れ替え）。ほかの 4 人は、私服の 3D ができるまでの、仮の制服の体です。', se: 1.31 },
+  chuu: { name: '中学期', note: '元絵と三面図は、決まった私服です。3D も 6 人とも、出来上がった私服です（背 118cm。中学期の盤・対決と同じ物）。', se: 1.31 },
 };
 const LIST = Object.keys(JI).flatMap(j => j === 'nyuuji' ? [[j, 'baby']] : Object.keys(KA).map(k => [j, k])), namae = (j, k) => k === 'baby' ? '赤ちゃん' : KA[k];
 const SHI = k => (window.CHARA_SHI || []).includes(k);   // 中学生で、私服の 3D が出来た子（12/29）

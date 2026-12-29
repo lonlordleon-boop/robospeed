@@ -18,12 +18,20 @@ window.KID_KARADA = {
     //   '芸術少女': ['2d913854-c656-4d8c-b80d-97aa7252ef7d', ['3fd5cb83-6c9f-410d-9965-857f78844cf5', 'b4b03539-ffd3-454a-bbdb-cd7f255e030c', '6d250367-8af4-4588-b5a1-34f205a99ddc', 'bba45406-6bc7-44a0-aa34-0c8c7ddc0cdf']],   // art_e3_m7_v5
     //   'わんぱく少女': ['5413c9c6-cd71-48bc-894b-034296e4b1f5', ['a64ef40c-e985-426a-bb98-5aa848cbbff2', '5aa0631f-df3d-410f-81f4-40a80a0c9d4c', 'ae146b36-997a-45c7-9dc5-02912fcac96a', 'e12ae1d7-3737-4386-aa75-9578d094caae']],   // wanpaku_e3_m7_v4
   } },
-  chuu: { se: 1.31, kids: {
-    '元気少女': ['a9938aa9-475f-4eb6-91cf-762e03e23c26', ['fcc0dcf2-f31a-4606-9226-fc68bbdb7413', '65fa836c-709f-4a88-bb5c-a1c0bc6ef91c', '1c9de854-7afa-41e2-92b5-c24a11550258', '96e290e5-156b-4657-814a-fc6be054e13c'], 0.78],   // genki_jh_user_v6
-    'お嬢様': ['8ed6759a-ed82-4add-bda1-f055e7da6946', ['0f97f6f8-08a1-4fdd-81a2-4d396026cdf4', '775ededc-2787-4886-8931-b2cecac5d3c9', 'e2adceca-cd3e-4a76-a7ff-a7cf3caa4908', 'f9c8e2ec-1298-4cd9-9cff-32df97d58565'], 1.005],   // ojou_jh_user_v4
-    '秀才少女': ['1c3e762c-a423-4235-a425-b5b9cf617ddd', ['8998e090-fc25-434a-8744-37ad3b2f1c2c', 'ae43daf9-e54d-4839-936e-03edf6247901', 'dda840b5-0981-4bfd-8fde-dd2f8bc7a13c', '0f52ac8f-2962-464a-9b11-b63b945f1023'], 0.748],   // shusai_jh_user_v4
-    'ギャル少女': ['fb1585c7-7fb3-429d-90a6-2e4021b06496', ['491e93d4-b4a6-4547-ab40-c24006955fd5', '59bf0fdf-c1c5-44d8-871d-7f3aef08b4b0', '37f3c479-2654-4fa4-863f-831dd83a275a', '2c709bd7-be2f-4e22-bdec-e4f471a37412'], 0.989],   // gal_jh_user_v3
-    '芸術少女': ['73fadd84-b5ff-49e1-8cd9-e05954f5330a', ['e104440a-7d78-4df8-a87a-1736928a3805', 'a7236b5b-e703-43b2-84b2-a53b58238990', '7c655961-914c-46ea-a22d-4dec43803660', '1a80b376-dabf-4e7d-98b5-24d64f0fcaa4'], 1.018],   // art_jh_user_v3
-    'わんぱく少女': ['f6a253a3-2c3a-41cc-a793-f48e9b37103d', ['d3929c89-a980-45f2-a2f2-baffa5c8cf6a', '40d03f54-65ca-47d0-a74e-65985d60e420', '884af2d5-f7df-48dd-b4c7-0136c5d421ef', 'e8e3b83e-44ad-4062-9d80-fa2fa935c04c'], 1.067],   // wanpaku_jh_user_v5
+  chuu: { se: 1.18, /* 前：1.31（仮の制服の体） */ kids: {
+    // 2026-12-29「OK、ギャルは決まりで、中学期の盤と対決に入れ替えて」：6 人とも私服の SD（背 118cm）に（盤 machi3d_chuu_ban.js の KID_SRC と同じ）。前の表は下に残す
+    '元気少女': ['85ff51fa-a541-4796-8595-8a249701b756', ['1b4e4bca-9d01-456f-a0dd-e22a60929e31', '49cf558e-77d9-45d7-929c-71df2806be57', 'fbf353e6-b20b-4ddb-909d-f08a2ca8dd85', '9c5b2bff-909f-414e-a277-ba1320340ed0'], 1],
+    'お嬢様': ['0a73c6f1-80fc-472c-8a4e-83d7584111ca', ['e11aa98c-cc6a-4222-9f70-09d6f0a004df', '6b5624a7-f3fa-4fe5-9ce1-f9a0c9985540', '4bdf997e-136e-4b15-abce-0a3a914a415e', 'f3d8edab-510f-4b16-8f46-6df3af2dda83'], 1],
+    '秀才少女': ['eb50383c-c5e4-4293-b68f-5aeebdc312ba', ['9ed31b17-2d67-4863-a02c-ba3e676d89ec', 'bf21dfd5-3a93-449a-ba61-3bb1093d36fb', '38e05e34-b206-4973-89e2-8540976ccd01', 'b17280a1-36b6-4f08-a842-7c3496ee93e9'], 1],
+    'ギャル少女': ['0821ba87-3dc2-4adb-a3f1-c9b3d54ccebe', ['d7398871-3c11-4ffa-b8a3-7cd95f417484', 'c055a2ba-143d-4c8b-be08-21f3d2957639', '937fa583-64ff-4d8d-9478-264fe52e6ae9', 'cfe64edb-7311-4506-bf05-ab44cb05efb2'], 1],
+    '芸術少女': ['243e4072-2265-44c1-8b35-3a14281e7f32', ['22e3e3b3-3627-4625-86cf-83a3f093b159', '21d3b2ce-11e5-4458-8408-c35f0d109317', '8a0d22f9-978f-40c9-a5d0-c6a9fbb7ffb1', 'dba86c12-2a14-421e-925a-aae47b4adec1'], 1],
+    'わんぱく少女': ['0f556e5c-ea42-4720-a945-8d027bafad95', ['8a1bde53-12a7-42fb-a6a2-e486f7cc18a2', '94806f08-b229-4069-8e1e-7283c9cf1514', '0b293d1d-21dd-4a24-a469-b561478d9177', 'a96cb4bd-b992-4eee-80ba-f23f976674d1'], 1],
+    // 前の表（仮の制服。2026-12-29 まで）：
+    //   '元気少女': ['a9938aa9-475f-4eb6-91cf-762e03e23c26', ['fcc0dcf2-f31a-4606-9226-fc68bbdb7413', '65fa836c-709f-4a88-bb5c-a1c0bc6ef91c', '1c9de854-7afa-41e2-92b5-c24a11550258', '96e290e5-156b-4657-814a-fc6be054e13c'], 0.78],   // genki_jh_user_v6
+    //   'お嬢様': ['8ed6759a-ed82-4add-bda1-f055e7da6946', ['0f97f6f8-08a1-4fdd-81a2-4d396026cdf4', '775ededc-2787-4886-8931-b2cecac5d3c9', 'e2adceca-cd3e-4a76-a7ff-a7cf3caa4908', 'f9c8e2ec-1298-4cd9-9cff-32df97d58565'], 1.005],   // ojou_jh_user_v4
+    //   '秀才少女': ['1c3e762c-a423-4235-a425-b5b9cf617ddd', ['8998e090-fc25-434a-8744-37ad3b2f1c2c', 'ae43daf9-e54d-4839-936e-03edf6247901', 'dda840b5-0981-4bfd-8fde-dd2f8bc7a13c', '0f52ac8f-2962-464a-9b11-b63b945f1023'], 0.748],   // shusai_jh_user_v4
+    //   'ギャル少女': ['fb1585c7-7fb3-429d-90a6-2e4021b06496', ['491e93d4-b4a6-4547-ab40-c24006955fd5', '59bf0fdf-c1c5-44d8-871d-7f3aef08b4b0', '37f3c479-2654-4fa4-863f-831dd83a275a', '2c709bd7-be2f-4e22-bdec-e4f471a37412'], 0.989],   // gal_jh_user_v3
+    //   '芸術少女': ['73fadd84-b5ff-49e1-8cd9-e05954f5330a', ['e104440a-7d78-4df8-a87a-1736928a3805', 'a7236b5b-e703-43b2-84b2-a53b58238990', '7c655961-914c-46ea-a22d-4dec43803660', '1a80b376-dabf-4e7d-98b5-24d64f0fcaa4'], 1.018],   // art_jh_user_v3
+    //   'わんぱく少女': ['f6a253a3-2c3a-41cc-a793-f48e9b37103d', ['d3929c89-a980-45f2-a2f2-baffa5c8cf6a', '40d03f54-65ca-47d0-a74e-65985d60e420', '884af2d5-f7df-48dd-b4c7-0136c5d421ef', 'e8e3b83e-44ad-4062-9d80-fa2fa935c04c'], 1.067],   // wanpaku_jh_user_v5
   } },
 };
