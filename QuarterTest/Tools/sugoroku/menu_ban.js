@@ -28,8 +28,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #game #hudTurn .j{min-width:0} #game #hudTurn .j>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #game #hudTurn .j>:empty{display:none}
 #game #turnName{font-size:max(14px,calc(20 * var(--u)));font-weight:700} #game #turnName .dot{display:none}
 #game #hdGoal,#game #turnSub{font-size:max(11.5px,calc(13.5 * var(--u)));font-weight:600;color:#6d4f3d}
-/* 名札の下の印（効いているカード・菌・病気）。出ている間は、その場の知らせを少し下げる */
-#hdShirushi{position:absolute;left:calc(20 * var(--u));top:calc(96 * var(--u));z-index:12;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(380 * var(--u));pointer-events:none} #hdShirushi:empty{display:none} #hdShirushi .kou{margin:0;font-size:max(12px,calc(13.5 * var(--u)));padding:4px 9px 5px;border-radius:99px;border:1.5px solid #fff;box-shadow:0 2px 6px rgba(60,30,20,.25)} #game #turnName .kou{display:none} #game[data-ph=shiki] #hdShirushi,#game[data-ph=end] #hdShirushi,#game.me #hdShirushi{display:none}
+/* 番の間の文（CPU が回します・N マス進む・病気になった など）は、ボタン・スロット・演出・印で分かるので出さない（2026-12-29「説明の重複は好ましくない。…説明文などは蛇足でしかない」）。街の無い「マスの一覧」の時だけ出す */
+#game:not(.ichi) #hudTurn .j>#turnSub.ura{display:none}
+/* 名札の中の印（効いているカード・菌・病気）。2026-12-29「○○ちゃんの番の囲いの中に入れて」。前は、名札のすぐ下に重ねていた（top:96・left:20） */
+#game #hudTurn .j>#hdShirushi{display:flex;flex-wrap:wrap;gap:4px;margin-top:calc(2 * var(--u));pointer-events:none} #game #hudTurn .j>#hdShirushi:empty{display:none} #game #hudTurn #hdShirushi .kinMk{box-shadow:none} #hdShirushi .kou{margin:0;font-size:max(12px,calc(13.5 * var(--u)));padding:4px 9px 5px;border-radius:99px;border:1.5px solid #fff;box-shadow:0 2px 6px rgba(60,30,20,.25)} #game #turnName .kou{display:none} #game:is([data-ph=shiki],[data-ph=end],.me) #hudTurn .j>#hdShirushi{display:none}
 /* 右上の設定・上の能力 */
 #game #setBtn{right:calc(12 * var(--u));top:calc(12 * var(--u));width:max(44px,calc(62 * var(--u)));height:max(44px,calc(62 * var(--u)));border-radius:50%;padding:0} #setBtn img{display:block;height:64%;margin:auto}
 #game #hdNou{left:calc(50% - 230 * var(--u));top:calc(18 * var(--u));width:calc(460 * var(--u));height:calc(62 * var(--u));border-radius:calc(16 * var(--u));display:grid;grid-template-columns:repeat(6,1fr);align-items:center;text-align:center;padding:0}
@@ -86,7 +88,7 @@ body.ikisaki #game :is(#hdKo,#hdFuki,#hdNou,#setBtn,#hudBtns){visibility:hidden}
 #game #menu .mi{width:calc(114 * var(--u));height:calc(84 * var(--u));left:calc(50% + (var(--c3) * 124 - 181) * var(--u));top:calc((97 + var(--r3) * 96) * var(--u) + min(362 * var(--u),100dvh - 432 * var(--u)));border-radius:calc(16 * var(--u))} #menu .mi>img{height:calc(42 * var(--u))} #menu .mi .san{height:calc(44 * var(--u))} #menu .mi .san .kaoG{--d:calc(30 * var(--u))} #menu .mi b{font-size:calc(13.5 * var(--u))} #menu .mi small{font-size:calc(11.5 * var(--u))}
 #game.me #hdKo{transform:translate(calc(50vw - 239 * var(--u)),calc(548 * var(--u))) scale(.36)} #game.me #hdFuki{display:none} #menu .maruG{width:calc(118 * var(--u));height:calc(118 * var(--u));margin-left:calc(-59 * var(--u))}
 #game[data-ph=slot]:not(.me) :is(#hdKo,#hdNou){display:none}
-#game #last{top:calc(86 * var(--u))} #game.ari #last{top:calc(114 * var(--u))} #hdShirushi{left:calc(14 * var(--u));top:calc(82 * var(--u));max-width:calc(100% - 28 * var(--u))} #game :is(.win,.swin){top:calc(80 * var(--u))}
+#game #last{top:calc(86 * var(--u))} #game.ari #last{top:calc(100 * var(--u))} #game :is(.win,.swin){top:calc(80 * var(--u))}
 }
 /* 横長で低い（スマホの横向き）：メニューは地図とボタンだけ */
 @media (max-height:520px) and (min-aspect-ratio:1/1){

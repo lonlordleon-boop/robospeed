@@ -764,7 +764,7 @@ function drawStatOne() {                               // 1 人ぶんを大き�
     '<div class="soGrid">' + STATS.map(s => { const c = S.chg[n + s]; return `<div class="soRow ${k.stats[s] === top ? 'top' : ''}"><span>${s}</span><div class="soBar"><i style="width:${Math.min(100, k.stats[s] / full * 100)}%"></i></div><b>${k.stats[s]}</b><em class="${c > 0 ? 'u' : c < 0 ? 'd' : ''}">${c > 0 ? '+' + c : c < 0 ? c : ''}</em></div>`; }).join('') + '</div>';
   $('soTabs').querySelectorAll('button').forEach(b => b.onclick = () => { statSel = +b.dataset.j; drawStatOne(); });
 }
-function turnText(name, sub) { const k = S.kids[S.turn]; $('turnName').innerHTML = name !== undefined ? name : `<i class="dot" style="background:${k.color}"></i>${k.name}ちゃんの番`; $('turnSub').textContent = sub || ''; hudG(); }
+function turnText(name, sub) { const k = S.kids[S.turn]; $('turnName').innerHTML = name !== undefined ? name : `<i class="dot" style="background:${k.color}"></i>${k.name}ちゃんの番`; $('turnSub').textContent = sub || ''; $('turnSub').classList.toggle('ura', name === undefined); hudG(); }   // ura：番の間の文は、街の表示では出さない（menu_ban.js）
 
 // ---- スロット（2026-12-20「とりあえず、スロットで行こう」→「幼児期の盤にスロットを組み込んで」）----
 //   下書き slot_shitagaki.html の形をそのまま使う。リール 3 本（☆＝0・★＝1・★★＝2）。合計だけ進み、☆☆☆ なら 7 マス。
@@ -926,7 +926,7 @@ function startTurn() {
   hozon('turn');                                     // 途中の保存（2026-12-23）
   S.phase = 'roll'; S.dice = null; $('die').textContent = '–';
   // turnText(undefined, k.cpu ? 'CPU が振ります…' : 'サイコロを振ってください');   // 前（サイコロ）。2026-12-20 スロットに
-  turnText(undefined, k.cpu ? 'CPU がスロットを回します…' : 'スロットを回してください');
+  turnText(undefined, k.cpu ? 'CPU がスロットを回します…' : '');
   $('rollBtn').disabled = k.cpu; draw();
   if (k.cpu) setTimeout(roll, ms(WAIT.cpuRoll, true));
 }
