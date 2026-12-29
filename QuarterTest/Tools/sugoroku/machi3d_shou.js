@@ -37,7 +37,7 @@
     '秀才少女': ['4eb95f56-1b05-42b1-b315-5a0809980718', ['5755fbbf-6fdc-4cc0-8c48-153c433c1d63', 'cbc97adb-8bab-44a8-9be9-1122b30f0f6b', '0418480b-c0ba-44fc-b88c-a40e4c1dd85e', '2206d6fb-cca0-4f06-99d3-75cf02ff44e9']],   // dougu/sd_iro/s4_shusai_1p〜4p_te2
     'ギャル少女': ['0ac339a3-fd18-49f7-be3a-22cfc9a362ac', ['b316a700-42d5-4e3f-b5b4-4cae086532df', '5228a2cb-9b00-4446-abb5-14cd9de4d2cb', '5c793c0e-a35d-4caf-a3b2-d7bded5a004d', 'f8e61f0e-103f-41ae-a9bd-fe6e664861b8']],   // dougu/sd_iro/s4_gal_1p〜4p
     '芸術少女': ['50dc4fbe-883a-4f83-a05f-b2406b2b2e4b', ['ae935fe0-bc22-4dd2-bfad-739e2af66cef', '11a6d5a4-b008-49a9-944d-39ef05182a37', '9021c2c5-64b8-477e-ba38-c8c3ef38e10d', 'fd814fab-f0dd-4138-b234-b8470bb962f5']],   // dougu/sd_iro/s4_art_1p〜4p_te2
-    'わんぱく少女': ['9cd15b4c-0299-46d4-ba1b-b9baefbc5bbf', ['fc3d2e51-e7fe-46a0-a5e5-5c97b13a58e4', 'e23e7944-1ee6-471c-bd32-e45b7e45baa0', '659bbf1d-65b3-4fed-b793-c04948274ac8', 'c780a35d-10bc-452d-920a-a35cf0ddc2b4']],   // dougu/sd_iro/s4_wanpaku_1p〜4p_te2
+    'わんぱく少女': ['9cd15b4c-0299-46d4-ba1b-b9baefbc5bbf', ['f5283035-39a6-4c37-8338-4fdab2c9fbd7', '98135c4a-3370-4f4d-97bb-c8321645b827', '723f3d10-18ac-4050-9816-29640c9e3c72', '3554b835-2ff2-47f9-ac14-635f1d324487']],   // dougu/sd_iro/s4_wanpaku_1p〜4p_te2
   };
   /* 前（SD の前の、小学期の体。2026-12-27 まで）
   const KID_SRC = {
