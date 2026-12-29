@@ -35,22 +35,56 @@ window.KIN = (() => {
   function basho(i) { const M = window.MAP3D, K = M && M.KIDS && M.KIDS[i], w = document.getElementById('map3d'), r = w && w.getBoundingClientRect(), W = innerWidth, H = innerHeight; if (!K || !K.tag || !r || !r.width) return { ko: [W / 2, H / 2], na: [W / 2, H / 2 - 110], ok: false };
     const V = K.root.position.constructor, me = v => { v.project(M.cam); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, a = me(K.root.localToWorld(new V(0, .5, 0))), b = me((K.mk || K.tag).getWorldPosition(new V())); return { ko: a, na: b, ok: true }; }
   // ---- ポリゴンの菌（2026-12-28「病原菌、ポリゴンにして、菌が増える度に大きくなり、３つ目で赤く変わる」「肩に載ってる感じ」「１紫、２黄、３赤」→「OK、この形で小学期と中学期の盤に入れて」）----
-  //   形は Blender で作った 3 段階（dougu/kin_blend.py → kin3d_data.js）。1 匹が左肩に載って、体の動きに付いて行く。付くたびに次の形へ変わり、病気の間は赤。治るとしぼんで消える。使う側：毎こま p3.tick(K, 子, カメラ, dt)
+  //   形は Blender で作った 3 段階（dougu/kin_blend_shitsukan.py → kin3d_data.js）。1 匹が左肩に載って、体の動きに付いて行く。付くたびに次の形へ変わり、病気の間は赤。治るとしぼんで消える。使う側：毎こま p3.tick(K, 子, カメラ, dt)
   //   前の形（コードで組んだ丸い菌）は dougu/_bak_1228_kin3d_2/kin.js
   const OOKI3 = [0, .072, .084, .096];                    // 背丈に対する、体の半径（見本の絵は .052・.066・.080。盤では紫が小さくて見落とすので、大きめに）
+  // 菌の質感（2026-12-29「OK、紫と黄も同じ質感で作って、盤の菌を入れ替えて」）。絵は使わず、点の影（a）・部品の番号（m）と、場所から計算したまだら・すじ・いぼ・でこぼこ・つやで見せる。前（単色）の kin.js と形は dougu/_bak_1229_kin
+  //   色：k 体（暗い・明るい・まだら）／s すじ／i いぼ／t とげ先／o 角とまゆ（暗い・明るい・先）／f ふちの光／me 目の光の照り返し（赤だけ）／kao 顔のまわりの模様を弱める割合（口とまゆが、まだらにまぎれないように）
+  const SHITSU = [
+    { k: ['.105,.030,.220', '.330,.130,.600', '.500,.190,.660'], s: '.055,.012,.130', i: '.560,.330,.800', t: '.600,.330,.840', o: ['.022,.007,.050', '.070,.024,.140', '.300,.140,.460'], f: '.75,.42,1.', me: 0, kao: .85 },
+    { k: ['.600,.270,.010', '.900,.540,.018', '.960,.700,.060'], s: '.300,.095,.006', i: '1.,.780,.160', t: '1.,.780,.200', o: ['.150,.052,.006', '.360,.165,.014', '.620,.340,.050'], f: '1.,.78,.22', me: 0, kao: .7 },
+    { k: ['.26,.006,.014', '.68,.022,.014', '.82,.07,.02'], s: '.20,.004,.02', i: '.88,.10,.03', t: '1.,.36,.07', o: ['.035,.005,.007', '.115,.014,.013', '.34,.085,.045'], f: '1.,.16,.04', me: 1, kao: 0 }];
+  const SHITSU_FN = `varying float vKage, vBu; varying vec3 vP, vNo; uniform mat3 normalMatrix;
+    float h3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float nz(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    float fb(vec3 p) { return nz(p) * .55 + nz(p * 2.03 + 7.1) * .3 + nz(p * 4.1 + 3.7) * .15; }
+    float suji(vec3 p) { vec3 q = p * 2.6 + vec3(fb(p * 2.2), fb(p * 2.2 + 9.), fb(p * 2.2 + 5.)) * 1.5; return pow(1. - abs(nz(q) * 2. - 1.), 9.); }   // 血管のすじ
+    float ibo(vec3 p) { vec3 q = p * 7.5, i = floor(q), f = fract(q); float d = 9.; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) { vec3 o = vec3(x, y, z), c = o + .25 + .5 * vec3(h3(i + o), h3(i + o + 31.), h3(i + o + 57.)); d = min(d, length(f - c)); } return smoothstep(.52, .1, d); }   // 小さないぼ
+    float taka(vec3 p, float b) { float r = 0.; if (b < .5) r = ibo(p) * .010 * smoothstep(.35, .6, nz(p * 1.7 + 4.)) + fb(p * 5.) * .022 + suji(p) * .014; else if (b < 1.5) r = .012 * sin(p.y * 34. + nz(p * 6.) * 3.) + fb(p * 9.) * .012; else if (b < 2.5) r = nz(vec3(p.x * 26., p.y * 5., p.z * 26.)) * .006; return r; }`;
+  function shitsu(m, n) {
+    const C = SHITSU[n], v = x => `vec3(${x})`; m.customProgramCacheKey = () => 'kin-shitsu-' + n;
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = 'attribute float kage, bu; varying float vKage, vBu; varying vec3 vP, vNo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vKage = kage; vBu = bu; vP = position; vNo = normal;');
+      sh.fragmentShader = SHITSU_FN + '\n' + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      float bB = floor(vBu + .5), rr = length(vP), kg = mix(.34, 1., smoothstep(.08, .95, vKage)); vec3 kc = diffuseColor.rgb;
+      if (bB < .5) { float f = fb(vP * 2.1), s = suji(vP), toge = smoothstep(1.04, 1.42, rr), kao = ${C.kao.toFixed(2)} * smoothstep(.55, .85, vP.z); f = mix(f, .66, kao); s *= 1. - kao; kc = mix(${v(C.k[0])}, ${v(C.k[1])}, smoothstep(.25, .72, f)); kc = mix(kc, ${v(C.k[2])}, (.40 - .25 * kao) * smoothstep(.5, .8, fb(vP * 4.3 + 11.)));
+        kc = mix(kc, ${v(C.s)}, .72 * s * (1. - toge)); kc = mix(kc, ${v(C.i)}, .30 * ibo(vP) * (1. - toge)); kc = mix(kc, ${v(C.t)}, toge * toge * .8); }   // とげは、先ほど明るい色
+      else if (bB < 1.5) { kc = mix(${v(C.o[0])}, ${v(C.o[1])}, fb(vP * 5.)); kc = mix(kc, ${v(C.o[2])}, .7 * smoothstep(1.35, 1.95, rr)); }
+      else if (bB < 2.5) kc *= mix(vec3(.62, .42, .24), vec3(1.03), smoothstep(.25, .8, vKage)) * (.86 + .2 * nz(vec3(vP.x * 30., vP.y * 5., vP.z * 30.)));
+      else if (bB > 5.5 && bB < 6.5) kc = mix(kc, vec3(.62, .05, .08), .5 * fb(vP * 9.));
+      diffuseColor.rgb = kc * mix((.5 + .5 * ${v(C.f)}) * kg, vec3(1.), kg);`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = bB < .5 ? mix(.30, .55, fb(vP * 3.7 + 2.)) : bB < 1.5 ? .34 : bB < 2.5 ? .26 : bB < 4.5 ? .4 : bB < 6.5 ? .16 : .28;`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (vBu < 2.7) { const float E = .012; float t0 = taka(vP, bB); vec3 gr = vec3(taka(vP + vec3(E,0,0), bB), taka(vP + vec3(0,E,0), bB), taka(vP + vec3(0,0,E), bB)) - t0; gr /= E; vec3 nn = normalize(vNo); gr -= nn * dot(gr, nn); normal = normalize(normal - normalMatrix * gr * (bB < .5 ? 1.5 : 1.) / length(normalMatrix * nn)); }`)
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { float fr = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.), me = exp(-14. * min(dot(vP - vec3(.38, .24, .93), vP - vec3(.38, .24, .93)), dot(vP - vec3(-.38, .24, .93), vP - vec3(-.38, .24, .93))));
+          totalEmissiveRadiance += diffuseColor.rgb * .20; if (bB < 1.5) totalEmissiveRadiance += ${v(C.f)} * fr * (bB < .5 ? .30 : .07) * kg + vec3(1., .16, .02) * me * ${C.me ? ".55" : "0."}; }`);   // ふちの光と、目の光の照り返し
+    };
+    return m;
+  }
   function poly(THREE) {
     const DATA = window.KIN3D_DATA; if (!DATA) return null; const V = () => new THREE.Vector3();
     const bin = (s, T) => { const b = Uint8Array.from(atob(s), c => c.charCodeAt(0)); return new T(b.buffer); };
-    const GEO = DATA.map(d => { const g = new THREE.BufferGeometry(), p = bin(d.p, Int16Array), n = bin(d.n, Int8Array), c = bin(d.c, Uint8Array), i = bin(d.i, Uint16Array); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(p, x => x / 8000), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(n, x => x / 120), 3)); g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(c, x => (x / 255) ** 2), 3)); g.setIndex(new THREE.BufferAttribute(i, 1)); g.addGroup(0, d.g, 0); if (i.length > d.g) g.addGroup(d.g, i.length - d.g, 1); return g; });
-    const MAT = [new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55 }), new THREE.MeshBasicMaterial({ vertexColors: true })];
-    MAT[0].onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * .22;'); };   // 影の側でも、色がくすまないように
-    const tsukuru = () => { const m = new THREE.Mesh(GEO[0], MAT); m.castShadow = false; return m; };
+    const GEO = DATA.map(d => { const g = new THREE.BufferGeometry(), p = bin(d.p, Int16Array), n = bin(d.n, Int8Array), c = bin(d.c, Uint8Array), i = bin(d.i, Uint16Array); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(p, x => x / 8000), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(n, x => x / 120), 3)); g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(c, x => (x / 255) ** 2), 3)); g.setAttribute('kage', new THREE.BufferAttribute(Float32Array.from(bin(d.a, Uint8Array), x => x / 255), 1)); g.setAttribute('bu', new THREE.BufferAttribute(Float32Array.from(bin(d.m, Uint8Array)), 1)); g.setIndex(new THREE.BufferAttribute(i, 1)); g.addGroup(0, d.g, 0); if (i.length > d.g) g.addGroup(d.g, i.length - d.g, 1); return g; });
+    const HIKARI = new THREE.MeshBasicMaterial({ vertexColors: true }), MATS = GEO.map((g, n) => [shitsu(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5 }), n), HIKARI]);   // 段ごとの質感と、光る目
+    const tsukuru = () => { const m = new THREE.Mesh(GEO[0], MATS[0]); m.castShadow = false; return m; };
     const migi = V(), mae = V(), kata = V(), cam3 = V(), soto = V(), a = V(), b = V();
     return { tick(K, k, cam, dt) {
       const now = performance.now(), E3 = mise && mise.k === k ? mise : null, t = E3 ? E3.t : 0, waku = E3 && E3.kind === 'waku', n = E3 ? (waku || t < 480 ? E3.n0 : Math.min(WAKU, E3.n0 + 1)) : ima && ima.k === k ? ima.n0 : k.byouki ? WAKU : k.kin || 0;
       let Q = K.kin3; if (!Q) { if (!n && !E3) return; Q = K.kin3 = { g: tsukuru(), s: 0, v: 0, n: 0 }; K.root.add(Q.g); }
       if (Q.moto !== K.model) { Q.moto = K.model; Q.ude = K.model && (K.model.getObjectByName('LeftArm') || null); }   // 変身で体が替わったら、骨を取り直す
-      if (n && n !== Q.n) { Q.n = n; Q.g.geometry = GEO[n - 1]; }
+      if (n && n !== Q.n) { Q.n = n; Q.g.geometry = GEO[n - 1]; Q.g.material = MATS[n - 1]; }
       const H = (K.tag.position.y || 1.5) * .88, mi = K.tag.visible !== false; dt = Math.min(.04, dt);
       const mato = n ? OOKI3[n] * H : 0; Q.v += ((mato - Q.s) * 170 - Q.v * 11) * dt; Q.s = Math.max(0, Q.s + Q.v * dt); if (!n && Q.s < .01) Q.s = Q.v = 0;   // ばね：ぷくっとふくらむ
       Q.g.visible = mi && Q.s > 0; const tobu = E3 && t < (waku ? 1150 : 500); if (Q.f) Q.f.visible = !!tobu && mi; if (!Q.g.visible && !tobu) return;
