@@ -38,7 +38,8 @@
 </div>
 <div id="mado" role="dialog" aria-modal="true" aria-labelledby="mName"><div id="ue"><b id="mName"></b><button id="tojiru">閉じる</button></div><div id="naka"></div><div class="u" id="ugoki"></div></div>
 
-<script src="chara_ichiran_data.js"></script>
+<!-- 12/29：同じ名前で中身を替えるので、ブラウザが覚えた古い番号・古い写真を出さないように、毎回ちがう ? を付けて読む -->
+<script>window.ATARASHII = '?' + Date.now(); document.write('<script src="chara_ichiran_data.js' + ATARASHII + '"><\/script>');</script>
 <script type="module">
 import * as THREE from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'; import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const $ = i => document.getElementById(i), Q = new URLSearchParams(location.search), CDN = 'https://d2ol7oe51mr4n9.cloudfront.net/user_3GwpWtG5fM78b93azm2hwNWzjTa/';
@@ -48,16 +49,17 @@ const JI = {
   nyuuji: { name: '乳児期', note: '赤ちゃんは、どのキャラも同じ体です。着ぐるみの色が 1P〜4P で変わります。', se: .5 },
   youji: { name: '幼児期', note: '背 85cm。盤・公園・対決・乳児期の変身で使っています。', se: .85 },
   shou: { name: '小学期', note: '背 105cm。盤・学校・うさぎ・対決で使っています。', se: 1.05 },
-  chuu: { name: '中学期', note: '元絵と三面図は、決まった私服です。3D は、私服の 3D ができるまで盤で使っている、仮の制服の体です。', se: 1.31 },
+  chuu: { name: '中学期', note: '元絵と三面図は、決まった私服です。元気少女とお嬢様の 3D は、出来上がった私服です（背 118cm。盤はこれから入れ替え）。ほかの 4 人は、私服の 3D ができるまでの、仮の制服の体です。', se: 1.31 },
 };
 const LIST = Object.keys(JI).flatMap(j => j === 'nyuuji' ? [[j, 'baby']] : Object.keys(KA).map(k => [j, k])), namae = (j, k) => k === 'baby' ? '赤ちゃん' : KA[k];
-const E = window.CHARA_E, e = (j, k, x) => E.includes(`${j}_${k}_${x}`) ? `chara_e/${j}_${k}_${x}.webp` : '';
+const SHI = k => (window.CHARA_SHI || []).includes(k);   // 中学生で、私服の 3D が出来た子（12/29）
+const E = window.CHARA_E, e = (j, k, x) => E.includes(`${j}_${k}_${x}`) ? `chara_e/${j}_${k}_${x}.webp${ATARASHII}` : '';
 let J = JI[Q.get('j')] ? Q.get('j') : '', K = KA[Q.get('k')] ? Q.get('k') : '';
 
 const waku = (j, k, x, cap, hiro) => !e(j, k, x) ? '' : `<figure${hiro ? ' class="hiro"' : ''}><figcaption>${cap}</figcaption><button class="p${x === '3d' ? ' m' : ''}" data-j="${j}" data-k="${k}" data-x="${x}" aria-label="${JI[j].name}の${namae(j, k)}の${cap}を大きく見る"><img src="${e(j, k, x)}" alt="" loading="lazy"></button>${x === '3d' ? '<div class="iro"><span>1P</span><span>2P</span><span>3P</span><span>4P</span></div>' : ''}</figure>`;
 function narabe() {
   $('ichiran').innerHTML = Object.keys(JI).filter(j => !J || j === J).map(j => { const L = LIST.filter(([a, k]) => a === j && (!K || k === K || k === 'baby'));
-    return `<section><h2>${JI[j].name}</h2><p>${JI[j].note}</p>${L.map(([, k]) => `<article class="c"><h3>${namae(j, k)}</h3><div class="r">${waku(j, k, 'moto', j === 'nyuuji' ? '着ぐるみの候補（くまに決定）' : '元絵', !e(j, k, 'men'))}${waku(j, k, 'men', j === 'chuu' ? '三面図（これから作る 3D の元）' : '三面図（3D の元）')}${waku(j, k, '3d', j === 'chuu' ? '3D（仮の制服。押すと回せます）' : '3D（押すと回せます）')}</div></article>`).join('')}</section>`; }).join('');
+    return `<section><h2>${JI[j].name}</h2><p>${JI[j].note}</p>${L.map(([, k]) => `<article class="c"><h3>${namae(j, k)}</h3><div class="r">${waku(j, k, 'moto', j === 'nyuuji' ? '着ぐるみの候補（くまに決定）' : '元絵', !e(j, k, 'men'))}${waku(j, k, 'men', j === 'chuu' ? (SHI(k) ? '三面図（3D の元）' : '三面図（これから作る 3D の元）') : '三面図（3D の元）')}${waku(j, k, '3d', j === 'chuu' ? (SHI(k) ? '3D（私服。押すと回せます）' : '3D（仮の制服。押すと回せます）') : '3D（押すと回せます）')}</div></article>`).join('')}</section>`; }).join('');
   document.querySelectorAll('.gyo button').forEach(b => { const on = b.dataset.v === (b.parentNode.id === 'gJ' ? J : K); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 const bt = (o, v, t, f) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = v; b.onclick = () => { f(v); narabe(); }; $(o).append(b); };
@@ -103,7 +105,7 @@ async function miru(j, k) {
   hiraku(`${JI[j].name}・${namae(j, k)}の 3D`, [R.domElement, b, t]); X = null; R.setScissorTest(false); R.clear(); const n = ++bango;
   let m; try { m = await (MO[j + k] ||= yomu(j, k)); } catch (err) { delete MO[j + k]; if (n === bango) t.textContent = '3D を読めませんでした。ネットにつながっているか確かめて、もう一度押してください。'; return; }
   if (n !== bango) return; t.remove(); X = m;
-  const se = JI[j].se, yoko = k === 'baby'; const muki = (a = 0) => { const h = se * .53, hiro = (yoko ? .72 : se * .8), v = 28 * Math.PI / 360, as = $('naka').clientWidth / 4 / $('naka').clientHeight, D = Math.max(se * 1.28 / 2 / Math.tan(v), hiro / 2 / Math.tan(v) / as); ctl.target.set(0, h, 0); cam.position.set(Math.sin(a) * D, h + D * .06, Math.cos(a) * D); ctl.update(); };
+  const se = j === 'chuu' && SHI(k) ? 1.2 : JI[j].se, yoko = k === 'baby'; const muki = (a = 0) => { const h = se * .53, hiro = (yoko ? .72 : se * .8), v = 28 * Math.PI / 360, as = $('naka').clientWidth / 4 / $('naka').clientHeight, D = Math.max(se * 1.28 / 2 / Math.tan(v), hiro / 2 / Math.tan(v) / as); ctl.target.set(0, h, 0); cam.position.set(Math.sin(a) * D, h + D * .06, Math.cos(a) * D); ctl.update(); };
   muki(yoko ? .6 : 0);
   Object.keys(NA).map(n => X.an.find(a => a.name === n)).filter(Boolean).forEach(a => { const q = document.createElement('button'); q.textContent = NA[a.name]; q.dataset.n = a.name; q.onclick = () => ugokasu(a.name); $('ugoki').append(q); });
   [['正面', 0], ['横', Math.PI / 2], ['後ろ', Math.PI]].forEach(([w, a]) => { const q = document.createElement('button'); q.textContent = w; q.onclick = () => muki(a); $('ugoki').append(q); });
