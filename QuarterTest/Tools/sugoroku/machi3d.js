@@ -48,7 +48,7 @@
   // 2026-12-27「OK、幼児期の盤の娘を新しい6人に入れ替えて」：SD（2.5 頭身・背 85cm）の 6 人に入れ替えた。軽くした物（dougu/sd_karui.mjs・sd_karui_e.py → dougu/sd_ban_e/）を CDN に上げてある
   const KID_SRC = {
     '元気少女': ['26811686-321f-4f3d-874f-4c57501a0411', ['01a2b8ba-a9b3-4a9c-858d-e98e4b9de525', '501e2268-ac5e-49bc-b93e-b00379cb712e', '53f3a7db-86e6-4db0-a965-1fa200cdc6d7', 'd14a8d37-1bde-48dd-ba5c-00e7946d34cd']],   // sd_iro/yj_1p〜4p
-    'お嬢様': ['c443b7ec-8044-42d6-ab96-f225fbf269a2', ['0470149f-e42e-4d8e-a788-169944d88051', 'fe2f0c4c-e7ba-46e5-9013-82ce979204f7', 'ccda4c1c-0049-4b3b-ac96-3ffc148040b6', '1a4d12a6-7211-4c48-9731-c6f21f2b7cc7']],   // map/shou_sd/ojou_yj_1p〜4p_kettei
+    'お嬢様': ['085ba800-bf8e-4f40-987d-a123434eb415', ['0470149f-e42e-4d8e-a788-169944d88051', 'fe2f0c4c-e7ba-46e5-9013-82ce979204f7', 'ccda4c1c-0049-4b3b-ac96-3ffc148040b6', '1a4d12a6-7211-4c48-9731-c6f21f2b7cc7']],   // map/shou_sd/ojou_yj_1p〜4p_kettei
     '秀才少女': ['23872de8-1341-450f-a54a-56c8377d4a7c', ['219f6c25-3ccd-431d-b5e8-03280db9f49f', 'aac9b644-0809-4775-b01b-07bded9ff0fa', '16cfa16e-ac45-499b-9442-247c0e156689', '1a3bc6fe-3e73-485d-85ae-c511073dc1fd']],   // sd_iro/ss_1p〜4p
     'ギャル少女': ['9f6ae225-58ef-4524-8d2c-97f9f818cb98', ['d129d26f-424b-4d25-bfb4-f8f81a9bbe38', '0526ccb1-e9d3-4c0d-87e2-2fc9cb63a4da', '56e8633c-67ad-4bcd-9bc4-c0cd4b1388b0', 'bf42bbb4-6795-48fd-9bd0-e33eadd843f6']],   // sd_iro/gl_1p〜4p
     '芸術少女': ['2b154a32-cb14-411c-b7ce-52156283c73f', ['186b49de-bd1d-4725-9b99-43ef93e8cf87', 'c1f91a09-9e3f-4f29-86f7-465a53d3d91f', '952d3a69-4268-402d-85e8-5876d281a169', '99435d6a-5a12-4228-94dd-b7483266fef7']],   // sd_iro/gj_1p〜4p

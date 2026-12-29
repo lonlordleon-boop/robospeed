@@ -33,7 +33,7 @@
   // 2026-12-27「進めて」：SD（2.5 頭身・背 105cm）の 6 人に入れ替えた。軽くした物（dougu/sd_karui.mjs・sd_karui_e.py → dougu/sd_ban_sh/）を CDN に上げてある
   const KID_SRC = {
     '元気少女': ['76a8f8af-1bb0-4a2b-91f0-7f9cd76c35ff', ['d5baf508-257f-4806-9e2a-0fc5476cb031', 'ac067918-75df-4f9e-bcca-bf9004338ffb', '54c684d6-505c-4c62-bb29-a547f067f47f', '1f00ff2a-17cf-4f47-9a22-038d51269438']],   // map/shou_sd/genki_sh_1p〜4p_te3
-    'お嬢様': ['336571c3-7438-4504-8742-94bc18053373', ['4b9ef56a-9bee-48fb-9e3d-199482f8befe', '93139763-f328-44e9-9704-21da076cac3a', '35138deb-f1ae-4ad9-920a-cbe950892cc7', '945d84d6-2702-4e3d-94ff-ee6b5582c173']],   // map/shou_sd/ojou_sh_1p〜4p_te11
+    'お嬢様': ['bff772b0-4a95-4499-9f9a-0cdd4f81c99a', ['4b9ef56a-9bee-48fb-9e3d-199482f8befe', '93139763-f328-44e9-9704-21da076cac3a', '35138deb-f1ae-4ad9-920a-cbe950892cc7', '945d84d6-2702-4e3d-94ff-ee6b5582c173']],   // map/shou_sd/ojou_sh_1p〜4p_te11
     '秀才少女': ['6cb56780-e7d8-4c19-95ac-bea01a67c6a2', ['5755fbbf-6fdc-4cc0-8c48-153c433c1d63', 'cbc97adb-8bab-44a8-9be9-1122b30f0f6b', '0418480b-c0ba-44fc-b88c-a40e4c1dd85e', '2206d6fb-cca0-4f06-99d3-75cf02ff44e9']],   // dougu/sd_iro/s4_shusai_1p〜4p_te2
     'ギャル少女': ['a32afd01-a619-4ee4-a0f7-e48d100301f1', ['b316a700-42d5-4e3f-b5b4-4cae086532df', '5228a2cb-9b00-4446-abb5-14cd9de4d2cb', '5c793c0e-a35d-4caf-a3b2-d7bded5a004d', 'f8e61f0e-103f-41ae-a9bd-fe6e664861b8']],   // dougu/sd_iro/s4_gal_1p〜4p
     '芸術少女': ['07e5b795-a3cb-4502-b280-a31e13a18694', ['ae935fe0-bc22-4dd2-bfad-739e2af66cef', '11a6d5a4-b008-49a9-944d-39ef05182a37', '9021c2c5-64b8-477e-ba38-c8c3ef38e10d', 'fd814fab-f0dd-4138-b234-b8470bb962f5']],   // dougu/sd_iro/s4_art_1p〜4p_te2
