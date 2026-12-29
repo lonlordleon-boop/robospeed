@@ -53,13 +53,14 @@ const JI = {
 };
 const LIST = Object.keys(JI).flatMap(j => j === 'nyuuji' ? [[j, 'baby']] : Object.keys(KA).map(k => [j, k])), namae = (j, k) => k === 'baby' ? '赤ちゃん' : KA[k];
 const SHI = k => (window.CHARA_SHI || []).includes(k);   // 中学生で、私服の 3D が出来た子（12/29）
-const E = window.CHARA_E, e = (j, k, x) => E.includes(`${j}_${k}_${x}`) ? `chara_e/${j}_${k}_${x}.webp${ATARASHII}` : '';
+const BYOU = Object.fromEntries(['genki', 'ojou', 'shusai', 'gal', 'art', 'wanpaku'].flatMap(n => [['youji_' + n, `ko_${n}_byou`], ['shou_' + n, `ko_shou_${n}_byou`], ['chuu_' + n, `ko_chuus_${n}_1_byou`]]));   // 病気の時の表情（盤の立ち絵 menu_e/。2026-12-29 全員）
+const E = window.CHARA_E, e = (j, k, x) => x === 'byou' ? (BYOU[`${j}_${k}`] ? `menu_e/${BYOU[`${j}_${k}`]}.webp${ATARASHII}` : '') : E.includes(`${j}_${k}_${x}`) ? `chara_e/${j}_${k}_${x}.webp${ATARASHII}` : '';
 let J = JI[Q.get('j')] ? Q.get('j') : '', K = KA[Q.get('k')] ? Q.get('k') : '';
 
 const waku = (j, k, x, cap, hiro) => !e(j, k, x) ? '' : `<figure${hiro ? ' class="hiro"' : ''}><figcaption>${cap}</figcaption><button class="p${x === '3d' ? ' m' : ''}" data-j="${j}" data-k="${k}" data-x="${x}" aria-label="${JI[j].name}の${namae(j, k)}の${cap}を大きく見る"><img src="${e(j, k, x)}" alt="" loading="lazy"></button>${x === '3d' ? '<div class="iro"><span>1P</span><span>2P</span><span>3P</span><span>4P</span></div>' : ''}</figure>`;
 function narabe() {
   $('ichiran').innerHTML = Object.keys(JI).filter(j => !J || j === J).map(j => { const L = LIST.filter(([a, k]) => a === j && (!K || k === K || k === 'baby'));
-    return `<section><h2>${JI[j].name}</h2><p>${JI[j].note}</p>${L.map(([, k]) => `<article class="c"><h3>${namae(j, k)}</h3><div class="r">${waku(j, k, 'moto', j === 'nyuuji' ? '着ぐるみの候補（くまに決定）' : '元絵', !e(j, k, 'men'))}${waku(j, k, 'men', j === 'chuu' ? (SHI(k) ? '三面図（3D の元）' : '三面図（これから作る 3D の元）') : '三面図（3D の元）')}${waku(j, k, '3d', j === 'chuu' ? (SHI(k) ? '3D（私服。押すと回せます）' : '3D（仮の制服。押すと回せます）') : '3D（押すと回せます）')}</div></article>`).join('')}</section>`; }).join('');
+    return `<section><h2>${JI[j].name}</h2><p>${JI[j].note}</p>${L.map(([, k]) => `<article class="c"><h3>${namae(j, k)}</h3><div class="r">${waku(j, k, 'moto', j === 'nyuuji' ? '着ぐるみの候補（くまに決定）' : '元絵', !e(j, k, 'men'))}${waku(j, k, 'men', j === 'chuu' ? (SHI(k) ? '三面図（3D の元）' : '三面図（これから作る 3D の元）') : '三面図（3D の元）')}${waku(j, k, '3d', j === 'chuu' ? (SHI(k) ? '3D（私服。押すと回せます）' : '3D（仮の制服。押すと回せます）') : '3D（押すと回せます）')}${waku(j, k, 'byou', '病気の時の表情')}</div></article>`).join('')}</section>`; }).join('');
   document.querySelectorAll('.gyo button').forEach(b => { const on = b.dataset.v === (b.parentNode.id === 'gJ' ? J : K); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 const bt = (o, v, t, f) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = v; b.onclick = () => { f(v); narabe(); }; $(o).append(b); };
@@ -70,7 +71,7 @@ let mae = null;
 const hiraku = (name, el) => { mae = document.activeElement; $('mName').textContent = name; $('naka').replaceChildren(...el); $('ugoki').innerHTML = ''; $('mado').classList.add('on'); document.body.style.overflow = 'hidden'; $('tojiru').focus(); };
 const tojiru = () => { X = null; bango++; $('mado').classList.remove('on'); $('naka').replaceChildren(); document.body.style.overflow = ''; mae?.focus(); };
 $('tojiru').onclick = tojiru; addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('mado').classList.contains('on')) tojiru(); });
-$('ichiran').onclick = ev => { const b = ev.target.closest('.p'); if (!b) return; const { j, k, x } = b.dataset; if (x === '3d') return miru(j, k); const i = new Image(); i.src = e(j, k, x); i.alt = ''; hiraku(`${JI[j].name}・${namae(j, k)}の${x === 'moto' ? '元絵' : '三面図'}`, [i]); };
+$('ichiran').onclick = ev => { const b = ev.target.closest('.p'); if (!b) return; const { j, k, x } = b.dataset; if (x === '3d') return miru(j, k); const i = new Image(); i.src = e(j, k, x); i.alt = ''; hiraku(`${JI[j].name}・${namae(j, k)}の${x === 'moto' ? '元絵' : x === 'byou' ? '病気の時の表情' : '三面図'}`, [i]); };
 
 // ---- 3D：同じ体を 4 つに分けた画面に、1P〜4P の色で映す（押した子だけを読む）----
 const NA = { Idle: '待機', Walk: '歩く', Run: '走る', Skip: 'スキップ', Wave: '手を振る', Crawl: 'ハイハイ' }, MO = {};

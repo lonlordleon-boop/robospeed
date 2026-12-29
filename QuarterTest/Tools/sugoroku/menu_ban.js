@@ -31,7 +31,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 /* 番の間の文（CPU が回します・N マス進む・病気になった など）は、ボタン・スロット・演出・印で分かるので出さない（2026-12-29「説明の重複は好ましくない。…説明文などは蛇足でしかない」）。街の無い「マスの一覧」の時だけ出す */
 #game:not(.ichi) #hudTurn .j>#turnSub.ura{display:none}
 /* 名札の中の印（効いているカード・菌・病気）。2026-12-29「○○ちゃんの番の囲いの中に入れて」。前は、名札のすぐ下に重ねていた（top:96・left:20） */
-#game #hudTurn .j>#hdShirushi{display:flex;flex-wrap:wrap;gap:4px;margin-top:calc(2 * var(--u));pointer-events:none} #game #hudTurn .j>#hdShirushi:empty{display:none} #game #hudTurn #hdShirushi .kinMk{box-shadow:none} #hdShirushi .kou{margin:0;font-size:max(12px,calc(13.5 * var(--u)));padding:4px 9px 5px;border-radius:99px;border:1.5px solid #fff;box-shadow:0 2px 6px rgba(60,30,20,.25)} #game #turnName .kou{display:none} #game:is([data-ph=shiki],[data-ph=end],.me) #hudTurn .j>#hdShirushi{display:none}
+#game #hudTurn .j>#hdShirushi{display:flex;flex-wrap:wrap;gap:4px;margin-top:calc(2 * var(--u));pointer-events:none} #game #hudTurn .j>#hdShirushi:empty{display:none} #hdShirushi .kou{margin:0;font-size:max(12px,calc(13.5 * var(--u)));padding:4px 9px 5px;border-radius:99px;border:1.5px solid #fff;box-shadow:0 2px 6px rgba(60,30,20,.25)} #game #turnName .kou{display:none} #game:is([data-ph=shiki],[data-ph=end],.me) #hudTurn .j>#hdShirushi{display:none}
 /* 右上の設定・上の能力 */
 #game #setBtn{right:calc(12 * var(--u));top:calc(12 * var(--u));width:max(44px,calc(62 * var(--u)));height:max(44px,calc(62 * var(--u)));border-radius:50%;padding:0} #setBtn img{display:block;height:64%;margin:auto}
 #game #hdNou{left:calc(50% - 230 * var(--u));top:calc(18 * var(--u));width:calc(460 * var(--u));height:calc(62 * var(--u));border-radius:calc(16 * var(--u));display:grid;grid-template-columns:repeat(6,1fr);align-items:center;text-align:center;padding:0}
@@ -106,14 +106,17 @@ body.ikisaki #game :is(#hdKo,#hdFuki,#hdNou,#setBtn,#hudBtns){visibility:hidden}
 
 const gEl = id => document.getElementById(id);
 const gFuku = k => MENU_G.fuku(k);
-const kaoG = k => `<span class="kaoG" style="--iro:${k.color}"><img src="menu_e/kao_${gFuku(k)}.webp" alt="">${MENU_G.kaoJi ? `<i class="pn">${MENU_G.kaoJi(k)}</i>` : ''}</span>`;
+// 病気の間の、辛い表情の絵（2026-12-29「表示してる立ち絵を辛い表情に変えて欲しい」）。ko_…_byou・kao_…_byou がある子だけ。無い子は、いつもの絵のまま。作り方は dougu/tsurai_utsusu.js
+const BYOU_E = ['genki', 'ojou', 'shusai', 'gal', 'art', 'wanpaku'].flatMap(n => [n, n + '_shiritsu', 'shou_' + n, ...[1, 2, 3, 4].map(j => `chuus_${n}_${j}`)]);   // 幼児（公立・私立）・小学生・中学生（1P〜4P）の全員（2026-12-29「残り17枚を描いて」）。乳児は病気にならない
+const gByo = k => !!window.KIN && KIN.shirushi(k).some(a => a[2] && a[2].byo), gE = k => gFuku(k) + (gByo(k) && BYOU_E.includes(gFuku(k)) ? '_byou' : '');   // gByo：左上の菌が赤くなるのと同じ時に、顔も変わる
+const kaoG = k => `<span class="kaoG" style="--iro:${k.color}"><img src="menu_e/kao_${gE(k)}.webp" alt="">${MENU_G.kaoJi ? `<i class="pn">${MENU_G.kaoJi(k)}</i>` : ''}</span>`;
 const gIre = (id, h) => { const e = gEl(id); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } };   // 変わった時だけ入れ替える（押している途中で、ボタンの中身が作り直されないように）
 let gKo = '', gLogMita = -1, gYomi = null;
 // 名札・能力・娘・ボタン・メニューの中身を、今の番の子に合わせる
 function hudG() {
   if (!S.kids || !S.kids.length || !S.kids[S.turn]) return;
   const k = S.kids[S.turn], g = gEl('game'), ph = !S.phase || S.phase === 'shoukai' || S.phase === 'setup' ? 'shiki' : S.phase, me = g.classList.contains('me'), ban = ph !== 'shiki' && ph !== 'end' && ph !== 'race';
-  if (!gYomi) gYomi = S.kids.flatMap(o => ['ko_', 'kao_'].map(t => { const i = new Image(); i.src = `menu_e/${t}${gFuku(o)}.webp`; return i; }));   // 番が変わった時にすぐ出るように、先に読んでおく
+  if (!gYomi) gYomi = S.kids.flatMap(o => ['ko_', 'kao_'].flatMap(t => ['', ...(window.KIN && BYOU_E.includes(gFuku(o)) ? ['_byou'] : [])].map(b => { const i = new Image(); i.src = `menu_e/${t}${gFuku(o)}${b}.webp`; return i; })));   // 番が変わった時にすぐ出るように、先に読んでおく
   for (const [n, v] of [['--machi', `url(${MENU_G.machi})`], ['--mk', MENU_G.mk], ['--my', MENU_G.my], ['--mi', MENU_G.mi], ['--mb', MENU_G.mb]]) if (g.style.getPropertyValue(n) !== String(v)) g.style.setProperty(n, v);
   g.classList.toggle('ichi', typeof mapView !== 'undefined' && mapView === 'list');
   g.dataset.ph = ph; g.classList.toggle('kara', !gEl('turnName').textContent);
@@ -121,9 +124,9 @@ function hudG() {
   gEl('hdGoal').textContent = ban ? `${k.goal ? 'ゴールしました' : MENU_G.goalJi(k)}・${fmtMoney(k.money)}` : '';
   if (gEl('hdShirushi')) { const h = ban && MENU_G.shirushi ? MENU_G.shirushi(k) : ''; gIre('hdShirushi', h); g.classList.toggle('ari', !!h); }
   gIre('hdNou', STATS.map(s => { const c = (S.chg || {})[S.turn + s]; return `<span class="${c > 0 ? 'u' : c < 0 ? 'd' : ''}">${s}<b>${k.stats[s]}${c ? `<em>${c > 0 ? '+' : '−'}${Math.abs(c)}</em>` : ''}</b></span>`; }).join(''));
-  const ko = gEl('hdKo'), src = `menu_e/ko_${gFuku(k)}.webp`;
+  const ko = gEl('hdKo'), src = `menu_e/ko_${gE(k)}.webp`;
   if (gKo !== src + S.turn) { gKo = src + S.turn; ko.src = src; ko.classList.remove('kawaru'); void ko.offsetWidth; ko.classList.add('kawaru'); }
-  gEl('hdFuki').textContent = me ? MENU_G.minnaJi : ph === 'roll' ? MENU_G.serifu[k.genre] || '' : '';
+  gEl('hdFuki').textContent = me ? MENU_G.minnaJi : ph === 'roll' && !gByo(k) ? MENU_G.serifu[k.genre] || '' : '';   // 病気の間は、元気なひと言を出さない
   gIre('rollBtn', ph === 'move' ? `<u>${S.dice}</u>マス` : ph === 'roll' && !k.cpu ? '<img src="menu_e/i_coin.webp" alt="">スロットを<br>回す' : `${kaoG(k)}${k.name}<br>の番`);
   // 地図：同じマスに居る子は、横へ少しずらす
   gIre('mpKo', S.kids.map((o, i) => { const b = MENU_G.tokoro(o), n = S.kids.filter(x => MENU_G.kagi(x) === MENU_G.kagi(o)), j = n.indexOf(o) - (n.length - 1) / 2;

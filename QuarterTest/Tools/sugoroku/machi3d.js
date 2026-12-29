@@ -249,6 +249,7 @@
     masuNow = name; wrap.dataset.masu = name;
     return name;
   }
+  let AME = false; const masuAme = on => plates.forEach(p => { const t = p.userData.kind; if (t === 'up' || t === 'kumori') p.material.map = picTex(masuNow, on ? 'ame' : MASU_KEY[t]); });   // 病気の子の番の間、晴れと曇りのマスを雨の絵にする（2026-12-29「幼児も病気の仕組みを入れて」。小学期の街と同じ）
   setMasu(new URLSearchParams(location.search).get('masu') || 'c');
 
   // ---- 建物（仮：箱と屋根の積み木。正面は手前＝カメラの方を向く）----
@@ -742,6 +743,7 @@
   }
 
   // ---- 子ども ----
+  const KIN3 = window.KIN && KIN.poly ? KIN.poly(THREE) : null;   // 肩に載るポリゴンの菌（kin.js。2026-12-29 幼児期の盤にも）
   const KIDS = [];                                     // { root, tag, mixer, actions, cur, queue, sq, yaw }
   function nameTag(k, i) {
     const tex = textTex(256, 72, (g, w, h) => { g.fillStyle = 'rgba(255,255,255,.94)'; rrect(g, 3, 3, w - 6, h - 6, 30); g.fill(); g.lineWidth = 6; g.strokeStyle = k.color; g.stroke();
@@ -816,7 +818,7 @@
       const pawn = K.pawn = new THREE.Group();                  // モデルが読めるまでの駒
       const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 0.5, 16), mat(k.color)); body.position.y = 0.25; body.castShadow = true;
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), mat(k.color)); head.position.y = 0.62; head.castShadow = true; pawn.add(body, head); root.add(pawn);
-      root.add(nameTag(k, i)); root.position.copy(standPos(k.pos, i)); scene.add(root); KIDS.push(K);
+      root.add(K.tag = nameTag(k, i)); root.position.copy(standPos(k.pos, i)); scene.add(root); KIDS.push(K);
       const g = k.genre; kidYomu(g, i).then(D => { if (D && !K.model) { kidNoseru(K, D); play(K, K.queue.length ? moveClip(K) : 'Idle'); } });   // 読めない時は駒のまま
     });
   }
@@ -901,7 +903,7 @@
     TOUR.k0 = 1; TOUR.t = 0; TOUR.kao = false; dan('modoru');
   }
   const M = window.MAP3D = {
-    ready: true, paused: false, CAM, VIEW, cam, plates, BUILDS, DOG, PARK_SPOTS, KIDS, setMasu, masu: () => masuNow,   // setMasu('b'｜'c'｜'ji')：マスの絵の組を替える（2026-12-11）／ VIEW・cam・plates は確かめ用（カメラの向きを数字で見る）
+    ready: true, KIN3, paused: false, CAM, VIEW, cam, plates, BUILDS, DOG, PARK_SPOTS, KIDS, setMasu, masu: () => masuNow,   // setMasu('b'｜'c'｜'ji')：マスの絵の組を替える（2026-12-11）／ VIEW・cam・plates は確かめ用（カメラの向きを数字で見る）
                      // CAM：カメラの決めごと（確かめる時に、寄りの絵を撮るために外から変えられる）
     // 盤を描くたびに呼ばれる：歩いていない子を、盤の位置（k.pos）に合わせる
     sync() {
@@ -1022,6 +1024,8 @@
     const cur = KIDS[ZOOM.i >= 0 ? ZOOM.i : S.phase === 'end' && S.scene ? S.scene.host : S.turn];   // ゴールした子へ寄っている間は、その子
     ZOOM.k += (ZOOM.want - ZOOM.k) * Math.min(1, dt * 4); const zs = ZOOM.k * ZOOM.k * (3 - 2 * ZOOM.k), zf = 1 - (1 - ZOOM_K) * zs;
     KIDS.forEach(K => K.root.children.forEach(o => { if (o.isSprite) o.visible = zs < 0.15 && !TOUR.kao; }));   // 前：zs < 0.15 だけ。盤面の紹介で子どもたちへ寄っている間（TOUR.kao）も隠す   // 寄る間は、名札を隠す（2026-12-17）   // zs：寄り具合（0〜1、なめらかに）／zf：遠さの倍率
+    { const ame = typeof byoAme === 'function' && byoAme(); if (ame !== AME && masuNow !== 'ji') masuAme(AME = ame); }   // 病気の子の番の間は、天気のマスを全部雨の絵に
+    if (KIN3) KIDS.forEach((K, i) => KIN3.tick(K, S.kids[i], cam, dt));   // ポリゴンの菌
     ring.visible = !!cur && S.phase !== 'end';
     if (cur) { ring.position.set(cur.root.position.x, cur.root.position.y + 0.065, cur.root.position.z);   /* 前：y + 0.03。2026-12-20「カーソルの丸がマスの下にある」：マスの札（足もとから +0.05）より下で隠れていたので、札の上へ */ ring.material.color.set(S.kids[KIDS.indexOf(cur)].color); ring.scale.setScalar(KID_K * (1 + 0.08 * Math.sin(clock.elapsedTime * 5))); }
     const wantAt = tmp, wantPos = new THREE.Vector3(), near = (VIEW.mode !== 'all' || ZOOM.i >= 0) && !!cur; let wantYaw = Math.PI;   // 前：near = VIEW.mode !== 'all' && !!cur

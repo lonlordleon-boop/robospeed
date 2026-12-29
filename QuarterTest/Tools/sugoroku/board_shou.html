@@ -602,7 +602,7 @@ async function shikiAll(s, ko) {                        // 前：nyugakuAll の�
     k.rireki.push({ id: 'shiki_' + s, tenki: 'shiki', key, masu: k.pos, kotae: null, muki: 0, mita: !k.cpu, bg });
     log(`${k.name}ちゃん${k.cpu ? '（CPU）' : ''}：${SHIKI[s].name}${s === 'sotsugyou' ? '（1 位でゴール）' : ''}`);
     if (k.cpu) continue;
-    turnText(SHIKI[s].name, `${k.name}ちゃん`); $('rollBtn').disabled = true;
+    turnText('', ''); $('rollBtn').disabled = true;   // 式の間は、左上の札を出さない（式の窓に、式の名前と子の名前がある。2026-12-29「式の間は左上の札を出さないように直して」）
     const yomu = src => new Promise(done => { const im = new Image(); im.onload = () => done(true); im.onerror = () => done(false); im.src = src; });
     const ok = await Promise.race([Promise.all(shikiSrcs(s, bg, key).map(yomu)), matsu(8000).then(() => null)]), aru = !ok || ok.every(Boolean);
     $('evBox').classList.toggle('shiki', aru); $('evPic').classList.toggle('none', !aru);
@@ -1523,7 +1523,7 @@ function landEvent(n, moto) {                            // moto：マスの天�
     log(`${k.name}ちゃん（CPU）：${doko(k)}・${TENKI[moto].name}のマス${mk} ${evChips(d)}${kin.moji ? '・' + kin.moji.split('！')[0] : ''}`);
     draw(); return KIN.on ? kinMise(n, mk || k.byouki) : mk ? setTimeout(tsugiNoBan, ms(2600, true)) : evTsugi(true);
   }
-  S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${TENKI[moto].name}のマスに止まった${mk}</span>`; draw();
+  S.last = ''; draw();   // 人の子は、窓と能力の数字で分かるので、上の帯は出さない（2026-12-29「説明の重複は好ましくない」）
   const es = evE(e, k), yomu = src => new Promise(done => { const im = new Image(); im.onload = () => done(true); im.onerror = () => done(false); im.src = src; });
   Promise.race([Promise.all(es.map(x => yomu(x.src))), matsu(2500).then(() => null)]).then(ok => showEvent(n, e, tenki, es.length && (!ok || ok.every(Boolean)) ? es : null, mk, bai));   // 絵が読めない時は、字だけで進む
 }
@@ -1537,7 +1537,7 @@ function showEvent(n, e, tenki, es, mk = '', bai = 1) {
     $('evChips').innerHTML = evChips(d) + kin.html; $('evNext').style.display = ''; $('evNext').focus(); draw();
     $('evNext').onclick = () => {
       $('evWin').classList.remove('on'); $('evNext').onclick = null;
-      S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${evMoji(e.name, k)}</span><span class="chips">${evChips(d)}</span>${kin.html}`;
+      S.last = '';
       log(`${k.name}ちゃん：${doko(k)}・${TENKI[tenki].name}「${evMoji(e.name, k)}」${mk}${c ? ' → ' + c.q : ''} ${evChips(d)}${kin.moji ? '・' + kin.moji.split('！')[0] : ''}`);
       draw(); if (KIN.on) kinMise(n, k.byouki); else evTsugi(false);
     };

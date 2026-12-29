@@ -399,6 +399,7 @@
   #slMachine #slMsg .na{margin-right:.1em}
   #slMachine #slMsg.say{animation:slSay .3s ease-out}
   @keyframes slSay{from{transform:scale(.6);opacity:0}60%{transform:scale(1.08)}to{transform:none;opacity:1}}
+  #slMachine.byo .slReel:nth-of-type(2),#slMachine.byo .slReel:nth-of-type(4){filter:grayscale(1) brightness(.62)}   /* 病気の番：真ん中の 1 本だけ回る（2026-12-29。小学期の盤と同じ） */
   @media (max-height:520px){ #slot{--sw:300px} }
   @media (max-width:600px) and (min-height:521px){ #slot{--sw:min(94vw,380px)} }
 </style>
@@ -439,7 +440,7 @@
     </div>
     <!-- 2026-12-26「OK、その順番で幼児期の盤に組み込んで」（メニューの見本 menu_an.html の G 案）：左上に番の子の名札、上に能力、左下に娘、下のまん中に大きなスロットのボタン。
          「地図・メニュー」で、街の地図とみんなの居場所、6 つのボタンが出る。見た目と中身は menu_ban.js。前の並び（右上の三本線のメニュー・右下のボタン）は dougu/_bak_1226_menu_board.html -->
-    <button class="hud" id="hudTurn"><span id="hdKao"></span><span class="j"><span id="turnName"></span><span id="hdGoal"></span><span id="turnSub"></span></span></button>
+    <button class="hud" id="hudTurn"><span id="hdKao"></span><span class="j"><span id="turnName"></span><span id="hdGoal"></span><span id="hdShirushi"></span><span id="turnSub"></span></span></button>
     <button class="hud" id="hdNou" aria-label="能力。押すとステータス"></button>
     <button class="hud" id="setBtn" aria-label="設定"><img src="menu_e/i_set.webp" alt=""></button>
     <img id="hdKo" alt=""><div id="hdFuki"></div>
@@ -447,7 +448,7 @@
       <div class="bokasu"></div>
       <div id="mpG"><div class="e" id="mpKo"></div></div>
       <button class="mi" data-w="wStat" style="--c2:0;--r2:0;--c3:0;--r3:0;--off:0"><img src="menu_e/i_stat.webp" alt=""><b>ステータス</b><small id="miStat"></small></button>
-      <button class="mi" data-w="wCard" style="--c2:1;--r2:0;--c3:1;--r3:0;--off:0"><img src="menu_e/i_card.webp" alt=""><b>カード</b><small>持っていません</small></button>
+      <button class="mi" data-w="wCard" style="--c2:1;--r2:0;--c3:1;--r3:0;--off:0"><img src="menu_e/i_card.webp" alt=""><b>カード</b><small id="miCard">持っていません</small></button>
       <button class="mi" data-w="wMinna" style="--c2:0;--r2:1;--c3:2;--r3:0;--off:14"><span class="san" id="miKao"></span><b>みんなの様子</b><small id="miMinna"></small></button>
       <button class="mi" data-w="wLog" style="--c2:1;--r2:1;--c3:0;--r3:1;--off:14"><img src="menu_e/i_log.webp" alt=""><b>出来事の記録</b><small id="miLog"></small><i class="kazuG" id="miLogN"></i></button>
       <button class="mi" data-w="wAsobi" style="--c2:0;--r2:2;--c3:1;--r3:1;--off:0"><img src="menu_e/i_asobi.webp" alt=""><b>あそびかた</b><small>こまったら</small></button>
@@ -477,12 +478,13 @@
       <div id="slCands"></div>
     </div>
     <section class="win" id="wStat" aria-label="ステータス"><div class="wh"><b>ステータス</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb" id="statOne"></div></section>
-    <section class="win" id="wCard" aria-label="カード"><div class="wh"><b>カード</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><p class="note" style="margin:0">持っているカードはありません。カードは、双六の前のカード販売で買えるようにする予定です（まだ作っていません）。</p></div></section>
+    <section class="win" id="wCard" aria-label="カード"><div class="wh"><b>カード</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><div id="cardList"></div></div></section>
     <section class="win" id="wMinna" aria-label="みんなの様子"><div class="wh"><b>みんなの様子</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><table class="st" id="statTable"></table></div></section>
     <section class="win" id="wLog" aria-label="出来事の記録"><div class="wh"><b>出来事の記録</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb"><ul id="log"></ul></div></section>
     <section class="win" id="wAsobi" aria-label="あそびかた"><div class="wh"><b>あそびかた</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
       <!-- 2026-12-12：イベントを入れたので、曇りの説明を書き替えた。前：「曇りのマス（灰）：止まると、上がるか下がるかが半々で決まります。」 -->
       <p class="note">スロット（2026-12-20）：「スロットを回す」で 3 本のリールが回ります。下のストップボタンで 1 本ずつ止め（順番は自由。1・2・3 キー、スペースキーでも）、<img class="slClo" src="slot_e/sodatsu0.png" alt="銅">＝0・<img class="slClo" src="slot_e/sodatsu1.png" alt="銀">＝1・<img class="slClo" src="slot_e/sodatsu2.png" alt="金">＝2 の合計だけ進みます。<img class="slClo" src="slot_e/sodatsu0.png" alt="銅"> が 3 つそろうと 7 マス。<img class="slClo" src="slot_e/sodatsu1.png" alt="銀"> が 3 つそろうと、はじめに願いを込めた能力が +1、<img class="slClo" src="slot_e/sodatsu2.png" alt="金"> が 3 つなら +2（2026-12-23）。2 本止めると、残りの 1 本の目ごとの行き先が出ます。</p>
+      <p class="note">菌と病気（2026-12-29）：雨に止まると菌が 1 つ付き、2 つで病気になります。病気の間（自分の番 3 回）は、1〜3 マスしか進めず、天気のマスは全部雨になります。「ワクチン」のカードがあると、菌が付く時に自動で 1 枚使って防ぎます。ワクチンは、盤の前の売り場と、自分の番のスロットを回す前（定価の 1.5 倍）に買えます。</p>
       <p class="note">公園マス（青）：ぴったり止まると、全員が公園で 1 回ずつ遊びます。止まった子は結果が 2 倍です。　対決マス（だいだい）：止まった子が種目を決めて、全員で対決します。　晴れ・曇り・雨のマス：止まると、その天気のイベントが 1 つ出ます（晴れは能力が上がり、雨は下がり、曇りは親としての答えを選びます）。CPU の番は、能力の変化だけです。　ゴール：誰かが着いたら、その周の残りの子が振ってから、全員で最終の公園（犬から逃げろ）へ行って、おわりです。同じ周に着いた子は同じ順位で、そのあと 1 人ずつお金の清算（幼児期にかかったお金 −60万円・ゴールの順位で国の補助金 700万・600万・500万・400万円・給料から +150万円）をし、最後に小学校の前の育児ポートフォリオ（小学校・学資保険・習い事）を選びます。　式：はじめる時、サイコロを振る前に入園式を見ます。1 位でゴールした子は、最終の公園の後に卒園式を見ます（CPU の子の絵は出ません）。マスの出来事・数字・マスの数はどれも仮です。</p>   <!-- 式の 1 文は 2026-12-13「式の絵を盤につないで」 -->
     </div></section>
     <section class="win" id="wSet" aria-label="設定"><div class="wh"><b>設定</b></div><button class="wx" aria-label="閉じる">×</button><div class="wb">
@@ -543,6 +545,10 @@
 </div>
 
 <script src="masu.js"></script>
+<script src="card_kimari.js"></script>
+<script src="card_uriba.js"></script>   <!-- 売り場（幼児期はワクチンだけ。2026-12-29） -->
+<script src="kin3d_data.js"></script>
+<script src="kin.js"></script>   <!-- 菌の印と、菌がついた時の演出（2026-12-29 幼児期にも） -->
 <script src="settei.js"></script>   <!-- 音の大きさ・曲・声・CPU の速さ（ホームの設定と同じ物。2026-12-26） -->
 <script src="menu_ban.js"></script>
 <script src="henshin.js"></script>   <!-- 性格の変身（2026-12-26） -->   <!-- 盤の画面とメニューの見た目（2026-12-26） -->
@@ -657,7 +663,7 @@ $('startBtn').onclick = () => {
              money: h && Number.isFinite(h.money) ? h.money : PF_TRIAL.money,
              kinder: h && (h.kinder === 'private' || h.kinder === 'public') ? h.kinder : PF_TRIAL.kinder,
              insurance: h && typeof h.insurance === 'boolean' ? h.insurance : PF_TRIAL.insurance,
-             gift: h && STATS.includes(h.gift) ? h.gift : top };
+             gift: h && STATS.includes(h.gift) ? h.gift : top, cards: [], katta: [], kin: 0 };   // cards：持っているカード（ワクチンだけ）／kin：菌の数（2026-12-29）
   });
   $('setup').style.display = 'none'; $('game').style.display = 'block'; document.body.classList.add('playing');   // 前：display = 'grid'（2026-12-20：画面いっぱいの盤にした）
   buildBoard(); loadWatch(); log('スタート！　誰かがゴールしたら、その周の残りの子が振ってから、全員で最終の公園へ行きます。');
@@ -666,7 +672,7 @@ $('startBtn').onclick = () => {
   // shikiAll('nyuen', S.kids.map((k, i) => i)).then(startTurn);   // 前：すぐ startTurn()。サイコロを振る前に、入園式を見せる（2026-12-13）
   // shikiAll('nyuen', S.kids.map((k, i) => i)).then(shoukai).then(startTurn);   // 前。2026-12-23：最初の番の前に、願いを込める（下の「願い」）
   MAKU.shimeru();                                      // 入園式の間に、幕の下で街と娘を読む（2026-12-26）
-  shikiAll('nyuen', S.kids.map((k, i) => i)).then(() => MAKU.junbi(15000)).then(() => { MAKU.akeru(); }).then(shoukai).then(negai).then(startTurn);   // 入園式のあと、盤面の紹介を見せてから、最初の番へ（2026-12-17）
+  shikiAll('nyuen', S.kids.map((k, i) => i)).then(() => Promise.all([MAKU.junbi(15000), uriba()])).then(() => { MAKU.akeru(); }).then(shoukai).then(negai).then(startTurn);   // 入園式のあと、盤面の紹介を見せてから、最初の番へ（2026-12-17）
 };
 
 // ---- 盤面の紹介（2026-12-17「幼児期からスタート時に、…コース説明のような感じで、双六の盤面を紹介して欲しい」）----
@@ -730,6 +736,7 @@ function draw() {
   drawStatOne();                                       // ステータスのウィンドウ（2026-12-20）
   if (window.MAP3D) MAP3D.sync();                    // 3D の街の子どもを、盤の位置に合わせる
   $('log').innerHTML = S.log.slice(0, 30).map(t => `<li>${t}</li>`).join('');
+  drawCard();                                          // カードの窓（2026-12-29）
   hudG();                                              // 名札・能力・娘・ボタン・地図（menu_ban.js。2026-12-26）
 }
 function log(t) { S.log.unshift(t); }
@@ -749,6 +756,40 @@ $('mpKo').onclick = e => { const b = e.target.closest('.koma'); if (b) openStat(
 $('hdNou').onclick = () => openStat(S.turn); $('hudTurn').onclick = () => openWin('wMinna'); $('setBtn').onclick = () => openWin('wSet');
 document.querySelectorAll('.win .wx').forEach(x => x.onclick = closeWins);
 $('cardBtn').onclick = () => openWin('wCard');
+// ---- ワクチン・菌と病気（2026-12-29「幼児も病気の仕組みを入れて。ワクチンカードだけ、購入できるようにしようか」。小学期の盤 board_shou.html と同じ決まり）----
+//   雨に止まると菌が 1 つ付き（k.kin）、2 つで病気（幼児期は雨が少ないので。小・中学期は 3 つ。12/29「幼児期は菌2つで病気にして」。k.byouki＝あと何番か）。病気は自分の番 3 回：進むのは 1〜3 マス、天気のマスは全部雨、菌は増えない。時期が変わると 0 から
+//   売り場は、盤の前（入園式の後）と、自分の番のスロットを回す前（1.5 倍で 1 番に 1 枚）。買えるのはワクチンだけ。残ったワクチンは、小学期へ持って行く
+const AUTO = new URLSearchParams(location.search).has('auto');
+const cardOf = k => k.cards ||= [], maisuu = (k, c) => cardOf(k).filter(x => x === c).length, motteru = (k, c) => cardOf(k).includes(c), herasu = (k, c) => cardOf(k).splice(cardOf(k).indexOf(c), 1);
+const YOUJI_DAKE = ['病気'], YOUJI_MADA = Object.fromEntries(CARD.KEYS.filter(c => !YOUJI_DAKE.includes(CARD[c].keitou)).map(c => [c, '小学期から買えます']));
+const kaimasu = (k, L, tochu) => { if (!L.length) return; const g = L.reduce((a, c) => a + CARD.ne(c, tochu), 0); k.money -= g; cardOf(k).push(...L); log(`${k.name}ちゃん：ワクチンを ${L.length} 枚買った（−${fmtMoney(g)}）`); };
+const uribaDe = (k, tochu) => CARD.uriba({ ji: '幼児期', ko: { name: k.name, color: k.color, ban: S.kids.indexOf(k) + 1 }, money: k.money, dake: YOUJI_DAKE, tochu, mada: YOUJI_MADA });
+async function uriba() { for (const k of S.kids) kaimasu(k, k.cpu ? CARD.cpuKau(k.money, [], YOUJI_MADA) : await uribaDe(k, false), false); draw(); }
+const kaeru = () => S.phase === 'roll' && !S.kids[S.turn].cpu && !S.katta;
+async function uribaTochu() {
+  const k = S.kids[S.turn]; closeWins(); if (typeof menuG === 'function') menuG(false); S.phase = 'mise'; $('rollBtn').disabled = true;
+  const L = await uribaDe(k, true); if (L.length) { kaimasu(k, L, true); S.katta = true; }
+  S.phase = 'roll'; $('rollBtn').disabled = false; draw();
+}
+const shirushiHtml = k => KIN.shirushi(k).map(KIN.html).join('');
+MENU_G.shirushi = shirushiHtml;                        // 左上の「○○ちゃんの番」の囲いの中の印
+const mochiHtml = k => `<div class="soPf">カード：${maisuu(k, 'wakuchin') ? `ワクチン ${maisuu(k, 'wakuchin')} 枚` : '持っていません'}</div>`;
+function drawCard() {
+  const ima = S.kids[S.turn], hito = S.kids.filter(k => !k.cpu).sort((a, b) => (b === ima) - (a === ima)), mai = ima && !ima.cpu ? cardOf(ima).length : hito.length === 1 ? cardOf(hito[0]).length : 0;
+  gIre('cardBtn', `<img src="menu_e/i_card.webp" alt="">カード<i class="kazuG">${mai || ''}</i>`); $('miCard').textContent = mai ? `${mai} 枚` : '持っていません';
+  $('cardList').innerHTML = (ima && !ima.cpu ? `<button class="btn sub" id="cardKau" style="margin-bottom:8px"${kaeru() ? '' : ' disabled'}>${S.katta ? 'この番は、もう 1 枚買いました' : 'ワクチンを買う（定価の 1.5 倍）'}</button>` : '') + (hito.map(k => (hito.length > 1 ? `<div class="cardKo"><i class="dot" style="background:${k.color}"></i>${k.name}ちゃん</div>` : '') + (motteru(k, 'wakuchin') ? `<div class="cardMai">${CARD.e('wakuchin')}<div><h3>${CARD.wakuchin.na}　${maisuu(k, 'wakuchin')} 枚</h3><p>${CARD.wakuchin.koka}</p><p class="ko">${CARD.wakuchin.chuui}</p></div></div>` : '<p class="note" style="margin:4px 0">持っているカードはありません。</p>')).join('') || '<p class="note" style="margin:0">自分で回す子がいないので、カードはありません。</p>');
+  if ($('cardKau')) $('cardKau').onclick = () => { if (kaeru()) uribaTochu(); };
+}
+const KIN_BYOUKI = 2, BYOUKI_BAN = 3, byoAme = () => !!S.kids[S.turn]?.byouki && S.phase !== 'end';   // byoAme：マップのマスを雨の絵にするか（machi3d.js が見る）
+KIN.kazu = KIN_BYOUKI;                                 // 左上の菌の印も 2 つ並びに
+const tenkiMi = (k, kind) => TENKI[kind] && k.byouki ? 'ame' : kind;   // 病気の効き目を入れた天気
+const kinMise = (n, nagai) => KIN.miseru(n, Math.max(ms(nagai ? 2600 : 1700, S.kids[n].cpu), AUTO ? 0 : 1000), draw).then(() => tsugiNoBan());
+function kinTsuku(k, tenki) {                          // 雨の出来事の後：ワクチンがあれば 1 枚使って防ぐ。無ければ菌が付き、2 つで病気。返すのは、記録に残す字
+  if (tenki !== 'ame' || k.byouki) return ''; const n0 = k.kin || 0, waku = motteru(k, 'wakuchin'); let moji;
+  if (waku) { herasu(k, 'wakuchin'); moji = '「ワクチン」で菌を防いだ'; }
+  else { k.kin = n0 + 1; if (k.kin >= KIN_BYOUKI) { k.kin = 0; k.byouki = BYOUKI_BAN; k.byoIma = false; moji = `菌が ${KIN_BYOUKI} つたまって、病気になった`; } else moji = '菌が 1 つ付いた'; }
+  KIN.okoru(k, n0, waku ? 'waku' : k.byouki ? 'byo' : 'kin'); return '・' + moji;
+}
 $('stage').addEventListener('pointerdown', closeWins);
 $('menu').addEventListener('pointerdown', e => { if (!e.target.closest('button')) closeWins(); });
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (document.querySelector('.win.on')) closeWins(); else if ($('menu').classList.contains('on')) menuG(false); });
@@ -759,8 +800,8 @@ function drawStatOne() {                               // 1 人ぶんを大き�
   const full = Math.max(20, ...S.kids.flatMap(c => STATS.map(s => c.stats[s])));
   const pf = k.school ? pf2Text(k) : `${k.kinder === 'private' ? '私立幼稚園' : '公立幼稚園'}・学資保険${k.insurance ? 'あり' : 'なし'}・プレゼント（${k.gift}）`;
   $('statOne').innerHTML = `<div id="soTabs">${S.kids.map((c, j) => `<button data-j="${j}" class="${j === n ? 'on' : ''}"><i class="dot" style="background:${c.color}"></i>${c.name}</button>`).join('')}</div>` +
-    `<div class="soHead"><b>${k.name}ちゃん</b><span>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}・${k.pos} マス目</span></div>` +
-    `<div class="soMoney">${fmtMoney(k.money)}</div><div class="soPf">${pf}</div>` +
+    `<div class="soHead"><b>${k.name}ちゃん</b><span>${n + 1}P・${k.genre}${k.cpu ? '・CPU' : ''}・${k.pos} マス目${shirushiHtml(k)}</span></div>` +
+    `<div class="soMoney">${fmtMoney(k.money)}</div><div class="soPf">${pf}</div>${mochiHtml(k)}` +
     '<div class="soGrid">' + STATS.map(s => { const c = S.chg[n + s]; return `<div class="soRow ${k.stats[s] === top ? 'top' : ''}"><span>${s}</span><div class="soBar"><i style="width:${Math.min(100, k.stats[s] / full * 100)}%"></i></div><b>${k.stats[s]}</b><em class="${c > 0 ? 'u' : c < 0 ? 'd' : ''}">${c > 0 ? '+' + c : c < 0 ? c : ''}</em></div>`; }).join('') + '</div>';
   $('soTabs').querySelectorAll('button').forEach(b => b.onclick = () => { statSel = +b.dataset.j; drawStatOne(); });
 }
@@ -840,12 +881,13 @@ function slMark() { document.querySelectorAll('.slStop').forEach((b, i) => b.cla
 function slotSpin(done) {
   const k = S.kids[S.turn];
   clearTimeout(SL.timer); SL.phase = 'spin'; SL.done = done; SL.candReel = 2;
-  SL.reels.forEach(R => { R.stop = null; R.val = null; R.el.classList.remove('stopped'); slDraw(R); });
+  SL.byo = !!k.byouki; $('slMachine').classList.toggle('byo', SL.byo);   // 病気の番：真ん中の 1 本だけ回し、銅 1・銀 2・金 3 マス。そろう事は無い（2026-12-29。小学期の盤と同じ）
+  SL.reels.forEach((R, i) => { const yasumu = SL.byo && i !== 1; R.stop = yasumu ? 0 : null; R.val = yasumu ? -1 : null; R.el.classList.remove('stopped'); slDraw(R); });   // 前：R.stop = null; R.val = null
   $('slot').style.setProperty('--slc', k.color); $('slot').classList.toggle('cpu', k.cpu);
   // $('slCands').innerHTML = ''; $('slMsg').innerHTML = k.cpu ? 'CPU が止めます…' : 'ストップボタンで止めよう';   // 前。2026-12-22「上の枠に演出として文字を出すようにしたいね。」：上の札に、番の子の名前（子の色）と一言
   // $('slCands').innerHTML = ''; slSay(`<span class="na" style="color:${k.color}">${k.name}</span>ちゃん、${k.cpu ? 'いくよ！' : 'ストップで止めてね！'}`);   // 前
   // 2026-12-22「枠に名前入れるのは問題がある、なぜなら、名前は最大６文字だからだ！」：札には名前を入れない（名前は左上の「○○ちゃんの番」に出ている）
-  $('slCands').innerHTML = ''; slSay(k.cpu ? 'いくよ！' : 'ボタンを押して止めてね！');
+  $('slCands').innerHTML = ''; slSay(SL.byo ? '病気中：<b>1〜3 マス</b>' : k.cpu ? 'いくよ！' : 'ボタンを押して止めてね！'); if (SL.byo) slCands(1);
   $('slot').hidden = false; document.body.classList.add('slotOn');
   $('slot').classList.remove('pop'); $('slMachine').classList.remove('jack', 'reach'); void $('slot').offsetWidth; $('slot').classList.add('pop');
   slMark(); if (k.cpu) slCpu();
@@ -862,6 +904,7 @@ function slStopped() {
   const v = SL.reels.map(R => R.val), stopped = v.filter(x => x !== null).length;
   // if (stopped === 2) { const r = v.indexOf(null); $('slMsg').innerHTML = v.filter(x => x === 0).length === 2 ? 'あと <b>☆</b> なら 7 マス！' : $('slMsg').innerHTML; if (SL.reels[r].stop === null) slCands(r); }   // 前
   // 2026-12-22「上の枠に演出として文字を出すようにしたいね。」：1 本目で「あと 2 本！」、2 本目で「あと 1 本！」。☆ が 2 つなら「リーチ！」にして、台の明かりを点滅させる
+  if (SL.byo) return slFinish();
   if (stopped === 1) slSay('あと <b>2</b> 本！');
   if (stopped === 2) { const r = v.indexOf(null);
     // if (v.filter(x => x === 0).length === 2) { slSay('<b>リーチ！</b> あと ☆ で 7 マス'); $('slMachine').classList.add('reach'); } else slSay('あと <b>1</b> 本！');   // 前。2026-12-23：どの絵柄でも、2 つ同じならリーチ
@@ -873,21 +916,21 @@ function slStopped() {
 function slCands(r) {
   const [a, b] = SL.reels.filter((R, i) => i !== r).map(R => R.val); SL.candReel = r;
   $('slCands').innerHTML = [0, 1, 2].map(x => {
-    const n = slTotal(a, b, x), sq = slDest(n), q = SQUARES[sq], kind = SL_KIND(q), ic = slIcon(kind);
+    const n = SL.byo ? x + 1 : slTotal(a, b, x), sq = slDest(n), q = SQUARES[sq], kind = tenkiMi(S.kids[S.turn], SL_KIND(q)), ic = slIcon(kind);
     return `<div class="slCand" data-x="${x}"><div class="k">${SL_NAME[r]}が<b class="slS${x}">${SL_MK[x]}</b></div>
       <div class="ic">${ic ? `<img src="${ic}" alt="${SL_KNAME[kind]}">` : `<span class="ji">${SL_KNAME[kind]}</span>`}<div class="slFaces">${slRivals(sq).map(i => slFace(i, 24)).join('')}</div></div>
-      <div class="nm"><span class="go">${a === b && b === x ? 'そろった！ ' : ''}${n} マス</span><br><span class="wh">${SL_KNAME[kind]}${q.goal ? '' : '・' + sq + ' マス目'}</span></div></div>`;
+      <div class="nm"><span class="go">${!SL.byo && a === b && b === x ? 'そろった！ ' : ''}${n} マス</span><br><span class="wh">${SL_KNAME[kind]}${q.goal ? '' : '・' + sq + ' マス目'}</span></div></div>`;
   }).join('');
 }
 function slFinish() {
-  const v = SL.reels.map(R => R.val), n = slTotal(...v), k = S.kids[S.turn];
+  const v = SL.reels.map(R => R.val), n = SL.byo ? v[1] + 1 : slTotal(...v), k = S.kids[S.turn];
   SL.phase = 'shown'; slMark();
   document.querySelectorAll('.slCand').forEach(c => { const hit = +c.dataset.x === v[SL.candReel]; c.classList.toggle('hit', hit); c.classList.toggle('miss', !hit); });
   // $('slMsg').innerHTML = n === 7 ? '<b>☆☆☆ そろった！ 7 マス進む</b>' : `<b>${n} マス</b>進む`;   // 前。2026-12-22 上の札に出す
   $('slMachine').classList.remove('reach');
   // slSay(n === 7 ? '<b>☆☆☆ そろった！ 7 マス！</b>' : `<b>${n}</b> マス すすむ！`);
   // if (n === 7) $('slMachine').classList.add('jack');   // 前。2026-12-23：★・★★ がそろった時も光らせ、願った能力をその場で足す（育児ポートフォリオの効き目は掛けない）
-  const soro = v[0] === v[1] && v[1] === v[2], up = soro ? NEGAI[v[0]] : 0;
+  const soro = !SL.byo && v[0] === v[1] && v[1] === v[2], up = soro ? NEGAI[v[0]] : 0;
   S.slChg = {};
   if (up) { k.stats[k.negai] += up; S.slChg = { [S.turn + k.negai]: up }; S.chg = S.slChg; log(`${k.name}ちゃん：スロットがそろって、願いがとどいた ${chips({ [k.negai]: up })}`); draw(); }
   slSay(n === 7 ? `${SL_CLO.repeat(3)} <b>そろった！ 7 マス！</b>` : up ? `<b>${k.negai} +${up}！</b> ${n} マス すすむ` : `<b>${n}</b> マス すすむ！`);
@@ -895,13 +938,13 @@ function slFinish() {
   SL.timer = setTimeout(() => { SL.phase = 'off'; $('slot').hidden = true; document.body.classList.remove('slotOn'); const d = SL.done; SL.done = null; if (d) d(n); }, ms(soro ? 1900 : 1200, k.cpu));   // 前：n === 7 ? 1900 : 1200
 }
 function slCpu() {
-  const first = [0, 1, 2].sort(() => Math.random() - .5), last = first.pop();   // 最後に止める 1 本は、くじで
+  const first = SL.byo ? [] : [0, 1, 2].sort(() => Math.random() - .5), last = SL.byo ? 1 : first.pop();   // 最後に止める 1 本は、くじで（病気の番は、真ん中だけ）
   const step = j => {
     if (SL.phase !== 'spin') return;
-    if (j < 2) { slPress(first[j]); SL.timer = setTimeout(() => step(j + 1), ms(450 + Math.random() * 250, true)); return; }
+    if (j < first.length) { slPress(first[j]); SL.timer = setTimeout(() => step(j + 1), ms(450 + Math.random() * 250, true)); return; }
     if (first.some(i => SL.reels[i].val === null)) { SL.timer = setTimeout(() => step(j), 50); return; }   // 2 本が止まるのを待つ
     const [a, b] = first.map(i => SL.reels[i].val);
-    let best = 0, bb = -1; for (let x = 0; x < 3; x++) { const s = SL_CPU_LIKE[SL_KIND(SQUARES[slDest(slTotal(a, b, x))])] + Math.random() * .5; if (s > bb) { bb = s; best = x; } }
+    let best = 0, bb = -1; for (let x = 0; x < 3; x++) { const s = SL_CPU_LIKE[tenkiMi(S.kids[S.turn], SL_KIND(SQUARES[slDest(SL.byo ? x + 1 : slTotal(a, b, x))]))] + Math.random() * .5; if (s > bb) { bb = s; best = x; } }
     const R = SL.reels[last];
     const watch = () => { if (SL.phase !== 'spin') return; if (R.strip[Math.ceil(R.p) % R.strip.length] === best && Math.ceil(R.p) - R.p > .3) return slPress(last); SL.timer = setTimeout(watch, 15); };
     SL.timer = setTimeout(watch, ms(300, true));
@@ -924,6 +967,7 @@ function startTurn() {
   const k = S.kids[S.turn];
   if (HENSHIN.saki(k)) { S.phase = 'henshin'; $('rollBtn').disabled = true; S.chg = {}; turnText(undefined, '変身！'); draw(); return HENSHIN.go(S.turn).then(() => { henshinKoen(); startTurn(); }); }   // 性格の変身（2026-12-26。henshin.js）
   hozon('turn');                                     // 途中の保存（2026-12-23）
+  k.byoIma = !!k.byouki; S.katta = false;            // この番は、病気の番か／この番に、ワクチンを買ったか（2026-12-29）
   S.phase = 'roll'; S.dice = null; $('die').textContent = '–';
   // turnText(undefined, k.cpu ? 'CPU が振ります…' : 'サイコロを振ってください');   // 前（サイコロ）。2026-12-20 スロットに
   turnText(undefined, k.cpu ? 'CPU がスロットを回します…' : '');
@@ -1007,6 +1051,7 @@ function goalIn(n) {                                 // ゴールに着いた：
 }
 const ZOOM_HOLD = 2000;                              // ゴールした子へ寄ったまま止める長さ（ミリ秒。2026-12-17、Claude の仮）
 function tsugiNoBan() {                              // 次の子の番へ。周の終わりで、だれかがゴールしていたら、おわり
+  { const k = S.kids[S.turn]; if (k.byoIma) { k.byoIma = false; if (k.byouki && !--k.byouki) { delete k.byouki; log(`${k.name}ちゃん：病気が治った`); } } }   // 病気の番が 1 回終わった（2026-12-29）
   if (S.turn + 1 >= S.kids.length) {
     if (S.goals.length) {
       const sc = k => k.goal ? Infinity : k.pos;
@@ -1018,7 +1063,7 @@ function tsugiNoBan() {                              // 次の子の番へ。周
   }
   S.turn = (S.turn + 1) % S.kids.length; startTurn();
 }
-function goalOwari() { hozon('final'); startScene('final', S.goals[0]); }   // 全員で最終の公園（犬から逃げろ）
+function goalOwari() { S.kids.forEach(k => { k.kin = 0; delete k.byouki; k.byoIma = false; }); hozon('final'); startScene('final', S.goals[0]); }   // 全員で最終の公園（犬から逃げろ）
 
 // ---- ステージクリア：国の補助金（2026-12-12「補助金はゴールの順位で出して」）----
 //   前の企画（../preview/design.html の確定・park12.html）は、能力の合計が多い子から順に 500万・400万・350万・300万円。
@@ -1390,16 +1435,16 @@ function evApply(n, e, tenki, ci) {
   return { d, c, muki };
 }
 const evTsugi = cpu => setTimeout(() => { tsugiNoBan(); }, ms(WAIT.event, cpu));   // 次の子の番へ
-function landEvent(n, tenki) {
-  const k = S.kids[n], e = pickEvent(k, tenki), dot = `<i class="dot" style="background:${k.color}"></i>`;
+function landEvent(n, moto) {                        // moto：マスの天気／tenki：病気の効き目を入れた天気（2026-12-29）
+  const k = S.kids[n], tenki = tenkiMi(k, moto), e = pickEvent(k, tenki), dot = `<i class="dot" style="background:${k.color}"></i>`;
   S.phase = 'event';
   if (k.cpu) {                                       // CPU の子：イベントは見せず、能力の変化だけ
-    const { d } = evApply(n, e, tenki, tenki === 'kumori' ? Math.floor(Math.random() * evKotae(e, k).length) : null);
+    const { d } = evApply(n, e, tenki, tenki === 'kumori' ? Math.floor(Math.random() * evKotae(e, k).length) : null), kin = kinTsuku(k, tenki);
     S.last = `${dot}<span><b>${k.name}ちゃん</b>（CPU）：${TENKI[tenki].name}のマス</span><span class="chips">${evChips(d)}</span>`;
-    log(`${k.name}ちゃん（CPU）：${k.pos} マス目・${TENKI[tenki].name}のマス ${evChips(d)}`);
-    draw(); return evTsugi(true);
+    log(`${k.name}ちゃん（CPU）：${k.pos} マス目・${TENKI[tenki].name}のマス ${evChips(d)}${kin}`);
+    draw(); return KIN.on ? kinMise(n, k.byouki) : evTsugi(true);
   }
-  S.last = `${dot}<span><b>${k.name}ちゃん</b>：${TENKI[tenki].name}のマスに止まった</span>`; draw();
+  S.last = ''; draw();   // 人の子は、窓と能力の数字で分かるので、上の帯は出さない（2026-12-29「説明の重複は好ましくない」）
   // 絵を先に読んでから、窓を出す（読めない時は、絵の所を出さずに字だけで進む）
   // 2026-12-13：event_e の絵は WebP（make_webp.mjs が event_e_moto/ の PNG から書き出す。容量を減らすため）。前は .png。七五三の 1 枚絵（pics）は .png のまま
   // 2026-12-13：kasane.naka（背景とキャラの間に重ねる、背景と同じ大きさの透明の絵）も読む。3 つ目に入れる（八百屋のおじさん・壁の落書き・ピアノの先生など。背景を使い回すため）
@@ -1414,13 +1459,13 @@ function showEvent(n, e, tenki, srcs) {
   $('evPic').innerHTML = !srcs ? '' : srcs.length === 1 ? `<img src="${srcs[0]}" alt="">` : `<div class="stage"><img class="bg" src="${srcs[0]}" alt=""${yose}>${srcs[2] ? `<div style="position:absolute;inset:0;overflow:hidden"><img class="bg" src="${srcs[2]}" alt=""${yose}></div>` : ''}<img class="ch" src="${srcs[1]}" style="${okiba(e, evKey(k))}" alt=""></div>`;
   $('evWho').innerHTML = `${dot}<span>${k.name}ちゃん・${k.pos} マス目</span><span class="tenki ${tenki}">${TENKI[tenki].name}</span>`;
   $('evName').textContent = e.name;
-  const owari = (d, c) => {                          // 能力が動いた後：動いた数を見せて、「つぎへ」で次の子の番へ
+  const owari = (d, c) => { const kin = kinTsuku(k, tenki);   // 能力が動いた後：動いた数を見せて、「つぎへ」で次の子の番へ（菌が付いた時は、窓を閉じた後に見せる）
     $('evChips').innerHTML = evChips(d); $('evNext').style.display = ''; $('evNext').focus(); draw();
     $('evNext').onclick = () => {
       $('evWin').classList.remove('on'); $('evNext').onclick = null;
-      S.last = `${dot}<span><b>${k.name}ちゃん</b>：${e.name}</span><span class="chips">${evChips(d)}</span>`;
-      log(`${k.name}ちゃん：${k.pos} マス目・${TENKI[tenki].name}「${e.name}」${c ? ' → ' + c.q : ''} ${evChips(d)}`);
-      draw(); evTsugi(false);
+      S.last = '';
+      log(`${k.name}ちゃん：${k.pos} マス目・${TENKI[tenki].name}「${e.name}」${c ? ' → ' + c.q : ''} ${evChips(d)}${kin}`);
+      draw(); if (KIN.on) kinMise(n, k.byouki); else evTsugi(false);
     };
   };
   if (tenki === 'kumori') {                          // 曇り：親としての答えを選ぶ（ボタンには、動く能力を書かない）
@@ -1690,7 +1735,7 @@ function shouHe() {
   $('pick').classList.add('on'); $('shIku').focus();
 }
 function shouWatasu() {
-  const kids = S.kids.map(k => ({ name: k.name, sex: k.oya === 'mama' ? '女' : '男', genre: k.genre, stats: k.stats, cpu: k.cpu, money: k.money, school: k.school, insurance: k.insurance, lesson: k.lesson, kizuna: k.kizuna, karma: k.karma || 0 }));
+  const kids = S.kids.map(k => ({ name: k.name, sex: k.oya === 'mama' ? '女' : '男', genre: k.genre, stats: k.stats, cpu: k.cpu, money: k.money, school: k.school, insurance: k.insurance, lesson: k.lesson, kizuna: k.kizuna, karma: k.karma || 0, cards: cardOf(k) }));   // cards：残ったワクチン（2026-12-29）
   try { sessionStorage.setItem('sugoroku_handoff_shou', JSON.stringify(kids)); } catch (e) { /* 覚えられない時は、小学期の盤が 4 人の設定の画面から始まる */ }
   setteiKaku();
   MAKU.iku('board_shou.html?flow=1');

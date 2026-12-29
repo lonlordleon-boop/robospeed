@@ -904,7 +904,7 @@ function landEvent(n, tenki) {
     log(`${k.name}ちゃん（CPU）：${k.pos} マス目・${TENKI[tenki].name}のマス ${evChips(d)}`);
     tip('cpu'); draw(); return nextTurn(true);
   }
-  S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${TENKI[tenki].name}のマスに止まった</span>`; draw();
+  S.last = ''; draw();   // 人の子は、窓と能力の数字で分かるので、上の帯は出さない（2026-12-29「説明の重複は好ましくない」）
   if (!e.pic) return showEvent(n, e, tenki, false);
   const im = new Image(); let done = false; const go = ok => { if (!done) { done = true; showEvent(n, e, tenki, ok); } };   // 絵を先に読んでから、窓を出す（読めない時は、字だけ）
   im.onload = () => go(true); im.onerror = () => go(false); setTimeout(() => go(true), 2500); im.src = e.pic;
@@ -919,7 +919,7 @@ function showEvent(n, e, tenki, pic) {
     $('evChips').innerHTML = evChips(d); $('evNext').style.display = ''; $('evNext').focus(); draw();
     $('evNext').onclick = () => {
       $('evWin').classList.remove('on'); $('evNext').onclick = null;
-      S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：${e.name}</span><span class="chips">${evChips(d)}</span>`;
+      S.last = '';
       log(`${k.name}ちゃん：${k.pos} マス目・${TENKI[tenki].name}「${e.name}」${c ? ' → ' + c.q : ''} ${evChips(d)}`);
       draw(); nextTurn(false);
     };

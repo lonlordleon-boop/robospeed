@@ -7,21 +7,22 @@ window.KIN = (() => {
   const E = svg('#a77fcb', '#533072', '#3f2358', '#fff'), Y = svg('#f7c531', '#7a5200', '#5a3c00', '#fff'), R = svg('#e8433f', '#7d1420', '#5a0d16', '#fff'), G = svg('#dcd8de', '#bdb7c1', '#bdb7c1', '#f3f1f4'), yomu = s => { const i = new Image(); i.src = s; return i; }, IE = yomu(E), IG = yomu(G), IR = yomu(R), IY = yomu(Y);   // R：3 つそろって病気の間（2026-12-28「３つ揃うと菌が赤くなると良いかな」）／ G：まだ付いていない分の、うすい影
   const WAKU = 3, MURA = '#7d5a9c', AKA = '#a3364a';
   document.head.insertAdjacentHTML('beforeend', `<style>
-.kinMk{display:inline-flex;align-items:center;gap:1px;background:#fff;border:1.5px solid ${MURA};border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:middle;line-height:1;box-sizing:border-box} .kinMk img{width:20px;height:20px;display:block}
+.kinMk{display:inline-flex;align-items:center;gap:1px;margin-left:6px;vertical-align:middle;line-height:1;box-sizing:border-box} .kinMk img{width:20px;height:20px;display:block}
 #turnName .kinMk{display:none} .kinMoji.byo .kinE{content:url("${R}")} #last{transition:opacity .15s} body.kinEn #last{opacity:0}   /* 演出の間は、名札の菌が見えるように、上の知らせの帯を消す */
-#hdShirushi .kinMk{margin:0;box-shadow:0 2px 6px rgba(60,30,20,.25)} #hdShirushi .kinMk img{width:max(20px,calc(24 * var(--u)));height:max(20px,calc(24 * var(--u)))}
-.kinMk.byo{border-color:${AKA};color:${AKA}} .kinMk b{font-size:13px;margin-left:4px;white-space:nowrap}
+#hdShirushi .kinMk{margin:0} #hdShirushi .kinMk img{width:max(20px,calc(24 * var(--u)));height:max(20px,calc(24 * var(--u)))}
+/* 2026-12-29「「病気、あと〇回」も要らない。赤３つから赤2つ灰色１つになれば良いだけ。病原菌の囲いも要らない」：白い囲いと字をやめた。病気の間は、残りの回数を赤い菌の数で見せる */
 #kinFuda .retsu{display:flex;justify-content:center;gap:4px;margin:2px 0 0} #kinFuda .retsu img{width:42px;height:42px}
 .kinMoji .kinE{width:1.35em;height:1.35em;vertical-align:-.32em;margin-right:3px}
 #kinEnshutsu{position:fixed;inset:0;z-index:43;pointer-events:none;overflow:hidden} #kinEnshutsu>*{position:absolute;left:0;top:0;opacity:0;will-change:transform}
 #kinFuda{background:#fff;border:3px solid ${MURA};border-radius:16px;padding:7px 20px 9px;text-align:center;box-shadow:0 6px 18px rgba(40,20,50,.35);white-space:nowrap;color:#3a2f28} #kinFuda b{display:block;font-size:27px;line-height:1.25;color:#5f3d80} #kinFuda span{font-size:16px;font-weight:700}
-#kinFuda.ki{border-color:#e0a000} #kinFuda.ki b{color:#7a5200} #kinFuda.byo{border-color:${AKA}} #kinFuda.byo b{color:${AKA}} #kinFuda.waku{border-color:#2b7f5f} #kinFuda.waku b{color:#1f6b4e}</style>`);
+#kinFuda.ki{border-color:#e0a000} #kinFuda.ki b{color:#7a5200} #kinFuda.byo{border-color:${AKA}} #kinFuda.byo b{color:${AKA}} /* 2026-12-29「画面中央に大きく「〇〇ちゃんは、病気になった」と出し」。前は、子どもの横に、赤い菌 3 つと「病気になった！」 */ #kinFuda.byo{border-width:5px;border-radius:24px;padding:.3em .8em .4em;font-size:clamp(34px,4.6vw,64px)} #kinFuda.byo b{font-size:1em} #kinFuda.byo i{display:inline-block;font-style:normal} @media (max-aspect-ratio:1/1){#kinFuda.byo i{display:block}} #kinFuda.waku{border-color:#2b7f5f} #kinFuda.waku b{color:#1f6b4e}</style>`);
   let mise = null, ima = null;                                        // いま見せている（見せるのを待っている）出来事：{ k, n0, kind }
   // 名札などの印：[字, 色, { kin: 数 } か { byo: true }]。演出の間は、付く前の数を出す
-  function shirushi(k) { const n = ima && ima.k === k ? ima.n0 : k.kin || 0, b = ima && ima.k === k ? 0 : k.byouki || 0; return b ? [[`病気 あと ${b} 回`, AKA, { byo: true, kin: 3 }]] : n || ima && ima.k === k ? [[`菌 ${n}`, MURA, { kin: n }]] : []; }
+  function shirushi(k) { const n = ima && ima.k === k ? ima.n0 : k.kin || 0, b = ima && ima.k === k ? 0 : k.byouki || 0; return b ? [[`病気 あと ${b} 回`, AKA, { byo: true, kin: b }]] : n || ima && ima.k === k ? [[`菌 ${n}`, MURA, { kin: n }]] : []; }
   const e = `<img class="kinE" src="${E}" alt="">`;
-  const mark = (x, cls = '') => [0, 1, 2].map(i => `<img${cls} src="${i >= x.kin ? G : x.byo ? R : x.kin > 1 ? Y : E}" alt="">`).join('');
-  const html = ([ji, iro, x]) => x && 'kin' in x ? x.byo ? `<span class="kinMk byo">${mark(x)}<b>${ji}</b></span>` : `<span class="kinMk" role="img" aria-label="${ji}（${WAKU} つで病気）" title="${ji}（${WAKU} つで病気）">${mark(x)}</span>` : `<span class="kou" style="background:${iro}">${ji}</span>`;
+  let kazu = WAKU;                                                      // いくつで病気か（盤が KIN.kazu で決める。幼児期だけ 2。2026-12-29「幼児期は菌2つで病気にして」）。病気の間は、残りの回数なので、いつも 3 つ並び
+  const mark = (x, cls = '') => Array.from({ length: x.byo ? WAKU : kazu }, (_, i) => i).map(i => `<img${cls} src="${i >= x.kin ? G : x.byo ? R : x.kin > 1 ? Y : E}" alt="">`).join('');
+  const html = ([ji, iro, x]) => x && 'kin' in x ? `<span class="kinMk${x.byo ? ' byo' : ''}" role="img" aria-label="${ji}">${mark(x)}</span>` : `<span class="kou" style="background:${iro}">${ji}</span>`;
   // 3D の名札の上の印（canvas に描く）：横幅と、1 つ分の絵
   //   病気の間は、赤い菌 3 つと「あと n 回」
   const TAKASA = L => L.some(a => a[2]) ? 60 : 52, byoJi = ji => ji.replace('病気 ', ''), haba = ([ji, , x]) => x ? WAKU * 48 + 30 + (x.byo ? 146 : 0) : ji.length * 30 + 34;
@@ -81,7 +82,7 @@ window.KIN = (() => {
     const tsukuru = () => { const m = new THREE.Mesh(GEO[0], MATS[0]); m.castShadow = false; return m; };
     const migi = V(), mae = V(), kata = V(), cam3 = V(), soto = V(), a = V(), b = V();
     return { tick(K, k, cam, dt) {
-      const now = performance.now(), E3 = mise && mise.k === k ? mise : null, t = E3 ? E3.t : 0, waku = E3 && E3.kind === 'waku', n = E3 ? (waku || t < 480 ? E3.n0 : Math.min(WAKU, E3.n0 + 1)) : ima && ima.k === k ? ima.n0 : k.byouki ? WAKU : k.kin || 0;
+      const now = performance.now(), E3 = mise && mise.k === k ? mise : null, t = E3 ? E3.t : 0, waku = E3 && E3.kind === 'waku', n = E3 ? (waku || t < 480 ? E3.n0 : E3.kind === 'byo' ? WAKU : Math.min(WAKU, E3.n0 + 1)) : ima && ima.k === k ? ima.n0 : k.byouki ? WAKU : k.kin || 0;
       let Q = K.kin3; if (!Q) { if (!n && !E3) return; Q = K.kin3 = { g: tsukuru(), s: 0, v: 0, n: 0 }; K.root.add(Q.g); }
       if (Q.moto !== K.model) { Q.moto = K.model; Q.ude = K.model && (K.model.getObjectByName('LeftArm') || null); }   // 変身で体が替わったら、骨を取り直す
       if (n && n !== Q.n) { Q.n = n; Q.g.geometry = GEO[n - 1]; Q.g.material = MATS[n - 1]; }
@@ -107,7 +108,7 @@ window.KIN = (() => {
     let box = document.getElementById('kinEnshutsu'); if (!box) { box = document.createElement('div'); box.id = 'kinEnshutsu'; box.setAttribute('aria-live', 'polite'); box.innerHTML = `<img src="${E}" alt=""><div id="kinFuda"></div>`; document.body.append(box); }
     const T = box.firstChild, F = box.lastChild, { kind, n0 } = D, waku = kind === 'waku', byo = kind === 'byo', t0 = performance.now(), hayasa = Math.max(1, 1700 / nagasa), M3 = window.MAP3D, rittai = !!(M3 && M3.KIN3 && M3.KIDS[i] && document.getElementById('map3d')?.clientWidth); let kaeta = false; if (rittai) mise = { k: D.k, n0, kind, t: 0 };   // rittai：ポリゴンの菌が動くので、平たい菌は出さない
     // 札は題だけ（2026-12-29「説明の重複は好ましくない」。前は、下に「あと n つで病気」などの説明の行）
-    T.src = E; F.className = byo ? 'byo' : waku ? 'waku' : n0 ? 'ki' : ''; F.innerHTML = waku ? '<b>ワクチンで防いだ！</b>' : byo ? `<div class="retsu">${mark({ kin: 2 })}</div><b>病気になった！</b>` : '<b>菌がついた！</b>';
+    T.src = E; F.className = byo ? 'byo' : waku ? 'waku' : n0 ? 'ki' : ''; F.innerHTML = waku ? '<b>ワクチンで防いだ！</b>' : byo ? `<b><i>${D.k.name}ちゃんは、</i><i>病気になった</i></b>` : '<b>菌がついた！</b>';
     const oku = (el, x, y, s, r, o) => { el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${r}deg) scale(${s})`; el.style.opacity = o; };
     const kaeru = () => { if (!kaeta) { kaeta = true; if (ima === D) ima = null; if (byo) { T.src = R; F.querySelectorAll('.retsu img').forEach(m => { m.src = R; if (m.animate) m.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' }); }); } if (kawaru) kawaru(); } };   // byo：3 つそろって、赤くなる
     document.body.classList.add('kinEn'); return new Promise(ok => { let sumi = false; const tick = () => { if (sumi) return; const sg = performance.now() - t0, t = sg * hayasa;
@@ -120,9 +121,9 @@ window.KIN = (() => {
       else { const e = na((t - 850) / 350); x = kx + (sx - kx) * e; y = ky + (B.na[1] - ky) * e; s = 1 - .62 * e; if (t >= 1200) { kaeru(); o = 1 - na((t - 1200) / 260); s = .38 + .5 * na((t - 1200) / 260); } }   // 印へ入ったら、ふわっと広がって消える
       if (rittai) o = 0; oku(T, x, y, s, r, o);
       const f = cl((t - 480) / 160), W = innerWidth, H = innerHeight, fw = F.offsetWidth / 2 + 8, fh = F.offsetHeight / 2 + 8, yoko = W > 700, fx = yoko ? kx + 130 + fw + (kx + 130 + fw * 2 > W ? -260 - fw * 2 : 0) : W / 2, fy = yoko ? ky - 55 : ky + 175;   // 札：広い画面は子どもの横、せまい画面は子どもの下
-      oku(F, Math.max(fw, Math.min(W - fw, fx)), Math.max(fh, Math.min(H - fh, fy)), .7 + .3 * na(f), 0, f);
+      if (byo) oku(F, W / 2, H * .46, .7 + .3 * na(f), 0, f); else oku(F, Math.max(fw, Math.min(W - fw, fx)), Math.max(fh, Math.min(H - fh, fy)), .7 + .3 * na(f), 0, f);   // 病気の時だけ、画面の真ん中に大きく
       if (!document.hidden) requestAnimationFrame(tick); };
       const tm = setInterval(() => { if (document.hidden || performance.now() - t0 >= nagasa) tick(); }, 100); tick(); });   // 隠れたタブでも、時間が来たら終わる
   }
-  return { E, e, shirushi, html, haba, TAKASA, kaku, poly, okoru(k, n0, kind) { ima = { k, n0, kind }; }, miseru, get on() { return !!ima; } };
+  return { E, e, shirushi, html, haba, TAKASA, kaku, poly, okoru(k, n0, kind) { ima = { k, n0, kind }; }, miseru, get on() { return !!ima; }, set kazu(n) { kazu = n; } };
 })();
