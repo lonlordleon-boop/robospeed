@@ -59,7 +59,7 @@
        ページを作ったら、合うジャンルの cards の中に <article class="card"> を足し、dougu/hub_e.mjs の L に 1 行足して写真を撮る -->
   <nav aria-label="ジャンル">
     <a class="asobu" href="#asobu">双六で遊ぶ</a>
-    <a class="minna" href="#minna">みんなでのマス・緊急ミッション</a>
+    <a class="minna" href="#minna">みんなでのマス</a>
     <a class="taiketsu" href="#taiketsu">対決</a>
     <a class="event" href="#event">イベント・式・エンディング</a>
     <a class="card_" href="#card">カード・街</a>
@@ -105,11 +105,12 @@
   </section>
 
   <section id="minna" class="minna">
-  <h2>みんなでのマス・緊急ミッション<small>全員がいっしょに出かける場面</small></h2>
+  <!-- 2026-12-30「みんなでのマスで「遊ぶ」と「緊急ミッション」が分けられてるが、入り口を同じにして、中でどちらを選ぶかにして欲しい」：入口を場所ごとに 1 つにし、minna.html で選ぶ。前は 公園で遊ぶ・小学校で遊ぶ・緊急ミッション：犬から逃げろ の 3 枚 -->
+  <h2>みんなでのマス<small>全員がいっしょに出かける場面</small></h2>
   <div class="cards n3">
     <article class="card">
-      <a href="koen_e.html?host=0"><span class="e"><img src="hub_e/koen.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">公園で遊ぶ</span><span class="toki">幼児期</span><span class="mijikai">4 人が自分で行き先を決めて、1 回ずつ遊ぶ。</span></span></a>
-      <details><summary>くわしく</summary><p>公園で 4 人が自分で行き先を決めて、1 回ずつ遊ぶのを見る場面。能力が高いほど、その能力に合った遊びを選びやすい。マスに止まった子（ここでは 1P）は、結果が 2 倍。単独で開くと仮の 4 人で動く。公園は 1 枚絵＋遊具はポリゴンの版（2026-12-15 に入れ替え。前の 3D の公園は kansatsu.html に残してある）。</p><code>koen_e.html?host=0</code></details>
+      <a href="minna.html?basho=koen"><span class="e"><img src="hub_e/koen.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">公園</span><span class="toki">幼児期</span><span class="mijikai">「遊ぶ」か、緊急ミッション「犬から逃げろ」を選ぶ。</span></span></a>
+      <details><summary>くわしく</summary><p>公園で 4 人が自分で行き先を決めて、1 回ずつ遊ぶのを見る場面。能力が高いほど、その能力に合った遊びを選びやすい。マスに止まった子（ここでは 1P）は、結果が 2 倍。単独で開くと仮の 4 人で動く。公園は 1 枚絵＋遊具はポリゴンの版（2026-12-15 に入れ替え。前の 3D の公園は kansatsu.html に残してある）。</p><code>koen_e.html?host=0</code><p>緊急ミッション：4 人が公園の真ん中に並んだ所から、すぐに緊急ミッション「犬から逃げろ」が始まる（遊びは挟まない）。案内のあと、札で娘を選び、マス目を押して逃がす。双六の盤では、最初の 1 人がゴールした時に起きる。</p><code>koen_e.html?mission=1&amp;host=0</code></details>
     </article>
     <!-- 2026-12-15「見取り図とレイヤー置きをハブから除き、学校のイベントを追加して」→ 見取り図（gakkou_mitori.html）とレイヤー置き場（gakkou_layer.html）の入口を外した（ページは残してある）。前の入口：
     ( 2026-12-15「ハブに上からの見取り図と、校舎のイメージ絵を見れるHTMLを作って繋いで」 )
@@ -127,12 +128,8 @@
     -->
     <!-- 2026-12-15「まずはこのまま、これを使用してみたい。指示できる場所をラベリングして、それをクリックするとそこへ娘が移動。もちろん娘に任せるもある。しかし、絆が低ければ違う場所に行くこともある。」 -->
     <article class="card">
-      <a href="gakkou_asobi.html"><span class="e"><img src="hub_e/gakkou.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">小学校で遊ぶ</span><span class="toki">小学期</span><span class="mijikai">名札の場所へ行くと、出来事が起きる。指示もおまかせもできる。</span></span></a>
-      <details><summary>くわしく</summary><p>小学期の盤の「みんなで」のマスで開く学校。4 人が 1 回ずつ、名札の場所へ行き、着いた場所の出来事が起きる（止まった子は結果が 2 倍）。名札を押すと指示、「おまかせ」で娘が自分で決める。絆が低いと指示を聞かずに別の所へ行く（絆 0 で半々。数は仮）。単独で開くと、仮の 4 人で同じ動き。娘は公園と同じ 3D のモデル（まだ幼稚園児の体）。</p><code>gakkou_asobi.html</code></details>
-    </article>
-    <article class="card">
-      <a href="koen_e.html?mission=1&amp;host=0"><span class="e"><img src="hub_e/inu.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">緊急ミッション：犬から逃げろ</span><span class="toki">幼児期</span><span class="mijikai">だれかがゴールすると始まる。マスを押して娘を逃がす。</span></span></a>
-      <details><summary>くわしく</summary><p>4 人が公園の真ん中に並んだ所から、すぐに緊急ミッション「犬から逃げろ」が始まる（遊びは挟まない）。案内のあと、札で娘を選び、マス目を押して逃がす。双六の盤では、最初の 1 人がゴールした時に起きる。</p><code>koen_e.html?mission=1&amp;host=0</code></details>
+      <a href="minna.html?basho=shou"><span class="e"><img src="hub_e/gakkou.webp" alt="" loading="lazy" onerror="this.remove()"></span><span class="ji"><span class="name">小学校</span><span class="toki">小学期</span><span class="mijikai">「遊ぶ」か、緊急ミッション「うさぎをつかまえろ」を選ぶ。</span></span></a>
+      <details><summary>くわしく</summary><p>小学期の盤の「みんなで」のマスで開く学校。4 人が 1 回ずつ、名札の場所へ行き、着いた場所の出来事が起きる（止まった子は結果が 2 倍）。名札を押すと指示、「おまかせ」で娘が自分で決める。絆が低いと指示を聞かずに別の所へ行く（絆 0 で半々。数は仮）。単独で開くと、仮の 4 人で同じ動き。娘は公園と同じ 3D のモデル（まだ幼稚園児の体）。</p><code>gakkou_asobi.html</code><p>緊急ミッション：小学期の盤で、だれかがゴールすると起きる「うさぎをつかまえろ」。学校に散らばった 20 匹を 4 人で取り合い、いちばん多くつかまえた子が勝ち。</p><code>gakkou_usagi.html</code></details>
     </article>
   </div>
   </section>
