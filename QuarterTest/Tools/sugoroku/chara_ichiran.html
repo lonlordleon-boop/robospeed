@@ -19,13 +19,14 @@
   h2{font-size:19px;margin:24px 0 2px;line-height:1.4} h2+p{margin:0 0 10px;color:var(--sub);font-size:13.5px}
   .c{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:12px;padding:10px 14px 14px} .c h3{font-size:16px;margin:0 0 6px}
   .r{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,4.6fr) minmax(0,9fr);gap:12px} .r .hiro{grid-column:span 2} figure{margin:0;min-width:0} figcaption{font-size:13px;color:var(--sub);margin-bottom:4px}
+  .r2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:12px} .r2:empty{display:none} .r2 .p{height:210px} .r2 .p img{object-fit:cover;object-position:50% 6%}   /* 表情の列：盤の立ち絵を、顔に寄せて並べる（押すと全身） */
   .p{display:block;width:100%;height:240px;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff} .p img{display:block;width:100%;height:100%;object-fit:contain} .p.m{background:#dfe6ea} .p.m img{object-fit:cover} .p:hover{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
   .iro{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-weight:700;font-size:14px;margin-top:4px}
   #mado{position:fixed;inset:0;z-index:10;background:#dfe6ea;display:none;flex-direction:column} #mado.on{display:flex} #ue{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#fff;border-bottom:1px solid var(--line)} #ue b{flex:1;font-size:17px}
   #ue button{min-height:42px;padding:0 20px;border:0;border-radius:9px;background:var(--accent);color:#fff;font-weight:700} #naka{flex:1;position:relative;min-height:0;overflow:hidden} #naka canvas{display:block;position:absolute;inset:0;touch-action:none} #naka>img{width:100%;height:100%;object-fit:contain;background:#fff;display:block}
   #ban{position:absolute;left:0;right:0;top:8px;display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-weight:700;font-size:19px;pointer-events:none} #kotoba{position:absolute;left:0;right:0;top:45%;text-align:center;color:var(--sub);pointer-events:none}
   .u{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:10px;background:#fff;border-top:1px solid var(--line)} .u span{font-size:13px;color:var(--sub)} .u:empty{display:none}
-  @media (max-width:760px){ .wrap{padding:12px 12px 40px} .r{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr)} .r figure:last-child{grid-column:1/-1} .p{height:190px} .r figure:last-child .p{height:auto;aspect-ratio:12/5} .gyo button{min-height:40px;padding:0 11px} .gyo>span{width:100%;margin-bottom:-4px} #erabu{position:static} }
+  @media (max-width:760px){ .r2{grid-template-columns:repeat(3,minmax(0,1fr))} .r2 .p{height:150px} .wrap{padding:12px 12px 40px} .r{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr)} .r figure:last-child{grid-column:1/-1} .p{height:190px} .r figure:last-child .p{height:auto;aspect-ratio:12/5} .gyo button{min-height:40px;padding:0 11px} .gyo>span{width:100%;margin-bottom:-4px} #erabu{position:static} }
 </style>
 </head>
 <body>
@@ -54,13 +55,15 @@ const JI = {
 const LIST = Object.keys(JI).flatMap(j => j === 'nyuuji' ? [[j, 'baby']] : Object.keys(KA).map(k => [j, k])), namae = (j, k) => k === 'baby' ? '赤ちゃん' : KA[k];
 const SHI = k => (window.CHARA_SHI || []).includes(k);   // 中学生で、私服の 3D が出来た子（12/29）
 const BYOU = Object.fromEntries(['genki', 'ojou', 'shusai', 'gal', 'art', 'wanpaku'].flatMap(n => [['youji_' + n, `ko_${n}_byou`], ['shou_' + n, `ko_shou_${n}_byou`], ['chuu_' + n, `ko_chuus_${n}_1_byou`]]));   // 病気の時の表情（盤の立ち絵 menu_e/。2026-12-29 全員）
-const E = window.CHARA_E, e = (j, k, x) => x === 'byou' ? (BYOU[`${j}_${k}`] ? `menu_e/${BYOU[`${j}_${k}`]}.webp${ATARASHII}` : '') : E.includes(`${j}_${k}_${x}`) ? `chara_e/${j}_${k}_${x}.webp${ATARASHII}` : '';
+// マスの内容で変わる表情（盤の立ち絵 menu_e/ko_…_<表情>.webp。2026-12-30「描いた内容はchara_ichiran.htmlに反映して欲しい。乳児期は必要ないので、幼児期の元気から」）。HYOU_ARU＝描き終わった子。作り方は dougu/hyoujou_utsusu.mjs
+const HYOU = { yorokobi: '大よろこび', shonbori: 'しょんぼり', kyoton: 'きょとん', yaruki: 'やる気' }, HYOU_ARU = ['youji', 'shou', 'chuu'].flatMap(j => ['genki', 'ojou', 'shusai', 'gal', 'art', 'wanpaku'].map(k => `${j}_${k}`));   // 2026-12-30「OK、残り17人分を描いて」で 18 人とも
+const E = window.CHARA_E, e = (j, k, x) => HYOU[x] ? (HYOU_ARU.includes(`${j}_${k}`) ? `menu_e/${BYOU[`${j}_${k}`].replace(/_byou$/, '_' + x)}.webp${ATARASHII}` : '') : x === 'byou' ? (BYOU[`${j}_${k}`] ? `menu_e/${BYOU[`${j}_${k}`]}.webp${ATARASHII}` : '') : E.includes(`${j}_${k}_${x}`) ? `chara_e/${j}_${k}_${x}.webp${ATARASHII}` : '';
 let J = JI[Q.get('j')] ? Q.get('j') : '', K = KA[Q.get('k')] ? Q.get('k') : '';
 
 const waku = (j, k, x, cap, hiro) => !e(j, k, x) ? '' : `<figure${hiro ? ' class="hiro"' : ''}><figcaption>${cap}</figcaption><button class="p${x === '3d' ? ' m' : ''}" data-j="${j}" data-k="${k}" data-x="${x}" aria-label="${JI[j].name}の${namae(j, k)}の${cap}を大きく見る"><img src="${e(j, k, x)}" alt="" loading="lazy"></button>${x === '3d' ? '<div class="iro"><span>1P</span><span>2P</span><span>3P</span><span>4P</span></div>' : ''}</figure>`;
 function narabe() {
   $('ichiran').innerHTML = Object.keys(JI).filter(j => !J || j === J).map(j => { const L = LIST.filter(([a, k]) => a === j && (!K || k === K || k === 'baby'));
-    return `<section><h2>${JI[j].name}</h2><p>${JI[j].note}</p>${L.map(([, k]) => `<article class="c"><h3>${namae(j, k)}</h3><div class="r">${waku(j, k, 'moto', j === 'nyuuji' ? '着ぐるみの候補（くまに決定）' : '元絵', !e(j, k, 'men'))}${waku(j, k, 'men', j === 'chuu' ? (SHI(k) ? '三面図（3D の元）' : '三面図（これから作る 3D の元）') : '三面図（3D の元）')}${waku(j, k, '3d', j === 'chuu' ? (SHI(k) ? '3D（私服。押すと回せます）' : '3D（仮の制服。押すと回せます）') : '3D（押すと回せます）')}${waku(j, k, 'byou', '病気の時の表情')}</div></article>`).join('')}</section>`; }).join('');
+    return `<section><h2>${JI[j].name}</h2><p>${JI[j].note}</p>${L.map(([, k]) => `<article class="c"><h3>${namae(j, k)}</h3><div class="r">${waku(j, k, 'moto', j === 'nyuuji' ? '着ぐるみの候補（くまに決定）' : '元絵', !e(j, k, 'men'))}${waku(j, k, 'men', j === 'chuu' ? (SHI(k) ? '三面図（3D の元）' : '三面図（これから作る 3D の元）') : '三面図（3D の元）')}${waku(j, k, '3d', j === 'chuu' ? (SHI(k) ? '3D（私服。押すと回せます）' : '3D（仮の制服。押すと回せます）') : '3D（押すと回せます）')}</div><div class="r2">${waku(j, k, 'byou', '病気の時の表情')}${Object.keys(HYOU).map(h => waku(j, k, h, HYOU[h])).join('')}</div></article>`).join('')}</section>`; }).join('');
   document.querySelectorAll('.gyo button').forEach(b => { const on = b.dataset.v === (b.parentNode.id === 'gJ' ? J : K); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 }
 const bt = (o, v, t, f) => { const b = document.createElement('button'); b.textContent = t; b.dataset.v = v; b.onclick = () => { f(v); narabe(); }; $(o).append(b); };
@@ -71,7 +74,7 @@ let mae = null;
 const hiraku = (name, el) => { mae = document.activeElement; $('mName').textContent = name; $('naka').replaceChildren(...el); $('ugoki').innerHTML = ''; $('mado').classList.add('on'); document.body.style.overflow = 'hidden'; $('tojiru').focus(); };
 const tojiru = () => { X = null; bango++; $('mado').classList.remove('on'); $('naka').replaceChildren(); document.body.style.overflow = ''; mae?.focus(); };
 $('tojiru').onclick = tojiru; addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('mado').classList.contains('on')) tojiru(); });
-$('ichiran').onclick = ev => { const b = ev.target.closest('.p'); if (!b) return; const { j, k, x } = b.dataset; if (x === '3d') return miru(j, k); const i = new Image(); i.src = e(j, k, x); i.alt = ''; hiraku(`${JI[j].name}・${namae(j, k)}の${x === 'moto' ? '元絵' : x === 'byou' ? '病気の時の表情' : '三面図'}`, [i]); };
+$('ichiran').onclick = ev => { const b = ev.target.closest('.p'); if (!b) return; const { j, k, x } = b.dataset; if (x === '3d') return miru(j, k); const i = new Image(); i.src = e(j, k, x); i.alt = ''; hiraku(`${JI[j].name}・${namae(j, k)}の${x === 'moto' ? '元絵' : x === 'byou' ? '病気の時の表情' : HYOU[x] || '三面図'}`, [i]); };
 
 // ---- 3D：同じ体を 4 つに分けた画面に、1P〜4P の色で映す（押した子だけを読む）----
 const NA = { Idle: '待機', Walk: '歩く', Run: '走る', Skip: 'スキップ', Wave: '手を振る', Crawl: 'ハイハイ' }, MO = {};

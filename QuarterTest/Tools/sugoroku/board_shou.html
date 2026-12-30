@@ -541,7 +541,7 @@ function setteiModosu(d) { MODE = MODE_NAME[d.mode] ? d.mode : 'hyoujun'; $('opt
 //   basho：街の絵の中の、マスの場所（道の区間ごと）。街を直したら、dougu/menu_machi.mjs で絵を 2 枚とも撮り直し、ここへ写す。合流から先（M）だけ、遊ぶ長さで違う
 const MENU_BASHO = {"S":[[0.071,0.785],[0.118,0.785],[0.166,0.785],[0.214,0.785],[0.261,0.785],[0.309,0.785],[0.357,0.785],[0.405,0.785],[0.452,0.785]],"L":[[0.452,0.737],[0.453,0.689],[0.453,0.642],[0.453,0.594],[0.453,0.547],[0.453,0.5],[0.453,0.453],[0.453,0.407],[0.453,0.36],[0.453,0.314],[0.453,0.268],[0.454,0.222],[0.407,0.222],[0.361,0.222],[0.314,0.222],[0.268,0.222],[0.221,0.222],[0.221,0.268],[0.22,0.314],[0.22,0.36],[0.219,0.407],[0.218,0.453],[0.218,0.5],[0.265,0.5],[0.31,0.499],[0.355,0.497],[0.403,0.495],[0.451,0.495],[0.5,0.495],[0.549,0.495],[0.596,0.497],[0.642,0.499]],"R":[[0.5,0.785],[0.595,0.785],[0.643,0.785],[0.691,0.785],[0.739,0.785],[0.786,0.785],[0.834,0.785],[0.882,0.785],[0.929,0.785],[0.928,0.737],[0.927,0.689],[0.926,0.642],[0.879,0.642],[0.832,0.642],[0.784,0.642],[0.737,0.642],[0.69,0.642],[0.689,0.594],[0.689,0.547]],"M":[[0.688,0.5],[0.735,0.5],[0.782,0.5],[0.829,0.5],[0.876,0.5],[0.924,0.5],[0.923,0.453],[0.922,0.407],[0.921,0.36],[0.92,0.314],[0.919,0.268],[0.918,0.222],[0.872,0.222],[0.825,0.222],[0.779,0.222],[0.732,0.222],[0.686,0.222],[0.686,0.268],[0.687,0.314]]}, MENU_BASHO_M = [[0.688,0.5],[0.688,0.453],[0.687,0.407],[0.687,0.36],[0.687,0.314]];
 Object.assign(MENU_G, {
-  mk: 1.03, mb: '85.6%', machi: 'menu_e/machi_shou.webp', fuku: k => 'shou_' + evKey(k),
+  mk: 1.03, mb: '85.6%', ks: 1.45, kx: -148, ky: -70, machi: 'menu_e/machi_shou.webp', fuku: k => 'shou_' + evKey(k),
   tokoro: k => { const q = masuOfKid(k); return (q.id === 'M' && MODE === 'mijikai' ? MENU_BASHO_M : MENU_BASHO[q.id])[q.i] || MENU_BASHO.S[0]; },
   kagi: k => kagi(masuOfKid(k)), nokori: k => nokori(k), shirushi: k => shirushiHtml(k),
   goalJi: k => k.michi ? `ゴールまで ${nokori(k)} マス` : k.pos === WAKARE ? '分かれ道' : `分かれ道まで ${WAKARE - k.pos} マス`,   // 道を選ぶ前は、ゴールまでの数が決まらない
@@ -1044,7 +1044,7 @@ async function walk(n, yuku) {                          // yuku：ぴったり�
   land();
 }
 async function fumikiriMiseru(k) {                       // 遮断機が下りて、電車が通る。一覧を見ている時は、字だけ
-  turnText(undefined, '踏切が閉まった！　ここで止まります');
+  turnText(undefined, '踏切が閉まった！　ここで止まります'); hyoujou('kyoton');
   log(`${k.name}ちゃん：踏切で止まった`);
   if (!map3dOn()) return matsu(ms(WAIT.event, k.cpu));
   const owari = performance.now() + 15000; while (MAP3D.fumikiriChuu() && performance.now() < owari && map3dOn()) await matsu(100);   // 前の子の電車がまだ動いていたら、駅に停まるのを待つ
@@ -1072,7 +1072,7 @@ function gakkouYomu() {
 // 変身した時：先に読んであった学校・対決のページは前の姿なので、片づける。学校は番の始めに裏で、対決は次にする時に読み直す（2026-12-26）
 function henshinTsugi() { if (G.f && G.on === null) { G.f.remove(); G.f = null; G.junbi = false; } if (TK.on === null) taiketsuKatazuke(); }
 function gakkouHe(n) {
-  const k = S.kids[n]; S.phase = 'event'; turnText('みんなで学校へ', `${k.name}ちゃんが止まった`);
+  const k = S.kids[n]; S.phase = 'event'; turnText('みんなで学校へ', `${k.name}ちゃんが止まった`); hyoujou('yorokobi');
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：みんなでのマスに止まった。全員で学校へ</span>`; log(`${k.name}ちゃん：${doko(k)}・みんなでのマス`); draw(); gakkouYomu();
   setTimeout(() => { S.chg = {}; G.on = n; $('gakkouTobasu').hidden = true; MAKU.hairu(); $('gakkou').classList.add('on'); $('mapWrap').style.display = 'none';   // 街は隠して、描くのを休ませる
     G.jikan = setTimeout(() => { $('gakkouTobasu').hidden = false; }, 20000); if (G.junbi) gakkouHajime(); }, ms(WAIT.event, k.cpu));
@@ -1126,7 +1126,7 @@ const shimeiKiku = (n, o) => new Promise(ok => { const sumu = g => { $('pick').c
   $('pickList').innerHTML = TAIKETSU.map(g => `<button class="pk" data-g="${g.key}"${taiketsuDame(g) ? ' disabled' : ''}><b>${g.name}</b><em>動く能力：${g.stat}（${o.name}ちゃんは今 ${o.stats[g.stat]}）</em><span>${taiketsuDame(g) ? '直前の対決と同じ種目は選べません' : g.how}</span></button>`).join('');
   $('pickList').querySelectorAll('.pk').forEach(b => b.onclick = () => sumu(TAIKETSU.find(g => g.key === b.dataset.g))); $('pickFoot').innerHTML = '<button class="btn sub">使わない</button>'; $('pickFoot').firstChild.onclick = () => sumu(null); $('pick').classList.add('on'); });
 async function taiketsuHe(n) {
-  const k = S.kids[n], dame = taiketsuDame; S.phase = 'event'; turnText('全員で対決', `${k.name}ちゃんが種目を決める`);
+  const k = S.kids[n], dame = taiketsuDame; S.phase = 'event'; turnText('全員で対決', `${k.name}ちゃんが種目を決める`); hyoujou('yaruki');
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：対決のマスに止まった</span>`; log(`${k.name}ちゃん：${doko(k)}・対決のマス`); draw();
   const yoko = await shimei(n); if (yoko) return taiketsuYaru(n, yoko.g, yoko.j);
   if (k.cpu) return taiketsuYaru(n, cpuShumoku(k));   // 同じ能力の種目（大砲・鉄骨あみだ）は、どちらかをでたらめに
@@ -1161,7 +1161,7 @@ addEventListener('message', ev => { const q = Object.values(TK.p).find(x => x.f.
   if (m.type === 'taiketsu-junbi' || m.type === 'kansatsu-ready') { q.junbi = true; if (ima) taiketsuHajime(); }
   if (!ima) return;
   if (m.type === 'taiketsu-kekka') { const D = m.list.map(a => { const k = S.kids[a.i], d = pfAdj(k, a.d); Object.entries(d).forEach(([s, v]) => { const b = k.stats[s]; k.stats[s] = Math.max(0, b + v); S.chg[a.i + s] = k.stats[s] - b; });
-      log(`対決：${k.name}ちゃん${k.cpu ? '（CPU）' : ''}・${TK.g.name}${TK.g.tani ? ` ${a.n} ${TK.g.tani}` : ''}（${a.juni} 着） ${chips(d)}`); return d; }); draw(); ev.source.postMessage({ type: 'taiketsu-d', d: D }, '*'); }
+      log(`対決：${k.name}ちゃん${k.cpu ? '（CPU）' : ''}・${TK.g.name}${TK.g.tani ? ` ${a.n} ${TK.g.tani}` : ''}（${a.juni} 着） ${chips(d)}`); return d; }); hyoujouJuni(m.list); draw(); ev.source.postMessage({ type: 'taiketsu-d', d: D }, '*'); }
   if (m.type === 'kansatsu-gain') koenKekka(m); if (m.type === 'kansatsu-finished') koenOwari();
   if (m.type === 'taiketsu-owari') taiketsuOwari('対決の結果を能力に入れました。'); });
 $('taiketsuTobasu').onclick = () => { log('対決は、読み込めないのでとばした'); const q = TK.p[TK.g.key]; delete TK.p[TK.g.key]; q.f.remove(); taiketsuOwari('対決は、読み込めないのでとばしました。'); };   // 次にその種目をする時は、読み直す
@@ -1170,7 +1170,7 @@ const taiketsuKatazuke = () => { Object.values(TK.p).forEach(q => q.f.remove());
 // ---- ゴールの周（幼児期の盤と同じ）：誰かがゴールしたら、その周の残りの子が回して、おわり。同じ周でゴールした子は、同じ 1 位 ----
 function goalIn(n) {
   const k = S.kids[n], ato = S.kids.length - 1 - S.turn;
-  S.goals.push(n); k.goal = true;
+  S.goals.push(n); k.goal = true; hyoujou('yorokobi');
   S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>：ゴール！　${ato ? `この周の残り ${ato} 人が回したら、おわりです` : 'この周はこれでおわりです'}</span>`;
   log(`${k.name}ちゃん：ゴール（${S.round} 周目）`);
   S.phase = 'event'; draw();
@@ -1515,10 +1515,10 @@ function evE(e, k) {
           { src: `event_e/${s.e || e.id}_${key}.webp`, ch: true, st: s.up ? 'left:0;bottom:0;height:100%' : okiba(e, key) }].filter(Boolean);
 }
 function landEvent(n, moto) {                            // moto：マスの天気／tenki：カードと病気の効き目を入れた天気（2026-12-25）
-  const k = S.kids[n], { tenki, mk, bai } = tenkiKoka(k, moto), e = pickEvent(k, tenki);
+  const k = S.kids[n], { tenki, mk, bai } = tenkiKoka(k, moto), e = pickEvent(k, tenki); hyoujouTenki(tenki);   // 表情（2026-12-31。menu_ban.js の hyoujou）
   S.phase = 'event';
   if (k.cpu) {
-    const { d } = evApply(n, e, tenki, tenki === 'kumori' ? Math.floor(Math.random() * evKotae(e, k).length) : null, bai), kin = kinTsuku(k, tenki);
+    const { d } = evApply(n, e, tenki, tenki === 'kumori' ? Math.floor(Math.random() * evKotae(e, k).length) : null, bai), kin = kinTsuku(k, tenki); if (tenki === 'kumori') hyoujouKekka(d);
     S.last = `${dot(k)}<span><b>${k.name}ちゃん</b>（CPU）：${TENKI[moto].name}のマス${mk}</span><span class="chips">${evChips(d)}</span>${kin.html}`;
     log(`${k.name}ちゃん（CPU）：${doko(k)}・${TENKI[moto].name}のマス${mk} ${evChips(d)}${kin.moji ? '・' + kin.moji.split('！')[0] : ''}`);
     draw(); return KIN.on ? kinMise(n, mk || k.byouki) : mk ? setTimeout(tsugiNoBan, ms(2600, true)) : evTsugi(true);
@@ -1546,7 +1546,7 @@ function showEvent(n, e, tenki, es, mk = '', bai = 1) {
     $('evTx').textContent = e.toi || '親として、どう答えますか？'; $('evChips').innerHTML = ''; $('evNext').style.display = 'none';
     $('evKotae').innerHTML = evKotae(e, k).map(() => '<button class="kt"></button>').join('');
     $('evKotae').querySelectorAll('.kt').forEach((b, i) => { b.textContent = evKotae(e, k)[i].q; b.onclick = () => {
-      const r = evApply(n, e, tenki, i);
+      const r = evApply(n, e, tenki, i); hyoujouKekka(r.muki);
       $('evKotae').querySelectorAll('.kt').forEach(o => { o.disabled = true; o.classList.toggle('eranda', o === b); });
       $('evTx').textContent = r.muki > 0 ? 'この答えで、能力が上がりました。' : 'この答えで、能力が下がりました。';
       owaru(r.d, r.c);

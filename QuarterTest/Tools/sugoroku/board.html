@@ -1007,6 +1007,7 @@ function land() {
     S.last = `<i class="dot" style="background:${k.color}"></i><span><b>${k.name}ちゃん</b>：${q.goal ? '1 着でゴール！　全員で最終の公園へ' : q.park ? '公園マスに止まった。全員で公園へ' : '対決マスに止まった。種目を決めます'}</span>`;
     log(`${k.name}ちゃん：${k.pos} マス目「${q.tx}」に${q.goal ? '1 着でゴール' : '止まった'}`);
     S.phase = 'event'; draw();
+    hyoujou(q.duel ? 'yaruki' : 'yorokobi');   // 表情（2026-12-31。menu_ban.js の hyoujou）
     return setTimeout(() => q.duel ? pickGame(n) : q.goal ? startScene('final', n) : pickOrders(n), ms(WAIT.event, k.cpu));   // 公園マスは、先に「指示するか、任せるか」を決める（2026-12-11）
   } else if (evMasu(q)) {
     return landEvent(n, evMasu(q));                  // 晴れ・曇り・雨のマス：その天気のイベントを 1 つ出す（2026-12-12。下の「イベント」）
@@ -1038,7 +1039,7 @@ function juniText() {                                // 「1 位 さくら・み
 }
 function goalIn(n) {                                 // ゴールに着いた：この周の残りの子が振るまで待つ
   const k = S.kids[n], nokori = S.kids.length - 1 - S.turn;
-  S.goals.push(n); k.goal = true;
+  S.goals.push(n); k.goal = true; hyoujou('yorokobi');
   if (!k.cpu) shikiSakiyomi('sotsuen', k);           // 卒園式の絵を、先に読んでおく（出すのは、最終の公園の後。2026-12-13）
   S.last = `<i class="dot" style="background:${k.color}"></i><span><b>${k.name}ちゃん</b>：ゴール！　${nokori ? `この周の残り ${nokori} 人が振り終えたら、おわりです（同じ周で着けば、同じ 1 位）` : 'この周はこれでおわりです'}</span>`;
   log(`${k.name}ちゃん：ゴール（${S.round} 周目）`);
@@ -1438,8 +1439,10 @@ const evTsugi = cpu => setTimeout(() => { tsugiNoBan(); }, ms(WAIT.event, cpu));
 function landEvent(n, moto) {                        // moto：マスの天気／tenki：病気の効き目を入れた天気（2026-12-29）
   const k = S.kids[n], tenki = tenkiMi(k, moto), e = pickEvent(k, tenki), dot = `<i class="dot" style="background:${k.color}"></i>`;
   S.phase = 'event';
+  hyoujouTenki(tenki);   // 表情（2026-12-31。menu_ban.js の hyoujou）
   if (k.cpu) {                                       // CPU の子：イベントは見せず、能力の変化だけ
     const { d } = evApply(n, e, tenki, tenki === 'kumori' ? Math.floor(Math.random() * evKotae(e, k).length) : null), kin = kinTsuku(k, tenki);
+    if (tenki === 'kumori') hyoujouKekka(d);
     S.last = `${dot}<span><b>${k.name}ちゃん</b>（CPU）：${TENKI[tenki].name}のマス</span><span class="chips">${evChips(d)}</span>`;
     log(`${k.name}ちゃん（CPU）：${k.pos} マス目・${TENKI[tenki].name}のマス ${evChips(d)}${kin}`);
     draw(); return KIN.on ? kinMise(n, k.byouki) : evTsugi(true);
@@ -1472,7 +1475,7 @@ function showEvent(n, e, tenki, srcs) {
     $('evTx').textContent = '親として、どう答えますか？'; $('evChips').innerHTML = ''; $('evNext').style.display = 'none';
     $('evKotae').innerHTML = evKotae(e, k).map((c, i) => `<button class="kt" data-i="${i}"></button>`).join('');
     $('evKotae').querySelectorAll('.kt').forEach((b, i) => { b.textContent = evKotae(e, k)[i].q; b.onclick = () => {
-      const r = evApply(n, e, tenki, i);
+      const r = evApply(n, e, tenki, i); hyoujouKekka(r.muki);
       $('evKotae').querySelectorAll('.kt').forEach(o => { o.disabled = true; o.classList.toggle('eranda', o === b); });
       $('evTx').textContent = r.muki > 0 ? 'この答えで、能力が上がりました。' : 'この答えで、能力が下がりました。';
       owari(r.d, r.c);
