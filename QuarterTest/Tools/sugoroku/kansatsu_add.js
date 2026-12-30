@@ -12,6 +12,10 @@ const WATCH_KIND = {   // 行き先の種類：名前・選びやすさに効く
   sand:   { name: '砂場',           w: { 感性: 1, 知性: 0.5 },   stay: [3, 4.5],   done: '砂場で遊んだ',               gain: { 感性: 2 } },
   pond:   { name: '池と花壇',       w: { 知性: 1, 品格: 0.7 },   stay: [2, 3],     done: '池と花壇をながめた',         gain: { 知性: 2 } },
   friend: { name: '友だちのそば',   w: { 魅力: 1, 品格: 0.3 },   stay: [2, 3],     done: '友だちとおしゃべりした',     gain: { 魅力: 2 } },
+  // 2026-12-31「てっぺんで叫んだを、双六の公園でも起きるようにして」：築山のてっぺんを行き先に足した。はじめて登った時は、叫んで一枚絵（元の公園の「止まったマスの出来事」と同じ絵・セリフ・+4）。
+  //   同じ子の 2 回目からは「景色を覚えた」（元の公園と同じ。数は、ほかの遊びにそろえて +2）。選びやすさ（w）は仮
+  top:    { name: '築山のてっぺん', w: { 精神力: 0.8, 感性: 0.3 }, stay: [0.8, 1.2], done: 'てっぺんで叫んだ',         gain: { 精神力: 4 } },
+  keshiki: { name: '築山のてっぺん', w: {},                      stay: [0, 0],     done: '景色を覚えた',               gain: { 知性: 2 }, pick: false },
   walk:   { name: 'おさんぽ',       w: {},                       stay: [1, 2],     done: '公園をおさんぽした',         gain: { 体力: 1 } },
   // 2026-12-11「おじいちゃんおばあちゃんのイベントや、シーソーのイベントも足して欲しい」
   //   出来事そのもの（水をくみに走る・宝物を掘る・男の子と遊ぶ・一枚絵）は公園のページの作りをそのまま使う。event: true は 4 人で 1 回だけの出来事（結果は、出来事を見終えた時に入る）
@@ -57,7 +61,7 @@ const WATCH_NEXT = (() => { const q = new URLSearchParams(location.search), h = 
 // 2026-12-11「指示内容は書かなくていい。指示するか任せるかの二択でいい。実際に公園のマス目をクリックすることで、選んだとしたい。」
 //   → 人の親は、盤では「指示する／任せる」だけを選ぶ（orders は 'hand'）。公園に入ってから、遊ばせたい所のマスを押すと、それが指示になる（下の watchHandTap）。
 //   → 遊具の名前が届くのは、CPU の親の指示だけ
-const WATCH_ORDER_OK = ['swing', 'slide', 'gym', 'bar', 'sand', 'pond', 'friend', 'hand'];   // 'hand' のほかは、双六の盤（board.html の ORDERS）と同じ並びにする
+const WATCH_ORDER_OK = ['swing', 'slide', 'gym', 'bar', 'sand', 'pond', 'friend', 'top', 'hand'];   // 'hand' のほかは、双六の盤（board.html の ORDERS）と同じ並びにする
 const WATCH_ORDER_TRY = 6;
 const WATCH_REACT = { sunao: 'はーい！', shibu: '……はーい', kikanai: 'やだ！　じぶんで きめる' };
 const watchOrderList = a => [0, 1, 2, 3].map(i => Array.isArray(a) && WATCH_ORDER_OK.includes(a[i]) ? a[i] : null);
@@ -101,6 +105,7 @@ function watchTileFor(i, kind) {
   let pool = [];
   if (kind === 'sand') pool = lab('砂場');
   else if (kind === 'pond') pool = WATCH_POND;
+  else if (kind === 'top') pool = lab('築山（てっぺん）');
   else if (kind === 'friend') CHARS.forEach((o, k) => { if (k !== i && !o.segs) DIRS.forEach(d => { const t = tileAt(o.at[0] + d[0], o.at[1] + d[1]); if (t) pool.push(t); }); });
   else pool = META.tiles.filter(t => t.walk && !t.start);
   pool = pool.filter(t => watchFreeTile(i, t));
@@ -143,12 +148,13 @@ function watchHandTarget(i, t) {                     // 押したマス → 行�
   if (swingColOf(t) !== null) return { kind: 'swing', t };
   if (play) return { kind: play, t };
   if (t.label === '砂場') return { kind: 'sand', t };
+  if (t.label === '築山（てっぺん）') return watchFreeTile(i, t) ? { kind: 'top', t } : { kind: null, why: 'そのマスは、空いていません' };
   if (t.label === '池' || t.label === '花壇') { const p = near(t.c, t.r, WATCH_POND); return p ? { kind: 'pond', t: p } : { kind: null, why: '池と花壇のそばが、空いていません' }; }
   if (WATCH_POND.includes(t)) return { kind: 'pond', t };
   const on = CHARS.findIndex((o, k) => k !== i && !o.segs && o.at[0] === t.c && o.at[1] === t.r);   // 友だちのいるマスを押した：そのとなりへ
   if (on >= 0) { const p = near(CHARS[i].at[0], CHARS[i].at[1], DIRS.map(d => tileAt(t.c + d[0], t.r + d[1])).filter(Boolean)); return p ? { kind: 'friend', t: p } : { kind: null, why: '友だちのとなりが、空いていません' }; }
   if (t.walk && CHARS.some((o, k) => k !== i && !o.segs && DIRS.some(d => o.at[0] + d[0] === t.c && o.at[1] + d[1] === t.r))) return { kind: 'friend', t };
-  return { kind: null, why: '遊具・砂場・池や花壇・友だち・お年寄りを押してください' };
+  return { kind: null, why: '遊具・砂場・築山のてっぺん・池や花壇・友だち・お年寄りを押してください' };
 }
 function watchHandTap(t) {
   const i = selected, ch = CHARS[i]; if (!WATCH_ST.hand[i] || !t) return;
@@ -199,6 +205,18 @@ function watchEventDone(i, kind, text = null) {
   const moved = watchPay(i, kind, text);
   WATCH_ST.goal[i] = kind; WATCH_ST.ev[i] = null; WATCH_ST.wait[i] = 2.5;
   showSpeech(i, `${text || WATCH_KIND[kind].done}！　${Object.entries(moved).map(([s, v]) => `${s} +${v}`).join('・')}`, CHARS[i].color, 2600);
+}
+// 築山のてっぺんに着いた（2026-12-31）：はじめてなら叫んで一枚絵（CPU の子は絵なし）、見たことがあれば景色をながめる
+function watchTop(i) {
+  const ch = CHARS[i], g = GENRES[ch.genre].name, yk = YAHOO_KEY[g], name = childName(i);
+  ch.yahooSeen = ch.yahooSeen || new Set();
+  if (!yk || ch.yahooSeen.has(g)) return watchEventDone(i, 'keshiki');
+  ch.yahooSeen.add(g); WATCH_ST.ev[i] = 'top'; WATCH_ST.evT[i] = 0; WATCH_ST.idle[i] = 0; WATCH_ST.sig = '';
+  showEventScene('yahoo', [
+    { text: `${name}ちゃんは、築山のてっぺんに登った。公園じゅうが見わたせる。` },
+    { who: name, text: YAHOO_LINE[yk] },
+    { text: '大きな声を出したら、なんだか心がスッキリした。' },
+  ], () => watchEventDone(i, 'top'), cpuOn(i), `../sugoroku/event_e/k_yahoo_${yk}.webp`);   // 今の服の娘（色違いは無し。天候イベントの絵と同じ）
 }
 // 公園のページが「大きな出来事」の能力を入れる所（bigGain）から呼ばれる。観察では公園の側の数は使わず、ここの結果（gain）を入れる
 function watchBig(i, key) {
@@ -390,6 +408,7 @@ function watchDoing(ch, i) {
   const g = WATCH_ST.goal[i];
   if (ch.segs || ch.next) return g === 'walk' ? 'おさんぽしています' : g ? WATCH_KIND[g].name + 'へ向かっています' : '歩いています';
   if (g === 'pond') return '池と花壇をながめています';
+  if (g === 'top' || g === 'keshiki') return '築山のてっぺんにいます';
   if (g === 'friend') return '友だちのそばにいます';
   return 'ひと休みしています';
 }
@@ -489,6 +508,7 @@ function updateWatch(dt) {
     WATCH_ST.wait[i] -= dt;
     if (WATCH_ST.wait[i] > 0) return;
     if (WATCH_ST.busy[i] && WATCH_KIND[WATCH_ST.goal[i]].event) WATCH_ST.busy[i] = false;   // お年寄りの所へ行ったが、出来事は起きなかった（先にほかの子が済ませた）：結果なしで選び直す
+    if (WATCH_ST.busy[i] && WATCH_ST.goal[i] === 'top') return watchTop(i);   // 築山のてっぺん（2026-12-31）
     if (WATCH_ST.busy[i]) watchPay(i);               // 今の遊びが終わった：結果を能力へ
     if (WATCH_ST.res[i].length < WATCH_ST.acts) watchDecide(i); else WATCH_ST.sig = '';
   });

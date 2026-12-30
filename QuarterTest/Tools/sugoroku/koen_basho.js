@@ -13,9 +13,10 @@ window.KOEN_BASHO = [
     { id: 'k_otokonoko', yoi: true, name: 'シーソーの男の子と友達になった', d: { 魅力: 3, 精神力: 2 }, memo: '4 人で 1 回だけ', tx: '男の子とギッコンバッタン。「楽しかったよ、またな！」', e: { bg: 'k_otokonoko' } },
     { id: 'k_seesaw', yoi: true, name: 'シーソーで遊んだ', d: { 魅力: 2 }, tx: '男の子が帰ったあとは、2 人で遊ぶ。' }] },
   { basho: '鉄棒', ev: [
-    { id: 'k_bar', yoi: true, name: '鉄棒で遊んだ', d: { 体力: 2 }, memo: '絵が出るのは、その子が初めて決めた時だけ', tx: '鉄棒でくるりと回って、ぴたっと着地した。「決まったー！」', e: { bg: 'k_bar_bg', ch: 'k_bar', st: TATI, who: W } }] },
+    { id: 'k_bar', yoi: true, name: '鉄棒で遊んだ', d: { 体力: 2 }, memo: '絵が出るのは、その子が初めて決めた時だけ', tx: '鉄棒でくるりと回って、ぴたっと着地した。「決まったー！」', e: { bg: 'k_bar_bg', bgst: 'object-position:50% 80%', ch: 'k_bar', st: TATI.replace('bottom:4%', 'bottom:16%').replace('height:84%', 'height:82%'), who: W } }] },
   { basho: '築山', ev: [
-    { id: 'k_yahoo', yoi: true, name: 'てっぺんで叫んだ', d: { 精神力: 4 }, mada: true, tx: '築山のてっぺんに登った。公園じゅうが見わたせる。「ヤッホーーー！」', e: { bg: 'k_yahoo_bg', ch: 'k_yahoo', st: TATI, who: W } }] },
+    { id: 'k_yahoo', yoi: true, name: 'てっぺんで叫んだ', d: { 精神力: 4 }, memo: '1 人 1 回だけ（性格が変わると、もう 1 回）', tx: '築山のてっぺんに登った。公園じゅうが見わたせる。「ヤッホーーー！」', e: { bg: 'k_yahoo_bg', ch: 'k_yahoo', st: TATI.replace('32%', '60%'), who: W } },
+    { id: 'k_keshiki', yoi: true, name: '景色を覚えた', d: { 知性: 2 }, tx: '同じ子が、もう一度てっぺんに登った時。' }] },
   { basho: 'ブランコ', ev: [{ id: 'k_swing', yoi: true, name: 'ブランコをこいだ', d: { 感性: 2 } }] },
   { basho: 'すべり台', ev: [{ id: 'k_slide', yoi: true, name: 'すべり台をすべった', d: { 精神力: 2 } }] },
   { basho: 'ジャングルジム', ev: [{ id: 'k_gym', yoi: true, name: 'ジャングルジムに登った', d: { 体力: 2 } }] },

@@ -94,7 +94,7 @@ const chips = d => Object.entries(d).map(([k, v]) => `<span class="chip ${v > 0 
 const warui = B.some(b => b.ev.some(e => !e.yoi));   // 公園は良い出来事だけなので、「良い・悪い」の印は付けない
 function card(e, doko) {
   const k = e.e, L = k && k.ch ? CHARA.filter(c => k.who.includes(c[0])) : [];
-  const pic = k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/${k.bg}.webp" alt="${esc(e.name)}の絵">${L.length ? `<img id="ch_${e.id}" src="event_e/${k.ch}_${L[0][0]}.webp" style="${k.st}" alt="">` : ''}</div></div>` : '';
+  const pic = k ? `<div class="pic has"><div class="stage"><img class="bg" src="event_e/${k.bg}.webp" style="${k.bgst || ''}" alt="${esc(e.name)}の絵">${L.length ? `<img id="ch_${e.id}" src="event_e/${k.ch}_${L[0][0]}.webp" style="${k.st}" alt="">` : ''}</div></div>` : '';
   return `<div class="ev${k ? ' e' : ''}">${pic}<div class="body">${doko ? `<div class="doko">${esc(doko)}</div>` : ''}
     <div class="name">${esc(e.name)}${warui ? `<span class="badge ${e.yoi ? 'yoi' : 'warui'}">${e.yoi ? '良い出来事' : '悪い出来事'}</span>` : ''}${e.mada ? '<span class="badge e">双六の公園では、まだ起きない</span>' : ''}</div>
     ${e.tx ? `<div class="tx">${esc(e.tx)}</div>` : ''}<div class="chips">${chips(e.d)}</div>
