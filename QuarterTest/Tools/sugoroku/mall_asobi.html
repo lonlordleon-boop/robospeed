@@ -245,6 +245,11 @@ function showMae() {
 const NEKO_H = 25, NEKO_SP = 34;                     // しっぽの先までの高さ（絵の上の画素）・歩く速さ
 const NP = { a: [530, 451.5], q: [590, 431], b: [612.5, 491.5], c: [664, 435], d: [700, 477.5], e: [760, 454], f: [745, 534], g: [800, 540], h: [880, 511.5], i: [935, 498], j: [972.5, 470], k: [1040, 481.5], l: [1100, 461.5], m: [1137.5, 442.5], n: [1070, 404], o: [1010, 418], s: [1037.5, 450] };
 const NE = [['a', 'q'], ['q', 'c'], ['a', 'b'], ['b', 'd'], ['c', 'd'], ['d', 'e'], ['b', 'f'], ['d', 'g'], ['f', 'g'], ['g', 'h'], ['h', 'i'], ['i', 'j'], ['j', 'k'], ['j', 'o'], ['o', 'n'], ['o', 's'], ['s', 'k'], ['k', 'l'], ['l', 'm']];
+// 2026-12-30「猫、壁のヤツに飛んで乗ったりして欲しいんだけど」：高い所の点（ソファ sA・sB、壁の棚 t1〜t7、木の下の台 dA・dB、木の丸い台 kA・kB）と、飛び移る線（NJ）を足す。高い所では長めに休む
+Object.assign(NP, { sA: [1070, 342], sB: [1131.5, 355], t1: [900.5, 223.5], t2: [955.5, 236.5], t3: [1039, 252.5], t4: [1086.5, 250], t5: [1132.5, 246], t6: [1179, 276.5], t7: [1225, 310], dA: [816.5, 420], dB: [921.5, 410], kA: [834.5, 371], kB: [909, 356] });
+NE.push(['sA', 'sB']);
+const NJ = [['n', 'sA'], ['sA', 't3'], ['sA', 't4'], ['sB', 't5'], ['sB', 't6'], ['t6', 't7'], ['t5', 't6'], ['t4', 't5'], ['t3', 't4'], ['t2', 't3'], ['t1', 't2'], ['e', 'dA'], ['dA', 'kA'], ['j', 'dB'], ['dB', 'kB']];
+const NTOBU = new Set(NJ.flatMap(([a, b]) => [a + '|' + b, b + '|' + a])), NTAKAI = /^[stdk][A-B1-7]$/; NE.push(...NJ);
 const NNB = {}; Object.keys(NP).forEach(k => NNB[k] = []); NE.forEach(([a, b]) => { NNB[a].push(b); NNB[b].push(a); });
 // 猫より手前に来る机・いす（[足もとの y, 形]）：猫の足がそれより奥にあって重なる間だけ、絵のその形を猫の上に重ねる
 const tsukueP = (x, y) => [[-17.5, -5], [0, -8.5], [18.5, -3.5], [18.5, 5], [5, 10], [5, 26.5], [10, 31.5], [0, 36], [-10, 31.5], [-5, 26.5], [-5, 10], [-17.5, 5]].map(([a, b]) => [x + a, y + b]);
@@ -262,26 +267,43 @@ const NIRO = [   // (横, 高さ, 前後 ＝ 0〜1, 下向きの度合い) → �
   (x, y, z) => { const p = Math.sin(x * 7 + z * 9) + Math.sin(z * 15 - y * 6), q = Math.sin(x * 9 - z * 12 + 2) + Math.sin(y * 11 + z * 5 + 1); return y < .12 ? 0xffffff : p > .9 ? 0xe59a4e : q > 1 ? 0x4a4a50 : 0xffffff; },
 ];
 const nekos = [];
-new GLTFLoader().parse(Uint8Array.from(atob(window.NEKO_GLB), c => c.charCodeAt(0)).buffer, '', g => {
-  let kata; g.scene.traverse(o => { if (o.isMesh) kata = o; });
-  const mat = new THREE.MeshStandardMaterial({ map: kata.material.map, roughness: 1, vertexColors: true }); mat.map.anisotropy = 4;
+// 2026-12-30「毛づくろいしてる猫とか」「OK、その3つで作って」：休む間だけ、歩く姿（aruki）を別の姿（毛づくろい・おすわり・寝そべり。neko_data.js の NEKO_SUGATA）に入れ替える。骨は無いので、毛づくろいは体を小さく揺らす
+const NSUGATA = { aruki: [window.NEKO_GLB, NEKO_H], kezukuroi: [window.NEKO_SUGATA.kezukuroi, 21], osuwari: [window.NEKO_SUGATA.osuwari, 22], nesoberi: [window.NEKO_SUGATA.nesoberi, 16] };   // [形, 高さ（絵の上の画素）]
+Promise.all(Object.entries(NSUGATA).map(([nm, [b64, taka]]) => new Promise((ok, ng) => new GLTFLoader().parse(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer, '', g => { let kata; g.scene.traverse(o => { if (o.isMesh) kata = o; }); ok([nm, kata, taka]); }, ng)))).then(katas => {
   const kage = new THREE.Mesh(new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2).scale(5, 1, 10), new THREE.MeshBasicMaterial({ color: 0x3a3020, transparent: true, opacity: .2, depthWrite: false }));
-  const hajime = ['b', 'e', 'h', 'k', 'n'];
+  const hajime = (Q.get('neko') || 'b,e,h,k,n').split(',');   // 確かめ用：?neko=点,…（5 匹のはじめの場所）
+  const mats = {}; katas.forEach(([nm, kata]) => { mats[nm] = new THREE.MeshStandardMaterial({ map: kata.material.map, roughness: 1, vertexColors: true }); mats[nm].map.anisotropy = 4; });
   NIRO.forEach((iroF, n) => {
-    const geo = kata.geometry.clone(), P = geo.attributes.position, Nn = geo.attributes.normal; geo.computeBoundingBox(); const b = geo.boundingBox, sz = b.getSize(new THREE.Vector3()), c = new Float32Array(P.count * 3), iro = new THREE.Color();
-    for (let i = 0; i < P.count; i++) iro.setHex(iroF((P.getX(i) - b.min.x) / sz.x, (P.getY(i) - b.min.y) / sz.y, (P.getZ(i) - b.min.z) / sz.z, -Nn.getY(i))).toArray(c, i * 3);
-    geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); const r = NEKO_H / Math.cos(EL) / sz.y; geo.translate(0, -b.min.y, -(b.min.z + b.max.z) / 2); geo.scale(r, r, r);
-    const root = new THREE.Group(), hon = new THREE.Group(), kg = kage.clone(); kg.position.y = .4; hon.add(new THREE.Mesh(geo, mat)); root.add(kg, hon); scene.add(root);
-    const at = hajime[n]; nekos.push({ root, hon, at, mae: null, pos: toWorld(...NP[at]), saki: null, yaw: n * 1.3, yawGoal: n * 1.3, yasumi: .5 + n * .9, ho: n });
+    const root = new THREE.Group(), hon = new THREE.Group(), kg = kage.clone(), sugata = {}; kg.position.y = .4;
+    katas.forEach(([nm, kata, taka]) => {
+      const geo = kata.geometry.clone(), P = geo.attributes.position, Nn = geo.attributes.normal; geo.computeBoundingBox(); const b = geo.boundingBox, sz = b.getSize(new THREE.Vector3()), c = new Float32Array(P.count * 3), iro = new THREE.Color();
+      for (let i = 0; i < P.count; i++) iro.setHex(iroF((P.getX(i) - b.min.x) / sz.x, (P.getY(i) - b.min.y) / sz.y, (P.getZ(i) - b.min.z) / sz.z, -Nn.getY(i))).toArray(c, i * 3);
+      geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); const r = taka / Math.cos(EL) / sz.y; geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); geo.scale(r, r, r);
+      const m = new THREE.Mesh(geo, mats[nm]); m.visible = nm === 'aruki'; hon.add(m); sugata[nm] = m; });
+    root.add(kg, hon); scene.add(root);
+    const at = hajime[n]; nekos.push({ root, hon, sugata, ima: 'aruki', at, mae: null, pos: toWorld(...NP[at]), saki: null, yaw: n * 1.3, yawGoal: n * 1.3, yasumi: .5 + n * .9, ho: n });
   });
+  if (Q.get('sugata')) Q.get('sugata').split(',').forEach((s, i) => { if (nekos[i] && NSUGATA[s]) { nekoSugata(nekos[i], s); nekos[i].yasumi = 99; nekos[i].yaw = nekos[i].yawGoal = AZ; } });   // 確かめ用：?sugata=姿,…（その姿で休ませたままにする）
 }, e => console.error('猫の形が読めません', e));
+function nekoSugata(k, s) { if (k.ima === s) return; k.sugata[k.ima].visible = false; k.sugata[s].visible = true; k.ima = s; }
+// 着いた時：長く休むなら姿を変える（高い所は寝そべりが多め）。顔が見えるよう、だいたいこちら向きに座る
+function nekoYasumu(k) {
+  const takai = NTAKAI.test(k.at), r = Math.random();
+  if (r < (takai ? .2 : .4)) { k.yasumi = takai ? .5 : Math.random() * 1.2; return; }
+  const q = Math.random(); nekoSugata(k, takai ? (q < .45 ? 'nesoberi' : q < .75 ? 'osuwari' : 'kezukuroi') : (q < .4 ? 'osuwari' : q < .75 ? 'kezukuroi' : 'nesoberi'));
+  k.yasumi = 4 + Math.random() * 7; k.yawGoal = AZ + (Math.random() - .5) * 1.7;
+}
 function nekoStep(dt) {
   nekos.forEach(k => {
-    if (!k.saki) { if ((k.yasumi -= dt) > 0) { k.hon.position.y = 0; k.hon.rotation.x = 0; } else { const c = NNB[k.at].filter(p => p !== k.mae && !(p === 'g' && kids.some(o => (o.goal || o.at) === 'neko')) && !nekos.some(o => o !== k && (o.at === p || o.sakiK === p))); const p = c.length ? kuji(c) : (nekos.some(o => o !== k && (o.at === k.mae || o.sakiK === k.mae)) ? null : k.mae);
-        if (p) { k.sakiK = p; k.saki = toWorld(...NP[p]); } else k.yasumi = 1; } }
+    if (!k.saki) { if ((k.yasumi -= dt) > 0) { k.ho += dt; k.hon.position.y = 0; k.hon.rotation.x = k.ima === 'kezukuroi' ? Math.sin(k.ho * 7) * .05 + .03 : 0; } else { const c = NNB[k.at].filter(p => p !== k.mae && !(p === 'g' && kids.some(o => (o.goal || o.at) === 'neko')) && !nekos.some(o => o !== k && (o.at === p || o.sakiK === p))); const p = c.length ? kuji(c) : (nekos.some(o => o !== k && (o.at === k.mae || o.sakiK === k.mae)) ? null : k.mae);
+        if (p) { nekoSugata(k, 'aruki'); k.sakiK = p; k.saki = toWorld(...NP[p]); k.tobu = NTOBU.has(k.at + '|' + p) ? { t: -.22, kara: k.pos.clone() } : null; } else k.yasumi = 1; } }
+    const tsuita = () => { k.pos.copy(k.saki); k.mae = k.at; k.at = k.sakiK; k.saki = k.sakiK = k.tobu = null; nekoYasumu(k); };
+    if (k.saki && k.tobu) { const o = k.tobu, d = k.saki.clone().sub(o.kara), dy = NP[k.sakiK][1] - NP[k.at][1]; k.yawGoal = Math.atan2(d.x, d.z); o.t += dt / .5;   // 飛ぶ：少しかがんでから、弧を描いて移る
+      if (o.t < 0) { k.hon.position.y = 0; k.hon.rotation.x = dy < 0 ? -.18 : .1; } else { const t = Math.min(1, o.t); k.pos.copy(o.kara).addScaledVector(d, t); k.hon.position.y = Math.sin(Math.PI * t) * (dy < 0 ? 9 : 5); k.hon.rotation.x = (dy < 0 ? -.45 : .35) * Math.cos(Math.PI * t); if (t >= 1) { k.hon.position.y = 0; k.hon.rotation.x = 0; tsuita(); } } }
+    else
     if (k.saki) { const d = k.saki.clone().sub(k.pos), len = d.length(), mv = NEKO_SP * dt; k.yawGoal = Math.atan2(d.x, d.z); k.ho += dt * 9;
       k.hon.position.y = Math.abs(Math.sin(k.ho)) * 1.1; k.hon.rotation.x = Math.sin(k.ho * 2) * .05;
-      if (len <= mv) { k.pos.copy(k.saki); k.mae = k.at; k.at = k.sakiK; k.saki = k.sakiK = null; k.yasumi = Math.random() < .45 ? 0 : 1.5 + Math.random() * 4; } else k.pos.add(d.multiplyScalar(mv / len)); }
+      if (len <= mv) tsuita(); else k.pos.add(d.multiplyScalar(mv / len)); }
     let a = k.yawGoal - k.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); k.yaw += a * Math.min(1, dt * 7); k.root.rotation.y = k.yaw; k.root.position.set(k.pos.x, 0, k.pos.z);
   });
   const P = nekos.map(k => toPic(k.pos));
