@@ -6,6 +6,7 @@
 <title>みんなでのマス（双六案）</title>
 <!-- 2026-12-30「みんなでのマスで「遊ぶ」と「緊急ミッション」が分けられてるが、入り口を同じにして、中でどちらを選ぶかにして欲しい」
      ハブの入口は場所ごとに 1 つ。ここで「遊ぶ」か「緊急ミッション」を選ぶ。?basho=koen（公園）／?basho=shou（小学校）。
+     2026-12-31「「遊ぶ」「緊急」とあるところに追加で「公園イベント」を追加して欲しい。同様に、学校とショッピングモールも」→ 出来事の一覧（公園・モール＝basho_event.html、学校＝gakkou_event.html）も選べるようにした
      盤からはここを通らない（みんなでのマス＝遊ぶ、だれかがゴール＝緊急ミッション、のまま）。写真はハブと同じ hub_e/ -->
 <style>
   :root{ --ink:#1c1f26; --sub:#5f6775; --line:#d8dce4; --bg:#f6f7f9; --c:#2e8b57 }
@@ -14,13 +15,13 @@
   .wrap{max-width:980px;margin:0 auto;padding:20px 24px 40px}
   .modoru{color:var(--sub);text-decoration:none;font-size:14px;display:inline-block;padding:6px 0} .modoru:hover{color:var(--c)}
   h1{font-size:24px;line-height:1.4;margin:6px 0 16px}
-  #erabu{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  #erabu{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
   #erabu a{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;color:inherit;text-decoration:none}
   #erabu a:hover{border-color:var(--c);box-shadow:0 3px 14px rgba(30,40,60,.14)} a:focus-visible{outline:3px solid #f2b400;outline-offset:2px}
   #erabu img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#e9ecf1}
   #erabu b{display:block;font-size:20px;padding:12px 18px 0} #erabu span{display:block;color:#3d4350;padding:2px 18px 16px}
   @media (max-width:640px){ .wrap{padding:8px 14px 20px} h1{margin:0 0 10px} #erabu{gap:12px} #erabu b{font-size:17px;line-height:1.4;padding:10px 12px 2px} #erabu span{font-size:13.5px;padding:2px 12px 12px} }
-  @media (max-width:480px){ #erabu{grid-template-columns:1fr} #erabu img{aspect-ratio:auto;height:max(110px,calc((100vh - 290px) / 2))} }   /* 狭い画面でも、2 つが一度に見えるように */
+  @media (max-width:480px){ #erabu{grid-template-columns:1fr} #erabu img{aspect-ratio:auto;height:max(90px,calc((100vh - 370px) / 3))} }   /* 狭い画面でも、3 つが一度に見えるように */
 </style>
 </head>
 <body>
@@ -31,10 +32,10 @@
 </div>
 <script>
 const BASHO = {
-  koen: { na: '公園', L: [['遊ぶ', '4 人が自分で行き先を決めて、1 回ずつ遊ぶ。', 'koen_e.html?host=0', 'koen'], ['緊急ミッション：犬から逃げろ', 'マスを押して娘を逃がす。', 'koen_e.html?mission=1&host=0', 'inu']] },
-  shou: { na: '小学校', L: [['遊ぶ', '名札の場所へ行くと、出来事が起きる。', 'gakkou_asobi.html', 'gakkou'], ['緊急ミッション：うさぎをつかまえろ', '4 人で取り合い、いちばん多くつかまえた子が勝ち。', 'gakkou_usagi.html', 'usagi']] },
-  // 2026-12-30「ハブに繋いで」：中学期＝ショッピングモール。緊急ミッションはまだ無いので「遊ぶ」だけ
-  chuu: { na: 'ショッピングモール', L: [['遊ぶ', '名札の場所へ行く。上の階へはエスカレーターで。', 'mall_asobi.html', 'mall']] },
+  koen: { na: '公園', L: [['遊ぶ', '4 人が自分で行き先を決めて、1 回ずつ遊ぶ。', 'koen_e.html?host=0', 'koen'], ['緊急ミッション：犬から逃げろ', 'マスを押して娘を逃がす。', 'koen_e.html?mission=1&host=0', 'inu'], ['公園イベント', '公園で起きる出来事の一覧。', 'basho_event.html?basho=koen', 'koen_event']] },
+  shou: { na: '小学校', L: [['遊ぶ', '名札の場所へ行くと、出来事が起きる。', 'gakkou_asobi.html', 'gakkou'], ['緊急ミッション：うさぎをつかまえろ', '4 人で取り合い、いちばん多くつかまえた子が勝ち。', 'gakkou_usagi.html', 'usagi'], ['学校イベント', '学校で起きる出来事の一覧。', 'gakkou_event.html', 'gakkou_event']] },
+  // 2026-12-30「ハブに繋いで」：中学期＝ショッピングモール。緊急ミッションはまだ無い
+  chuu: { na: 'ショッピングモール', L: [['遊ぶ', '名札の場所へ行く。上の階へはエスカレーターで。', 'mall_asobi.html', 'mall'], ['モールイベント', 'モールで起きる出来事の一覧。', 'basho_event.html?basho=chuu', 'mall_event']] },
 };
 const b = BASHO[new URLSearchParams(location.search).get('basho')] || BASHO.koen;
 document.getElementById('na').textContent = b.na; document.title = b.na + '（双六案）';
