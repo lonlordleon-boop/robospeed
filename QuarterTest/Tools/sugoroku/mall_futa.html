@@ -1,0 +1,77 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>モール 1 階と蓋（レイヤー）</title><style>body{margin:0;background:#bce1ca;font-family:"Yu Gothic UI","Meiryo",sans-serif}#L_kabe,#L_habaki,#L_hashira,#L_shikiri{display:none}svg{display:block;width:100%;height:auto}button{position:fixed;left:16px;top:16px;font:700 18px inherit;font-family:inherit;padding:10px 20px;border:0;border-radius:8px;background:#fff;color:#1f2933;box-shadow:0 1px 4px #0004;cursor:pointer}</style></head><body><svg viewBox="0 0 1920 1072" id="s"></svg><button id="b">床を外す</button><button id="b2" style="left:150px">2 階の店を外す</button><button id="b3" style="left:318px">3 階を外す</button><script src="mall_3kai.js"></script><script src="mall_2kai.js"></script><script>
+// 2026-12-30「つぎにこの天井に蓋をレイヤーで重ねて欲しい」→「ちがうな、エスカレーターの到着地点に床を」→「内部に床をはめ込む感じで」
+// 壁の上のふち・看板・エスカレーターは元の絵のまま。その内側に、何も無い壁と床を 1 枚のレイヤーで重ねる。?sou=1：レイヤーだけ（背景は透明）、?futa=0：なし
+// 前の版：dougu/_bak_1230_mall/mall_futa_1_ana.html（穴あきの蓋）・_2_kabuse.html（かぶせた蓋）
+const q=new URLSearchParams(location.search),j=L=>L.map(p=>p.join()).join(' '),o=[],K=-.2352,ue=x=>318+K*(x-104),asi=x=>ue(x)+116,uo=x=>66+.187*(x-1178),ao=x=>181+.0625*(x-1178);   // ue・asi：奥の壁の上と足元、uo・ao：右の壁
+// 「２階部分をガラスで繋げたいので高さを揃えて欲しい」：床のふちを 1 本の直線にそろえる。hy：手前（角 353 → 右の柱 1451）、cap：左の辺
+const cap=x=>367+.337*(x-80),hy=x=>459-.2378*(x-353),lay=n=>o.push(`</g><g id="L_${n}">`);
+// 「邪魔になるから、背面の壁を消そうか」（12/30）：2 階の奥の壁・右の壁・柱・仕切りを隠し、床を本当の奥の角（1183,108）まで広げる。壁のある版：dougu/_bak_1230_mall/mall_futa_6_kabe_ari.html
+const bk=x=>367+K*(x-80),yuka=[[80,367],[1950,bk(1950)],[1950,hy(1950)],[353,459]];
+const P=(L,f,s='none',w=1)=>o.push(`<polygon points="${j(L)}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/>`),l=(a,b,s,w,e='')=>o.push(`<path d="M${a.join()}L${b.join()}" stroke="${s}" stroke-width="${w}" fill="none" ${e}/>`),SEN='#5b4636';
+o.push(`<defs><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f3dfc1"/><stop offset=".6" stop-color="#ecd4b1"/><stop offset="1" stop-color="#e3c7a1"/></linearGradient><linearGradient id="kb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2c6a0"/><stop offset="1" stop-color="#efd9b8"/></linearGradient><clipPath id="c"><polygon points="${j(yuka)}"/></clipPath><filter id="z" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".03 .06" numOctaves="4" seed="4"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .38  0 0 0 0 .2  0 0 0 .5 -.2"/></filter><filter id="k" x="-.1" y="-.5" width="1.2" height="2"><feGaussianBlur stdDeviation="5"/></filter></defs>`);
+// 壁（上のふちの明るい帯は元の絵を残す）
+P([[128,ue(128)+11],[1178,ue(1178)+11],[1178,asi(1178)],[207,asi(207)],[128,cap(128)]],'url(#kb)');P([[1178,uo(1178)+11],[1451,uo(1451)+9],[1451,200],[1178,ao(1178)]],'#d9bb94');l([1178,uo(1178)+11],[1178,asi(1178)],SEN,1.1);
+lay('haikei');P([[56,300],[1100,40],[1240,40],[1451.5,90],[1451.5,hy(1451)],[1183,bk(1183)],[80,367],[56,372.6]],'#bce1ca');   // 元の絵の壁を背景の色で消す
+// 「左も右も、まだまだモールの敷地内は続く感じで」（12/30）：左右の端を画面の外まで伸ばす。1 階の左は元の絵の写し、右は床の穴も埋める。sora：ステージより後ろ（上）だけに描く型
+lay('hashi');
+{const I='<image href="mall_an/i_1kai_logo2.png" width="1920" height="1072" ',KIRI=[["ue12",1677,436,63,53],["yatai5_ramen",1530,446,211,206],["ki_ramen",1741,498,56,102]];   // 右の床を塗り直した上に戻す物
+o.push('<defs><clipPath id="sora"><polygon points="-10,-200 1930,-200 1930,221 1855,206 1840,202 1841,187 1803,178.5 1783,184 1783,187 1503,127.5 1503,110 1471,103.5 1451,109 1451,480 -10,480"/></clipPath><clipPath id="hl1"><polygon points="0,338 68,361 68,552 0,526"/></clipPath><clipPath id="hl2"><polygon points="-2,524 66.5,550.5 66.5,720 -2,720"/></clipPath><linearGradient id="yk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#efcfa9"/><stop offset=".5" stop-color="#f3d6b2"/><stop offset="1" stop-color="#ecc79c"/></linearGradient><clipPath id="hr"><polygon points="1650,497 1930,409 1930,546 1650,650"/></clipPath></defs>');
+// 左：となりの店（元の絵の店を写す）、床・手すり・土台
+P([[-2,338],[68,361],[68,552],[-2,526]],'#d5b096');o.push('<g clip-path="url(#hl1)">'+I+'transform="translate(-287 -97)"/></g><g clip-path="url(#hl2)">'+I+'transform="translate(-108 -54)"/></g>');P([[66,360],[80,364],[80,556.5],[66,550.5]],'#cfa98f');l([67.5,361],[67.5,551],SEN,1.2);l([79,365],[79,556],SEN,1);
+// 右：壁・床・土台
+P([[1853,205.5],[1922,219.5],[1922,257],[1853,241.5]],'#d9b595');l([1853,205.5],[1922,219.5],SEN,1);P([[1853,241.5],[1922,257],[1922,404],[1853,426]],'#e3be95');l([1853,241.5],[1922,257],SEN,1);P([[1853,426],[1922,404],[1922,411.5],[1853,433.5]],'#dcab78');l([1853,426],[1922,404],SEN,.7);l([1853,433.5],[1922,411.5],SEN,.8);
+P([[1650,497.5],[1922,411.5],[1922,548.5],[1650,650]],'url(#yk)');o.push('<g clip-path="url(#hr)">');for(let i=1;i<5;i++)l([1650,497.5+i*32],[1930,409+i*28.5],'#d9ad80',.9);for(let x=1470;x<1920;x+=62)l([x,430],[x+420,535],'#d9ad80',.9);o.push('</g>');
+P([[1853,574.5],[1922,548.5],[1922,555.5],[1853,581.5]],'#dba567');P([[1853,581.5],[1922,555.5],[1922,580],[1853,605.5]],'#8f7258');l([1853,581.5],[1922,555.5],'#fbe3c4',1);l([1853,605.5],[1922,580],SEN,1.2);
+for(const [n,x,y,w,h] of KIRI)o.push(`<image href="mall_an/kiri/${n}.png" x="${x}" y="${y}" width="${w}" height="${h}"/>`);}
+lay('yuka');o.push('<g clip-path="url(#sora)">');
+// ステージの後ろ：2 階の下に見える 1 階の店（名前なし）
+{const s=(a,b,h0,h1,c,w=.8)=>P([[a,hy(a)+h0],[b,hy(b)+h0],[b,hy(b)+h1],[a,hy(a)+h1]],c,w?SEN:'none',w);s(1451,1950,0,260,'#e6c8a2');for(const [a,b,c,k] of [[1500,1660,'#8f6a4a','#f3d29a'],[1684,1842,'#7f93a0','#dfe7e4'],[1866,2020,'#a8715c','#f4d5c0']]){s(a,b,10,46,c);s(a,b,50,230,k);for(let x=a+6,i=0;x<b-12;x+=19,i++)s(x,x+13,66+(i*17)%22,150,['#d9a07c','#e9c98a','#b9c4a0','#d8b0a4'][i%4],.4);s(a,b,50,54,c,.5);for(let x=a;x<=b;x+=(b-a)/3)s(x-1.5,x+1.5,50,230,c,.4);}}
+// 床
+P(yuka,'url(#g)');o.push('<g clip-path="url(#c)"><rect x="0" y="-100" width="1920" height="580" filter="url(#z)" opacity=".5"/>');
+for(let i=1;i<6;i++){const y=x=>bk(x)+i*26;l([60,y(60)],[1950,y(1950)],'#c9a67c',.9);l([60,y(60)+1.1],[1950,y(1950)+1.1],'#fff3dd',.7);}
+for(let x=141;x<1950;x+=61.3){const y=bk(x);l([x,y],[x+400,y+134.8],'#c9a67c',.9);l([x+1,y],[x+401,y+134.8],'#fff3dd',.7);}
+o.push('</g>');l([80,367],[1950,bk(1950)],SEN,1.3);
+// 左の奥へ続く床
+{const A=[[-40,cap(-40)],[80,367],[387,bk(387)],[-275,71.7]];P(A,'url(#g)');for(let i=1;i<5;i++){const x=80+i*61.3;l([x,bk(x)],[x-500,bk(x)-168.5],'#c9a67c',.9);}for(let i=1;i<9;i++){const x=80-i*61.3,y=367-i*20.66;l([x,y],[x+307,y-72.2],'#c9a67c',.9);}}
+o.push('</g>');
+// 幅木と柱（壁と一緒に隠している）
+lay('habaki');P([[199,cap(199)-2],[1178,asi(1178)-5],[1178,asi(1178)],[207,asi(207)]],'#c9a27a',SEN,.8);P([[1178,ao(1178)-7],[1451,193],[1451,198],[1178,ao(1178)-3]],'#b88f66',SEN,.8);
+lay('hashira');[[529,536,561,229,227],[1037,1041,1056,106,105],[1218,1222,1243,81,81]].forEach(([x0,x1,x2,y1,y2])=>{const f=(x1<1178?asi(x1):ao(x1))+6;P([[x0,y1-1],[x1,y1],[x1,f],[x0,f-2]],'#c9a680',SEN,1);P([[x1,y1],[x2,y2],[x2,f-(x2-x1)*.2],[x1,f]],'#ead0ad',SEN,1);});
+// 2 階の店と通路（mall_2kai.js）。?kai2=0：なし。上へはみ出すので、絵の枠を上に 150 広げる
+const K2=q.get('kai2')!=='0';if(K2)kai2(o,lay);
+// レイヤー：shikiri の後に hari（はりと看板の上のふち）・garasu・esu_dan・esu_te
+// ガラスの手すり壁：「硝子の壁も消してはいけない」。元の絵にあった所へ全部戻す（中の物が透けて写っているので、写さずに描き直す）
+const garasu=(ue2,sita2,hs)=>{const at=(A,x)=>{for(let i=0;i<A.length-1;i++)if(x<=A[i+1][0]||i===A.length-2)return A[i][1]+(A[i+1][1]-A[i][1])*(x-A[i][0])/(A[i+1][0]-A[i][0])};   // 上のふち・下のふち・柱の x
+P([...ue2,...[...sita2].reverse()],'rgba(196,224,226,.42)');for(let i=0;i<hs.length-1;i++){const d=hs[i+1]-hs[i],u=x=>[x,at(ue2,x)+3],s=x=>[x,at(sita2,x)-2];P([u(hs[i]+d*.55),u(hs[i]+d*.72),s(hs[i]+d*.38),s(hs[i]+d*.21)],'rgba(255,255,255,.34)');}
+o.push(`<polyline points="${j(sita2)}" fill="none" stroke="#6b737a" stroke-width="2.4"/><polyline points="${j(sita2.map(p=>[p[0],p[1]-.6]))}" fill="none" stroke="#c3cbd0" stroke-width=".9"/>`);for(const x of hs){l([x,at(ue2,x)],[x,at(sita2,x)],'#66717a',3);l([x-.5,at(ue2,x)],[x-.5,at(sita2,x)],'#c6cfd4',1.2);}
+o.push(`<polyline points="${j(ue2)}" fill="none" stroke="#6b4a33" stroke-width="4" stroke-linejoin="round"/><polyline points="${j(ue2.map(p=>[p[0],p[1]-.5]))}" fill="none" stroke="#c9946a" stroke-width="2.2" stroke-linejoin="round"/>`);};
+// 真ん中の仕切り（低い壁の上にガラス）。元は左右の部屋で床の高さが違った所。床を平らにつないだので、ふだんは隠す（レイヤーは残す）
+lay('shikiri');P([[541,278],[754,329],[754,363],[688,379],[541,331]],'#d3b58f',SEN,1);P([[541,278],[555,275],[754,324],[754,331]],'#f0dcc0',SEN,.8);garasu([[562,252.5],[755,304.5]],[[562,278],[755,328]],[563,617,645,685,742]);
+lay('hari');
+{const T=7,sh=(A,f)=>A.map(x=>[x,f(x)]),g=(A,f,c)=>{const u=sh(A,f);P([...u,...u.map(p=>[p[0],p[1]+T]).reverse()],c,SEN,.9);};
+P([[762,hy(762)],[858,hy(858)],[858,hy(858)+9],[762,hy(762)+9]],'#e0c5a3');
+g([-40,353],cap,'#e3c6a1');g([353,1451],hy,'#f3dfc6');o.push('<g class="migi2" clip-path="url(#sora)">');g([1451,1950],hy,'#f3dfc6');o.push('</g>');}   // ふちの石：左の辺と手前。看板・柱の上もここで切りそろえる
+lay('garasu');
+{const H=28,run=(x0,x1,f,n)=>{const A=[],B=[],X=[];for(let i=0;i<=n;i++)X.push(x0+(x1-x0)*i/n);garasu([[x0,f(x0)-H],[x1,f(x1)-H]],[[x0,f(x0)],[x1,f(x1)]],X);};run(-36,353,cap,10);run(353,850,hy,13);run(951,1450,hy,13);o.push('<g class="migi2" clip-path="url(#sora)">');run(1450,1950,hy,13);o.push('</g>');}   // 端から端まで同じ高さ
+// エスカレーター：「デザインおかしい、上り下りの二台並べて。太さはその一本分で構わない」。元は右の列にだけ段があった。同じ場所に、段のある 2 台を描き直して重ねる
+lay('esu_dan');
+const EA=[858,hy(858)],EW=[93,-22],ED=[152,187],EN=13,EH=21,ad=(...p)=>p.reduce((s,q)=>[s[0]+q[0],s[1]+q[1]],[0,0]),mu=(p,k)=>[p[0]*k,p[1]*k],W=k=>mu(EW,k),fm=[ED[0]/EN,3],ke=ED[1]/EN-3;   // fm：踏み面の奥行き、ke：段の高さ
+P([[1080,463],[1096,472],[1110,478],[1118,488],[1118,503],[1100,506],[1078,496]],'#efd5b2');P([EA,ad(EA,W(1)),ad(EA,W(1),ED),ad(EA,ED)],'#6b7882');   // 元の手すりの端を床の色で隠す・段の下地
+P([ad(EA,[-16,-4]),ad(EA,W(1),[-16,-4]),ad(EA,W(1)),EA],'#a9b3ba',SEN,.8);   // 上の乗り口
+{const b=ad(EA,ED);P([b,ad(b,W(1)),ad(b,W(1),[18,4.5]),ad(b,[18,4.5])],'#a9b3ba',SEN,.8);P([ad(b,[18,4.5]),ad(b,W(1),[18,4.5]),ad(b,W(1),[18,7]),ad(b,[18,7])],'#59656e');}   // 下の乗り口
+const gb=k=>{const p=ad(EA,W(k)),r=ad(p,ED),d=`M${ad(p,[-13,-2])}L${ad(p,[-15,-14])}Q${ad(p,[-15,-EH-3])} ${ad(p,[-6,-EH-2])}Q${ad(p,[-1,-EH-1])} ${ad(p,[4,-EH+5])}L${ad(r,[-5,-EH-6])}Q${ad(r,[1,-EH+1])} ${ad(r,[7,-EH+2])}Q${ad(r,[16,-EH+4])} ${ad(r,[16,-7])}L${ad(r,[14,2])}`;return [p,r,d]};   // 手すり 1 本（k：左から 0〜1）
+const kabe=(k,al)=>{const [p,r,d]=gb(k);o.push(`<path d="${d}L${r}L${p}Z" fill="rgba(205,224,230,${al})"/>`);P([ad(p,[-13,-4]),ad(p,[0,-3]),ad(r,[0,-3]),ad(r,[14,0]),ad(r,[14,4]),ad(r,[0,2]),ad(p,[0,2]),ad(p,[-13,0])],'#dde3e6','#4f5a63',.9);
+for(const u of [.2,.4,.6,.8]){const c=ad(p,mu(ED,u));l(ad(c,[0,-4]),ad(c,[0,-EH+1]),'rgba(120,140,150,.55)',.9);}
+o.push(`<path d="${d}" fill="none" stroke="#39434b" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#8d98a1" stroke-width="1.3" stroke-linejoin="round" transform="translate(-.4 -.9)"/>`);};
+const dan=(k0,k1)=>{const w0=W(k0),w1=W(k1);for(let i=0;i<EN;i++){const p=ad(EA,mu(ED,i/EN)),q=ad(p,fm);P([ad(p,w0),ad(q,w0),ad(q,w1),ad(p,w1)],'#93a0a9','#46525b',.6);for(const m of [.33,.66])l(ad(p,W(k0),mu(fm,m)),ad(p,W(k1),mu(fm,m)),'#7d8a94',.5);
+P([ad(q,w0),ad(q,w1),ad(q,w1,[0,ke]),ad(q,w0,[0,ke])],'#5d6a74','#46525b',.6);l(ad(q,w0,[0,.5]),ad(q,w1,[0,.5]),'#e6c65a',1.1);}};
+kabe(1,.95);dan(.53,.98);dan(.03,.48);lay('esu_te');kabe(.5,.3);
+kabe(0,.3);
+// 手前のパラソルは、下の乗り口より前にあるので元の絵を上に戻す
+o.push('<clipPath id="kasa"><path d="M1057 530L1069 523.5L1099 513L1106 510L1108 504L1113 501.5L1119 505L1121 512L1165 526V536H1057Z"/></clipPath><image href="mall_an/i_1kai_logo2.png" width="1920" height="1072" clip-path="url(#kasa)"/>');
+const e=document.getElementById('s'),b=document.getElementById('b'),sou=q.get('sou');e.innerHTML=(sou?'':'<image href="mall_an/i_1kai_logo2.png" width="1920" height="1072"/><rect y="-420" width="1920" height="422.5" fill="#bce1ca"/>')+`<g id="futa"><g id="L_kabe">${o.join('')}</g></g>`;
+let on=q.get('futa')!=='0';const S=()=>{document.getElementById('futa').style.display=on?'':'none';b.textContent=on?'床を外す':'床を張る'};b.onclick=()=>{on=!on;S()};S();const b2=document.getElementById('b2'),G2=[...e.querySelectorAll('[id^=L_2_]')];let on2=K2;b2.onclick=()=>{on2=!on2;G2.forEach(g=>g.style.display=on2?'':'none');b2.textContent=on2?'2 階の店を外す':'2 階の店を置く'};const G3=[...e.querySelectorAll('[id^=L_3_]')],K3=K2&&q.get('kai3')!=='0',b3=document.getElementById('b3');let on3=K3;const S3=()=>{G3.forEach(g=>g.style.display=on3?'':'none');b3.textContent=on3?'3 階を外す':'3 階を置く';e.querySelectorAll('.migi2').forEach(g=>g.style.display=on3?'none':'')};S3();   // migi2：右へ続く 2 階のガラス。3 階がある時は床と壁で隠れるので消す
+b3.onclick=()=>{on3=!on3;S3()};b2.addEventListener('click',()=>{on3=on2&&K3;S3()});if(sou||q.get('plain')||!K3)b3.style.display='none';
+if(K2)e.setAttribute('viewBox',K3?'0 -420 1920 1492':'0 -150 1920 1222');
+if(sou||q.get('plain')||!K2)b2.style.display='none';if(sou||q.get('plain')){b.style.display='none';if(sou)document.body.style.background='none'}
+</script></body></html>

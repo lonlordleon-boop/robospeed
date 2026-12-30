@@ -1,0 +1,196 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>モール 1 階のレイヤー（元の絵を切り分け）</title>
+<style>
+body{margin:0;background:#b9dcc8;font-family:"Yu Gothic UI","Meiryo",sans-serif;color:#1f2933;display:flex;height:100vh;overflow:hidden}
+#e{flex:1;position:relative;overflow:hidden}
+#w{position:absolute;left:0;top:0;width:1920px;height:1072px;transform-origin:0 0}
+#w img,#w svg{position:absolute;transition:opacity .12s}#w svg{left:0;top:0;z-index:1}#w>svg{overflow:visible}#w img.mae{z-index:2}#w span{z-index:3}
+#w.usui img,#w.usui svg{opacity:.18}#w.usui .hikaru{opacity:1}
+#w span{position:absolute;transform:translate(-50%,-50%);font:700 11px/1 "Yu Gothic UI","Meiryo",sans-serif;background:#fffd;color:#1f2933;padding:2px 4px;border-radius:3px;white-space:nowrap;pointer-events:none;display:none}
+#w.namae span{display:block}
+aside{width:300px;background:#fff;box-shadow:-1px 0 4px #0002;display:flex;flex-direction:column}
+header{padding:12px 14px;border-bottom:1px solid #e3e8ee}
+h1{font-size:16px;margin:0 0 8px}
+header button{font:700 13px inherit;font-family:inherit;padding:6px 10px;margin:0 4px 4px 0;border:1px solid #cbd2d9;border-radius:6px;background:#f5f7fa;cursor:pointer}
+#l{flex:1;overflow:auto;padding:6px 0}
+details{border-bottom:1px solid #eef1f4}
+summary{display:flex;align-items:center;gap:8px;padding:8px 14px;font-weight:700;font-size:15px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary i{margin-left:auto;font-style:normal;font-weight:400;font-size:12px;color:#7b8794}
+label{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 36px;font-size:14px;cursor:pointer}
+label:hover,summary:hover{background:#f0f4f8}
+input{width:17px;height:17px;margin:0}
+</style></head><body>
+<div id="e"><div id="w"></div></div>
+<aside><header><h1>1 階のレイヤー</h1><button id="zen">全部出す</button><button id="kesu">全部隠す</button><button id="na">名前を出す</button></header><div id="l"></div></aside>
+<script src="mall_layer_data.js"></script>
+<!-- 「２階のレイヤーを重ねて」（12/30）：2 階の下図 mall_2kai.js を、今の壁・看板の上の線（婦人服の左の角 355.5,441.5 から、右はステージの柱、左は雑貨の端）に合わせて重ねる -->
+<script>window.MALL={F:[355.5,441.5],U:[1095.5,-281.3],V:[-289.5,-84.5],gamen:1};var K3=false</script><script src="mall_3kai.js"></script><script src="mall_2kai.js"></script><!-- 「３階を足して」（12/30）：3 階の下図 mall_3kai.js も同じ線に合わせて重ねる -->
+<script>
+// 2026-12-30「全てレイヤーで分けろ！…元の渡した絵から、切り分けろ！」「レイヤーで切り分けた上で、ダメな部分を細かく修正する。指示するから自分で変更しないように」
+// 元の 1 階の絵（mall_an/i_1kai_logo2.png）を、その場で切り分けただけ。絵は何も変えていない。切り分けは dougu/mall/layer.mjs。隠した所は穴（背景の色）になる
+const A=window.MALL_LAYER,w=document.getElementById('w'),l=document.getElementById('l'),E={},G={};
+// 「エスカレーターを変更してたものと変更」（12/30）：前に決めた、段のある上り・下りの 2 台（mall_futa.html の描き方そのまま。「デザインおかしい、上り下りの二台並べて。太さはその一本分で構わない」）を、元の絵のエスカレーターの上に重ねる。元の絵のレイヤーは残してある
+const ESU2=(()=>{const o=[],j=L=>L.map(p=>p.join()).join(' '),hy=x=>459-.2378*(x-353);
+const P=(L,f,s='none',w=1)=>o.push(`<polygon points="${j(L)}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/>`),l=(a,b,s,w,e='')=>o.push(`<path d="M${a.join()}L${b.join()}" stroke="${s}" stroke-width="${w}" fill="none" ${e}/>`),SEN='#5b4636';
+const EA=[858,hy(858)],EW=[93,-22],ED=[152,187],EN=13,EH=21,ad=(...p)=>p.reduce((s,q)=>[s[0]+q[0],s[1]+q[1]],[0,0]),mu=(p,k)=>[p[0]*k,p[1]*k],W=k=>mu(EW,k),fm=[ED[0]/EN,3],ke=ED[1]/EN-3;   // fm：踏み面の奥行き、ke：段の高さ
+P([[1080,463],[1096,472],[1110,478],[1118,488],[1118,503],[1100,506],[1078,496]],'#efd5b2');P([EA,ad(EA,W(1)),ad(EA,W(1),ED),ad(EA,ED)],'#6b7882');   // 元の手すりの端を床の色で隠す・段の下地
+P([ad(EA,[-16,-4]),ad(EA,W(1),[-16,-4]),ad(EA,W(1)),EA],'#a9b3ba',SEN,.8);   // 上の乗り口
+{const b=ad(EA,ED);P([b,ad(b,W(1)),ad(b,W(1),[18,4.5]),ad(b,[18,4.5])],'#a9b3ba',SEN,.8);P([ad(b,[18,4.5]),ad(b,W(1),[18,4.5]),ad(b,W(1),[18,7]),ad(b,[18,7])],'#59656e');}   // 下の乗り口
+const gb=k=>{const p=ad(EA,W(k)),r=ad(p,ED),d=`M${ad(p,[-13,-2])}L${ad(p,[-15,-14])}Q${ad(p,[-15,-EH-3])} ${ad(p,[-6,-EH-2])}Q${ad(p,[-1,-EH-1])} ${ad(p,[4,-EH+5])}L${ad(r,[-5,-EH-6])}Q${ad(r,[1,-EH+1])} ${ad(r,[7,-EH+2])}Q${ad(r,[16,-EH+4])} ${ad(r,[16,-7])}L${ad(r,[14,2])}`;return [p,r,d]};   // 手すり 1 本（k：左から 0〜1）
+const kabe=(k,al)=>{const [p,r,d]=gb(k);o.push(`<path d="${d}L${r}L${p}Z" fill="rgba(205,224,230,${al})"/>`);P([ad(p,[-13,-4]),ad(p,[0,-3]),ad(r,[0,-3]),ad(r,[14,0]),ad(r,[14,4]),ad(r,[0,2]),ad(p,[0,2]),ad(p,[-13,0])],'#dde3e6','#4f5a63',.9);
+for(const u of [.2,.4,.6,.8]){const c=ad(p,mu(ED,u));l(ad(c,[0,-4]),ad(c,[0,-EH+1]),'rgba(120,140,150,.55)',.9);}
+o.push(`<path d="${d}" fill="none" stroke="#39434b" stroke-width="4.4" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#8d98a1" stroke-width="1.3" stroke-linejoin="round" transform="translate(-.4 -.9)"/>`);};
+const dan=(k0,k1)=>{const w0=W(k0),w1=W(k1);for(let i=0;i<EN;i++){const p=ad(EA,mu(ED,i/EN)),q=ad(p,fm);P([ad(p,w0),ad(q,w0),ad(q,w1),ad(p,w1)],'#93a0a9','#46525b',.6);for(const m of [.33,.66])l(ad(p,W(k0),mu(fm,m)),ad(p,W(k1),mu(fm,m)),'#7d8a94',.5);
+P([ad(q,w0),ad(q,w1),ad(q,w1,[0,ke]),ad(q,w0,[0,ke])],'#5d6a74','#46525b',.6);l(ad(q,w0,[0,.5]),ad(q,w1,[0,.5]),'#e6c65a',1.1);}};
+kabe(1,.95);dan(.53,.98);dan(.03,.48);kabe(.5,.3);
+kabe(0,.3);
+return o.join('')})();
+// 「看板の上面を婦人服に合わせろ」→ 赤い線の絵 →「看板と壁の高さを合わせろってことや」（12/30）：壁の上を、婦人服の壁の上の高さの 1 本の線にそろえる。
+// 線：婦人服の左の角（355.5,441.5）から、右はステージの柱（1451）へ yF、左は雑貨の端（66）へ yL。足りない所に壁（元の絵から測った色）と、婦人服と同じ上の面の帯を図形で足す。元の絵のレイヤーは変えていない
+const KABE2=(()=>{
+// →「看板の大きさをその高さに合わせる、本屋は奥まで背景色を入れる。エスカレーターに壁を入れるな！」「上の面を意識して描いてないやろ？立体的に作れよ」（12/30）
+// 壁は厚み 9 の箱として描く：手前の面（F）と、奥へずらした上の面（平行四辺形）。正面の壁の厚みは左上（V）へ、左の壁の厚みは右上（U）へ。
+// 看板は元の絵の看板（上の面つき）をそのまま大きくして線の高さに合わせる。本屋はこげ茶をステージの柱まで。エスカレーターの所（857〜951）には壁を入れない。前の版：dougu/_bak_1230_mall/mall_layer_4_rittai_mae.html
+const yF=x=>441.5-.2568*(x-355.5),F=x=>yF(x)+5,yL=x=>441.5-.292*(355.5-x),F2=x=>yL(x)+4.67,j=L=>L.map(p=>p.map(v=>+v.toFixed(1)).join()).join(' '),o=[],IMG='<image href="mall_an/i_1kai_logo2.png" width="1920" height="1072" ';
+const men=(L,f,s)=>o.push(`<polygon points="${j(L)}" fill="${f}"${s?` stroke="${s}" stroke-width=".8" stroke-linejoin="round"`:''}/>`),sen=(p,q,s,w=1.2)=>o.push(`<path d="M${j([p])}L${j([q])}" stroke="${s}" stroke-width="${w}" fill="none"/>`);
+o.push(`<defs><clipPath id="kz"><polygon points="77.5,368.2 291.5,431 291.5,437.5 285.5,441.5 285.5,492 77.5,423"/></clipPath><clipPath id="hs"><polygon points="1088,293.9 1281,242.9 1281,281.8 1088,334.3"/></clipPath><clipPath id="hb"><polygon points="${j([[951,F(951)],[1451,F(1451)],[1451,241],[1287,282.5],[951,373]])}"/></clipPath><linearGradient id="hk" gradientUnits="userSpaceOnUse" x1="951" y1="0" x2="1451" y2="0"><stop offset="0" stop-color="#4f422e"/><stop offset=".45" stop-color="#5d4f3c"/><stop offset="1" stop-color="#675947"/></linearGradient><filter id="hbk" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="5"/></filter><mask id="hm" maskUnits="userSpaceOnUse" x="900" y="100" width="600" height="320"><polygon points="1060,284 1342,208.4 1342,251 1060,326.6" fill="#fff" filter="url(#hbk)"/></mask></defs>`);
+// 左の壁（雑貨の側）：手前の面 → 上の面
+men([[66,F2(66)],[352,F2(352)],[352,464],[287,444],[287,432],[80,367],[66,367]],'#d2af91');
+men([[66,F2(66)],[352,F2(352)],[355.5,441.5],[66,yL(66)]],'#ecd3b1','#b3957a');
+// 雑貨の看板：下の辺を動かさずに縦へ 1.18 倍（上の面ごと）
+o.push('<g transform="matrix(1,-0.06007,0,1.18,0,-71.32)">'+IMG+'clip-path="url(#kz)"/></g>');
+// 正面の壁：コスメの右の店の上（765〜857）。エスカレーターの所は空ける
+men([[765,F(765)],[857,F(857)],[857,346.5],[765,365.5]],'#e3c4a6');
+// 「縦線も」（12/30）：壁の右はし（エスカレーターとの境）の縦の線を、両わきの壁の色でぬって消す。店の紫の枠より上だけ
+// →「柱の線は書いて」（12/30）：縦の線を消したぬりは外し（前の版：dougu/_bak_1230_mall/mall_layer_6_tatesen_keshi.html）、壁の右はしの線を、足した壁の上まで続けて描く。左の柱との境の線も上まで
+// →（線を描いた絵つきで、12/30）柱の線＝左の柱（コスメとの間）の右のふちの線だった。右はしの線は読み違いなので、消した状態へ戻す。柱の線は、柱のてっぺんから店の紫の枠まで、柱の左の線と同じ色で描く。前の版：dougu/_bak_1230_mall/mall_layer_7_hashira_mae.html
+o.push('<linearGradient id="tk" gradientUnits="userSpaceOnUse" x1="0" y1="346" x2="0" y2="372"><stop offset="0" stop-color="#dcbca2"/><stop offset=".5" stop-color="#d6b69c"/><stop offset="1" stop-color="#cdae95"/></linearGradient><filter id="tkb" x="-40%" y="-10%" width="180%" height="120%"><feGaussianBlur stdDeviation="1.1 0.4"/></filter><polygon points="853.8,346 860.6,344.6 860.6,371.4 853.8,372.9" fill="url(#tk)" filter="url(#tkb)"/>');
+sen([765.2,342],[765.2,396.6],'#b2a090',1.9);
+men([[765,F(765)],[857,F(857)],[848.5,F(857)-2.9],[765,yF(765)]],'#f9d8b0','#c4a684');
+// 本屋：壁の左の端の面（厚み）→ 上の面 → こげ茶の帯（柱まで）→ 大きくした看板
+men([[951,F(951)],[942.5,F(951)-2.9],[942.5,370],[951,373]],'#bf9f82','#a88a6c');
+men([[951,F(951)],[1451,F(1451)],[1442.5,F(1451)-2.9],[942.5,F(951)-2.9]],'#f9d8b0','#c4a684');
+// 「本のアイコンと文字は中央へ、文字の上の線は消して、文字サイズ、アイコンサイズも一回り小さく」（12/30）：帯はこげ茶に木目の筋、印と字は元の絵を 1.55 倍にして帯の真ん中へ（周りはぼかしてなじませる）。上の明るい線・こい線は無し。前の版：dougu/_bak_1230_mall/mall_layer_5_honya_ookii.html
+men([[951,F(951)],[1451,F(1451)],[1451,241],[1287,282.5],[951,373]],'url(#hk)');
+
+
+o.push('<g clip-path="url(#hb)" mask="url(#hm)"><g transform="translate(1201 265.8) scale(1.55) translate(-1184.5 -288.8)">'+IMG+'clip-path="url(#hs)"/></g></g>');
+
+// 「硝子の壁を看板の上に並べて、その際に上に厚みが無い場合は修正して」（12/30）：婦人服・コスメの看板の上には上の面が無かったので、ほかの壁と同じ厚みの上の面を足す（上に残っていたガラスの切れはしは、背景の色でぬって消す）
+men([[355.5,yF(355.5)-7],[765,yF(765)-7],[765,yF(765)+.5],[355.5,yF(355.5)+.5]],'#bce1ca');
+men([[355.5,F(355.5)],[765,F(765)],[765,yF(765)],[355.5,yF(355.5)]],'#f9d8b0','#c4a684');
+return o.join('')})();
+// ガラスの手すり壁：壁・看板の上の面の真ん中に、左の端からステージの柱まで並べる（エスカレーターの所は空ける）。描き方は mall_futa.html の garasu と同じ
+const GARASU2=(()=>{const yF=x=>441.5-.2568*(x-355.5),yL=x=>441.5-.292*(355.5-x),j=L=>L.map(p=>p.map(v=>+v.toFixed(1)).join()).join(' '),o=[],H=28;
+const P=(L,f)=>o.push(`<polygon points="${j(L)}" fill="${f}"/>`),l=(p,q,s,w)=>o.push(`<path d="M${j([p])}L${j([q])}" stroke="${s}" stroke-width="${w}" fill="none"/>`);
+const run=(x0,x1,f)=>{const n=Math.max(1,Math.round((x1-x0)/40)),X=[];for(let i=0;i<=n;i++)X.push(x0+(x1-x0)*i/n);const u=x=>f(x)-H,ue=[[x0,u(x0)],[x1,u(x1)]],si=[[x0,f(x0)],[x1,f(x1)]];
+P([...ue,...[...si].reverse()],'rgba(196,224,226,.42)');for(let i=0;i<n;i++){const d=X[i+1]-X[i],a=x=>[x,u(x)+3],b=x=>[x,f(x)-2];P([a(X[i]+d*.55),a(X[i]+d*.72),b(X[i]+d*.38),b(X[i]+d*.21)],'rgba(255,255,255,.34)');}
+o.push(`<polyline points="${j(si)}" fill="none" stroke="#6b737a" stroke-width="2.4"/><polyline points="${j(si.map(p=>[p[0],p[1]-.6]))}" fill="none" stroke="#c3cbd0" stroke-width=".9"/>`);for(const x of X){l([x,u(x)],[x,f(x)],'#66717a',3);l([x-.5,u(x)],[x-.5,f(x)],'#c6cfd4',1.2);}
+o.push(`<polyline points="${j(ue)}" fill="none" stroke="#6b4a33" stroke-width="4" stroke-linecap="round"/><polyline points="${j(ue.map(p=>[p[0],p[1]-.5]))}" fill="none" stroke="#c9946a" stroke-width="2.2" stroke-linecap="round"/>`);};
+run(68,353,x=>yL(x)+2.3);run(357,853,x=>yF(x)+2.5);run(966,1449,x=>yF(x)+2.5);
+return o.join('')})();
+A.splice(A.findIndex(o=>o.n==='esukare'),0,{n:'kabe_ue',g:'壁の足し',t:'壁と看板を婦人服の高さにそろえた分',svg:KABE2,cx:1100,cy:270});
+{const i=A.findIndex(o=>o.n==='esukare');A[i].t='元の絵のまま';A.splice(i+1,0,{n:'esukare2',g:'エスカレーター',t:'変えた物（上り下りの 2 台）',
+// 「エスカレーターの優先順位をその壁の裏へ」（12/30）：左の壁（コスメの右の店の上の壁）の形でエスカレーターを切り抜き、壁の後ろに回す
+svg:'<defs><clipPath id="ek"><path clip-rule="evenodd" d="M0 0H1920V1072H0ZM700 353L848.5 314.9L857 317.7V560H700Z"/></clipPath></defs><polygon points="857,316 886,316 990,468 966,468 857,337" fill="#d6b79d"/><g clip-path="url(#ek)"><g transform="matrix(1,.0343,0,1.145,0,-110.9)">'+ESU2+'</g></g>',cx:990,cy:400});}   // 「エスカレーター前に穴がある」（12/30）：降り口が 2 階の床より 26〜28 低かった。足元の線を動かさずに縦へ 1.145 倍して、降り口を床のふちまで届かせる
+// 「一階の店舗入り口から奥の絵を消す」（12/30）：店の入り口から奥は「店の中」のレイヤーに分け、初めから隠す（消した所は穴＝背景の色）。チェックを入れると元の絵が戻る
+// →「たぶん間違ってるな、入り口から見える奥行きは残す、上から視点の奥を消す」（12/30）：店の中は出したまま。上から見えている奥（上の階と壁）を初めから隠す
+A.splice(A.findIndex(o=>o.n==='esukare2')+1,0,{n:'garasu_ue',g:'ガラスの手すり',t:'壁・看板の上に並べたガラス',svg:GARASU2,cx:700,cy:330});
+// 2 階：床と、mall_2kai.js のレイヤー（lay の名前ごとに 1 枚）。ガラスの手すりより下、エスカレーターより上に入れる
+{const M=window.MALL,F=M.F,U=M.U,V=M.V,pt=(u,v)=>[F[0]+u*U[0]+v*V[0],F[1]+u*U[1]+v*V[1]].map(n=>+n.toFixed(1)).join(),o=[],L=[];let cur='2_yuka';const lay=n=>{L.push([cur,o.splice(0).join('')]);cur=n};
+o.push('<defs><clipPath id="sora"><polygon points="-10,-400 1930,-400 1930,221 1855,206 1840,202 1841,187 1803,178.5 1783,184 1783,187 1503,127.5 1503,110 1471,103.5 1451,109 1451,480 -10,480"/></clipPath><linearGradient id="g2y" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f3dfc1"/><stop offset=".6" stop-color="#ecd4b1"/><stop offset="1" stop-color="#e3c7a1"/></linearGradient></defs><polygon points="'+[pt(0,0),pt(1,0),pt(1,1),pt(0,1)].join(' ')+'" fill="url(#g2y)" stroke="#5b4636" stroke-width=".9" stroke-linejoin="round"/><polygon clip-path="url(#sora)" points="'+[pt(1,0),pt(1.5,0),pt(1.5,1),pt(1,1)].join(' ')+'" fill="#e3c7a1"/>');   // 右の続きの床は、ステージより後ろだけ（sora は mall_futa.html と同じ型）
+kai2(o,lay);L.push([cur,o.join('')]);
+const NM={'2_yuka':'2 階の床','2_tsuzuki':'2 階の右の続き','2_mise_naka':'2 階の店の中','2_mise':'2 階の店','2_tsuuro':'2 階の通路','2_esu':'2 階のエスカレーター（上り）','2_esu_kudari':'2 階のエスカレーター（下り）'};
+let i=A.findIndex(o=>o.n==='garasu_ue');for(const [n,s] of L)if(s)A.splice(n==='2_yuka'?(i++,A.findIndex(o=>o.n==='esukare2')):i++,0,{n,g:n.startsWith('3_')?'3 階':'2 階',t:NM[n]||n.replace(/^3_/,'3 階 '),svg:'<g>'+s.replace(/^<\/g>/,'')+'</g>',cx:700,cy:200});}
+// 「１で」（12/30）：Higgsfield が描き直した 2 階の絵（mall_an/k2_a.png → 背景を抜いて床の手前を切った mall_an/layer/k2_e.png、道具 dougu/mall/nuki2.mjs）を重ねる。床の欠けた所は下図の床が見える。下図の店・通路・エスカレーターは初めは隠す
+A.splice(A.findIndex(o=>o.n==='2_yuka')+1,0,{n:'k2_e',g:'2 階',t:'2 階の絵（Higgsfield）',svg:'<image href="mall_an/layer/k2_e.png" x="0" y="-190" width="1920" height="823"/>',cx:700,cy:150});
+// 3 階も同じように Higgsfield の絵（mall_an/k3_a.png → mall_an/layer/k3_e.png）を重ね、下図の 3 階は初めは隠す（12/30）。柱と床（3_hashira・3_yuka）だけは、絵のすき間を埋めるために下に敷いたまま出す
+// 「トイレの案内を通路沿いに出す感じで…モールらしく高級なデザインに…入り口上の看板の場所は消してね あと、奥への壁は要らない。」（12/30）
+// （図で指示、12/30）「奥の壁」は無し・「こっちの壁は居る」（映画館側の壁）・「入り口は要らない 猫カフェの壁と映画館の壁があれば良い」→ 入り口の壁を無くし、映画館側の壁の面と床を描いて、奥へ抜ける通路にした。案内板は映画館側の壁に付ける。立て看板の版：dougu/_bak_1230_mall/mall_layer_15_toire_tatekanban.html
+//  k3m＝トイレの奥の、上から見えていた壁を抜く型。入り口の上の白い看板は壁の色でぬる。案内板は通路に立てる別のレイヤー。前の版：dougu/_bak_1230_mall/mall_layer_14_toire_mae.html
+const K3E='<defs><mask id="k3m" maskUnits="userSpaceOnUse" x="0" y="-370" width="1920" height="823"><rect x="0" y="-370" width="1920" height="823" fill="#fff"/><polygon points="862.6,-203.6 958.6,-227.4 958.4,-224.9 1081.5,-191.6 1080,-192 978.8,-167 864.5,-200.4" fill="#000"/><polygon points="-2,-240 101.5,-240 101.5,48.5 -2,71" fill="#000"/><polygon points="101,-240 216,-240 216,-153.2 101,-121.5" fill="#000"/></mask></defs><image href="mall_an/layer/k3_e.png" x="0" y="-370" width="1920" height="823" mask="url(#k3m)"/><defs><linearGradient id="toiK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d9cb"/><stop offset="1" stop-color="#d6c5b3"/></linearGradient></defs><polygon points="988.75,-51 1078.8,-25.7 988.75,-3.3" fill="#ead2b3"/><path d="M988.75 -27.9L1034 -14.6M1034.5 -38.2L1034.5 -14.7" stroke="#d8bb97" stroke-width=".6" fill="none"/><polygon points="960.5,-222.5 1079,-189.5 1079,-25.7 988.75,-51 988.75,-163.2 962.5,-171 960.5,-171.6" fill="url(#toiK)"/><polygon points="988.75,-53.7 1079,-28.4 1079,-25.7 988.75,-51" fill="#cbae8b"/><polygon points="958,-225 1083,-191.5 1079,-189.5 960.5,-222.5" fill="#f4e6d2" stroke="#8b6b4f" stroke-width=".6" stroke-linejoin="round"/><polygon points="978.6,-160.6 988.75,-163.2 988.75,-3.3 978.6,-.6" fill="#f4e4cd"/><polygon points="962.5,-165.25 978.3,-160.8 988.75,-163.2 962.5,-171" fill="#f8e9d4"/><path d="M962.5 -165.25L978.3 -160.8L988.75 -163.2L962.5 -171M978.3 -160.8V-.6" stroke="#6f5245" stroke-width=".7" fill="none" stroke-linejoin="round"/><path d="M988.75 -163.2V-3.3M1079 -189.5V-25.7M988.75 -51L1079 -25.7" stroke="#8b6b4f" stroke-width=".6" fill="none"/><polygon points="1079.2,-189.8 1085.5,-191.4 1085.5,-143.5 1079.2,-143.5" fill="#3b2f33"/><polygon points="1079.2,-193.4 1085.5,-195 1085.5,-191.2 1079.2,-189.6" fill="#6a4a43"/>';
+const TOIRE=(()=>{const hito=(x,c,onna)=>`<circle cx="${x}" cy="5.2" r="1.7" fill="${c}"/>`+(onna?`<path d="M${x-1.3} 7.6h2.6l2.3 6.6h-1.9v4.2h-1.3v-4.2h-.8v4.2h-1.3v-4.2h-1.9z" fill="${c}"/>`:`<path d="M${x-2.4} 7.6h4.8v5.6h-1.1v5.2h-1.2v-5h-.2v5h-1.2v-5.2h-1.1z" fill="${c}"/>`);
+ return '<g transform="matrix(1,.281,0,1,996,-152)">'
+ +'<rect x="1.2" y="1.6" width="78" height="23" rx="1.2" fill="rgba(60,40,25,.28)"/>'
+ +'<rect x="0" y="0" width="78" height="23" rx="1.2" fill="#2c2420" stroke="#c9a868" stroke-width=".8"/><rect x="1.8" y="1.8" width="74.4" height="19.4" rx=".6" fill="none" stroke="#8d7447" stroke-width=".35"/>'
+ +'<text x="5" y="11.2" font-family="Georgia,\'Times New Roman\',serif" font-size="8.2" letter-spacing="1.5" fill="#ecd7a4">TOILET</text>'
+ +'<path d="M44 16.6H8" stroke="#c9a868" stroke-width=".9" fill="none"/><path d="M5 16.6l4.6-2.3v4.6z" fill="#c9a868"/>'
+ +hito(55,'#e8b9b0',1)+'<path d="M61.5 4v15" stroke="#8d7447" stroke-width=".5"/>'+hito(68,'#a9c4de',0)+'</g>';})();
+A.splice(A.findIndex(o=>o.n==='2_tsuuro'),0,{n:'k3_e',g:'3 階',t:'3 階の絵（Higgsfield）',svg:K3E,cx:900,cy:-60},{n:'toire_annai',g:'3 階',t:'トイレの案内板',svg:TOIRE,cx:1035,cy:-130});
+const KAKUSU0=['haikei','2_tsuzuki','3_tsuzuki','haikei_heikou','上の階と壁','2_mise_naka','2_mise','2_tsuuro','3_kabe','3_mise','3_shoumen','3_tsuuro','3_garasu'];   // 3 階を足したので、2〜3 階のエスカレーターは下図の物を上に出す（絵のエスカレーターは 3 階の床に隠れるため）
+const OOKII=['床と土台','上の階と壁','店','店の中','エスカレーター','ステージ'];
+// 「１～３階の開いてる部分を背景として、別で描いて」（12/30）→「全体の後ろに 1 枚」「まず図形で下図」。ミントの所に、奥へ続くモール（1 階の床の続き・遠くの壁と 3 段の店）をうすく描いた下図。全部の絵の後ろ（z-index -1）
+// 「違う」「前に、このショッピングモールは、まだまだ広いって言って、一度描いてた筈だ。それをレイヤー一番奥の背景として描けと言っている」（12/30）
+//  → 遠くの壁の下図はやめ（dougu/_bak_1230_mall/mall_layer_18_haikei_tooikabe.html）、mall_futa.html の「左右の端を画面の外まで伸ばす」絵（1 階の左のとなりの店・右の壁と床と土台）をここへ写し、2 階・3 階の続きの建物（2_tsuzuki・3_tsuzuki）と一緒に、種類「背景」としていちばん奥（z-index -1）に置く
+const HAIKEI=(()=>{const o=[],SEN='#6b4a3a',s=q=>q.map(p=>p.join(',')).join(' '),P=(q,f)=>o.push('<polygon points="'+s(q)+'" fill="'+f+'"/>'),l=(a,b,c,w)=>o.push('<path d="M'+a.join(' ')+'L'+b.join(' ')+'" stroke="'+c+'" stroke-width="'+w+'" fill="none"/>'),I='<image href="mall_an/i_1kai_logo2.png" width="1920" height="1072" ';
+ o.push('<defs><clipPath id="hl1"><polygon points="0,338 68,361 68,552 0,526"/></clipPath><clipPath id="hl2"><polygon points="-2,524 66.5,550.5 66.5,641 -2,610.5"/></clipPath><linearGradient id="hyk" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#efcfa9"/><stop offset=".5" stop-color="#f3d6b2"/><stop offset="1" stop-color="#ecc79c"/></linearGradient><clipPath id="hr"><polygon points="1650,497 1930,409 1930,546 1650,650"/></clipPath></defs>');
+ // 左：となりの店（元の絵の店を写す）、床・手すり・土台
+ P([[-2,338],[68,361],[68,552],[-2,526]],'#d5b096');o.push('<g clip-path="url(#hl1)">'+I+'transform="translate(-287 -97)"/></g><g clip-path="url(#hl2)">'+I+'transform="translate(-108 -54)"/></g>');P([[66,360],[80,364],[80,556.5],[66,550.5]],'#cfa98f');l([67.5,361],[67.5,551],SEN,1.2);l([79,365],[79,556],SEN,1);
+ // 右：壁・床・土台
+ P([[1853,205.5],[1922,219.5],[1922,257],[1853,241.5]],'#d9b595');l([1853,205.5],[1922,219.5],SEN,1);P([[1853,241.5],[1922,257],[1922,404],[1853,426]],'#e3be95');l([1853,241.5],[1922,257],SEN,1);P([[1853,426],[1922,404],[1922,411.5],[1853,433.5]],'#dcab78');l([1853,426],[1922,404],SEN,.7);l([1853,433.5],[1922,411.5],SEN,.8);
+ P([[1650,497.5],[1922,411.5],[1922,548.5],[1650,650]],'url(#hyk)');o.push('<g clip-path="url(#hr)">');for(let i=1;i<5;i++)l([1650,497.5+i*32],[1930,409+i*28.5],'#d9ad80',.9);for(let x=1470;x<1920;x+=62)l([x,430],[x+420,535],'#d9ad80',.9);o.push('</g>');
+ P([[1853,574.5],[1922,548.5],[1922,555.5],[1853,581.5]],'#dba567');P([[1853,581.5],[1922,555.5],[1922,580],[1853,605.5]],'#8f7258');l([1853,581.5],[1922,555.5],'#fbe3c4',1);l([1853,605.5],[1922,580],SEN,1.2);
+ return o.join('');})();
+for(const o of A)if(o.n==='2_tsuzuki'||o.n==='3_tsuzuki')o.g='背景';
+// 「なんかゴミ入ってる」（12/30）：1 階の左のとなりの店の下に写っていた床の映りこみを切り（hl2 の下を土台の線まで）、2 階・3 階の続きの、映画館の右のはしからはみ出す切れはしを切る（x 1900 より右）
+for(const n of ['2_tsuzuki','3_tsuzuki']){const o=A.find(o=>o.n===n);o.svg='<defs><clipPath id="k'+n+'"><rect x="-600" y="-500" width="2500" height="1800"/></clipPath></defs><g clip-path="url(#k'+n+')">'+o.svg+'</g>';}
+A.unshift({n:'haikei',g:'背景',t:'1 階の左右の続き',svg:HAIKEI,cx:960,cy:500});
+// 「トイレの壁を延長したように、平行四辺形内に収まる部分の背景を追加して欲しい」（12/30）→ 聞いた答え：平行四辺形＝「1 階の土台の形」、描く物＝「壁と床だけ」
+//  土台の四すみ（床の面）L・B・R と奥のすみ T=L+R-B。奥の 2 辺（L–T・T–R）に、1 階の床から 3 階の壁の上までの無地の壁を立て、トイレの壁はその壁まで延ばす。2 階・3 階の床は左の端の続きだけ（吹き抜けにふたをしないため）。高さ：1→2 階 200、2→3 階 167、3 階の壁 164
+const HEIKOU=(()=>{const o=[],L=[0,557],B=[827,977],Rr=[1920,563],T=[L[0]+Rr[0]-B[0],L[1]+Rr[1]-B[1]],H2=200,H3=367,HT=531,up=(p,h)=>[p[0],p[1]-h],s=q=>q.map(p=>p.map(v=>+v.toFixed(1)).join(',')).join(' '),SEN='#8b6b4f';
+ o.push('<defs><linearGradient id="hkA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#efe3d2"/><stop offset="1" stop-color="#dcc9b2"/></linearGradient><linearGradient id="hkB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6d8c6"/><stop offset="1" stop-color="#d2bda4"/></linearGradient><clipPath id="hkL"><rect x="-10" y="-600" width="140" height="1800"/></clipPath></defs>');
+ // 奥の壁 2 枚（左奥＝L–T、右奥＝T–R）と、上の厚み
+ o.push('<polygon points="'+s([L,T,up(T,HT),up(L,HT)])+'" fill="url(#hkA)" stroke="'+SEN+'" stroke-width=".7" stroke-linejoin="round"/><polygon points="'+s([T,Rr,up(Rr,HT),up(T,HT)])+'" fill="url(#hkB)" stroke="'+SEN+'" stroke-width=".7" stroke-linejoin="round"/>');
+ o.push('<polygon points="'+s([up(L,HT),up(T,HT),[T[0],T[1]-HT-5],[L[0]+8,L[1]-HT-5]])+'" fill="#f6ead8" stroke="'+SEN+'" stroke-width=".6"/><polygon points="'+s([up(T,HT),up(Rr,HT),[Rr[0]-8,Rr[1]-HT-5],[T[0],T[1]-HT-5]])+'" fill="#f6ead8" stroke="'+SEN+'" stroke-width=".6"/>');
+ // 階の境目の帯（2 階・3 階の床の高さ）
+ for(const h of [H2,H3]){o.push('<polygon points="'+s([up(L,h),up(T,h),up(T,h+7),up(L,h+7)])+'" fill="#e3cfb4"/><polygon points="'+s([up(T,h),up(Rr,h),up(Rr,h+7),up(T,h+7)])+'" fill="#d8c2a6"/>');}
+ // トイレの壁の延長（奥の壁に当たる所まで）
+ o.push('<polygon points="'+s([[960.5,-222.5],[786,-272],[786,-108],[960.5,-58.5]])+'" fill="#e3d6c8" stroke="'+SEN+'" stroke-width=".6"/><polygon points="'+s([[958,-225],[783.5,-274.5],[786,-272],[960.5,-222.5]])+'" fill="#f4e6d2" stroke="'+SEN+'" stroke-width=".6"/>');
+ // 2 階・3 階の床：左の端の続きだけ
+ o.push('<g clip-path="url(#hkL)">');for(const h of [H2,H3]){o.push('<polygon points="'+s([up(L,h),up(B,h),up(Rr,h),up(T,h)])+'" fill="#ecd8b8"/><polygon points="'+s([up(L,h),up(B,h),up(B,h-9),up(L,h-9)])+'" fill="#d9bf9c"/>');}o.push('</g>');
+ return o.join('');})();
+A.unshift({n:'haikei_heikou',g:'背景',t:'土台の形の中の壁と床',svg:HEIKOU,cx:1500,cy:300});
+// 「Higgsfield に描かせて」（12/30）：今の全体の絵（mall_an/haikei_moto.png）を渡して、まわりの壁を描かせた絵（mall_an/haikei_a.png → 縮めた写し layer/haikei_e.png）。いちばん奥に敷く
+// 右下の穴の左半分（柱の左）は、床の絵そのものにミントが写っている → 床の絵のすぐ上に、同じ床の写しを小さく重ねる（12/30）
+A.push({n:'yuka_ana_migi',g:'床と土台',t:'右下の穴の床',svg:'<clipPath id="hkana2"><polygon points="1790.5,530.5 1806.6,522 1806.6,558 1790.5,552"/></clipPath><g clip-path="url(#hkana2)"><rect x="1785" y="515" width="30" height="50" fill="#efd9bd"/><image href="mall_an/layer/yuka.png" x="1463.5" y="55" width="1793" height="846" filter="url(#hkiro1)"/></g>',cx:1800,cy:540});
+// 屋根を奥へ足した継ぎ目：3 階の絵の屋根のふちに残る白っぽい線を、屋根の色の細い線でかくす（12/30）
+// （屋根は「左右の建物の壁」より手前に出すため、下へ移した）
+// 「左右を建物の壁で塞ごうか。こっちの方が見栄えはいい」（12/30、Higgsfield の絵そのままを指して）：Higgsfield の絵の左のはし（絵の x<0）と右のはし（x>1893）を、3 階の床の下図より手前に重ねて、はみ出す床をかくし、左右を壁で閉じる
+A.push({n:'kabe_sayuu',g:'壁の足し',t:'左右の建物の壁',svg:'<clipPath id="hksy"><rect x="-322" y="-370" width="322" height="1442"/><polygon points="-1,-370 101.5,-370 101.5,48.5 -1,71"/><rect x="1893" y="-370" width="349" height="1442"/><polygon points="1826,135 1870,147 1894,139 1894,236 1871,236 1871,214 1826,201"/></clipPath><image href="mall_an/layer/haikei_e.png" x="-322" y="-370" width="2564" height="1442" preserveAspectRatio="none" clip-path="url(#hksy)"/>',cx:-150,cy:300});
+// 「EIGARDEN CINEMAS　にしよう　本屋の看板くらい大きめの黒地に白文字で、文字の先頭にフィルムの絵を」（12/30）：映画館の黒い帯の弧に沿わせた黒い板（厚みと上の面つき）。フィルムはコマの並んだ帯。前の版：dougu/_bak_1230_mall/mall_layer_32_eiga_kanban_mae.html
+A.push({n:'yane_tsugime',g:'壁の足し',t:'映画館の屋根',svg:'<path d="M783.5,-274.5 L1263.2,-397.7 L1994,-190.9 L1917,-153.4 L1890,-157.8 L1890,-196 Q1452,-290 985,-218.4 L958,-225 Z" fill="#6c4f46"/><path d="M958,-225 L783.5,-274.5 L1263.2,-397.7 L1994,-190.9 L1917,-153.4" fill="none" stroke="#3b2f33" stroke-width=".7" stroke-linejoin="round"/>',cx:1300,cy:-330});
+// 「二階の床がステージに被っている。ステージの柱を優先して」（12/30）：ステージの絵（1 階の大きい絵）は 2 階の床・2 階の絵より奥に描かれるので、左の柱の上が床に隠れていた → ステージの絵の写しを、柱の所だけ切り抜いて 2 階の絵のすぐ手前に重ねる（3 階よりは奥）。前の版：dougu/_bak_1230_mall/mall_layer_44_stage_hashira_mae.html
+A.splice(A.findIndex(o=>o.n==='k2_e')+1,0,{n:'stage_hashira',g:'ステージ',t:'ステージの左の柱（2 階の床より手前）',svg:'<clipPath id="stgh"><rect x="1440" y="100" width="90" height="130"/></clipPath><image href="mall_an/layer/stage.png" x="1450.5" y="103.5" width="406" height="343" preserveAspectRatio="none" clip-path="url(#stgh)"/>',cx:1480,cy:150});
+A.push({n:'eiga_kanban',g:'3 階',t:'映画館の看板 EIGARDEN CINEMAS',svg:'<path d="M1087,-222 Q1493.6,-304.3 1908,-182 L1908,-178 Q1493.6,-300.3 1087,-218 Z" fill="#4a4046" stroke="#1c171b" stroke-width=".6" stroke-linejoin="round"/><path d="M1087,-218 Q1493.6,-300.3 1908,-178 L1908,-114 Q1493.6,-236.3 1087,-154 Z" fill="#17141a" stroke="#0c0a0e" stroke-width=".7" stroke-linejoin="round"/><path id="egkm" d="M1087,-174 Q1493.6,-256.3 1908,-134" fill="none"/><g transform="translate(1254,-211.1) rotate(-5.6) translate(-21,-14)"><rect x="0" y="0" width="42" height="29" rx="2.5" fill="#fff"/><rect x="5" y="7.5" width="14" height="14" rx="1" fill="#17141a"/><rect x="23" y="7.5" width="14" height="14" rx="1" fill="#17141a"/><rect x="3.2" y="2" width="3.6" height="3" rx=".6" fill="#17141a"/><rect x="3.2" y="24" width="3.6" height="3" rx=".6" fill="#17141a"/><rect x="9.600000000000001" y="2" width="3.6" height="3" rx=".6" fill="#17141a"/><rect x="9.600000000000001" y="24" width="3.6" height="3" rx=".6" fill="#17141a"/><rect x="16" y="2" width="3.6" height="3" rx=".6" fill="#17141a"/><rect x="16" y="24" width="3.6" height="3" rx=".6" fill="#17141a"/><rect x="22.400000000000002" y="2" width="3.6" height="3" rx=".6" fill="#17141a"/><rect x="22.400000000000002" y="24" width="3.6" height="3" rx=".6" fill="#17141a"/><rect x="28.8" y="2" width="3.6" height="3" rx=".6" fill="#17141a"/><rect x="28.8" y="24" width="3.6" height="3" rx=".6" fill="#17141a"/><rect x="35.2" y="2" width="3.6" height="3" rx=".6" fill="#17141a"/><rect x="35.2" y="24" width="3.6" height="3" rx=".6" fill="#17141a"/></g><text font-family="\'Segoe UI\',\'Helvetica Neue\',Arial,sans-serif" font-weight="700" font-size="33" letter-spacing="3.5" fill="#fff"><textPath href="#egkm" startOffset="207">EIGARDEN CINEMAS</textPath></text>',cx:1445,cy:-250});
+// 「ゲーセンの看板、Gya-Goで」（12/30）：2 階のゲームセンターの上の白い帯（字なしだった看板）に字だけ入れる。帯の傾きに合わせる。前の版：dougu/_bak_1230_mall/mall_layer_34_gyago_mae.html
+// →「やっぱ、ゲーセンは、ゲームステーション（英語で）にする」（12/30）：字を GAME STATION に。Gya-Go の版：dougu/_bak_1230_mall/mall_layer_38_gamestation_mae.html
+A.push({n:'gyago_kanban',g:'2 階',t:'ゲームセンターの看板 GAME STATION',svg:'<g transform="matrix(1,-.2568,0,1,628,179.4)"><text x="0" y="0" text-anchor="middle" font-family="\'Arial Rounded MT Bold\',\'Segoe UI\',\'Helvetica Neue\',Arial,sans-serif" font-weight="900" font-size="22" letter-spacing="1.2" fill="#e23a8e" stroke="#fff" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round">GAME STATION</text></g>',cx:590,cy:185});
+// 「楽器店の看板、MONO TONEで」（12/30）：2 階の楽器店の茶色の看板（字なしだった）に字だけ入れる。前の版：dougu/_bak_1230_mall/mall_layer_35_monotone_mae.html
+A.push({n:'monotone_kanban',g:'2 階',t:'楽器店の看板 MONO TONE',svg:'<g transform="matrix(1,-.2516,0,1,901,108.8)"><text x="0" y="0" text-anchor="middle" font-family="Georgia,\'Times New Roman\',serif" font-size="18.5" letter-spacing="2.6" fill="#ffe9c4">MONO TONE</text></g>',cx:901,cy:100});
+// 「スポーツ用品店「STRIDE WORKS」で」（12/30）：2 階のスポーツ店の白い看板（字なしだった）に字だけ入れる。前の版：dougu/_bak_1230_mall/mall_layer_36_stride_mae.html
+A.push({n:'stride_kanban',g:'2 階',t:'スポーツ店の看板 STRIDE WORKS',svg:'<g transform="matrix(1,-.2555,0,1,1076,62.6)"><text x="0" y="0" text-anchor="middle" font-family="\'Segoe UI\',\'Helvetica Neue\',Arial,sans-serif" font-weight="900" font-style="italic" font-size="15.5" letter-spacing="1.1" fill="#1f4e8c">STRIDE WORKS</text></g>',cx:1076,cy:52});
+// 「文房具店「STUDIO INK」」（12/30）：2 階の文房具店の木の色の看板（字なしだった）に字だけ入れる。エスカレーターに隠れない左寄り。前の版：dougu/_bak_1230_mall/mall_layer_37_studioink_mae.html
+A.push({n:'studioink_kanban',g:'2 階',t:'文房具店の看板 STUDIO INK',svg:'<g transform="matrix(1,-.25,0,1,1227,25.3)"><text x="0" y="0" text-anchor="middle" font-family="\'Segoe UI\',\'Helvetica Neue\',Arial,sans-serif" font-weight="600" font-size="14.5" letter-spacing="1.6" fill="#fff7e8">STUDIO INK</text></g>',cx:1227,cy:18});
+// 「で、猫カフェを「Nya-Go」に」（12/30）：3 階の猫カフェの、猫耳つきの白い看板（字なしだった）に字だけ入れる。前の版：dougu/_bak_1230_mall/mall_layer_38_gamestation_mae.html
+// →「いや、ひらがなで「にやぁ～ご」にする」→「あ！　やを小さくして」（12/30）＝「にゃぁ～ご」→「店の看板と思わないかな？」→「やっぱ　NyaーGo　にしよう」＝ Nya-Go に戻した。ひらがなの版：dougu/_bak_1230_mall/mall_layer_40_nyago_modoshi_mae.html
+A.push({n:'nyago_kanban',g:'3 階',t:'猫カフェの看板 Nya-Go',svg:'<g transform="matrix(1,-.2534,0,1,346,-118.6)"><text x="17" y="0" text-anchor="middle" font-family="\'Arial Rounded MT Bold\',\'Segoe UI\',\'Helvetica Neue\',Arial,sans-serif" font-weight="900" font-size="28" letter-spacing="1.5" fill="#7b5236">Nya-Go</text><g transform="translate(-56,-10.5) rotate(-14)" fill="#7b5236"><path d="M0,2.2c4.6,0 8,3 8,6.3c0,2.6-2.2,3.6-4.3,3.1c-1.3-.3-2.4-.7-3.7-.7s-2.4,.4-3.7,.7c-2.1,.5-4.3-.5-4.3-3.1c0-3.3 3.4-6.3 8-6.3z"/><ellipse cx="-8.6" cy="-1.2" rx="2.6" ry="3.5" transform="rotate(-24 -8.6 -1.2)"/><ellipse cx="-3.1" cy="-6" rx="2.7" ry="3.8" transform="rotate(-8 -3.1 -6)"/><ellipse cx="3.1" cy="-6" rx="2.7" ry="3.8" transform="rotate(8 3.1 -6)"/><ellipse cx="8.6" cy="-1.2" rx="2.6" ry="3.5" transform="rotate(24 8.6 -1.2)"/></g></g>',cx:346,cy:-128});
+A.unshift({n:'haikei_e',g:'背景',t:'Higgsfield の背景',svg:'<image href="mall_an/layer/haikei_e.png" x="-322" y="-370" width="2564" height="1442" preserveAspectRatio="none"/><polygon points="960.5,-222.5 786,-272 786,-108 960.5,-58.5" fill="#e3d6c8" stroke="#8b6b4f" stroke-width=".6"/><polygon points="958,-225 783.5,-274.5 786,-272 960.5,-222.5" fill="#f4e6d2" stroke="#8b6b4f" stroke-width=".6"/><filter id="hkiro2" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".94 0 0 0 0 0 .89 0 0 0 0 0 .84 0 0 0 0 0 1 0"/></filter><filter id="hkiro1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".91 0 0 0 0 0 .92 0 0 0 0 0 .92 0 0 0 0 0 1 0"/></filter><rect x="65.5" y="262" width="135" height="94" fill="#e6cdb5"/><clipPath id="hkana3"><polygon points="65.5,316.5 200.5,282.8 200.5,360 65.5,360"/></clipPath><clipPath id="hkana4"><polygon points="65.5,262 200.5,262 200.5,282.8 65.5,316.5"/></clipPath><g clip-path="url(#hkana3)"><image href="mall_an/layer/k2_e.png" x="-365" y="-246" width="1920" height="823" filter="url(#hkiro2)"/></g><g clip-path="url(#hkana4)"><image href="mall_an/layer/k2_e.png" x="-365" y="-286" width="1920" height="823" filter="url(#hkiro2)"/></g><clipPath id="hkana"><polygon points="1780,505 1856.1,505 1856.1,572 1780,572"/></clipPath><g clip-path="url(#hkana)"><rect x="1780" y="505" width="77" height="67" fill="#efd9bd"/><image href="mall_an/layer/yuka.png" x="1463.5" y="55" width="1793" height="846" filter="url(#hkiro1)"/></g>',cx:960,cy:-300});
+const JUN=['背景','床と土台','上の階と壁','店','店の中','壁の足し','エスカレーター','2 階','3 階','ガラスの手すり','ステージ','屋台','机と椅子','パラソル','長いす','植え込み','木','街灯','案内板','門','柵','ロープ','スピーカー','ほか'];
+for(const o of A){let i;if(o.svg){i=document.createElementNS('http://www.w3.org/2000/svg','svg');i.setAttribute('viewBox','0 0 1920 1072');i.setAttribute('width',1920);i.setAttribute('height',1072);i.innerHTML=o.svg}else{i=new Image;i.src='mall_an/layer/'+o.n+'.png';i.style.cssText=`left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px`;i.alt='';if(!OOKII.includes(o.g))i.className='mae'}w.append(i);const s=document.createElement('span');s.textContent=o.t;s.style.left=o.cx+'px';s.style.top=o.cy+'px';w.append(s);E[o.n]={i,s};(G[o.g]=G[o.g]||[]).push(o);if(o.g==='背景')i.style.zIndex=-1}
+// 「左の浮いてるゴミ」（12/30）：3 階の床の下図（3_yuka）が、建物の壁より外（絵の x<0・x>1920）まで伸びて、画面の端に浮いて見えていた → 下図の床と柱は絵の幅（x0〜1920）で切る
+// 「一階のエスカレーター右側看板が乗ってる」（12/30）：本屋の前の案内板（kanban3）が、エスカレーターの右の手すりの手前に描かれて、乗って見えていた → エスカレーターの後ろへ回す（位置・絵は変えない）
+if(E.kanban3)E.kanban3.i.style.zIndex=0;
+for(const n of ['3_yuka','3_hashira'])if(E[n])E[n].i.style.clipPath='polygon(0px -500px,1920px -500px,1920px 1600px,0px 1600px)';
+const miseru=(n,on)=>{E[n].i.style.display=on?'':'none';E[n].s.style.visibility=on?'':'hidden'},hikari=ns=>{w.classList.toggle('usui',!!ns);for(const n in E)E[n].i.classList.toggle('hikaru',!!ns&&ns.includes(n))};
+for(const g of JUN.filter(g=>G[g])){const d=document.createElement('details'),s=document.createElement('summary'),c=document.createElement('input');c.type='checkbox';c.checked=true;s.append(c,g);const k=document.createElement('i');k.textContent=G[g].length+' 枚';s.append(k);d.append(s);const cs=[];
+for(const o of G[g]){const b=document.createElement('label'),x=document.createElement('input');x.type='checkbox';x.checked=true;x.dataset.n=o.n;x.onchange=()=>{miseru(o.n,x.checked);c.checked=cs.some(q=>q.checked)};b.append(x,o.t);b.onmouseenter=()=>hikari([o.n]);b.onmouseleave=()=>hikari(null);cs.push(x);if(G[g].length<2)b.style.display='none';d.append(b)}
+c.onclick=e=>e.stopPropagation();c.onchange=()=>cs.forEach(x=>{x.checked=c.checked;miseru(x.dataset.n,c.checked)});s.onmouseenter=()=>hikari(G[g].map(o=>o.n));s.onmouseleave=()=>hikari(null);l.append(d)}
+for(const g of KAKUSU0)document.querySelectorAll('#l input').forEach(x=>{if(x.dataset.n&&(A.find(o=>o.n===x.dataset.n).g===g||x.dataset.n===g)){x.checked=false;x.onchange()}});
+const subete=on=>document.querySelectorAll('#l input').forEach(x=>{x.checked=on;if(x.dataset.n)miseru(x.dataset.n,on)});
+zen.onclick=()=>subete(true);kesu.onclick=()=>subete(false);na.onclick=()=>{const on=w.classList.toggle('namae');na.textContent=on?'名前を消す':'名前を出す'};
+// 2 階が上へはみ出すので、絵の枠を上に UE だけ広げる（?ue=0 で前のまま）
+const UE=new URLSearchParams(location.search).get('ue')==='0'?0:410;
+const awase=()=>{const e=document.getElementById('e'),k=Math.min(e.clientWidth/1920,e.clientHeight/(1072+UE));w.style.transform=`translate(${(e.clientWidth-1920*k)/2}px,${(e.clientHeight-(1072+UE)*k)/2+UE*k}px) scale(${k})`};addEventListener('resize',awase);awase();
+// 確かめ用：?kakusu=名前,名前（そのレイヤーを隠して開く）、?namae=1
+{const q=new URLSearchParams(location.search);(q.get('kakusu')||'').split(',').filter(Boolean).forEach(n=>{document.querySelectorAll('#l input').forEach(x=>{if(x.dataset.n&&(x.dataset.n===n||A.find(o=>o.n===x.dataset.n).g===n)){x.checked=false;x.onchange()}})});if(q.get('namae'))na.click()}
+</script></body></html>

@@ -33,6 +33,8 @@
 const BASHO = {
   koen: { na: '公園', L: [['遊ぶ', '4 人が自分で行き先を決めて、1 回ずつ遊ぶ。', 'koen_e.html?host=0', 'koen'], ['緊急ミッション：犬から逃げろ', 'マスを押して娘を逃がす。', 'koen_e.html?mission=1&host=0', 'inu']] },
   shou: { na: '小学校', L: [['遊ぶ', '名札の場所へ行くと、出来事が起きる。', 'gakkou_asobi.html', 'gakkou'], ['緊急ミッション：うさぎをつかまえろ', '4 人で取り合い、いちばん多くつかまえた子が勝ち。', 'gakkou_usagi.html', 'usagi']] },
+  // 2026-12-30「ハブに繋いで」：中学期＝ショッピングモール。緊急ミッションはまだ無いので「遊ぶ」だけ
+  chuu: { na: 'ショッピングモール', L: [['遊ぶ', '名札の場所へ行く。上の階へはエスカレーターで。', 'mall_asobi.html', 'mall']] },
 };
 const b = BASHO[new URLSearchParams(location.search).get('basho')] || BASHO.koen;
 document.getElementById('na').textContent = b.na; document.title = b.na + '（双六案）';

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ショッピングモールの下図（中学期のみんなでのマス）</title>
+<!-- 2026-12-30「全体的に規模が縮んでいる、小学校並みのエリアが欲しい」：言葉だけの指示では広がらなかったので、小学校の箱庭（shou_map_an/s_b_taiikukan_s.png）と同じ向きの下図を作り、配置を決めてから描く。
+     u：右奥へ 18 マス、v：左奥へ 16.5 マス（小学校は 18×13）。?plain=1 で、名前なし（絵を描く時の手本） -->
+<style>
+body{margin:0;background:#f6f7f9;color:#1c1f26;font:15px/1.65 "Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+.wrap{max-width:1500px;margin:0 auto;padding:14px 18px 40px} h1{font-size:21px;margin:0 0 10px}
+svg{display:block;width:100%;background:#c9e8a4;border-radius:12px} text{font-weight:700;text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:7px;stroke-linejoin:round}
+.plain .wrap{max-width:none;padding:0} .plain h1,.plain text{display:none} .plain svg{border-radius:0;width:1920px;height:1080px}
+</style></head><body><div class="wrap"><h1>ショッピングモールの下図　1 階（21 × 21 マス）</h1><svg id="s" viewBox="0 0 1920 1080"></svg></div>
+<script>
+if (new URLSearchParams(location.search).get('plain')) document.body.classList.add('plain');
+// 2026-12-30「建物の形状が歪んでるように見える」→ 左右対称の斜め上（向き 45 度・見下ろし 30 度）。1 マスは正方形。前は小学校の絵から測った線（U 70.8,-28／V -37.7,-35.8）で、奥行きが約 2 割縮んでいた
+const S = 61, O = [923, 1057], U = [S * Math.SQRT1_2, -S * Math.SQRT1_2 / 2], V = [-S * Math.SQRT1_2, -S * Math.SQRT1_2 / 2], KAI = 100;      // KAI：1 階の高さ（画素）。娘（50 画素）が天井につかえない高さ。前は 82 * K ＝ 70
+// 2026-12-30「建物の階ごとの高さを上げて欲しい」：1 階分 80 → 100（1 マスの大きさに対して約 1.33 倍）。家具・人は伸ばさない：床から .66 までは 1＝72 で、その上（店の開いた口の上はし .74・看板）を天井に合わせて上げる
+//   TATE：0＝建物の中、1＝階をつなぐ物（エスカレーター。まっすぐ）、2＝広場の物（まっすぐ、1＝72）
+let TATE = 0; const KAGU = 72, Hpx = h => { if (h < 0 || TATE === 2) return h * KAGU; if (TATE === 1) return h * KAI; const f = Math.floor(h + 1e-6), r = Math.max(0, h - f); return f * KAI + (r <= .66 ? r * KAGU : r <= .74 ? 47.52 + (r - .66) / .08 * (KAI * .8 - 47.52) : KAI * (.8 + (r - .74) / .26 * .2)); };
+const P = (u, v, h = 0) => [O[0] + U[0] * u + V[0] * v, O[1] + U[1] * u + V[1] * v - Hpx(h)];
+const out = [], ji = [], poly = (L, f, s = '#8d8578', w = 1.5) => out.push(`<polygon points="${L.map(p => p.map(n => n.toFixed(1)).join()).join(' ')}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/>`);
+const yuka = (u0, v0, u1, v1, h, f) => poly([P(u0, v0, h), P(u1, v0, h), P(u1, v1, h), P(u0, v1, h)], f);
+const hako = (u0, v0, u1, v1, h0, h1, ue, mae, yoko) => { poly([P(u0, v0, h0), P(u1, v0, h0), P(u1, v0, h1), P(u0, v0, h1)], mae); poly([P(u0, v0, h0), P(u0, v1, h0), P(u0, v1, h1), P(u0, v0, h1)], yoko); yuka(u0, v0, u1, v1, h1, ue); };
+const na = (t, u, v, h, z = 25) => { const p = P(u, v, h); ji.push(`<text x="${p[0]}" y="${p[1]}" font-size="${z}" fill="#1c1f26">${t}</text>`); };
+// 2026-12-30「ショップが大きすぎるから小さく見えるのか？」→ 店の横幅を 3〜5.6 マスから、小学校の教室（約 2.2 マス）くらいに。数を 9 → 12 に。前の形：dougu/_bak_1230_mall/mall_zu_2_mise_ookii.html
+// 店：床・奥の壁・右の壁・左の低い壁・正面の帯の看板。正面（v の小さい側）は開いている
+const SENAKA = 1.15;   // 2026-12-30「もう少し、映画館とフードコートの背面の壁を高くして」：.8 → 1.15（間のトイレの後ろも、線がそろうように同じ高さ）
+function mise(t, u0, v0, u1, v1, h, iro) {
+  const oku = v1 === 16.5 ? SENAKA : .8;
+  yuka(u0, v0, u1, v1, h, iro); poly([P(u0, v1, h), P(u1, v1, h), P(u1, v1, h + oku), P(u0, v1, h + oku)], '#f3ece0'); poly([P(u1, v0, h), P(u1, v1, h), P(u1, v1, h + .8), P(u1, v0, h + .8)], '#e2d8c8');
+  poly([P(u0, v0, h), P(u0, v1, h), P(u0, v1, h + .22), P(u0, v0, h + .22)], '#d9cdb9');
+  if (!t) return;                                     // フードコート・映画館：正面は開けたまま
+  const a = (u1 - u0) * .28, m = (u0 + u1) / 2; poly([P(m - a, v0, h + .62), P(m + a, v0, h + .62), P(m + a, v0, h + .86), P(m - a, v0, h + .86)], '#fff', '#c0392b', 2.5);
+  na(t, m, (v0 + v1) / 2, h + .08, 19);
+}
+// 2026-12-30「フードコートにクレープ屋があれば良いので、猫カフェを大きくして欲しい。雑貨屋と小物はかぶってるので、小物をなくして、本屋を大きく、奥行き在りそうな感じで」
+//   → 離れのクレープ屋を外して猫カフェを広げ、小物を外して本屋を広げた。本屋の奥は、2 階の床の下（v 9 から奥）まで本棚が続く（ゲームセンターと同じ描き方）
+// 右の独立した店：正面は u の小さい側（広場）
+function hanare(t, u0, v0, u1, v1, iro, oku = .75) {   // oku：奥の壁の高さ（後ろの店を隠す時は低く）
+  yuka(u0, v0, u1, v1, 0, iro); poly([P(u0, v1), P(u1, v1), P(u1, v1, oku), P(u0, v1, oku)], '#f3ece0'); poly([P(u1, v0), P(u1, v1), P(u1, v1, .75), P(u1, v0, .75)], '#e2d8c8'); poly([P(u0, v0), P(u1, v0), P(u1, v0, .2), P(u0, v0, .2)], '#d9cdb9');
+  const m = (v0 + v1) / 2; if (!t) out.push('<!-- 名前は後で -->'); poly([P(u0, m - .55, .62), P(u0, m + .55, .62), P(u0, m + .55, .88), P(u0, m - .55, .88)], '#fff', '#c0392b', 2.5); na(t, (u0 + u1) / 2, m, .05, 19);
+}
+const tesuri = (u0, u1, v, h) => poly([P(u0, v, h), P(u1, v, h), P(u1, v, h + .3), P(u0, v, h + .3)], 'rgba(150,205,220,.45)', '#7fb3c0');
+const ki = (u, v, h = 0) => { const p = P(u, v, h); out.push(`<rect x="${p[0] - 3}" y="${p[1] - 20}" width="6" height="20" fill="#8a6242"/><circle cx="${p[0]}" cy="${p[1] - 34}" r="19" fill="#6db35c" stroke="#4d8f40"/>`); };
+const maru = (u, v, r, f, h = 0) => { const L = []; for (let i = 0; i < 40; i++) L.push(P(u + Math.cos(i * Math.PI / 20) * r, v + Math.sin(i * Math.PI / 20) * r, h)); poly(L, f); };
+// 娘：小学校の画面での見え方（1920 の幅で 49 画素）と同じ背
+const ko = (u, v, c, h = 0) => { if (new URLSearchParams(location.search).has('plain')) return; const p = P(u, v, h); out.push(`<ellipse cx="${p[0]}" cy="${p[1]}" rx="9" ry="4" fill="rgba(0,0,0,.2)"/><rect x="${p[0] - 9}" y="${p[1] - 26}" width="18" height="26" rx="7" fill="${c}"/><circle cx="${p[0]}" cy="${p[1] - 36}" r="13.5" fill="#f6d3b5" stroke="#6b4a33"/>`); };
+const kaidan = (u0, u1, v0, h0, v1, h1, f) => { poly([P(u0, v0, h0), P(u1, v0, h0), P(u1, v1, h1), P(u0, v1, h1)], f); for (let i = 1; i < 9; i++) { const q = i / 9, a = P(u0, v0 + (v1 - v0) * q, h0 + (h1 - h0) * q), b = P(u1, v0 + (v1 - v0) * q, h0 + (h1 - h0) * q); out.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#4c5560" stroke-width="2"/>`); } };
+
+// ==== 2026-12-30「なんだろ、建物が階段風に見えるのが気になる」：階ごとに 2.4 マス下げていた段々の形をやめ、前の面をほぼそろえた 3 階建てに ====
+//   1 階の店と 2 階の床のふち＝v 8.2、2 階の店と 3 階の床のふち＝v 9.2（2 階の通路の 1 マス分だけ下がる）。店の中は、上の床の下の開いた所（clip）から見せる
+//   前の段々の形：dougu/_bak_1230_mall/mall_zu_13_dandan.html
+//   残した決まり：映画館とフードコートは広く奥行き（大勢が座れる）／ゲームと写真シールは 1 つのゲームセンター／本屋は大きく奥まで／猫カフェは大きく／間の奥にトイレ（映画館との間に壁）
+//   ／ポップコーンとグッズは手前・背面に壁・奥に映画館／カウンターはラーメン・洋食・丼もの・たこ焼き・クレープ／エレベーターは右の端で各階に乗り場／1→2 階は雑貨屋（前はくつ屋）と本屋の間、2→3 階は左の壁に沿って横向き
+const F1 = 8.2, F2 = 9.2, OKU = 16.5, AKI = .74;                          // AKI：店の正面の開いている高さ（その上は看板の帯）
+let cid = 0; const kado = L => L.map(p => p.map(n => n.toFixed(1)).join()).join(' ');
+function ana(t, u0, u1, v0, h, yu, kabe, naka) {                           // 床の下へ続く店
+  const id = 'c' + cid++; out.push(`<clipPath id="${id}"><polygon points="${kado([P(u0, v0, h), P(u1, v0, h), P(u1, v0, h + AKI), P(u0, v0, h + AKI)])}"/></clipPath><g clip-path="url(#${id})">`);
+  yuka(u0, v0, u1, v0 + 5, h, yu); poly([P(u1, v0, h), P(u1, v0 + 5, h), P(u1, v0 + 5, h + 1), P(u1, v0, h + 1)], kabe); naka(); out.push('</g>');
+  poly([P(u0, v0, h), P(u1, v0, h), P(u1, v0, h + AKI), P(u0, v0, h + AKI)], 'none', '#8d8578', 2);
+  if (!t) return;
+  const m = (u0 + u1) / 2, a = Math.min(1.15, (u1 - u0) * .36); poly([P(m - a, v0, h + AKI), P(m + a, v0, h + AKI), P(m + a, v0, h + .99), P(m - a, v0, h + .99)], '#fff', '#c0392b', 2.5); na(t, m, v0, h + .8, 17);
+}
+const IRO = ['#c0504d', '#4f81bd', '#9bbb59', '#e0a030', '#8064a2'], retsu = (a, b, k) => { const L = []; for (let u = b - k / 2 - .1; u > a + .3; u -= k) L.push(u); return L; };
+const tana = (u, v, h, z) => { hako(u - .42, v - .12, u + .42, v + .12, h, h + z, '#b98a58', '#9a6b3c', '#7f5630'); for (let d = 0; d < 3; d++) for (let i = 0; i < 6; i++) { const x = u - .38 + i * .127, y = h + .05 + d * (z - .05) / 3; poly([P(x, v - .12, y), P(x + .115, v - .12, y), P(x + .115, v - .12, y + (z - .05) / 3 - .04), P(x, v - .12, y + (z - .05) / 3 - .04)], IRO[(i + d * 2 + Math.round(u)) % 5], 'none', 0); } };
+const fuku = (u, v, h, C) => { for (let i = 0; i < 5; i++) hako(u - .3 + i * .13, v - .1, u - .2 + i * .13, v + .1, h + .1, h + .42, '#fff', C[i % C.length], '#998'); };
+const dai = (u, v, c, h = 1) => { hako(u - .2, v - .2, u + .2, v + .2, h, h + .5, '#fff', c, '#4b3f78'); poly([P(u - .13, v - .2, h + .28), P(u + .13, v - .2, h + .28), P(u + .13, v - .2, h + .44), P(u - .13, v - .2, h + .44)], '#bff0ff', '#333', 1); };
+const shiiru = (u, v, h = 1) => { hako(u - .36, v - .3, u + .36, v + .3, h, h + .62, '#fff', '#f28fb8', '#c9628d'); poly([P(u - .24, v - .3, h + .02), P(u + .1, v - .3, h + .02), P(u + .1, v - .3, h + .5), P(u - .24, v - .3, h + .5)], '#fff', '#b04c78', 1); };
+const tsukue = (u, v, h) => { [[-.3, .24], [.3, .24], [-.3, -.24], [.3, -.24]].forEach(d => maru(u + d[0], v + d[1], .09, '#c98d4e', h + .1)); hako(u - .24, v - .17, u + .24, v + .17, h + .05, h + .17, '#e2ab62', '#b97f3e', '#a06c33'); };
+const hikuidai = (u, v, h, c, d) => hako(u - .4, v - .16, u + .4, v + .16, h, h + .2, c, d, d);
+// 2026-12-30「一階以外、手を抜いてるように見える。手前の窓は必要ない。添付画像のように開けて欲しい。雑貨屋を潰し、コスメを移動、婦人服を大きく広げ、窓の3列目まで婦人服。その横の窓、2列を雑貨屋に。3階のゲーセンを2階へエスカレーター横に、猫カフェを広げて」
+//   → 左の外壁を開けて、角から店の中が見える形に。前の形：dougu/_bak_1230_mall/mall_zu_26_e1maime.html
+const GI = ['#3f8fe0', '#f0a030', '#e05a6a', '#46b58a'], PLAIN = new URLSearchParams(location.search).has('plain');
+const shirushi = (e, u, v, h) => { if (PLAIN) { const p = P(u, v, h); out.push(`<text class="i" x="${p[0]}" y="${p[1]}" font-size="17" text-anchor="middle" style="display:inline;stroke:none">${e}</text>`); } };
+// 左（u0）が開いた部屋。mae=true なら正面（v0）も開いた角の部屋
+function kadobeya(t, u0, u1, v0, v1, h, yu, kabe, mae, naka) {
+  const id = 'c' + cid++, A = mae ? [P(u0, v1, h), P(u0, v0, h), P(u1, v0, h), P(u1, v0, h + AKI), P(u0, v0, h + AKI), P(u0, v1, h + AKI)] : [P(u0, v1, h), P(u0, v0, h), P(u0, v0, h + AKI), P(u0, v1, h + AKI)];
+  out.push(`<clipPath id="${id}"><polygon points="${kado(A)}"/></clipPath><g clip-path="url(#${id})">`); yuka(u0, v0, u1, v1, h, yu); poly([P(u0, v1, h), P(u1, v1, h), P(u1, v1, h + 1), P(u0, v1, h + 1)], kabe); poly([P(u1, v0, h), P(u1, v1, h), P(u1, v1, h + 1), P(u1, v0, h + 1)], kabe); naka(); out.push('</g>');
+  poly(A, 'none', '#8d8578', 2); poly([P(u0, v0, h + AKI), P(u0, v1, h + AKI), P(u0, v1, h + 1), P(u0, v0, h + 1)], '#cfc3b0'); [v0, v1 - .12].forEach(v => poly([P(u0, v, h), P(u0, v + .12, h), P(u0, v + .12, h + AKI), P(u0, v, h + AKI)], '#cfc3b0'));
+  const m = (v0 + v1) / 2; poly([P(u0, m + 1, h + AKI), P(u0, m - 1, h + AKI), P(u0, m - 1, h + .99), P(u0, m + 1, h + .99)], '#fff', '#c0392b', 2.5); if (!mae) na(t, u0, m, h + .8, 17);
+}
+const fukuY = (u, v, h, C) => { for (let i = 4; i >= 0; i--) hako(u - .1, v - .3 + i * .13, u + .1, v - .2 + i * .13, h + .1, h + .42, '#fff', C[i % C.length], C[i % C.length]); };
+const tanaY = (u, v, h, z) => { hako(u - .12, v - .42, u + .12, v + .42, h, h + z, '#f6efe2', '#c9ad84', '#dcc6a2'); for (let d = 0; d < 2; d++) for (let i = 0; i < 4; i++) { const y = v - .34 + i * .19, b = h + .06 + d * z / 2; poly([P(u - .12, y, b), P(u - .12, y + .13, b), P(u - .12, y + .13, b + .13), P(u - .12, y, b + .13)], IRO[(i + d * 2 + Math.round(v * 2)) % 5], 'none', 0); } };
+const kure = (u, v, h, c) => { hako(u - .24, v - .24, u + .24, v + .24, h, h + .22, '#fff', c, c); hako(u - .24, v - .24, u + .24, v + .24, h + .22, h + .56, 'rgba(255,255,255,.75)', 'rgba(200,235,250,.8)', 'rgba(170,215,235,.8)'); [[-.1, 0], [.08, .06], [0, -.12]].forEach(([a, b], i) => dot0(P(u + a, v + b, h + .27), 4, IRO[(i + Math.round(u * 3)) % 5])); hako(u - .26, v - .26, u + .26, v + .26, h + .56, h + .64, c, c, c); };
+const dot0 = (p, r, c, s = 'none') => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${c}" stroke="${s}"/>`);
+const reesu = (u, v, h, c) => { hako(u - .2, v + .12, u + .2, v + .34, h, h + .5, '#fff', '#222a3a', c); hako(u - .16, v - .34, u + .16, v - .02, h, h + .14, c, c, c); hako(u - .16, v - .4, u + .16, v - .3, h, h + .34, c, c, c); };
+const hachi = (u, v, h = 0) => { maru(u, v, .13, '#d9cbb8', h + .1); const p = P(u, v, h); dot0([p[0], p[1] - 17], 11, '#6db35c', '#4d8f40'); dot0([p[0] - 5, p[1] - 23], 6, '#86c872'); };
+const benchi = (u, v, h) => hako(u - .45, v - .12, u + .45, v + .12, h + .02, h + .14, '#d9a869', '#b98645', '#a0733a');
+
+hako(0, 0, 18, OKU, -.25, 0, '#efe6d6', '#a9764b', '#8f6340');              // 敷地
+// ---- 3 階（屋根なし）
+hako(1, 10, 18, OKU, 0, 2, '#eadfcf', '#e6dccb', '#cfc3b0'); hako(5.6, F2, 18, 10, 0, 2, '#eadfcf', '#e6dccb', '#cfc3b0');   // 左（u 1〜5.6・v 9.2〜10）は、2→3 階のエスカレーターの吹き抜け
+out.push(`<polygon points="${kado([P(5.65, 9.8, 2), P(17.9, 9.8, 2), P(17.9, 10.2, 2), P(5.65, 10.2, 2)])}" fill="#eadfcf"/>`);
+mise('', 9.4, 11.7, 18, OKU, 2, '#8e3b45'); poly([P(10.2, OKU, 2.12), P(17.2, OKU, 2.12), P(17.2, OKU, 3.02), P(10.2, OKU, 3.02)], '#fff', '#333', 3);
+for (let v = 15.5; v > 12.1; v -= .5) for (let u = 17.6; u > 9.7; u -= .44) if (Math.abs(u - 12.7) > .4) hako(u - .16, v - .12, u + .16, v + .1, 2, 2.2, '#e2555f', '#c03a45', '#a52f3a');
+hako(9.3, 11.6, 9.45, OKU, 2, 2.8, '#fbf6ec', '#d8ccba', '#e6dccb'); na('映画館', 13.9, 14.2, 2.2);
+yuka(12, 10.2, 13.4, 11.7, 2, '#a8434f');
+const hikui = (u0, u1, iro) => { yuka(u0, 10.2, u1, 11.6, 2, iro); hako(u0, 11.6, u1, 11.75, 2, 2.8, '#fbf6ec', '#f3ece0', '#d8ccba'); poly([P(u1, 10.2, 2), P(u1, 11.6, 2), P(u1, 11.6, 2.3), P(u1, 10.2, 2.3)], '#e2d8c8'); };
+hikui(13.4, 18, '#cfd6ee'); [17.4, 16.3, 15.2, 14.1].forEach(u => hako(u - .3, 11.2, u + .3, 11.4, 2, 2.42, '#f3ece0', '#8a93b8', '#6d769b')); hako(13.8, 10.5, 17.5, 10.7, 2, 2.2, '#fff', '#8a93b8', '#6d769b');
+hikui(9.4, 12, '#f6d9c8'); hako(10.3, 11, 11, 11.4, 2, 2.55, '#d9434f', '#ffe9a6', '#b5333e'); hako(9.6, 10.45, 11.7, 10.7, 2, 2.26, '#fff', '#d9434f', '#b5333e'); for (let u = 9.75; u < 11.6; u += .4) poly([P(u, 10.45, 2), P(u + .2, 10.45, 2), P(u + .2, 10.45, 2.26), P(u, 10.45, 2.26)], '#fff', 'none', 0);
+[12, 13.4].forEach(u => hako(u - .06, 11.6, u + .06, 11.75, 2, 2.74, '#6b2530', '#7d2d39', '#5a1e28')); poly([P(12, 11.6, 2.74), P(13.4, 11.6, 2.74), P(13.4, 11.6, 2.95), P(12, 11.6, 2.95)], '#fff', '#c0392b', 2.5);
+na('ポップコーン', 10.7, 10.25, 2.02, 17); na('グッズ', 15.7, 10.25, 2.02, 17);
+poly([P(7.2, OKU, 2), P(9.4, OKU, 2), P(9.4, OKU, 2 + SENAKA), P(7.2, OKU, 2 + SENAKA)], '#f3ece0'); yuka(7.2, F2, 9.3, OKU, 2, '#e3d6c2');   // 通路。2026-12-30「ゲームセンターとトイレの壁を無くし、トイレを無くして、映画館の壁面に、左にトイレがある案内を」。前の形：dougu/_bak_1230_mall/mall_zu_18_toire_ari.html
+const hito = (u, v, h, c, onna) => { const p = P(u, v, h); out.push(`<circle cx="${p[0]}" cy="${p[1] - 13}" r="3.6" fill="${c}"/>` + (onna ? `<polygon points="${p[0]},${p[1] - 10} ${p[0] - 6},${p[1] + 2} ${p[0] + 6},${p[1] + 2}" fill="${c}"/>` : `<rect x="${p[0] - 3.5}" y="${p[1] - 9}" width="7" height="11" rx="2" fill="${c}"/>`)); };
+{ const u = 9.28, q = (v, h) => P(u, v, h); poly([q(12.1, 2.2), q(14.3, 2.2), q(14.3, 2.68), q(12.1, 2.68)], '#fff', '#3a78c2', 2.5);   // 案内板（矢印は、画面でも、壁に向かって立っても左）
+  poly([q(14.15, 2.44), q(13.75, 2.6), q(13.75, 2.5), q(13.3, 2.5), q(13.3, 2.38), q(13.75, 2.38), q(13.75, 2.28)], '#333', 'none', 0); hito(u, 12.95, 2.33, '#3a78c2', 0); hito(u, 12.45, 2.33, '#d9505f', 1); }
+// 2026-12-30「フードコートにゲームセンターを」「噴水とかを無くし、テーブルやいすを並べる」：3 階のフードコートの跡＝ゲームセンター、2 階のゲームセンターの跡＝本屋、1 階の本屋の跡＝カウンター 5 軒、広場＝机。前の形：dougu/_bak_1230_mall/mall_zu_15_food3kai.html
+yuka(1, 10.05, 7.2, OKU, 2, '#f5dcb8'); for (let v = 10.6; v < 16.4; v += .55) poly([P(1, v, 2), P(7.2, v, 2)], 'none', '#e6c799', 1);   // 猫カフェ（3 階の左は全部）
+poly([P(1, OKU, 2), P(7.2, OKU, 2), P(7.2, OKU, 2 + SENAKA), P(1, OKU, 2 + SENAKA)], '#f3ece0');
+// 2026-12-30「ゲームセンターを半分削って、猫カフェをそっちへ」：3 階の左は、奥＝ゲームセンター、手前＝猫カフェ（背が低いので奥を隠さない）。離れの跡はフードコートの席。前の形：dougu/_bak_1230_mall/mall_zu_22_neko_hanare.html
+const tower = (u, v) => { hako(u - .22, v - .22, u + .22, v + .22, 2, 2.12, '#e6cfa6', '#c9a878', '#b08f60'); hako(u - .07, v - .07, u + .07, v + .07, 2.12, 2.5, '#c9a878', '#c9a878', '#b08f60'); hako(u - .26, v - .26, u + .26, v + .26, 2.5, 2.6, '#e6cfa6', '#c9a878', '#b08f60'); };
+const neko = (u, v, h, c) => { const p = P(u, v, h); out.push(`<g stroke="#6b5a48" stroke-width="1"><ellipse cx="${p[0]}" cy="${p[1] - 5}" rx="9" ry="6" fill="${c}"/><polygon points="${p[0] + 3},${p[1] - 13} ${p[0] + 4},${p[1] - 19} ${p[0] + 8},${p[1] - 15} ${p[0] + 12},${p[1] - 19} ${p[0] + 13},${p[1] - 13}" fill="${c}"/><circle cx="${p[0] + 8}" cy="${p[1] - 10}" r="5.5" fill="${c}"/></g>`); };
+for (let i = 0; i < 6; i++) hako(1.5 + i * .62, 16.2, 1.95 + i * .62, 16.45, 2.42 + (i % 3) * .2, 2.48 + (i % 3) * .2, '#e6cfa6', '#c9a878', '#b08f60'); neko(3, 16.3, 2.88, '#8d8a88'); neko(4.8, 16.3, 2.88, '#f0a850');   // 壁の猫の通り道
+hako(5.3, 16.1, 7, 16.4, 2, 2.62, '#d9b487', '#b98a58', '#9a6b3c'); hako(5.3, 15.2, 7, 15.45, 2, 2.3, '#fff', '#c98f5e', '#a8713f'); [5.6, 6, 6.4].forEach((u, i) => maru(u, 15.32, .07, ['#fff', '#8fd0c4', '#f0b7c4'][i], 2.36));   // 飲み物のカウンター
+maru(3.9, 12.7, .95, '#e9a7a0', 2.01); maru(3.9, 12.7, .75, '#f6d6c8', 2.012);
+const sofa = (u, v, c) => { hako(u - .55, v + .2, u + .55, v + .5, 2, 2.26, ...c); hako(u - .55, v, u + .55, v + .2, 2, 2.13, ...c); hako(u - .28, v - .55, u + .28, v - .25, 2, 2.13, '#d9a869', '#b98645', '#a0733a'); };
+const MO = [['#f0b7c4', '#d98fa0', '#c27a8b'], ['#a9d3c4', '#7fb3a1', '#689a89'], ['#f3d28a', '#d3ab55', '#b99142'], ['#b9c4e8', '#8f9dcc', '#7585b5']];
+[[1.5, 15.3, 't'], [4.4, 14.9, 1], [2.8, 14.5, 3], [6.4, 13.9, 't'], [5.6, 13.1, 0], [1.6, 13.1, 't'], [2.2, 11.8, 2], [5.9, 11.3, 1], [4.1, 10.9, 3], [6.7, 10.6, 't'], [1.4, 10.6, 'h'], [6.8, 14.8, 'h'], [3.6, 15.9, 'h']].sort((x, y) => y[0] + y[1] - x[0] - x[1]).forEach(([u, v, k]) => k === 't' ? tower(u, v) : k === 'h' ? hachi(u, v, 2) : sofa(u, v, MO[k]));
+[[1.5, 15.3, 2.6, '#fff'], [6.4, 13.9, 2.6, '#f0a850'], [3.6, 12.9, 2, '#fff'], [4.3, 12.5, 2, '#f0a850'], [3.2, 11.3, 2, '#8d8a88'], [5, 12.1, 2, '#fff'], [1.6, 13.1, 2.6, '#8d8a88']].forEach(n => neko(...n)); hako(7.12, 13.6, 7.2, OKU, 2, 2.28, '#fff', '#e9dcc6', '#d3c4aa'); hako(7.12, 10.05, 7.2, 12.3, 2, 2.28, '#fff', '#e9dcc6', '#d3c4aa');
+na('猫カフェ', 3.9, 12.7, 2.05, 24);
+// 2026-12-30「3つ並んでるのは自動販売機かな？それは要らない。奥にトイレがありますよって雰囲気は作って欲しい」：突き当たりの壁に、奥へ曲がって続く入り口（トイレの中は見えない）と男女の印
+poly([P(7.75, OKU, 2), P(8.95, OKU, 2), P(8.95, OKU, 2.72), P(7.75, OKU, 2.72)], '#a9c4cb', '#6f8a92', 3); poly([P(7.75, OKU, 2), P(8.95, OKU, 2), P(8.95, OKU, 2.1), P(7.75, OKU, 2.26)], '#dfe9ec'); poly([P(8.45, OKU, 2.12), P(8.95, OKU, 2.1), P(8.95, OKU, 2.72), P(8.45, OKU, 2.71)], '#7d9aa3');
+poly([P(7.85, OKU, 2.78), P(8.85, OKU, 2.78), P(8.85, OKU, 3.1), P(7.85, OKU, 3.1)], '#fff', '#3a78c2', 2.5); hito(8.15, OKU, 2.84, '#3a78c2', 0); hito(8.55, OKU, 2.84, '#d9505f', 1);
+hachi(9.05, 16.1, 2); hachi(7.5, 16.1, 2); benchi(8.3, 11.6, 2); hachi(7.55, 11.6, 2);   // 通路のベンチと鉢植え
+// ---- 2 階の店（3 階の床の下）
+ana('文房具', 13.8, 17.9, F2, 1, '#f3e08e', '#d8c46e', () => retsu(13.8, 17.9, .95).forEach(u => { hako(u - .42, 10.05, u + .42, 10.25, 1, 1.46, '#fff', '#fff6d6', '#e0cf90'); for (let d = 0; d < 3; d++) for (let i = 0; i < 12; i++) poly([P(u - .38 + i * .064, 10.05, 1.04 + d * .14), P(u - .38 + i * .064, 10.05, 1.14 + d * .14)], 'none', ['#e8485c', '#f7a63c', '#ffd83a', '#46b58a', '#3f8fe0', '#9b6bd0'][(i + d) % 6], 3); }) || retsu(13.8, 17.9, 1.2).forEach(u => { hikuidai(u, 9.55, 1, '#fff', '#c9a93a'); [-.25, 0, .25].forEach((d, i) => hako(u + d - .08, 9.47, u + d + .08, 9.63, 1.2, 1.25 + i * .03, ['#f28fb8', '#7fc8e8', '#a6d86a'][i], '#998', '#887')); }));
+ana('スポーツ', 9.7, 13.8, F2, 1, '#a8cfe6', '#86b2cc', () => { [10.2].forEach(v => retsu(9.7, 13.8, 1).forEach((u, i) => fuku(u, v, 1, [['#e05a4a', '#fff'], ['#3f8fe0', '#fff'], ['#46b58a', '#f0c040']][i % 3]))); retsu(9.7, 13.8, 1.2).forEach(u => { hikuidai(u, 9.55, 1, '#fff', '#7a9db3'); [-.25, 0, .25].forEach((d, i) => dot0(P(u + d, 9.55, 1.27), 5.5, ['#f08a3c', '#fff', '#d8e84a'][(i + Math.round(u)) % 3], '#555')); }); });
+ana('楽器店', 5.6, 9.7, F2, 1, '#d9b48a', '#b8925f', () => { hako(8.3, 9.8, 9.3, 10.3, 1.12, 1.4, '#333', '#222', '#111'); [6, 6.35, 6.7].forEach(u => { hako(u - .09, 10.2, u + .09, 10.3, 1.05, 1.5, '#c9813a', '#b5682a', '#8a4d1c'); }); maru(6.8, 9.65, .22, '#d9434f', 1.2); maru(7.25, 9.65, .17, '#e8c65a', 1.3);  });
+// 2026-12-30「フードコートの店はそこではない、そこは本屋。フードコートの店は木が並んでる所に並んでる感じ」：本屋は 1 階へ戻し、空いた 2 階は楽器店・スポーツ・文房具を広げた
+// ---- 2 階の床と通路
+poly([P(1, F1, 0), P(18, F1, 0), P(18, F1, 1), P(1, F1, 1)], '#e6dccb'); yuka(1, F1, 18, F2, 1, '#eadfcf');
+// 2026-12-30「２～３階へのエスカレーターは横向きにし、壁面に沿ってゆるく上がる感じ」：壁を v 10 までくぼませ、その中を左（u 1.5）から右（u 5.6）へ。前の形：dougu/_bak_1230_mall/mall_zu_17_esc_tate.html
+yuka(1, F1, 5.6, 10, 1, '#eadfcf'); kadobeya('ゲームセンター', 1, 5.6, 10, OKU, 1, '#5b4c9e', '#3d3370', true, () => { [[15.9, 's'], [15, 's'], [14.1, 'k'], [13.4, 'k'], [12.7, 'k'], [11.9, 'r'], [11, 'r']].forEach(([v, k], i) => { if (k === 's') { dai(2.7, v, GI[i % 4]); shiiru(1.75, v); } else if (k === 'k') { kure(2.4, v, 1, GI[(i + 1) % 4]); kure(1.7, v, 1, ['#f28fb8', '#ffd05a', '#7fc8e8'][i % 3]); } else { dai(2.6, v, GI[i % 4]); reesu(1.7, v, 1, GI[(i + 2) % 4]); } }); for (let u = 5.2; u > 2.4; u -= .55) dai(u, 10.9, GI[Math.round(u * 2) % 4]); }); shirushi('🎮', 1, 13.25, 1.82); na('ゲームセンター', 1, 13.25, 1.78, 19); poly([P(5.6, F2, 1), P(5.6, 10, 1), P(5.6, 10, 2), P(5.6, F2, 2)], '#d8ccba'); tesuri(1, 5.6, 10, 2);
+{ TATE = 1; const a = 1.6, b = 5.6, v0 = 9.3, v1 = 9.85; poly([P(a, v0, 1), P(b, v0, 2), P(b, v1, 2), P(a, v1, 1)], '#8d98a3'); for (let i = 1; i < 18; i++) { const u = a + (b - a) * i / 18, h = 1 + i / 18; poly([P(u, v0, h), P(u, v1, h)], 'none', '#66717c', 1.5); }
+  poly([P(a, v0, 1), P(b, v0, 1), P(b, v0, 2), P(a, v0, 1)], '#cfd6da', '#7c868e', 1.5); poly([P(a, v0, 1), P(b, v0, 2), P(b, v0, 2.24), P(a, v0, 1.24)], 'rgba(150,205,220,.5)', '#5f8f9d', 1.5); TATE = 0; }
+kadobeya('雑貨屋', 1, 5, 13.1, OKU, 0, '#cfe0c4', '#a9c199', false, () => { [15.9, 14.9, 13.9].forEach(v => tanaY(2.35, v, 0, .56)); [15.4, 14.4, 13.6].forEach((v, i) => { hako(1.35, v - .3, 1.7, v + .3, 0, .2, '#fff', '#8fae7d', '#a3c290'); [-.18, 0, .18].forEach((d, k) => maru(1.52, v + d, .07, IRO[(i + k) % 5], .27)); }); }); shirushi('🧸', 1, 14.8, .82);
+poly([P(1, F1, 1), P(1, 10, 1), P(1, 10, 1.22), P(1, F1, 1.22)], 'rgba(150,205,220,.45)', '#7fb5c4', 1.5); [6.4, 9.1, 12.9, 17.4].forEach(u => hachi(u, 8.95, 1)); [10.6, 14.8].forEach(u => benchi(u, 8.95, 1));   // 2 階の通路
+ko(8.3, 10.6, '#3a7bd5', 2); tesuri(5.6, 18, F2, 2);
+// 2026-12-30「エレベーター無くそうか」：エレベーターと 3 階の張り出しを外し、右の端（u 18）まで、グッズ・2 階の 3 軒・本屋を広げた。前の形：dougu/_bak_1230_mall/mall_zu_21_ele_ari.html
+ko(11.5, 8.7, '#e8505b', 1);
+tesuri(1, 7.1, F1, 1); tesuri(8.4, 18, F1, 1);
+// ---- 1 階の店（2 階の床の下）
+ana('本屋', 8.5, 17.9, F1, 0, '#c8a271', '#8f7046', () => { [10.5, 9.8, 9.1].forEach((v, i) => retsu(8.5, 17.9, 1.12).forEach(u => tana(u, v, 0, [.65, .6, .36][i]))); retsu(8.5, 17.9, 1.5).forEach(u => hikuidai(u, 8.45, 0, '#f3e6cf', '#9a6b3c')); });
+// 2026-12-30「靴屋を雑貨屋に。雑貨屋のスペースにステージを」。前の形：dougu/_bak_1230_mall/mall_zu_23_kutsu.html
+ana('コスメ', 5.2, 7.05, F1, 0, '#f7d9e6', '#e0b3c6', () => { [9.2].forEach(v => retsu(5.2, 7.05, .95).forEach(u => { hako(u - .38, v - .12, u + .38, v + .12, 0, .25, '#fff', '#f2b6cd', '#d890ad'); maru(u, v, .13, '#cfeaf5', .42); })); hikuidai(6.1, 8.55, 0, '#fff', '#e58aae'); });
+kadobeya('婦人服', 1, 5.2, F1, 13.1, 0, '#f7d3dc', '#d99aab', true, () => { const C = ['#f48fb1', '#fff3c4', '#9fc5e8', '#c9a0dc', '#f7b56a']; [12.4, 11.5, 10.6, 9.7].forEach((v, i) => { fukuY(2.3, v, 0, C.slice(i % 3)); if (i % 2) hako(1.4, v - .3, 1.75, v + .3, 0, .2, '#fff', '#e58aae', '#f0a5c0'); else fukuY(1.6, v, 0, C.slice((i + 1) % 3)); }); [4.7, 3.8, 2.9].forEach((u, i) => fuku(u, 9.1, 0, C.slice(i))); [4.3, 3.1, 1.9].forEach(u => { hikuidai(u, 8.55, 0, '#fff', '#e58aae'); [-.22, .05].forEach((d, i) => hako(u + d, 8.48, u + d + .18, 8.62, .2, .26, C[i + 1], C[i + 1], C[i + 1])); }); });
+poly([P(2.1, F1, AKI), P(4.1, F1, AKI), P(4.1, F1, .99), P(2.1, F1, .99)], '#fff', '#c0392b', 2.5); na('婦人服', 3.1, F1, .8, 20); shirushi('👗', 3.1, F1, .82); shirushi('👗', 1, 10.65, .82); shirushi('💄', 6.1, F1, .82); shirushi('📚', 13.2, F1, .82); shirushi('🎸', 7.65, F2, 1.82); shirushi('⚽', 11.75, F2, 1.82); shirushi('✏️', 15.85, F2, 1.82);
+TATE = 1; kaidan(7.15, 8.35, 5.4, 0, F1, 1, '#8d98a3'); TATE = 0; na('1→2 階', 7.75, 5.1, 0, 20); na('2→3 階', 4.7, 9.1, 1.12, 18); ko(13, 7.5, '#3f9b5a');
+// ---- 右の離れ
+// 2026-12-30「ステージは入り口方向に。猫カフェがあったスペースも含めてステージに」：右の端いっぱい（v .4〜6.3）で、入り口（左）の方を向く。前の形：dougu/_bak_1230_mall/mall_zu_24_stage_chiisai.html
+const stage = () => { const a = 15.4, b = 17.9, v0 = .4, v1 = 6.3, m = 3.2;
+  hako(a, v0, b, v1, 0, .22, '#d9a066', '#a87447', '#946339'); for (let v = v0 + .35; v < v1; v += .35) poly([P(a, v, .22), P(b, v, .22)], 'none', '#b98049', 1); hako(a - .35, m - .7, a, m + .7, 0, .11, '#c89262', '#a87447', '#946339');
+  for (let i = 0, n = 20; i < n; i++) { const x = v0 + (v1 - v0) * i / n, y = v0 + (v1 - v0) * (i + 1) / n; poly([P(b, x, .22), P(b, y, .22), P(b, y, 1.05), P(b, x, 1.05)], i % 2 ? '#b8405a' : '#cf5470', 'none', 0); }
+  [v1, v0].forEach(v => poly([P(b, v, 0), P(b, v, 1.2)], 'none', '#5a5f68', 5)); poly([P(b, v0, 1.17), P(b, v1, 1.17)], 'none', '#5a5f68', 6); for (let i = 0; i < 6; i++) { const p = P(b, v0 + .5 + i * .98, 1.1); out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#ffe08a" stroke="#5a5f68" stroke-width="2"/>`); }
+  [v1 - .4, v0 + .4].forEach(v => hako(17.2, v - .22, 17.6, v + .22, .22, .74, '#555b66', '#3a3f48', '#2b2f36')); maru(16.6, m, .75, '#f0c48a', .225); const p = P(16.4, m, .22); out.push(`<path d="M${p[0]} ${p[1]} v-26" stroke="#444" stroke-width="2.5"/><circle cx="${p[0]}" cy="${p[1] - 28}" r="4.5" fill="#333"/>`); na('ステージ', 16.9, m, .5, 22); };
+// 広場のフードコート。入り口（v 3.2）からの通り道と、エスカレーターの前（u 7〜8.6）、店の前（v 6.6〜8.2）は空ける
+// 2026-12-30 見本の絵を見せて「フードコートエリアって、こんな風にならないだろうか？」：店の形を 1 軒ずつ変え、花壇・木・灯り・日よけを入れ、机はマス目でなく集まりで散らす。前の形：dougu/_bak_1230_mall/mall_zu_19_food_masume.html
+// 2026-12-30「ショッピングモールのステージって、こんな感じ」（見本の絵つき）：鉄骨のやぐら・吊った照明・明るい柄の背景幕・楽器・風船・階段 2 つ・スロープ。赤い幕の前の形：stage0（使っていない。控え mall_zu_31_stage_mae.html）
+const stageY = () => { const a = 15.4, b = 17.9, v0 = .4, v1 = 6.3, d = .2, H = 1.62, G = '#8d959d', K = '#30343a';
+  // やぐらの角材：太さも床と同じ向き（u・v・高さ）に付ける（2026-12-30「クォータービュー歪んでないか？」：前は画面の上で太さを付けて、角がずれていた）
+  const w = .075, wh = .085, bou = (p, q, c, s) => poly([P(...p), P(...q)], 'none', c, s);
+  const waku = (p, q) => { const j = p[0] !== q[0] ? 0 : p[1] !== q[1] ? 1 : 2, o = [0, 1, 2].filter(k => k !== j), s = [w, w, wh], A = p.slice(), B = q.slice(); if (A[j] > B[j]) [A[j], B[j]] = [B[j], A[j]]; if (j < 2) { A[j] -= w; B[j] += w; } else B[j] += wh;
+    const T = (f, x, y) => { const r = A.slice(); r[j] = A[j] + (B[j] - A[j]) * f; r[o[0]] += x * s[o[0]]; r[o[1]] += y * s[o[1]]; return r; }, n = Math.max(4, Math.round((B[j] - A[j]) / (j < 2 ? .3 : .2)));
+    // 見える 2 面：手前（値の小さい側）と、横木なら上
+    const men = j === 2 ? [[[-1, 1], [-1, -1]], [[-1, -1], [1, -1]]] : [[[1, 1], [-1, 1]], [[-1, 1], [-1, -1]]];
+    bou(T(0, 1, 1), T(1, 1, 1), '#a7aeb5', 1.8); men.forEach(([x, y]) => { for (let i = 0; i < n; i++) bou(T(i / n, ...(i % 2 ? x : y)), T((i + 1) / n, ...(i % 2 ? y : x)), G, 1.2); }); (j === 2 ? [[-1, 1], [1, -1], [-1, -1]] : [[1, 1], [-1, 1], [-1, -1]]).forEach(c => bou(T(0, ...c), T(1, ...c), '#7f878f', 2.2)); };
+  const tomo = (u, v) => { const p = P(u, v, H); poly([p, [p[0], p[1] + 12]], 'none', K, 2); poly([[p[0] - 5, p[1] + 9], [p[0] + 4, p[1] + 9], [p[0] + 1, p[1] + 22], [p[0] - 9, p[1] + 19]], K); dot0([p[0] - 4, p[1] + 20], 4, '#ffe9a8', K); };
+  const mic = (u, v) => { const p = P(u, v, d); poly([[p[0] - 7, p[1] + 3], p, [p[0] + 7, p[1] + 2]], 'none', K, 2); out.push(`<polyline points="${p[0]},${p[1]} ${p[0]},${p[1] - 28} ${p[0] + 9},${p[1] - 35}" fill="none" stroke="${K}" stroke-width="2.2"/>`); dot0([p[0] + 11, p[1] - 36.5], 3.4, K); };   // 頭は幕の側（歌う人の方）へ。2026-12-30「舞台のマイク反対やな」
+  const fuusen = (u, v) => { const p = P(u, v, d); [[-10, -46, '#ef6f7f'], [9, -48, '#ffd45e'], [0, -60, '#5fb8c9'], [-9, -66, '#f7a25c'], [10, -66, '#ef8fb0']].forEach(([x, y, c]) => { poly([p, [p[0] + x, p[1] + y]], 'none', '#999', 1); }); [[0, -60, '#5fb8c9'], [-9, -68, '#f7a25c'], [10, -67, '#ef8fb0'], [-10, -48, '#ef6f7f'], [9, -49, '#ffd45e']].forEach(([x, y, c]) => dot0([p[0] + x, p[1] + y], 9, c)); };
+  hako(a, v0, b, v1, 0, d, '#e3bd85', '#a8743f', '#9a6836'); for (let v = v0 + .35; v < v1; v += .35) poly([P(a, v, d), P(b, v, d)], 'none', '#cda36a', 1);
+  waku([b - .1, v1 - .1, d], [b - .1, v1 - .1, H]);
+  // 背景幕（文字は入れない）
+  const M = (v, h) => P(b - .15, v, h); poly([M(.7, d), M(6, d), M(6, 1.38), M(.7, 1.38)], '#fff6e4'); poly([M(6, d), M(6, .8), M(5.4, .62), M(4.9, d)], '#f59aac'); poly([M(6, 1.38), M(4.6, 1.38), M(5, 1.15), M(6, 1)], '#ffd873'); poly([M(.7, d), M(2.4, d), M(1.9, .55), M(.7, .75)], '#8ed3cf'); poly([M(.7, .9), M(1.5, 1), M(1.9, 1.38), M(.7, 1.38)], '#f7a877'); [[3.9, .5, '#8ed3cf'], [3, 1.1, '#f59aac'], [4.4, .95, '#8ed3cf'], [2.6, .7, '#ffd873'], [3.4, .75, '#f7a877']].forEach(([v, h, c]) => dot0(M(v, h), 7, c));
+  waku([b - .1, v0 + .1, H], [b - .1, v1 - .1, H]); [1.4, 2.8, 4.1, 5.3].forEach(v => tomo(b - .1, v));
+  waku([a + .1, v1 - .1, d], [a + .1, v1 - .1, H]); waku([a + .1, v1 - .1, H], [b - .1, v1 - .1, H]); tomo(16.6, v1 - .1);
+  hako(a + .3, 5.65, a + .6, 5.95, d, d + .5, '#4a5058', '#2a2f35', '#3a4047'); fuusen(17.3, 5.7);
+  // ギター・椅子・キーボード・マイク・足元のスピーカー
+  { const p = P(17.2, 4.4, d); out.push(`<ellipse cx="${p[0]}" cy="${p[1] - 8}" rx="8" ry="10" fill="#d98a3a"/><ellipse cx="${p[0] + 1}" cy="${p[1] - 20}" rx="6" ry="7" fill="#d98a3a"/>`); poly([[p[0] + 1, p[1] - 22], [p[0] + 5, p[1] - 44]], 'none', '#7a4a22', 4); dot0([p[0], p[1] - 13], 3, '#5a3416'); }
+  hako(17, 3.55, 17.25, 3.8, d, d + .22, '#444', K, '#3a4047'); mic(16.1, 3.45);   // 2026-12-30「マイクは一本でいい」（前は 3 本）
+  { [[-.1, 0], [.1, 0]].forEach(([x]) => poly([P(16.9 + x, 1.5, d), P(16.9 - x, 2.4, d + .32)], 'none', K, 2)); hako(16.75, 1.35, 17.05, 2.55, d + .32, d + .38, '#fff', '#2a2f35', '#30343a'); }
+  [4.1, 2.8].forEach(v => hako(15.65, v - .22, 15.9, v + .22, d, d + .16, '#4a5058', '#2a2f35', '#3a4047')); fuusen(17.3, .95);
+  waku([b - .1, v0 + .1, d], [b - .1, v0 + .1, H]); hako(a + .35, .75, a + .65, 1.05, d, d + .5, '#4a5058', '#2a2f35', '#3a4047');
+  waku([a + .1, v0 + .1, d], [a + .1, v0 + .1, H]); waku([a + .1, v0 + .1, H], [a + .1, v1 - .1, H]); waku([a + .1, v0 + .1, H], [b - .1, v0 + .1, H]); [1.3, 2.6, 3.9, 5.2].forEach(v => tomo(a + .1, v)); [16.3, 17.1].forEach(u => tomo(u, v0 + .1));
+  [5.5, 3.7].forEach(v => { hako(15.15, v - .4, 15.4, v + .4, 0, .13, '#e3bd85', '#a8743f', '#9a6836'); hako(14.9, v - .4, 15.15, v + .4, 0, .065, '#e3bd85', '#a8743f', '#9a6836'); });
+  // スロープは付けない：手前の角はラーメン屋の陰で、置いても見えず店とぶつかる
+  na('ステージ', 16.4, 3.4, .5, 20); };
+const HI = out.length, HJ = ji.length;   // ここから広場（?kai=1 で使う）
+yuka(14.7, .05, 17.9, 4.2, .005, '#c9a58a'); for (let u = 15.2; u < 17.9; u += 1) poly([P(u, .05, .005), P(u, 4.2, .005)], 'none', '#bb947a', 1); for (let v = 1; v < 4.2; v += 1) poly([P(14.7, v, .005), P(17.9, v, .005)], 'none', '#bb947a', 1);
+yuka(1.2, .05, 14.7, 6.7, .005, '#c9a58a'); for (let u = 2.2; u < 14.7; u += 1) poly([P(u, .05, .005), P(u, 6.7, .005)], 'none', '#bb947a', 1); for (let v = 1; v < 6.7; v += 1) poly([P(1.2, v, .005), P(14.7, v, .005)], 'none', '#bb947a', 1);
+yuka(0, 2.5, 8.4, 3.9, .01, '#efe0cb'); yuka(7.1, 2.5, 8.4, 6.7, .01, '#efe0cb'); yuka(8.4, 2.7, 14.7, 3.5, .01, '#efe0cb');   // 通り道（入り口 → エスカレーター・右の離れ）
+TATE = 2; stageY();   // 前は stage()（赤い幕）
+const hiroba = [], oku = (u, v, f) => hiroba.push([u, v, f]), dot = (p, r, c, s = 'none') => out.push(`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${c}" stroke="${s}"/>`);
+const isu = (u, v) => { maru(u, v, .1, '#a8663a', .1); };
+const marui = (u, v, kasa) => { [0, 1, 2, 3].forEach(i => isu(u + Math.cos(i * Math.PI / 2 + .8) * .42, v + Math.sin(i * Math.PI / 2 + .8) * .42)); maru(u, v, .26, '#b97f3e', .1); maru(u, v, .26, '#eac07e', .17);
+  if (kasa) { const n = 10, r = .5, H = .62, c = P(u, v, H + .16); poly([P(u, v, .17), P(u, v, H)], 'none', '#8a6242', 3); for (let i = 0; i < n; i++) { const a = [i, i + 1].map(k => P(u + Math.cos(k * 2 * Math.PI / n) * r, v + Math.sin(k * 2 * Math.PI / n) * r, H)); poly([c, ...a], i % 2 ? '#fff' : kasa, '#8886', .6); } } };
+const nagai = (u, v, n = 2) => { const w = n * .42; for (let x = -w + .2; x < w; x += .4) isu(u + x, v + .36); hako(u - w, v - .18, u + w, v + .18, .08, .18, '#eac07e', '#b97f3e', '#a06c33'); for (let x = -w + .2; x < w; x += .4) isu(u + x, v - .36); };
+const yonin = (u, v) => { [-.18, .18].forEach(x => isu(u + x, v + .34)); hako(u - .36, v - .19, u + .36, v + .19, .08, .18, '#eac07e', '#b97f3e', '#a06c33'); [-.18, .18].forEach(x => isu(u + x, v - .34)); };
+const hana = (u, v, r = .42) => { maru(u, v, r, '#a98f78', 0); maru(u, v, r, '#e9dfd0', .14); maru(u, v, r * .82, '#6fae5c', .17); const C = ['#f06a8a', '#f7a63c', '#ffe066', '#ff8a5c']; for (let i = 0; i < 9; i++) { const a = i * 2.4, q = r * .75 * Math.sqrt(i / 9); dot(P(u + Math.cos(a) * q, v + Math.sin(a) * q, .24), 4, C[i % 4]); } };
+const ikegaki = (u0, v0, u1, v1) => { hako(u0, v0, u1, v1, 0, .13, '#e9dfd0', '#cbb9a4', '#b5a28c'); hako(u0 + .06, v0 + .06, u1 - .06, v1 - .06, .13, .28, '#86c06f', '#6aa757', '#5a9449'); };
+const akari = (u, v) => { poly([P(u, v, 0), P(u, v, .85)], 'none', '#4a4038', 3.5); dot(P(u, v, .9), 11, 'rgba(255,214,120,.45)'); dot(P(u, v, .9), 6, '#ffe08a', '#c9962e'); };
+// ---- 机の集まり（通り道と、エスカレーター・店の前は空ける）
+[[2.7, 5.7, '#e8604c'], [4.1, 5.3], [5.6, 5.8, '#f0a030'], [9.4, 5.9], [10.8, 5.3, '#e8604c'], [13.6, 5.7, '#4f9fd0'], [12.6, 4.4], [9.5, 4.3, '#f0a030'], [2.6, 2.05], [6.1, 2.05], [10.9, 2.1], [14, 2.1]].forEach(([u, v, k]) => oku(u, v, () => marui(u, v, k)));
+[[3.2, 4.4, 2], [5.6, 4.5, 2], [12.2, 5.7, 2], [11.1, 4.2, 2], [4.4, 2.05, 2], [8.3, 2.0, 2], [12.5, 2.05, 2]].forEach(([u, v]) => [-.56, .56].forEach(d => oku(u + d, v, () => yonin(u + d, v))));   // 2026-12-30「フードコートのイスとテーブルは、4人掛けにしよう」：長い机 1 台（8 席、nagai）→ 4 人掛け 2 台
+[[6.6, 5.2], [8.9, 5.1, .36], [13.9, 4.4]].forEach(([u, v, r]) => oku(u, v, () => hana(u, v, r)));
+oku(4, 6.4, () => ikegaki(2, 6.4, 6.4, 6.65)); oku(12, 6.4, () => ikegaki(9.4, 6.4, 14, 6.65));
+[[1.6, 4.4], [6.8, 4.1], [8.7, 3.7], [14.4, 3.7]].forEach(([u, v]) => oku(u, v, () => akari(u, v))); [[1.6, 6.3], [14.4, 6.3]].forEach(([u, v]) => oku(u, v, () => ki(u, v))); oku(7.8, 3.2, () => ko(7.8, 3.2, '#8d5bd6'));
+// ---- 手前のふちの 5 軒。奥から ラーメン・丼もの・洋食・たこ焼き・クレープ（2026-12-30「ラーメン屋は一番奥、次に丼もの、洋食、タコやき、クレープで」）。看板の代わりに、屋根の上に大きな食べ物
+const daidokoro = (a, b, c, d, h = .34) => { yuka(a, .2, b, 1.5, .02, '#f3ead9'); hako(a, 1.3, b, 1.5, 0, h, '#fff', c, d); hako(b - .1, .2, b, 1.3, 0, h, '#fff', c, d); hako(a + .3, .8, a + 1.1, 1.05, 0, .3, '#e8ecee', '#b9c2c6', '#98a3a8'); hako(a, .2, a + .1, 1.3, 0, h, '#fff', c, d); hako(a, .1, b, .2, 0, h, '#fff', c, d); };
+const yane = (a, b, v0, v1, h, c, n = 8, e = '#fff') => { [[a + .06, v1 - .05], [b - .06, v1 - .05], [a + .06, v0 + .05], [b - .06, v0 + .05]].forEach(([u, v]) => poly([P(u, v, 0), P(u, v, h)], 'none', '#7a5a40', 3)); for (let i = 0; i < n; i++) { const x = a + (b - a) * i / n, y = a + (b - a) * (i + 1) / n, f = i % 2 ? e : c; poly([P(x, v0, h - .06), P(y, v0, h - .06), P(y, v1, h + .06), P(x, v1, h + .06)], f, '#8887', .8); poly([P(x, v0, h - .16), P(y, v0, h - .16), P(y, v0, h - .06), P(x, v0, h - .06)], f, '#8887', .8); } };
+const donburi = (u, v, h, c, naka) => { const p = P(u, v, h); out.push(`<path d="M${p[0] - 24} ${p[1] - 14} a24 20 0 0 0 48 0z" fill="${c}" stroke="#6b4a3a" stroke-width="1.5"/><ellipse cx="${p[0]}" cy="${p[1] - 14}" rx="24" ry="8" fill="${naka}" stroke="#6b4a3a" stroke-width="1.5"/>`); return p; };
+const mise5 = [
+  ['クレープ', a => { const b = a + 2, p = P(a + 1, .75, .95); daidokoro(a, b, '#f4a9c0', '#d88aa3'); yane(a + .1, b - .1, .75, 1.5, .72, '#f28fb8', 6); out.push(`<path d="M${p[0]} ${p[1] + 26} L${p[0] - 15} ${p[1] - 10} L${p[0] + 15} ${p[1] - 10}z" fill="#f0c480" stroke="#a5713a" stroke-width="1.5"/>`); dot([p[0] - 7, p[1] - 14], 9, '#fff', '#c9a'); dot([p[0] + 7, p[1] - 14], 9, '#fff', '#c9a'); dot([p[0], p[1] - 22], 6, '#e8485c', '#a33'); }],
+  ['たこ焼き', a => { const b = a + 1.9; daidokoro(a, b, '#e8603c', '#b9452a', .4); yane(a, b, .7, 1.5, .74, '#e8603c', 8); [-.5, 0, .5].forEach(d => { const p = P(a + .95 + d, 1, .86); dot(p, 14, '#b06a2c', '#7a4517'); out.push(`<path d="M${p[0] - 11} ${p[1] - 5} q11 -12 22 0 q-5 6 -11 2 q-6 5 -11 -2z" fill="#6a3413"/>`); }); }],
+  ['洋食', a => { const b = a + 2.1; daidokoro(a, b, '#8fb8dc', '#6d98be'); hako(a + 1.4, .75, a + 1.85, 1.1, 0, .42, '#fff', '#d3dde6', '#b4c3d0'); yane(a, b, 1.05, 1.75, .7, '#4f8fc8', 8); const p = P(a + 1.05, 1.2, .8); out.push(`<ellipse cx="${p[0]}" cy="${p[1]}" rx="28" ry="11" fill="#fff" stroke="#889" stroke-width="1.5"/><ellipse cx="${p[0]}" cy="${p[1] - 6}" rx="18" ry="10" fill="#f7cf45" stroke="#b98f1e" stroke-width="1.5"/><path d="M${p[0] - 11} ${p[1] - 8} q5 -6 9 0 t9 0" fill="none" stroke="#d8392e" stroke-width="4" stroke-linecap="round"/>`); }],
+  ['丼もの', a => { const b = a + 2.1; daidokoro(a, b, '#b98a58', '#94693d'); hako(a + 1.4, .7, a + 1.85, 1.05, 0, .42, '#e8ecee', '#b9c2c6', '#98a3a8'); [[a + .05, .2], [b - .05, .2], [a + .05, 1.45], [b - .05, 1.45]].forEach(([u, v]) => poly([P(u, v, 0), P(u, v, .74)], 'none', '#7a5230', 5)); for (let i = 0; i <= 7; i++) { const u = a + (b - a) * i / 7; poly([P(u, .1, .76), P(u, 1.6, .76)], 'none', '#9a6b3c', 4); } [.2, 1.45].forEach(v => poly([P(a - .08, v, .74), P(b + .08, v, .74)], 'none', '#7a5230', 5)); const p = donburi(a + 1.05, 1, .76, '#3f8f5a', '#fff'); out.push(`<ellipse cx="${p[0]}" cy="${p[1] - 18}" rx="17" ry="7" fill="#c98a3a" stroke="#8a5a1e"/>`); }],
+  ['ラーメン', a => { const b = a + 2.3; daidokoro(a, b, '#c8432f', '#97301f', .4); hako(a + 1.4, .7, a + 2, 1.05, 0, .42, '#e8ecee', '#b9c2c6', '#98a3a8'); yane(a, b, .95, 1.75, .76, '#a8301f', 6, '#c8432f'); for (let i = 0; i < 5; i++) { const p = P(a + .25 + i * .45, .95, .52); out.push(`<ellipse cx="${p[0]}" cy="${p[1]}" rx="6.5" ry="8.5" fill="#ffb03a" stroke="#b3441f" stroke-width="1.5"/>`); } const p = donburi(a + 1.15, 1.3, .84, '#d8392e', '#f3d9a0'); out.push(`<path d="M${p[0] - 14} ${p[1] - 14} q5 -5 9 0 t9 0 t8 0" fill="none" stroke="#e0a93c" stroke-width="3"/>`); dot([p[0] - 6, p[1] - 18], 5, '#fff', '#d88'); dot([p[0] + 8, p[1] - 18], 5, '#f7a63c', '#fff'); }]];
+mise5.forEach(([n, f], i) => { const a = 1.5 + i * 2.6; oku(a + .5, .1, () => { f(a); na(n, a + 1.05, .1, .08, 16); }); }); [[1.15, .5], [6.45, .4], [11.65, .4], [14.6, .6]].forEach(([u, v]) => oku(u, v, () => ki(u, v))); [[3.8, .6], [9.05, .6]].forEach(([u, v]) => oku(u, v, () => hana(u, v, .24)));
+hiroba.sort((a, b) => (a[1] < 1) - (b[1] < 1) || b[0] + b[1] - a[0] - a[1]).forEach(a => a[2]()); na('フードコート', 11.5, 3.1, .1);
+poly([P(0, 1.8), P(0, 2.1), P(0, 2.1, 1), P(0, 1.8, 1)], '#b9b1a4'); poly([P(0, 4.4), P(0, 4.7), P(0, 4.7, 1), P(0, 4.4, 1)], '#b9b1a4'); poly([P(0, 1.8, .8), P(0, 4.7, .8), P(0, 4.7, 1.1), P(0, 1.8, 1.1)], '#fff'); na('入り口', 0, 3.2, 1.3);
+// 小学校の敷地の輪郭（gakkou_mitori.html で測った四隅を、手前の角でそろえて重ねる）
+// （向きを変えたので、小学校の輪郭の重ねは外した。広さは画面の上の面積で比べる）
+// ==== 21 × 21 マスの正方形（2026-12-30「やっぱり、小さな」：小学校の土台と重ねたら面積が 71% しか無かった → 106%）。1 階だけ。18 × 16.5 の形は mall_zu.html に残してある ====
+//   土台のふちは左・右・奥とも 1 マス。建物 u 1〜20・v 10.6〜20、店の前の通路 v 9〜10.6、広場 v 0〜9
+const BOX21 = [-22, 36, 1890, 1063.1], N = 21, M0 = 1, M1 = 20, F = 10.6, OK = 20, NK = 16, CU = 6, HU = 9.6, EU = 8.2;   // NK：雑貨屋との仕切り、CU：婦人服｜コスメ、HU：コスメ｜本屋、EU：エスカレーターの左
+{ out.length = 0; ji.length = 0; TATE = 0;
+  const W = '#f3ece0', narabe = L => L.sort((a, b) => b[0] + b[1] - a[0] - a[1]).forEach(a => a[2]()), C = ['#f48fb1', '#fff3c4', '#9fc5e8', '#c9a0dc', '#f7b56a'];
+  const kagami = (u, v) => { hako(u - .22, v - .05, u + .22, v + .05, 0, .6, '#fff', '#c9a878', '#b08f60'); poly([P(u - .17, v - .05, .06), P(u + .17, v - .05, .06), P(u + .17, v - .05, .55), P(u - .17, v - .05, .55)], '#d8eef6', 'none', 0); };
+  const reji = (u, v, c, d) => { hako(u - .55, v - .2, u + .55, v + .2, 0, .3, '#fff', c, d); hako(u + .1, v - .1, u + .35, v + .1, .3, .42, '#666', '#444', '#333'); };
+  const kozara = (u, v, h) => { [[-.28, 0], [0, .03], [.28, 0]].forEach(([d, e], i) => { maru(u + d, v + e, .09, IRO[(i + Math.round(u * 3 + v)) % 5], h + .05); }); };
+  const shikiri = (u0, v0, u1, v1) => hako(u0, v0, u1, v1, 0, .4, '#fff', W, '#e2d8c8');
+  hako(0, 0, N, N, -.25, 0, '#efe6d6', '#a9764b', '#8f6340');
+  poly([P(M0, OK, 0), P(M1, OK, 0), P(M1, OK, 1), P(M0, OK, 1)], W); poly([P(M1, F, 0), P(M1, OK, 0), P(M1, OK, 1), P(M1, F, 1)], '#e2d8c8');
+  // 本屋（10.4 × 9.4 マス。真ん中に通り道、右の手前に絵本の敷物）
+  yuka(HU, F, M1, OK, 0, '#c8a271'); maru(17.6, 12.3, 1.05, '#8fc0a0', .01); const hon = [];
+  [19.75, 17.9, 16.2, 14.5].forEach((v, k) => { for (let u = 19.4; u > 10.2; u -= 1.05) if (k === 0 || Math.abs(u - 14.9) > .6) hon.push([u, v, () => tana(u, v, 0, k ? .52 : .66)]); });
+  [[11, 13], [12.6, 13], [14.2, 13], [10.6, 11.6], [12.1, 11.6], [13.6, 11.6], [15.1, 11.6]].forEach(([u, v]) => hon.push([u, v, () => { hikuidai(u, v, 0, '#f3e6cf', '#9a6b3c'); [-.25, 0, .25].forEach((d, i) => hako(u + d - .09, v - .08, u + d + .09, v + .08, .2, .26 + i * .03, '#fff', IRO[(i + Math.round(u)) % 5], '#998')); }]));
+  hon.push([19, 13.6, () => reji(19, 13.6, '#9a6b3c', '#7f5630')], [19.4, 11.2, () => hachi(19.4, 11.2)]); [[17.1, 12.1], [18.1, 12], [17.7, 12.8]].forEach(([u, v], i) => hon.push([u, v, () => maru(u, v, .16, IRO[i], .1)])); narabe(hon);
+  shikiri(HU - .05, F, HU + .05, OK);
+  // 雑貨屋（左の奥。入り口は左）
+  yuka(M0, NK, HU, OK, 0, '#d9e8cf'); const za = []; for (let u = 9; u > 1.4; u -= 1) za.push([u, 19.75, () => { hako(u - .45, 19.6, u + .45, 19.85, 0, .62, '#f6efe2', '#c9ad84', '#a88c62'); for (let d = 0; d < 3; d++) [-.28, 0, .28].forEach((x, i) => hako(u + x - .09, 19.52, u + x + .09, 19.6, .05 + d * .2, .16 + d * .2, '#fff', IRO[(i + d + Math.round(u)) % 5], '#998')); }]);
+  [[7.9, 18.2], [6.2, 18.2], [4.5, 18.2], [2.8, 18.2], [7, 16.9], [5.3, 16.9], [3.6, 16.9]].forEach(([u, v]) => za.push([u, v, () => { hikuidai(u, v, 0, '#fff', '#8fae7d'); kozara(u, v, .2); }])); za.push([8.7, 17, () => reji(8.7, 17, '#8fae7d', '#759464')], [1.6, 19, () => { const p = P(1.6, 19, 0); dot0([p[0], p[1] - 10], 12, '#c98a4a', '#7a4a20'); dot0([p[0], p[1] - 27], 9, '#c98a4a', '#7a4a20'); dot0([p[0] - 7, p[1] - 35], 4, '#c98a4a', '#7a4a20'); dot0([p[0] + 7, p[1] - 35], 4, '#c98a4a', '#7a4a20'); }]); narabe(za);
+  shikiri(M0, NK - .05, HU, NK + .05);
+  // コスメ
+  yuka(CU, F, HU, NK - .05, 0, '#f9dfe9'); const co = []; [9, 8, 7].forEach(u => co.push([u, 15.75, () => { hako(u - .42, 15.65, u + .42, 15.9, 0, .6, '#fff', '#f2b6cd', '#d890ad'); for (let d = 0; d < 3; d++) for (let i = 0; i < 5; i++) hako(u - .34 + i * .15, 15.59, u - .27 + i * .15, 15.65, .05 + d * .19, .16 + d * .19, '#fff', ['#e8485c', '#c9a0dc', '#f7b56a', '#f48fb1', '#8fd0c4'][(i + d) % 5], '#b67'); }]));
+  [[8.5, 14.1], [6.9, 14.1], [8.5, 12.6], [6.9, 12.6]].forEach(([u, v]) => co.push([u, v, () => { hako(u - .42, v - .16, u + .42, v + .16, 0, .26, '#fff', '#f2b6cd', '#d890ad'); hako(u - .15, v, u + .15, v + .06, .26, .5, '#fff', '#d8eef6', '#c9a'); [-.32, .3].forEach((d, i) => hako(u + d - .04, v - .1, u + d + .04, v - .02, .26, .36, '#fff', ['#e8485c', '#c9a0dc'][i], '#b67')); }])); co.push([7.1, 11.2, () => { hikuidai(7.1, 11.2, 0, '#fff', '#e58aae'); kozara(7.1, 11.2, .2); }]); narabe(co);
+  shikiri(CU - .05, F, CU + .05, NK - .05);
+  // 婦人服（左と正面が開いた角）
+  yuka(M0, F, CU - .05, NK - .05, 0, '#f7d3dc'); const fu = []; [5.55, 4.8, 4.05].forEach((u, i) => fu.push([u, 15.6, () => hako(u - .34, 15.4, u + .34, 15.9, 0, .62, '#fff', ['#e58aae', '#f3c6d6', '#e58aae'][i], '#d99aab')])); fu.push([3.2, 15.7, () => kagami(3.2, 15.7)], [5.3, 14, () => reji(5.25, 14, '#e58aae', '#c96f93')]);
+  [[2.5, 14.7], [2.5, 13.5], [1.6, 14.1], [2.5, 12.3], [1.6, 12.9]].forEach(([u, v], i) => fu.push([u, v, () => fukuY(u, v, 0, C.slice(i % 3))])); [[3.9, 14], [3.9, 12.9], [5.2, 12.9], [5.2, 11.9], [3.9, 11.9]].forEach(([u, v], i) => fu.push([u, v, () => fuku(u, v, 0, C.slice(i % 3))]));
+  [[5.3, 11], [3.9, 11], [2.5, 11], [1.55, 11.7]].forEach(([u, v]) => fu.push([u, v, () => { hikuidai(u, v, 0, '#fff', '#e58aae'); [-.22, .05].forEach((d, i) => hako(u + d, v - .07, u + d + .18, v + .07, .2, .26, C[i + 1], C[i + 1], C[i + 1])); }])); narabe(fu);
+  // 正面の壁・柱・看板の帯
+  poly([P(EU, F, 0), P(HU, F, 0), P(HU, F, 1), P(EU, F, 1)], '#e6dccb'); [M0, CU - .06, EU - .06, HU, 14.8, M1 - .12].forEach(u => poly([P(u, F, 0), P(u + .12, F, 0), P(u + .12, F, 1), P(u, F, 1)], '#e6dccb')); [F, NK, OK - .12].forEach(v => poly([P(M0, v, 0), P(M0, v + .12, 0), P(M0, v + .12, 1), P(M0, v, 1)], '#cfc3b0'));
+  hako(M0, F, M1, F + .12, AKI, 1, '#fff', '#eadfcf', '#cfc3b0'); poly([P(M0, F, AKI), P(M0, OK, AKI), P(M0, OK, 1), P(M0, F, 1)], '#cfc3b0'); poly([P(M0, F, 1), P(M0 + .12, F, 1), P(M0 + .12, OK, 1), P(M0, OK, 1)], '#fff');
+  const shirumaru = (u, v, h) => dot0(P(u, v, h), 11, '#fff');
+  [['婦人服', 3.5, 1.1, '👗', '#f28fb8'], ['コスメ', 7.1, .85, '💄', '#d9608c'], ['本屋', 14.8, 1.4, '📚', '#8a5a34']].forEach(([n, m, a, e, c]) => { poly([P(m - a, F, AKI), P(m + a, F, AKI), P(m + a, F, .99), P(m - a, F, .99)], c); shirumaru(m, F, .87); shirushi(e, m, F, .81); na(n, m, F, .8, 19); });
+  [['雑貨屋', 18, '🧸', '#6fae5c'], ['', 13.3, '👗', '#f28fb8']].forEach(([n, m, e, c]) => { poly([P(M0, m + 1.1, AKI), P(M0, m - 1.1, AKI), P(M0, m - 1.1, .99), P(M0, m + 1.1, .99)], c); shirumaru(M0, m, .87); shirushi(e, M0, m, .81); if (n) na(n, M0, m, .8, 19); });
+  TATE = 1; kaidan(EU + .1, HU - .1, 7.6, 0, F, 1, '#8d98a3'); [EU + .1, HU - .1].forEach(u => poly([P(u, 7.6, 0), P(u, F, 1), P(u, F, 1.28), P(u, 7.6, .28)], 'rgba(170,210,225,.55)', '#4a4f57', 2)); TATE = 0; na('1→2 階', 8.9, 7.2, 0, 20);
+  // ---- 広場。通り道（入り口 → 真ん中 → エスカレーター・ステージ）を十字に空ける
+  yuka(1, .05, 20.4, 9, .005, '#c9a58a'); for (let u = 2; u < 20.4; u++) poly([P(u, .05, .005), P(u, 9, .005)], 'none', '#bb947a', 1); for (let v = 1; v < 9; v++) poly([P(1, v, .005), P(20.4, v, .005)], 'none', '#bb947a', 1);
+  yuka(0, 3, 17.6, 4.5, .01, '#efe0cb'); yuka(8.1, 4.5, 9.7, 9, .01, '#efe0cb');
+  TATE = 2; const sx = 2.6, sv = 2.2, mv = [U[0] * sx + V[0] * sv, U[1] * sx + V[1] * sv]; O[0] += mv[0]; O[1] += mv[1]; stageY(); O[0] -= mv[0]; O[1] -= mv[1];   // ステージ：u 18〜20.5・v 2.6〜8.5
+  const hi2 = [], oq = (u, v, f) => hi2.push([u, v, f]), A = '#e8604c', K2 = '#f0a030', B2 = '#4f9fd0';
+  [[2.4, 7.9, A], [4.3, 7.7], [6.3, 7.9, K2], [2.9, 5.3], [6.8, 5.4], [10.9, 7.9, K2], [12.8, 7.7], [14.8, 7.9, A], [16.4, 7.4, B2], [10.9, 5.4], [15.7, 5.3], [2.9, 2.35], [6.3, 2.35], [9.6, 2.35], [12.9, 2.35], [16.2, 2.35]].forEach(([u, v, k]) => oq(u, v, () => marui(u, v, k)));
+  [[2.2, 6.5], [3.6, 6.5], [5, 6.5], [6.5, 6.6], [4.9, 5.3], [11.6, 6.6], [13, 6.5], [14.4, 6.5], [12.5, 5.3], [14, 5.3], [4.6, 2.4], [7.9, 2.4], [11.2, 2.4], [14.5, 2.4]].forEach(([u, v]) => oq(u, v, () => yonin(u, v)));   // 全部 4 人掛け
+  [[7.5, 7.3], [10.2, 6.7, .36], [16.3, 6.1, .36]].forEach(([u, v, r]) => oq(u, v, () => hana(u, v, r))); oq(7.4, 8.9, () => ikegaki(2, 8.65, 7.4, 8.9)); oq(16.6, 8.9, () => ikegaki(10.4, 8.65, 16.6, 8.9));
+  [[1.5, 5], [7.8, 4.8], [10, 4.8], [17, 4.8]].forEach(([u, v]) => oq(u, v, () => akari(u, v))); [[1.5, 8.6], [17.1, 8.6]].forEach(([u, v]) => oq(u, v, () => ki(u, v))); oq(8.9, 3.7, () => ko(8.9, 3.7, '#8d5bd6'));
+  mise5.forEach(([n, f], i) => { const a = 1.7 + i * 3.3; oq(a + .5, .1, () => { f(a); na(n, a + 1.05, .1, .08, 16); }); }); [[1.2, .5], [7.6, .4], [14.2, .4], [18.2, .6]].forEach(([u, v]) => oq(u, v, () => ki(u, v))); [[4.3, .6], [10.9, .6]].forEach(([u, v]) => oq(u, v, () => hana(u, v, .24)));
+  hi2.sort((a, b) => (a[1] < 1) - (b[1] < 1) || b[0] + b[1] - a[0] - a[1]).forEach(a => a[2]()); na('フードコート', 12.8, 3.7, .1);
+  poly([P(0, 2.1), P(0, 2.4), P(0, 2.4, 1), P(0, 2.1, 1)], '#b9b1a4'); poly([P(0, 5.1), P(0, 5.4), P(0, 5.4, 1), P(0, 5.1, 1)], '#b9b1a4'); poly([P(0, 2.1, .8), P(0, 5.4, .8), P(0, 5.4, 1.1), P(0, 2.1, 1.1)], '#fff'); na('入り口', 0, 3.75, 1.3);
+  document.getElementById('s').setAttribute('viewBox', BOX21.join(' '));
+}
+document.getElementById('s').innerHTML = out.join('') + ji.join('');
+// ?sen=0：輪郭線を消した手本（2026-12-30「クオリティーも落ちている」：線が絵に残り、平たい塗り絵になったため）。塗りのある形の線だけ消す
+if (new URLSearchParams(location.search).get('sen') === '0') document.querySelectorAll('#s polygon,#s polyline,#s circle,#s ellipse,#s path').forEach(e => { const f = e.getAttribute('fill'); if (f && f !== 'none') { e.setAttribute('stroke', f.startsWith('rgba') ? 'none' : f); e.setAttribute('stroke-width', .6); } });
+</script></body></html>
