@@ -10,6 +10,8 @@
          1 階の 2 台並び＝左側通行：手前（コスメ寄り）が上り、奥（本屋寄り）が下り／2〜3 階：映画館側（文房具店の前）が上り、猫カフェ側（ゲームセンターの横）が下り
      ・乗った娘は歩かず、立ったまま段と一緒に運ばれる。上りは上りの台、下りは下りの台しか使わない。
      まだ無い物（仮）：行き先ごとの出来事・能力の上がり下がり・絆で指示を聞かない事・盤とのつなぎ。位置・速さの数はどれも絵を見て置いた仮の物。
+     2026-12-31「中学期の盤のみんなでのマスをモールにつないで」「OK、その案で直して」→ 盤とのつなぎと、着いた時の能力を入れた（下の「盤とのやりとり」）。
+       出来事（絵・文）はまだ無いので、仮で、着いた場所ごとに決まった能力が +2（止まった子は 2 倍）。絆で指示を聞かない事は、まだ無い。
      絵を作り直す時：mall_an/_flat.html を 2 倍で撮り（mall_e/_mall_flat.png）、mall_e/_towebp.html?s=_mall_flat.png&w=3846 で webp にする。
        座標は「舞台」＝ 2564×1482（レイヤー置き場の絵の座標に +321.5, +410）。目盛りつきで見る：mall_e/_g.html?k=倍率&x=&y= -->
 <style>
@@ -49,6 +51,10 @@ body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;background:#f4f5f7;
 #msg{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:970;background:rgba(30,30,30,.82);color:#fff;font-size:13px;padding:6px 14px;border-radius:6px;display:none}
 #ban{position:absolute;left:1.2cqw;bottom:1.2cqw;z-index:980;background:#fff;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.2);padding:10px 14px;width:clamp(170px,22cqw,280px);box-sizing:border-box}
 @container (max-width:900px){ #ban{padding:6px 9px;width:172px} #ban .now{display:none} #ban .who{font-size:12.5px} #ban .big{margin-top:5px;padding:6px;font-size:13px} }
+/* 盤から呼ばれた時（?ban=1）：横の説明・記録を出さず、絵を画面いっぱいに（学校のページと同じ） */
+body.ban{background:#b9dcc8;overflow:hidden} body.ban .wrap{padding:0;display:block} body.ban .side{display:none}
+body.ban .stageBox{padding:0;border-radius:0;box-shadow:none;background:none;height:100vh;display:flex;align-items:center;justify-content:center}
+body.ban #stage{width:min(100vw,calc(100vh * 2564 / 1482));border-radius:0}
 </style>
 <script src="kid_karada.js"></script><script src="neko_data.js"></script>
 <script type="importmap">
@@ -62,7 +68,7 @@ body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;background:#f4f5f7;
   <div class="side">
     <div class="card">
       <h1>ショッピングモールで遊ぶ</h1>
-      <p class="note">絵の上の名札を押すと、娘にその場所へ行くよう指示します。「おまかせ」を押すと、娘が自分で行き先を決めます。上の階へはエスカレーターで上がります（仮の 4 人。出来事はまだありません）。</p>
+      <p class="note">絵の上の名札を押すと、娘にその場所へ行くよう指示します。「おまかせ」を押すと、娘が自分で行き先を決めます。上の階へはエスカレーターで上がります着くと、その場所の能力が上がります（止まった子は 2 倍。仮の 4 人。出来事はまだありません）。</p>
     </div>
     <div class="card">
       <h2>記録</h2>
@@ -160,7 +166,16 @@ function route(from, to) {                           // 点 → 点。返すの�
 // ---- 娘たち（仮の 4 人）----
 const KARI = [{ name: 'さくら', genre: '元気少女', cpu: false }, { name: 'ひなた', genre: '芸術少女', cpu: true }, { name: 'みお', genre: '秀才少女', cpu: true }, { name: 'りん', genre: 'ギャル少女', cpu: true }];
 const AUTO = Q.get('auto') === '1';                  // 確かめ用：4 人とも自分で決め、終わったら続けてもう一度
-const KIDS_IN = KARI.map(k => ({ ...k, cpu: AUTO || k.cpu }));
+// ---- 盤とのやりとり（2026-12-31。合図は学校のページ gakkou_asobi.html と同じ物を使う：中学期の盤 board_chuu.html が、学校の代わりにここを呼ぶ）----
+//   盤 → ここ：# の後の JSON（4 人の名前・性格・CPU か）／gakkou-hajime { host＝止まった子, fast, kids }／gakkou-d { i, d＝本当に動いた数 }／gakkou-yasumu（隠れている間は描かない）
+//   ここ → 盤：gakkou-junbi（読めた）／gakkou-shiji { i }（親が指示した）／gakkou-kekka { i, id, basho, d }（着いた）／gakkou-owari（4 人とも済んだ）
+//   単独で開いた時（ハブから）も、同じ流れを通す：違うのは 4 人が仮な事と、止まった子が回ごとに順に替わる事、能力をここで受け取る事だけ
+const BAN = Q.get('ban') === '1' && parent !== window; document.body.classList.toggle('ban', BAN);
+const banHe = m => { if (BAN) parent.postMessage(m, '*'); };   // ファイルとして開いた時は相手の origin が 'null' になるので '*'
+const KIDS_IN = ((() => { try { const a = JSON.parse(decodeURIComponent(location.hash.slice(1))); return BAN && Array.isArray(a) && a.length ? a.slice(0, 4) : null; } catch (e) { return null; } })() || KARI).map(k => ({ name: String(k.name || '').slice(0, 6), genre: k.genre, cpu: AUTO || !!k.cpu }));
+// 着いた場所で上がる能力（仮。2026-12-31 の案の表：出来事が出来るまで、場所ごとに決まった能力が +NOU_HABA）
+const NOU = { sports: '体力', honya: '知性', bunbou: '知性', cosme: '魅力', fuku: '魅力', gakki: '感性', eiga: '感性', game: '精神力', stage: '精神力', zakka: '品格', neko: '品格', food: '品格' }, NOU_HABA = 2;
+// const KIDS_IN = KARI.map(k => ({ ...k, cpu: AUTO || k.cpu }));   // 前（2026-12-30。仮の 4 人だけ）
 const COLORS = ['#e8618c', '#3f9b5a', '#3a7bd5', '#8d5bd6'];
 const REACT = { kiku: 'はーい！', omakase: 'どこに行こうかな〜' };
 
@@ -315,12 +330,13 @@ function nekoStep(dt) {
 //   人の子が行き先を決める（名札か、おまかせ）→ ほかの子が、残った場所から決める → 歩く・乗る → 4 人とも着いたら「もう一度」。次の回は、今いる所から始める（下りの台も使う）
 const R = { phase: 'mae', sel: null, kai: 0 };       // phase：mae（始まる前）｜asobi｜owari
 // 確かめ用：?iki=点,点,…（4 人の行き先を、点の名前で決める）&t=秒（その秒数だけ先へ進めてから映す）&auto=1（4 人とも自分で決める）
-let yonda = 0; function junbi() { if (++yonda < kids.length) return; hajimeru();
+let yonda = 0; function junbi() { if (++yonda < kids.length) return; banHe({ type: 'gakkou-junbi' }); if (BAN) return; hajimeru();   // 盤から呼ばれた時は、gakkou-hajime が来るまで待つ
   if (Q.get('iki')) Q.get('iki').split(',').forEach((p, i) => { if (kids[i] && N[p] && !kids[i].kimeta) go(kids[i], p); });
   for (let i = 0, n = Math.round((+Q.get('t') || 0) * 30); i < n; i++) step(1 / 30); }
-function hajimeru() {
+function hajimeru(m) {                                // m：盤からの gakkou-hajime。無い時（単独）は、止まった子を回ごとに順に替える
+  R.host = m && Number.isInteger(m.host) ? m.host : R.kai % kids.length; R.fast = !!(m && m.fast); if (m && Array.isArray(m.kids)) kids.forEach((k, i) => { if (m.kids[i]) k.cpu = !!m.kids[i].cpu; });
   R.phase = 'asobi'; R.kai++; resize();
-  kids.forEach((k, n) => { Object.assign(k, { goal: null, last: null, path: [], kimeta: false, ride: null }); if (!k.pos) { k.pos = toWorld(N[k.at].x, N[k.at].y); k.yawGoal = 0.6; }
+  kids.forEach((k, n) => { Object.assign(k, { goal: null, last: null, path: [], kimeta: false, ride: null, sumi: false }); if (!k.pos) { k.pos = toWorld(N[k.at].x, N[k.at].y); k.yawGoal = 0.6; }
     k.root.visible = true; k.na.style.display = ''; if (R.kai > 1) { k.fuki.style.display = 'none'; k.fukiT = 0; } anim(k, 'Idle'); k.matsu = k.cpu ? 0.4 + n * 0.5 : 0; });
   ugoku(true); markLabs(); if (R.kai === 1) log('4 人がモールに来た'); tsugiErabu();
 }
@@ -337,7 +353,7 @@ function markLabs() { PLACES.forEach(p => labs[p].classList.toggle('saki', !!iru
 
 // ---- 指示・おまかせ ----
 const aki = () => PLACES.filter(p => !iruKo(p)), kuji = a => a[Math.floor(Math.random() * a.length)];
-function order(k, p) { if (!k || k.kimeta) return; if (iruKo(p)) return flash(`${N[p].name}へは、${iruKo(p).name}ちゃんが行きます`); say(k, REACT.kiku); log(`${k.name}：「${N[p].name}」を指示した`); go(k, p); }
+function order(k, p) { if (!k || k.kimeta) return; if (iruKo(p)) return flash(`${N[p].name}へは、${iruKo(p).name}ちゃんが行きます`); say(k, REACT.kiku); log(`${k.name}：「${N[p].name}」を指示した`); banHe({ type: 'gakkou-shiji', i: k.i }); go(k, p); }
 function omakase(k) { if (!k || k.kimeta) return; const o = kuji(aki()); say(k, REACT.omakase); log(`${k.name}：任せた → ${N[o].name}へ`); go(k, o); }
 function go(k, p) {
   const r = route(k.at, p); let len = 0, a = N[k.at];
@@ -350,14 +366,26 @@ $('bOmakase').onclick = () => omakase(R.sel);
 function arrive(k) {
   k.at = k.goal; k.goal = null; anim(k, 'Idle'); markLabs(); log(`${k.name}：${N[k.at].name}に着いた`);
   k.fuki.textContent = `${N[k.at].name}に着いた`; k.fuki.style.display = 'block'; k.fukiT = Infinity;
-  if (R.phase === 'asobi' && kids.every(o => o.at && o.kimeta)) { R.phase = 'owari'; setNow(); if (AUTO) setTimeout(hajimeru, 1500); }
+  // if (R.phase === 'asobi' && kids.every(o => o.at && o.kimeta)) { R.phase = 'owari'; setNow(); if (AUTO) setTimeout(hajimeru, 1500); }   // 前（2026-12-30。着いたら終わり）
+  const d = { [NOU[k.at]]: NOU_HABA * (k.i === R.host ? 2 : 1) };   // 止まった子は 2 倍
+  if (BAN) banHe({ type: 'gakkou-kekka', i: k.i, id: 'mall_' + k.at, basho: N[k.at].name, name: '', d }); else todoita(k.i, d);   // 盤が、能力に足して、本当に動いた数（gakkou-d）を返す
 }
-$('bTsugi').onclick = () => { if (R.phase === 'owari') hajimeru(); };
+// 能力が動いた：吹き出しに、動いた数を出す。4 人とも済んだら、おわり（盤へ戻る／単独ならもう一度）
+function todoita(i, d) {
+  const k = kids[i]; if (!k || k.sumi) return; k.sumi = true;
+  const t = Object.entries(d || {}).filter(a => a[1]).map(([s, v]) => `${s} ${v > 0 ? '+' : '−'}${Math.abs(v)}`).join('　') || '±0';
+  k.fuki.textContent = t; k.fuki.style.display = 'block'; k.fukiT = Infinity; log(`${k.name}：${N[k.at].name}で ${t}${k.i === R.host ? '（2 倍）' : ''}`);
+  if (R.phase === 'asobi' && kids.every(o => o.sumi)) { R.phase = 'owari'; setNow(); if (BAN) { if (kids.every(o => o.cpu)) setTimeout(modoru, R.fast ? 900 : 2500); } else if (AUTO) setTimeout(hajimeru, 1500); }
+}
+function modoru() { if (R.phase !== 'owari') return; R.phase = 'modotta'; setNow(); banHe({ type: 'gakkou-owari' }); }
+addEventListener('message', ev => { if (!BAN || ev.source !== parent || !ev.data) return;
+  if (ev.data.type === 'gakkou-hajime') hajimeru(ev.data); if (ev.data.type === 'gakkou-d') todoita(ev.data.i, ev.data.d); if (ev.data.type === 'gakkou-yasumu') ugoku(false); });
+$('bTsugi').onclick = () => { if (R.phase === 'owari') BAN ? modoru() : hajimeru(); }; if (BAN) $('bTsugi').textContent = '双六へもどる';
 
 // ---- 表示 ----
 function setNow() { const k = R.sel; $('bOmakase').hidden = !k; $('bTsugi').hidden = R.phase !== 'owari' || AUTO; $('dot').style.display = k ? '' : 'none';
   if (k) { $('dot').style.background = k.color; $('nm').textContent = `${k.name}ちゃん、どこへ行く？`; $('now').textContent = '行かせたい所の名札を押すか、おまかせで。'; }
-  else if (R.phase === 'owari') { $('nm').textContent = '4 人とも着きました'; $('now').textContent = ''; }
+  else if (R.phase === 'owari' || R.phase === 'modotta') { $('nm').textContent = '4 人とも着きました'; $('now').textContent = ''; }
   else { $('nm').textContent = 'モールのようす'; $('now').textContent = '上の階へは、エスカレーターで上がります。'; } }
 function log(t) { const li = document.createElement('li'); li.textContent = t; $('log').prepend(li); while ($('log').children.length > 30) $('log').lastChild.remove(); }
 function say(k, t) { k.fuki.textContent = t; k.fuki.style.display = 'block'; k.fukiT = 2.4; }
