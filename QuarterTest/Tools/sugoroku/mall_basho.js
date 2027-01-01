@@ -39,6 +39,7 @@ window.MALL_BASHO = [
     { id: 'm_naita', yoi: true, name: '映画で、となりの友だちと一緒に泣いた', d: { 感性: 2, 精神力: 1 }, tx: 'そっと横を見たら、友だちも目をこすっていた。明るくなって、二人で笑った。' },
     { id: 'm_neta', yoi: false, name: '映画が始まったら、すぐ寝てしまった', d: { 感性: -2 }, tx: '暗くて、いすがふかふか。起きたら、終わりの文字が流れていた。' }] },
   { basho: '猫カフェ', ev: [
-    { id: 'm_hiza', yoi: true, name: 'じっと待っていたら、猫がひざに乗ってきた', d: { 感性: 2, 品格: 1 }, tx: '動かないように、息までひそめた。ひざの上で、ごろごろと音がした。' },
+    { id: 'm_hiza', yoi: true, name: 'じっと待っていたら、猫がひざに乗ってきた', d: { 感性: 2, 品格: 1 }, tx: '動かないように、息までひそめた。ひざの上で、ごろごろと音がした。',
+      e: { bg: 'bg_m_neko', ch: 'm_hiza', st: 'left:73%;bottom:-10%;height:112%;transform:translateX(-50%)', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
     { id: 'm_hikkaki', yoi: false, name: '追いかけ回して、猫にひっかかれた', d: { 体力: -2 }, tx: 'だっこしたくて、つい追いかけた。手のこうに、赤い線が 3 本ついた。' }] },
 ];
