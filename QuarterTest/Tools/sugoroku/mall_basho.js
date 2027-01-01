@@ -37,7 +37,8 @@ window.MALL_BASHO = [
     { id: 'm_seal', yoi: false, name: 'シールを買いすぎて、ノートを買い忘れた', d: { 知性: -2 }, tx: '家に帰って、ふくろを開けた。かわいいシールが 6 枚。ノートは、1 冊も無かった。' }] },
   { basho: '映画館', ev: [
     { id: 'm_naita', yoi: true, name: '映画で、となりの友だちと一緒に泣いた', d: { 感性: 2, 精神力: 1 }, tx: 'そっと横を見たら、友だちも目をこすっていた。明るくなって、二人で笑った。' },
-    { id: 'm_neta', yoi: false, name: '映画が始まったら、すぐ寝てしまった', d: { 感性: -2 }, tx: '暗くて、いすがふかふか。起きたら、終わりの文字が流れていた。' }] },
+    { id: 'm_neta', yoi: false, name: '映画が始まったら、すぐ寝てしまった', d: { 感性: -2 }, tx: '暗くて、いすがふかふか。起きたら、終わりの文字が流れていた。',
+      e: { bg: 'bg_m_eiga', ch: 'm_neta', st: 'left:59.85%;bottom:-.5%;height:80%;transform:translateX(-50%);filter:brightness(.95) drop-shadow(0 .45cqw .6cqw rgba(30,5,15,.55))', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } }] },
   { basho: '猫カフェ', ev: [
     { id: 'm_hiza', yoi: true, name: 'じっと待っていたら、猫がひざに乗ってきた', d: { 感性: 2, 品格: 1 }, tx: '動かないように、息までひそめた。ひざの上で、ごろごろと音がした。',
       e: { bg: 'bg_m_neko', ch: 'm_hiza', st: 'left:73%;bottom:-10%;height:112%;transform:translateX(-50%)', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
