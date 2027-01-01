@@ -41,5 +41,6 @@ window.MALL_BASHO = [
   { basho: '猫カフェ', ev: [
     { id: 'm_hiza', yoi: true, name: 'じっと待っていたら、猫がひざに乗ってきた', d: { 感性: 2, 品格: 1 }, tx: '動かないように、息までひそめた。ひざの上で、ごろごろと音がした。',
       e: { bg: 'bg_m_neko', ch: 'm_hiza', st: 'left:73%;bottom:-10%;height:112%;transform:translateX(-50%)', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
-    { id: 'm_hikkaki', yoi: false, name: '追いかけ回して、猫にひっかかれた', d: { 体力: -2 }, tx: 'だっこしたくて、つい追いかけた。手のこうに、赤い線が 3 本ついた。' }] },
+    { id: 'm_hikkaki', yoi: false, name: '追いかけ回して、猫にひっかかれた', d: { 体力: -2 }, tx: 'だっこしたくて、つい追いかけた。手のこうに、赤い線が 3 本ついた。',
+      e: { bg: 'bg_m_neko', ch: 'm_hikkaki', st: 'left:73%;bottom:-3%;height:104%;transform:translateX(-50%)', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } }] },
 ];
