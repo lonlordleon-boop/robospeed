@@ -393,11 +393,17 @@ function todoita(i, d) {
   if (k.cpu) { k.fuki.innerHTML = `${esc(k.kekka.e.name)}<div class="chips">${chips(d)}</div>`; k.fuki.style.display = 'block'; k.fukiT = Infinity; k.sumi = true; owariKa(); }
   else { R.machi.push(k); madoTsugi(); }
 }
-function madoTsugi() {                               // 行き先を選んでいる間は、窓で隠さない（選び終わってから出す）
+const EKEY = { '元気少女': 'genki', '秀才少女': 'shusai', 'お嬢様': 'ojou', 'ギャル少女': 'gal', '芸術少女': 'art', 'わんぱく少女': 'wanpaku' };
+function evE(e, k) {                                 // 出来事の絵：背景 → 娘（学校のページと同じ重ね方）。その子の絵がまだ無い時は出さない（2027-01-01）
+  const q = e.e, key = EKEY[k.genre]; if (!q || !q.who.includes(key)) return '';
+  return `<img class="bg" src="event_e/${q.bg}.webp" alt=""><img src="event_e/${q.ch}_${key}.webp" style="${q.st}" alt="">`;
+}
+const yomu = html => { const t = document.createElement('div'); t.innerHTML = html; return Promise.race([Promise.all([...t.querySelectorAll('img')].map(i => i.decode().then(() => true, () => false))), new Promise(ok => setTimeout(ok, 2500, null))]).then(a => !a || a.every(Boolean)); };   // 絵がそろってから出す。読めない時は、字だけで進む
+async function madoTsugi() {                             // 行き先を選んでいる間は、窓で隠さない（選び終わってから出す）
   if (R.mado || R.sel || !R.machi.length) return; R.mado = true;
   const k = R.machi.shift(), { e, jd } = k.kekka;
   $('evDare').innerHTML = `<span><i style="background:${k.color}"></i>${esc(k.name)}ちゃん・${esc(N[k.at].name)}</span>${k.i === R.host ? '<span class="bai">止まった子：結果 2 倍</span>' : ''}`;
-  $('evPic').classList.add('none');                  // 絵が出来たら、学校のページの evE・yomu と同じ形でここに出す
+  const html = evE(e, k), ok = html && await yomu(html); $('evPic').classList.toggle('none', !ok); $('evPic').innerHTML = ok ? html : '';
   $('evName').textContent = e.name; $('evTx').textContent = e.tx; $('evChips').innerHTML = chips(jd); $('mado').classList.add('on'); $('evNext').focus();
   $('evNext').onclick = () => { $('evNext').onclick = null; $('mado').classList.remove('on'); R.mado = false; k.fuki.innerHTML = `<div class="chips">${chips(jd)}</div>`; k.fuki.style.display = 'block'; k.fukiT = Infinity; k.sumi = true; madoTsugi(); owariKa(); };
 }
