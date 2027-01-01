@@ -18,7 +18,8 @@ window.MALL_BASHO = [
   { basho: '本屋', ev: [
     { id: 'm_sankousho', yoi: true, name: '立ち読みのつもりが、参考書を買って帰った', d: { 知性: 3 }, tx: '苦手な所が、すらすら分かる。気づいたら、レジにならんでいた。',
       e: { bg: 'bg_m_honya', ch: 'm_sankousho', st: 'left:57%;bottom:0;height:94%;transform:translateX(-50%)', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
-    { id: 'm_shinkan', yoi: false, name: 'マンガの新刊に夢中で、集合時間を忘れた', d: { 品格: -2 }, tx: '「あと 1 ページだけ」のはずだった。待ち合わせの場所で、みんながずっと待っていた。' }] },
+    { id: 'm_shinkan', yoi: false, name: 'マンガの新刊に夢中で、集合時間を忘れた', d: { 品格: -2 }, tx: '「あと 1 ページだけ」のはずだった。待ち合わせの場所で、みんながずっと待っていた。',
+      e: { bg: 'bg_m_honya', ch: 'm_shinkan', st: 'left:56%;bottom:-4.5%;height:98%;transform:translateX(-50%)', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } }] },
   { basho: 'ステージ', ev: [
     { id: 'm_uta', yoi: true, name: '飛び入りの歌の大会で、拍手をもらった', d: { 精神力: 2, 魅力: 1 }, tx: '足がふるえたけれど、さいごまで歌いきった。知らない人まで、手をたたいてくれた。' },
     { id: 'm_kashi', yoi: false, name: 'マイクを持ったら、歌詞がとんだ', d: { 精神力: -2 }, tx: '頭の中が、まっ白。曲だけが、どんどん先へ進んでいった。' }] },
