@@ -9,7 +9,8 @@ window.MALL_BASHO = [
     { id: 'm_watta', yoi: false, name: '棚のガラスの置物を、落として割った', d: { 品格: -2 }, tx: 'かばんが当たって、がちゃん。店員さんに、何度も頭を下げた。',
       e: { bg: 'bg_m_zakka_watta', ch: 'm_watta', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } }] },
   { basho: '婦人服', ev: [
-    { id: 'm_shichaku', yoi: true, name: '試着した服を、店員さんにほめられた', d: { 魅力: 2, 感性: 1 }, tx: 'カーテンを開けたら、「すごくお似合いです」。鏡の前で、もう一度くるっと回った。' },
+    { id: 'm_shichaku', yoi: true, name: '試着した服を、店員さんにほめられた', d: { 魅力: 2, 感性: 1 }, tx: 'カーテンを開けたら、「すごくお似合いです」。鏡の前で、もう一度くるっと回った。',
+      e: { bg: 'bg_m_fuku', ch: 'm_shichaku', st: 'left:50.15%;bottom:-11.07%;height:96.35%;filter:drop-shadow(0 5px 8px rgba(70,40,40,.3))', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
     { id: 'm_senobi', yoi: false, name: '背のびした服を着たら、ぜんぜん似合わなかった', d: { 魅力: -2 }, tx: '大人っぽい服にあこがれて、着てみた。そでも、すそも、ぶかぶかだった。' }] },
   { basho: 'コスメ', ev: [
     { id: 'm_lip', yoi: true, name: '色つきリップを、はじめて自分で選んだ', d: { 魅力: 3 }, tx: '何色も見くらべて、うすいピンクに決めた。鏡の中の自分が、少しだけちがって見えた。' },
