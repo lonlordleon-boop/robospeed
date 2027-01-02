@@ -11,7 +11,8 @@ window.MALL_BASHO = [
   { basho: '婦人服', ev: [
     { id: 'm_shichaku', yoi: true, name: '試着した服を、店員さんにほめられた', d: { 魅力: 2, 感性: 1 }, tx: 'カーテンを開けたら、「すごくお似合いです」。鏡の前で、もう一度くるっと回った。',
       e: { bg: 'bg_m_fuku', ch: 'm_shichaku', st: 'left:50.15%;bottom:-11.07%;height:96.35%;filter:drop-shadow(0 5px 8px rgba(70,40,40,.3))', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
-    { id: 'm_senobi', yoi: false, name: '背のびした服を着たら、ぜんぜん似合わなかった', d: { 魅力: -2 }, tx: '大人っぽい服にあこがれて、着てみた。そでも、すそも、ぶかぶかだった。' }] },
+    { id: 'm_manekin', yoi: false, name: 'マネキンを店員さんだと思って、話しかけた', d: { 精神力: -2 }, tx: '「すみません、これの小さいの、ありますか」。返事がない。よく見たら、マネキンだった。',
+      e: { bg: 'bg_m_manekin', ch: 'm_manekin', st: 'left:47.24%;bottom:-7.81%;height:96.35%;filter:drop-shadow(0 5px 8px rgba(70,40,40,.3))', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } }] },
   { basho: 'コスメ', ev: [
     { id: 'm_lip', yoi: true, name: '色つきリップを、はじめて自分で選んだ', d: { 魅力: 3 }, tx: '何色も見くらべて、うすいピンクに決めた。鏡の中の自分が、少しだけちがって見えた。' },
     { id: 'm_nurisugi', yoi: false, name: '試供品をぬりすぎて、友だちに笑われた', d: { 魅力: -2 }, tx: 'もう少し、もう少し、とぬっていたら、ほっぺがまっ赤。友だちが、おなかをかかえて笑った。' }] },
