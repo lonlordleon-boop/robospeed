@@ -15,8 +15,9 @@ window.MALL_BASHO = [
       e: { bg: 'bg_m_manekin', ch: 'm_manekin', st: 'left:47.24%;bottom:-7.81%;height:96.35%;filter:drop-shadow(0 5px 8px rgba(70,40,40,.3))', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } }] },
   { basho: 'コスメ', ev: [
     { id: 'm_lip', yoi: true, name: '色つきリップを、はじめて自分で選んだ', d: { 魅力: 3 }, tx: '何色も見くらべて、うすいピンクに決めた。鏡の中の自分が、少しだけちがって見えた。',
-      e: { bg: 'bg_m_cosme', ch: 'm_lip', st: 'left:34.16%;bottom:-7.81%;height:96.35%;filter:drop-shadow(0 5px 8px rgba(70,40,40,.3))', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
-    { id: 'm_nurisugi', yoi: false, name: '試供品をぬりすぎて、友だちに笑われた', d: { 魅力: -2 }, tx: 'もう少し、もう少し、とぬっていたら、ほっぺがまっ赤。友だちが、おなかをかかえて笑った。' }] },
+      e: { bg: 'bg_m_kagami', ch: 'm_lip2', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
+    { id: 'm_nurisugi', yoi: false, name: 'はじめてリップを塗っている所を、友だちに見られた', d: { 魅力: -2 }, tx: '鏡の前でそっと塗っていたら、後ろから笑い声。振り向くと、友だちがいた。顔がまっ赤になった。',
+      e: { bg: 'bg_m_mirareta', ch: 'm_mirareta', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } }] },
   { basho: 'フードコート', ev: [
     { id: 'm_seki', yoi: true, name: 'お年寄りに、席をゆずった', d: { 品格: 2, 魅力: 1 }, tx: 'おぼんを持ったまま、席をさがしている人がいた。「ここ、どうぞ」と、すぐに立てた。' },
     { id: 'm_tabesugi', yoi: false, name: 'クレープの食べすぎで、おなかが痛くなった', d: { 体力: -2 }, tx: 'いちごの次に、チョコも食べた。3 つ目のとちゅうで、動けなくなった。' }] },
