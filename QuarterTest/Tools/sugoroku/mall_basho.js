@@ -30,7 +30,8 @@ window.MALL_BASHO = [
     { id: 'm_uta', yoi: true, name: '飛び入りの歌の大会で、拍手をもらった', d: { 精神力: 2, 魅力: 1 }, tx: '足がふるえたけれど、さいごまで歌いきった。知らない人まで、手をたたいてくれた。' },
     { id: 'm_kashi', yoi: false, name: 'マイクを持ったら、歌詞がとんだ', d: { 精神力: -2 }, tx: '頭の中が、まっ白。曲だけが、どんどん先へ進んでいった。' }] },
   { basho: 'ゲームセンター', ev: [
-    { id: 'm_shashin', yoi: true, name: 'みんなで、写真シールをとった', d: { 魅力: 2, 感性: 1 }, tx: 'せまい中に、ぎゅうぎゅうづめ。落書きの時間が、いちばんもり上がった。' },
+    { id: 'm_shashin', yoi: true, name: '友だちと、写真シールをとった', d: { 魅力: 2, 感性: 1 }, tx: 'せまい中に、ぎゅうぎゅうづめ。落書きの時間が、いちばんもり上がった。',
+      e: { bg: 'bg_m_shashin', ch: 'm_shashin', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } },
     { id: 'm_crane', yoi: false, name: 'クレーンゲームで、おこづかいを使い切った', d: { 精神力: -2 }, tx: '「次は、ぜったい取れる」。何回も言って、さいふが空になった。',
       e: { bg: 'bg_m_crane', ch: 'm_crane', st: 'left:0;top:0;width:100%;height:100%', who: ['genki', 'shusai', 'ojou', 'gal', 'art', 'wanpaku'] } }] },
   { basho: '楽器店', ev: [
